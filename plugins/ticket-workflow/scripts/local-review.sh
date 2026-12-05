@@ -86,7 +86,41 @@
 # it could swap an output file for a symlink to a file it can't read, which
 # this script would read and pass on. It has no switch to
 # leave its MCP servers and plugins out of one run, so it runs only while
-# `agy mcp list` and `agy plugin list` show none.
+# `agy mcp list` shows none, its global config holds no hooks, rules or skills
+# of its own (~/.gemini/config, and a GEMINI.md or AGENTS.md in ~/.gemini;
+# other places it may read are #443), and `agy plugin list --json` shows none, or this
+# repository's ticket-workflow alone (#400), with no plugins.json in agy's
+# config and no folder in its plugins directory that list doesn't name, since
+# agy may load either unlisted. That one must be installed at
+# ~/.gemini/config/plugins/ticket-workflow, with no link or special file in
+# it, and byte for byte plugins/ticket-workflow as a commit on this
+# repository's default branch holds it, found through git in the repository
+# under review (its origin/HEAD, else origin/main, and only when its origin is
+# the repository this script came from) or in the clone of this repository
+# Claude Code keeps beside the plugin cache this script runs from (at its
+# checked-out commit, its marketplace's tip as Claude Code last fetched it). Any version that
+# history's first-parent line holds will do (a state the branch itself held,
+# a merge's result included, not a merged branch's own commits), the one it
+# was installed from, so a release doesn't stale the install. What that
+# establishes is narrower than it sounds: the copy is a version the clone's
+# origin/HEAD held, and origin/HEAD is the
+# clone's own setting (`git remote set-head` moves it), over branches anyone
+# who can push to the repository can push. It rules out a hand-edited,
+# third-party or imported copy, and one only the change holds. It doesn't
+# rule out a bad commit pushed to the default branch, or a clone told to
+# treat another branch as its default: those are the calling environment
+# and the repository's own trust (authenticating commits is #370). Nor can it
+# revoke a version: any the history holds stays acceptable, so one whose hook
+# wasn't inert would too (a floor or a revocation list is #442). That version must also bring agy nothing but its
+# manifests, its skills and its role hooks, which in a reviewer's run inject
+# nothing, touch no file and answer nothing: its conversation has no role
+# marker, and agy gets no Claude Code session id from the cleaned environment
+# below, the one thing that arms their deny of a role-marker.sh write in
+# Claude Code's form (the comment above agy_plugin_check says what is allowed
+# and why). And no PATH entry the
+# reviewer's terminal could write reaches agy, which finds that hook's `bash`
+# through PATH, and may find its gate's shell that way too, outside the
+# sandbox.
 # Each CLI itself still runs as this user, with its own login, under
 # `env -i` with only the variables a CLI needs to find its login and config
 # and to reach its API (HOME, PATH, the locale, TMPDIR, CODEX_HOME, the XDG
@@ -121,7 +155,8 @@
 # answer: Codex's final message, Antigravity's text output) and review.err
 # (its log; Codex's header there names the model and the sandbox it ran
 # with). On stdout, one `<key>: <value>` line each for reviewer, model,
-# effort, sandbox, head, range or files, output and a `record:` line, the
+# effort, sandbox, plugins (agy: `none`, or the ticket-workflow version and
+# the commit it matched), head, range or files, output and a `record:` line, the
 # line the session adds to the PR's `## Self-review` record, with `<n>` left to
 # fill in (REVIEW_BOT, *Local reviewer*), then a last line with the state,
 # which is also the answer:
@@ -149,9 +184,12 @@
 #   5  nothing to review: the scope's diff is empty
 #   6  unavailable: the reviewer's own setup can't run a review here (it isn't
 #      installed, or isn't logged in (Codex), its install is where its sandbox
-#      can't run it, agy has MCP servers or plugins or no usable jq for its
-#      gate), named on the last line. Decided only by checks run before the
-#      review, from /, never from what a run printed
+#      can't run it, agy has MCP servers, hooks, rules or skills in its global
+#      config, a plugin other than ticket-workflow as this repository shipped
+#      it, or no usable jq for its gate), named on
+#      the last line, with the plugins found or what failed the comparison.
+#      Decided only by checks run before the review, from /, never from what a
+#      run printed
 #   7  refused: the change's files can't make the reviewer's copy (two paths
 #      landing on one file), or something failed that this script can't
 #      attribute. Tell the owner
@@ -178,8 +216,34 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OB
 	GIT_COMMON_DIR GIT_NAMESPACE GIT_REPLACE_REF_BASE GIT_CEILING_DIRECTORIES \
 	GIT_DISCOVERY_ACROSS_FILESYSTEM GIT_CONFIG GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM \
 	GIT_CONFIG_NOSYSTEM GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
+# Before this script runs any command of its own, PATH loses every relative
+# entry, which resolves against the caller's directory (usually the PR's own
+# checkout), and every entry spelled under a shared temporary directory, which
+# Antigravity's sandboxed terminal can write: the checks below decide what may
+# run beside the reviewer, and no tool planted there may answer them. Plain
+# bash, since nothing can be run yet; rpath, below, drops the rest once the
+# repository is known. (Hardening: PATH is the calling environment.)
+pre_path=''
+old_ifs=$IFS
+IFS=:
+set -f
+for e in $PATH; do
+	case $e in /*) ;; *) continue ;; esac
+	case $e/ in /tmp/* | /private/tmp/* | /var/tmp/* | /private/var/tmp/* | /var/folders/* | /private/var/folders/*) continue ;; esac
+	if [ -n "${TMPDIR:-}" ]; then
+		case $e/ in "${TMPDIR%/}"/*) continue ;; esac
+	fi
+	pre_path="${pre_path:+$pre_path:}$e"
+done
+set +f
+IFS=$old_ifs
+PATH=$pre_path
+export PATH
 
-here=$(cd "$(dirname "$0")" && pwd)
+# Builtins only: no command may run before the repository's own PATH entries
+# are dropped (below).
+case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
+here=$(cd "$here" && pwd)
 charter="$here/../skills/ticket-workflow/roles/reviewer.md"
 usage="usage: local-review.sh codex|agy [--base <rev>] [--head <rev>] [--file <path>]... [--context <path>]... [--focus <text>] [--max <n>] [--model <name>] [--effort <level>] [--timeout <dur>] [--out <dir>] [-C <repo dir>]"
 nl=$'\n'
@@ -267,6 +331,31 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
+# Before the first command runs, PATH also loses its entries inside the work
+# tree -C names, found by walking up to the nearest .git with builtins only,
+# since git, which finds it properly below, could itself be one of them (a
+# direnv PATH_add in the checkout, say). rpath, below, drops the rest once git
+# has named the repository. (Hardening: PATH is the calling environment.)
+wt=$(cd "$repo" 2>/dev/null && pwd -P) || wt=''
+while [ -n "$wt" ] && [ "$wt" != / ] && [ ! -e "$wt/.git" ]; do wt=${wt%/*}; done
+case $wt in '' | /) wt='' ;; esac
+if [ -n "$wt" ]; then
+	pre_path=''
+	old_ifs=$IFS
+	IFS=:
+	set -f
+	for e in $PATH; do
+		er=$(cd "$e" 2>/dev/null && pwd -P) || er=$e
+		case $e/ in "$wt"/*) continue ;; esac
+		case $er/ in "$wt"/*) continue ;; esac
+		pre_path="${pre_path:+$pre_path:}$e"
+	done
+	set +f
+	IFS=$old_ifs
+	PATH=$pre_path
+	export PATH
+fi
+
 if [ "$focus" = - ]; then
 	focus=$(cat) || die "can't read --focus from stdin"
 fi
@@ -298,10 +387,73 @@ in_repo() { # in_repo <path>: succeeds when <path> is the repository under revie
 	case $1/ in "$top_real"/* | "$top"/*) return 0 ;; esac
 	return 1
 }
+# Antigravity's sandboxed terminal can write /tmp (tested), and so whatever
+# sits in a shared temporary directory.
+hops() { # hops <absolute path>: the path, every directory and link its resolution passes through, and each spelling its links lead to, ending resolved; fails on a loop
+	# Every hop counts, not just the end: a link in /tmp that points back out
+	# is one the reviewer's terminal can re-point, and a dangling one, one it
+	# can fill. A part that doesn't exist yet stays as spelled. Each step is
+	# printed as it is taken, so a '..' that walks back out of /tmp (as in
+	# /usr/../tmp/x/../../usr/bin) still shows the /tmp it passed through.
+	local todo=${1#/} done_='' comp t n=0
+	printf '%s\n' "$1"
+	while [ -n "$todo" ]; do
+		comp=${todo%%/*}
+		case $todo in */*) todo=${todo#*/} ;; *) todo='' ;; esac
+		case $comp in
+		'' | .) continue ;;
+		..)
+			done_=$(dirname "${done_:-/}")
+			[ "$done_" != / ] || done_=''
+			continue
+			;;
+		esac
+		printf '%s/%s\n' "$done_" "$comp"
+		if [ -L "$done_/$comp" ]; then
+			n=$((n + 1))
+			[ "$n" -le 40 ] || return 1
+			t=$(readlink "$done_/$comp") || return 1
+			case $t in
+			/*) done_='' todo="${t#/}${todo:+/$todo}" ;;
+			*) todo="$t${todo:+/$todo}" ;;
+			esac
+			printf '%s/%s\n' "$done_" "$todo"
+		else
+			done_="$done_/$comp"
+		fi
+	done
+	printf '%s\n' "${done_:-/}"
+}
+tmp_roots='' # each shared temporary directory as spelled and as resolved, one per line
+for t in /tmp /private/tmp /var/tmp /private/var/tmp /var/folders /private/var/folders "${TMPDIR:-/tmp}"; do
+	for r in "$t" "$(cd "$t" 2>/dev/null && pwd -P)"; do
+		r=${r%/}
+		[ -z "$r" ] || tmp_roots="$tmp_roots$r$nl"
+	done
+done
+shared_tmp() { # shared_tmp <absolute path>: succeeds when <path>, or any hop its links take, is in a shared temporary directory
+	local h r p
+	h=$(hops "$1") || return 0 # a link loop: no telling where it leads
+	while IFS= read -r p; do
+		while IFS= read -r r; do
+			[ -n "$r" ] || continue
+			case $p/ in "$r"/*) return 0 ;; esac
+		done <<EOF
+$tmp_roots
+EOF
+	done <<EOF
+$h
+EOF
+	return 1
+}
 # The PATH the reviewer, its probes and the lookup below use: this one less
 # any entry that is relative (it would resolve against a directory the change
-# can fill) or inside the repository, so no file the change holds runs as a
-# command the reviewer or a probe calls.
+# can fill), inside the repository, or in a shared temporary directory as
+# spelled or through any link on the way, so no file the change holds, and
+# none Antigravity's sandboxed terminal could plant, runs as a command the
+# reviewer, a probe, or a hook agy runs outside its sandbox (its tool gate's
+# shell, an installed plugin's `bash`) calls. (Hardening: PATH is the calling
+# environment, which the threat model below trusts.)
 rpath=''
 old_ifs=$IFS
 IFS=:
@@ -309,10 +461,19 @@ set -f
 for e in $PATH; do
 	case $e in /*) ;; *) continue ;; esac
 	! in_repo "$e" || continue
+	! shared_tmp "$e" || continue
 	rpath="${rpath:+$rpath:}$e"
 done
 set +f
 IFS=$old_ifs
+# This script's own tools (git, jq, find, awk, …) come from it too from here
+# on, as they came from the first pass at the top until now: the checks
+# below decide what may run beside the reviewer, so a tool planted where the
+# change or the reviewer's terminal can write must not answer them.
+# (Hardening, as above.)
+PATH=$rpath
+export PATH
+hash -r
 
 case $reviewer in
 codex) bin=${LOCAL_REVIEW_CODEX:-codex} ;;
@@ -353,6 +514,12 @@ resolve() { # resolve <path>: the file it finally names, every link followed, or
 linked=$(resolve "$found") || refuse "can't follow the links of '$found', so can't tell whether they lead into the repository under review"
 ! in_repo "$linked" || refuse "the $reviewer to run ('$found') links into the repository under review ('$linked')"
 [ -f "$found" ] || unavailable "$reviewer is not a file here ('$found')"
+# Nor one in a shared temporary directory, as spelled or after its links,
+# where one review's sandboxed terminal could rewrite the binary the next
+# review runs, outside its sandbox. (Hardening: the reviewer's install is the
+# calling environment.)
+! shared_tmp "$found" && ! shared_tmp "$linked" ||
+	unavailable "won't run the $reviewer at '$found', in or linked into a shared temporary directory, which Antigravity's sandboxed terminal can write"
 # Canonical paths (no ., .. or symlinked directory), so the guard below
 # compares like with like.
 bindir=$(cd "$(dirname "$found")" && pwd -P) || unavailable "can't resolve the directory of '$found'"
@@ -423,8 +590,377 @@ if [ "$reviewer" = codex ]; then
 fi
 
 # Antigravity has no switch to leave its MCP servers and plugins out of one
-# run, and their tools run outside its terminal sandbox, with this user's
-# access. So it runs only while it has none. Its tool gate (below) needs jq.
+# run, and what they bring runs outside its terminal sandbox, with this user's
+# access: a plugin's hooks run on every turn and tool call, its MCP servers
+# start, and its rules and skills join the reviewer's context. So it runs with
+# no MCP server, and with no plugin but one: this repository's own
+# ticket-workflow, exactly as its default branch shipped it (agy_plugin_check,
+# below). Its tool gate (below) needs jq.
+#
+# Why that one is allowed: what it registers in agy, its root hooks.json, runs
+# hooks/antigravity-hook.sh alone. In a conversation with no role marker, and
+# a reviewer's conversation is a new one, with none, that hook injects
+# nothing, touches no file and prints nothing. Its one other answer, a deny
+# of a role-marker.sh write in Claude Code's form (with no --antigravity),
+# needs a Claude Code session id in agy's environment, and env -i gives the
+# reviewer's agy none unless LOCAL_REVIEW_KEEP_ENV names one; even then it
+# can only narrow what the reviewer may do (its tests check both). It has no
+# MCP server, no rules, no subagents and no command-line tools. Its skills
+# are text the reviewer can read but its gate keeps it from acting on,
+# beyond the sandboxed terminal. The hook's command, `bash
+# ./hooks/antigravity-hook.sh`, runs `bash` and `cat` through PATH before it
+# looks for a marker, and `jq` only for a pinned conversation or for that
+# deny, so in a reviewer's run `bash` and `cat` alone; the reviewer's PATH
+# holds no directory its terminal can write (rpath, above). The check below holds every version to that: a version that adds
+# an MCP config, rules, subagents, tools, another hook command, or a manifest
+# field beyond the plain ones is refused until this script allows it.
+tw_install=.gemini/config/plugins/ticket-workflow # under the home directory, where `agy plugin install` copies it
+agy_plugins=none # the summary's `plugins:` line
+gr() { # gr <repo dir> <git args...>: git on that repository, with every object read the one its id names
+	local r=$1
+	shift
+	git -c core.quotePath=false --no-replace-objects --literal-pathspecs -C "$r" "$@"
+}
+dir_listing() { # dir_listing <dir>: sets inst to "<blob id> <path>" for each file under <dir>, sorted, or why and fails
+	local d=$1 files oids nul lines
+	inst='' why=''
+	# Plain files and directories only: a link could lead out of the copy
+	# (agy refuses to install one that does), and a FIFO or a device is no
+	# file to compare.
+	if [ -n "$(cd / && find "$d" -mindepth 1 ! -type f ! -type d -print 2>/dev/null | head -n 1)" ]; then
+		why="a link or a special file"
+		return 1
+	fi
+	# Nor a file with another hard link, which may sit where the reviewer's
+	# terminal can write and change the file after this check. (Hardening, as
+	# the links above: the install is the calling environment's.)
+	if [ -n "$(cd / && find "$d" -type f -links +1 -print 2>/dev/null | head -n 1)" ]; then
+		why="a file with another hard link"
+		return 1
+	fi
+	nul=$(cd / && find "$d" -mindepth 1 -print0 2>/dev/null | tr -dc '\000' | wc -c | tr -d ' ')
+	lines=$(cd / && find "$d" -mindepth 1 -print 2>/dev/null | wc -l | tr -d ' ')
+	if [ "$nul" != "$lines" ]; then
+		why="a name with a line break"
+		return 1
+	fi
+	files=$(cd "$d" && LC_ALL=C find . -type f -print | LC_ALL=C sed 's|^\./||') || {
+		why="files this user can't list"
+		return 1
+	}
+	[ -n "$files" ] || return 0
+	# Each file's blob id, as git would store it, with no filter applied, read
+	# from /, where no repository's config or attributes apply.
+	oids=$(printf '%s\n' "$files" | LR_DIR="$d" awk '{ print ENVIRON["LR_DIR"] "/" $0 }' |
+		(cd / && git hash-object --no-filters --stdin-paths)) || {
+		why="files this user can't read"
+		return 1
+	}
+	inst=$(printf '%s\n' "$files" | LR_OIDS="$oids" awk '
+		BEGIN { n = split(ENVIRON["LR_OIDS"], o, "\n") }
+		{ print o[NR] " " $0 }
+		END { if (NR != n) exit 1 }' | LC_ALL=C sort) || {
+		why="files this user can't read"
+		return 1
+	}
+}
+marketplace_clone() { # prints the clone of this repository Claude Code keeps beside the plugin cache this script runs from, or fails
+	# This script's plugin folder there is <plugins>/cache/<marketplace>/ticket-workflow/<version>,
+	# and the clone is <plugins>/marketplaces/<marketplace>.
+	local v t m c
+	v=$(cd "$here/.." && pwd -P) || return 1
+	t=$(dirname "$v") m=$(dirname "$t")
+	c=$(dirname "$m")
+	[ "$(basename "$t")" = ticket-workflow ] && [ "$(basename "$c")" = cache ] || return 1
+	c="$(dirname "$c")/marketplaces/$(basename "$m")"
+	[ -d "$c" ] || return 1
+	printf '%s\n' "$c"
+}
+norm_url() { # norm_url <remote url>: host/owner/repo, lowercased, so two spellings of one remote compare equal; nothing for none
+	# git's scp-like form (host:path, no scheme and no slash before the colon)
+	# names the same path as a URL's host/path, whatever the path starts with;
+	# a URL keeps its port.
+	[ -n "$1" ] || return 0
+	printf '%s\n' "$1" | LC_ALL=C tr 'A-Z' 'a-z' |
+		LC_ALL=C sed -E -e '/^[a-z][a-z0-9+.-]*:\/\//!s#^([^@/]*@)?([^/:]+):#\1\2/#' -e 's#^[a-z][a-z0-9+.-]*://##' -e 's#^[^@/]*@##' -e 's#/+$##' -e 's#\.git$##' |
+		LC_ALL=C tr -cd 'a-z0-9._/:~-'
+}
+self_origin() { # the origin of the repository this script came from, normalized, or nothing
+	# Claude Code's clone of its marketplace when it runs from the plugin
+	# cache, else the checkout that holds it.
+	local s t
+	if s=$(marketplace_clone); then
+		:
+	elif t=$(cd / && git -C "$here" rev-parse --show-toplevel 2>/dev/null) &&
+		[ "$(cd "$t/plugins/ticket-workflow" 2>/dev/null && pwd -P)" = "$(cd "$here/.." && pwd -P)" ]; then
+		s=$t
+	else
+		return 0
+	fi
+	norm_url "$(gr "$s" config --get remote.origin.url 2>/dev/null)"
+}
+allowed_key() { # allowed_key <key>: a plugin.json field that loads nothing into agy
+	# Fields that only describe the plugin, and Claude Code's `dependencies`,
+	# which agy's plugin docs don't name. Not `skills`, `extensions`, `$schema`
+	# or anything else agy may read components from.
+	case $1 in name | description | version | author | dependencies | homepage | repository | license | keywords) return 0 ;; esac
+	return 1
+}
+tree_listing() { # tree_listing <repo dir> <tree id>: the same lines for a tree git holds
+	# A link or a submodule gets a line no file can match.
+	gr "$1" ls-tree -r "$2" |
+		awk -F'\t' '{ split($1, m, " "); if (m[2] == "blob" && m[1] != "120000") print m[3] " " $2; else print "- " $2 }' |
+		LC_ALL=C sort
+}
+match_in() { # match_in <repo dir> <ref> <label>: sets hit, hit_repo when <ref>'s history holds the installed copy
+	# Every commit on <ref>'s first-parent line that changed
+	# plugins/ticket-workflow and whose .claude-plugin/plugin.json, the
+	# version, is the installed one's, newest first, is a candidate: one
+	# compare of the whole folder each. The first-parent line is the states
+	# <ref> itself held, a merge's result included. A merged branch's own
+	# commits are work it never held, and git's default walk follows that
+	# branch instead of <ref> wherever a merge's folder matches its side.
+	local r=$1 ref=$2 label=$3 tip commits pairs cands c t l seen=''
+	tip=$(gr "$r" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || return 1
+	searched="${searched:+$searched; }$label at $tip"
+	# A tip without the folder ships no version of it, and the history walk
+	# below would cost a large repository's every commit.
+	gr "$r" cat-file -e "$tip:plugins/ticket-workflow" 2>/dev/null || return 1
+	# A clone whose history can't be read is this machine's setup, as the
+	# install is: unavailable, naming it.
+	commits=$(gr "$r" rev-list --first-parent "$tip" -- plugins/ticket-workflow) || unavailable "can't read the history of $label, to compare agy's ticket-workflow with"
+	[ -n "$commits" ] || return 1
+	pairs=$(printf '%s\n' "$commits" |
+		awk '{ print $0 ":plugins/ticket-workflow/.claude-plugin/plugin.json"; print $0 ":plugins/ticket-workflow" }' |
+		gr "$r" cat-file --batch-check='%(objectname) %(objecttype)') || unavailable "can't read the history of $label, to compare agy's ticket-workflow with"
+	cands=$(printf '%s\n' "$pairs" | LR_COMMITS="$commits" LR_V="$vblob" awk '
+		BEGIN { split(ENVIRON["LR_COMMITS"], c, "\n") }
+		NR % 2 == 1 { v = $1; vt = $2; next }
+		{ if (vt == "blob" && v == ENVIRON["LR_V"] && $2 == "tree") print c[NR / 2], $1 }')
+	while read -r c t; do
+		[ -n "$c" ] || continue
+		case " $seen " in *" $t "*) continue ;; esac
+		seen="$seen $t"
+		l=$(tree_listing "$r" "$t") || unavailable "can't read plugins/ticket-workflow at $c in $label, to compare agy's ticket-workflow with"
+		# The newest candidate, the version the copy names, is the one a
+		# refusal compares it with.
+		[ -n "$near" ] || near=$l near_c=$c
+		if [ "$l" = "$inst" ]; then
+			hit=$c hit_repo=$r
+			return 0
+		fi
+	done <<EOF
+$cands
+EOF
+	return 1
+}
+agy_plugin_check() { # unavailable unless agy has no plugin, or ticket-workflow alone as shipped
+	local listing n named name lpath real want top_entries e k keys cmds ver lver clone pdir unlisted self_url top_url differ n_differ
+	# Nothing of the listing is shown but names, versions and sources that are
+	# plain words: a plugin's listing can carry its servers' settings.
+	listing=$(cd / && env -i "${envs[@]}" "$found" plugin list --json 2>/dev/null) ||
+		unavailable "'agy plugin list --json' failed, so which plugins would run beside the reviewer is unknown"
+	n=$(printf '%s' "$listing" | jq -r 'if type == "array" and all(.[]; type == "object") then length else "x" end' 2>/dev/null)
+	case $n in '' | *[!0-9]*) unavailable "'agy plugin list --json' printed no list of plugins" ;; esac
+	# agy also loads a plugin a plugins.json in its config registers from
+	# another folder, and its list doesn't show it (tested on agy 1.5.20, #400:
+	# a registered probe's skill loaded, and `plugin list --json` named only
+	# ticket-workflow). A folder placed in its plugins directory by hand loads
+	# and is listed there, but a later agy may not list one. So there is no
+	# plugins.json, and the plugins directory holds no folder or link the
+	# list doesn't name.
+	pdir="$home/$(dirname "$tw_install")"
+	[ ! -e "$(dirname "$pdir")/plugins.json" ] && [ ! -L "$(dirname "$pdir")/plugins.json" ] ||
+		unavailable "agy's config has a plugins.json ($(dirname "$pdir")/plugins.json), which can register plugins its plugin list may not show; it reviews only without one"
+	unlisted=$(cd / && find -H "$pdir" -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -print 2>/dev/null |
+		LR_DIR="$pdir/" awk '{ print substr($0, length(ENVIRON["LR_DIR"]) + 1) }' |
+		LR_NAMES="$(printf '%s' "$listing" | jq -r '.[].name | strings' 2>/dev/null)" awk '
+			BEGIN { n = split(ENVIRON["LR_NAMES"], l, "\n"); for (i = 1; i <= n; i++) listed[l[i]] = 1 }
+			!($0 in listed) { n = $0; gsub(/[^A-Za-z0-9._+-]/, "", n); if (n == "") n = "(a folder whose name is not shown)"; print n }' |
+		LC_ALL=C sort | paste -sd, - | sed 's/,/, /g')
+	[ -z "$unlisted" ] ||
+		unavailable "agy's plugins directory ($pdir) holds folders its plugin list doesn't name ($unlisted), which it may load beside the reviewer; it reviews only when the list names everything there"
+	[ "$n" -gt 0 ] || return 0
+	named=$(printf '%s' "$listing" | jq -r '
+		def tok($re): if type == "string" and test($re) then . else null end;
+		[.[] | ((.name | tok("^[A-Za-z0-9._+-]{1,64}$")) // "(a plugin whose name is not shown)")
+			+ ((.version | tok("^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$")) // "" | if . == "" then "" else " " + . end)
+			+ ((.source | tok("^[A-Za-z0-9._-]{1,64}$")) // "" | if . == "" then "" else " from " + . end)]
+		| join(", ")' 2>/dev/null) || named='names not shown'
+	name=$(printf '%s' "$listing" | jq -r '.[0].name // empty' 2>/dev/null)
+	if [ "$n" -ne 1 ] || [ "$name" != ticket-workflow ]; then
+		unavailable "agy has plugins installed, whose hooks, MCP servers and rules would run outside its sandbox; it reviews only with none, or with this repository's ticket-workflow alone: found $n ($named)"
+	fi
+	# Where agy loads it from: the one place `agy plugin install` copies it, in
+	# the home directory, which its sandboxed terminal can't reach. A link to
+	# anywhere else, a shared temporary directory above all, could hand the
+	# reviewer the hook it runs outside the sandbox.
+	lpath=$(printf '%s' "$listing" | jq -r '.[0].path // empty' 2>/dev/null)
+	# The plugins directory may be reached through a link (a ~/.gemini kept in
+	# a dotfiles directory), so it is compared resolved, but the folder in it
+	# must be a folder, not a link elsewhere. Every hop is then checked below.
+	real='' want=''
+	case $lpath in /*) real=$(cd / && cd -P -- "$lpath" 2>/dev/null && pwd -P) || real='' ;; esac
+	want=$(cd "$home/$(dirname "$tw_install")" 2>/dev/null && pwd -P) && want="$want/$(basename "$tw_install")" || want=''
+	[ -n "$real" ] && [ "$real" = "$want" ] && [ ! -L "$home/$tw_install" ] ||
+		unavailable "agy's ticket-workflow ($named) isn't installed at $home/$tw_install, where 'agy plugin install' copies it, but elsewhere or through a link, which this script doesn't check"
+	# As agy spells it, too: a home reached through a link in /tmp is one the
+	# terminal could re-point. (Hardening: the home and its links are the
+	# calling environment, which the threat model below trusts.)
+	! shared_tmp "$real" && ! shared_tmp "$lpath" ||
+		unavailable "agy's ticket-workflow is installed in a shared temporary directory, or through one ($(printf '%s' "$lpath" | LC_ALL=C tr -cd '[:print:]')), where a review's sandboxed terminal could rewrite the hook it runs outside the sandbox"
+	dir_listing "$real" || unavailable "agy's ticket-workflow ($real) holds $why, so it isn't a copy this script can compare"
+	# The versions it may be: plugins/ticket-workflow as this repository's
+	# default branch has held it, read through git, never from a working tree or
+	# a commit the change under review could add. Two clones can hold that
+	# history: the repository under review, when it is this one (its
+	# origin/HEAD, or origin/main where origin/HEAD isn't set), and the clone of
+	# this repository Claude Code keeps for the plugin this script was installed
+	# from, beside its plugin cache (<plugins>/cache/<marketplace>/ticket-workflow/<version>/scripts
+	# here, <plugins>/marketplaces/<marketplace> there), at the commit it has
+	# checked out, which holds its tip at least: its marketplace's ref (the
+	# default branch unless it was added at another) as Claude Code last
+	# fetched it, which can be newer than the cached version this script runs
+	# from. It is the source Claude Code installs this script from, so trusting
+	# it trusts nothing this script's own updates don't.
+	vblob=$(printf '%s\n' "$inst" | awk '{ p = $0; sub(/^[^ ]* /, "", p) } p == ".claude-plugin/plugin.json" { print $1 }')
+	hit='' hit_repo='' searched='' near='' near_c=''
+	if [ -n "$vblob" ]; then
+		# The repository under review counts only when it is the repository this
+		# script came from, by its origin, however spelled: a fork's history, or
+		# a repository's that vendors this plugin, never vouches for an install.
+		# A fork whose own marketplace this script came from is that repository,
+		# so its history does. Every case that skips it is named in the refusal.
+		self_url=$(self_origin)
+		top_url=$(norm_url "$(gr "$top" config --get remote.origin.url 2>/dev/null)")
+		if [ -z "$top_url" ]; then
+			searched="not the repository under review, which has no origin"
+		elif [ -z "$self_url" ]; then
+			searched="not the repository under review, since the repository this script came from has no origin to compare it with"
+		elif [ "$top_url" != "$self_url" ]; then
+			searched="not the repository under review, whose origin ($top_url) isn't the one this script came from ($self_url)"
+		elif gr "$top" rev-parse --verify --quiet refs/remotes/origin/HEAD >/dev/null 2>&1; then
+			match_in "$top" refs/remotes/origin/HEAD "the repository under review's origin/HEAD" || true
+		elif gr "$top" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null 2>&1; then
+			match_in "$top" refs/remotes/origin/main "the repository under review's origin/main" || true
+		else
+			searched="not the repository under review, which has no origin/HEAD or origin/main"
+		fi
+		if [ -z "$hit" ] && clone=$(marketplace_clone); then
+			match_in "$clone" HEAD "Claude Code's clone of its marketplace ($clone)" || true
+		fi
+	fi
+	[ -n "$vblob" ] ||
+		unavailable "agy's ticket-workflow ($named) has no .claude-plugin/plugin.json, so it isn't a version this repository shipped; agy reviews beside it only when it is one"
+	if [ -z "$hit" ]; then
+		# Where it parts from the version it names, the newest commit holding
+		# that version: a stray file in the folder it was installed from (an
+		# editor's backup, a .DS_Store) shows up here, by path.
+		differ=''
+		if [ -n "$near" ]; then
+			differ=$(LR_A="$near" LR_B="$inst" awk '
+				function load(s, m,   n, i, a, l, o) {
+					n = split(s, a, "\n")
+					for (i = 1; i <= n; i++) {
+						l = a[i]; if (l == "") continue
+						o = l; sub(/ .*/, "", o); sub(/^[^ ]* /, "", l); m[l] = o
+					}
+				}
+				BEGIN {
+					load(ENVIRON["LR_A"], A); load(ENVIRON["LR_B"], B)
+					for (p in B) if (!(p in A)) print "extra " p; else if (A[p] != B[p]) print "changed " p
+					for (p in A) if (!(p in B)) print "missing " p
+				}' | LC_ALL=C sort | LC_ALL=C tr -cd 'A-Za-z0-9._/ \n-')
+			n_differ=$(printf '%s\n' "$differ" | grep -c .)
+			differ="; it differs from the newest commit holding its version ($near_c) in $n_differ path(s): $(printf '%s\n' "$differ" | head -n 3 | paste -sd, - | sed 's/,/, /g')$([ "$n_differ" -le 3 ] || printf ', …')"
+		fi
+		unavailable "agy's ticket-workflow ($named) isn't, byte for byte, a version of plugins/ticket-workflow this repository's default branch holds (searched: ${searched:-no clone of this repository here})$differ; agy reviews beside it only when it is one"
+	fi
+	# What that version brings into agy, read from git: the shipped bytes,
+	# which are the installed ones. Its top holds only what loads nothing
+	# beyond its manifests, skills and hooks.json; an empty directory, which
+	# the comparison above can't see, counts too.
+	top_entries=$(cd / && find "$real" -mindepth 1 -maxdepth 1 -print | LR_DIR="$real/" awk '{ print substr($0, length(ENVIRON["LR_DIR"]) + 1) }' | LC_ALL=C sort)
+	while IFS= read -r e; do
+		case $e in
+		'' | .antigravity-plugin | .claude-plugin | hooks | hooks.json | scripts | skills | tests) ;;
+		*) unavailable "agy's ticket-workflow (its files as shipped at $hit) has '$(printf '%s' "$e" | LC_ALL=C tr -cd 'A-Za-z0-9._-')' at its top, which Antigravity may load beside the reviewer and this script doesn't allow (only .antigravity-plugin, .claude-plugin, hooks, hooks.json, scripts, skills and tests)" ;;
+		esac
+	done <<EOF
+$top_entries
+EOF
+	for e in .antigravity-plugin .claude-plugin; do
+		[ -z "$(printf '%s\n' "$inst" | awk -v d="$e/" '{ p = $0; sub(/^[^ ]* /, "", p) } index(p, d) == 1 && p != d "plugin.json"')" ] ||
+			unavailable "agy's ticket-workflow, as shipped at $hit, has more than plugin.json in $e, which this script doesn't allow"
+		keys=$(gr "$hit_repo" cat-file blob "$hit:plugins/ticket-workflow/$e/plugin.json" 2>/dev/null |
+			jq -r 'if type == "object" then keys_unsorted[] else error("not an object") end' 2>/dev/null) ||
+			unavailable "agy's ticket-workflow, as shipped at $hit, has no readable $e/plugin.json"
+		while IFS= read -r k; do
+			[ -z "$k" ] || allowed_key "$k" ||
+				unavailable "agy's ticket-workflow, as shipped at $hit, declares '$(printf '%s' "$k" | LC_ALL=C tr -cd 'A-Za-z0-9._$-')' in $e/plugin.json, which Antigravity may load something from beside the reviewer and this script doesn't allow"
+		done <<EOF
+$keys
+EOF
+	done
+	# Its hooks: hooks.json registers, under each group, only PreInvocation and
+	# PreToolUse, each the role-hook adapter's command for that event, with no
+	# field beyond the type, the command, a timeout and a PreToolUse matcher
+	# (no environment, no working directory). A version with no hooks.json
+	# registers none.
+	case $nl$inst$nl in
+	*" hooks.json$nl"*)
+		cmds=$(gr "$hit_repo" cat-file blob "$hit:plugins/ticket-workflow/hooks.json" 2>/dev/null | jq -r '
+			def cmd($ev): type == "object" and (keys - ["type", "command", "timeout"] | length) == 0
+				and .type == "command" and .command == "bash ./hooks/antigravity-hook.sh " + $ev;
+			if type == "object" and all(.[]; type == "object" and all(to_entries[];
+					.key as $ev | ($ev == "PreInvocation" or $ev == "PreToolUse") and (.value | type) == "array"
+					and all(.value[]; cmd($ev)
+						or ($ev == "PreToolUse" and type == "object" and (keys - ["matcher", "hooks"] | length) == 0
+							and (.hooks | type) == "array" and all(.hooks[]; cmd($ev))))))
+			then "ok" else "other" end' 2>/dev/null)
+		[ "$cmds" = ok ] ||
+			unavailable "agy's ticket-workflow, as shipped at $hit, has a hooks.json that registers more than 'bash ./hooks/antigravity-hook.sh <event>' on PreInvocation and PreToolUse, which this script doesn't allow"
+		;;
+	esac
+	# agy lists a version though its own manifest carries none: the only one in
+	# the folder is .claude-plugin/plugin.json's. One that differs came from
+	# somewhere this check didn't compare.
+	ver=$(gr "$hit_repo" cat-file blob "$hit:plugins/ticket-workflow/.claude-plugin/plugin.json" 2>/dev/null | jq -r '.version // empty' 2>/dev/null)
+	[[ $ver =~ ^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$ ]] || ver=unknown
+	lver=$(printf '%s' "$listing" | jq -r '.[0].version // empty | strings' 2>/dev/null)
+	[ -z "$lver" ] || [ "$lver" = "$ver" ] ||
+		unavailable "agy lists $named, but its files are version $ver as shipped at $hit, so agy takes its version from somewhere this check didn't compare"
+	agy_plugins="ticket-workflow $ver (as shipped at $hit)"
+}
+agy_global_check() { # unavailable while agy's global config holds hooks, rules or skills of its own
+	# agy's global customization root, ~/.gemini/config, loads more than
+	# plugins into every run (its own docs): its own hooks.json, rules (a
+	# rules directory, or a GEMINI.md or AGENTS.md there) and skills (a skills
+	# directory, or a skills.json that registers them from elsewhere). So do a
+	# GEMINI.md and an AGENTS.md in ~/.gemini itself. Tested live on agy
+	# 1.5.20 (#400): each of the four rule files, and rules/AGENTS.md, put its
+	# rule into a headless run (a plain .md in rules/ didn't). The rest is from
+	# its docs, and other places it may read are #443. They are
+	# refused not because the owner's own config is hostile (the threat model
+	# below trusts the calling environment) but because agy has no per-run
+	# switch to keep them out of a run that reads untrusted PR content, the
+	# reason plugins and MCP servers are refused. Nothing else in that root is
+	# judged here. Its owner can remove them, or accept that the agy pass is
+	# skipped on that machine.
+	local e what=''
+	# Its config root, as spelled or through any link on the way, must not be
+	# in a shared temporary directory, with or without a plugin: a review's
+	# terminal could plant a plugin, hooks or rules there for every later agy
+	# run. (Hardening: the home and its links are the calling environment.)
+	! shared_tmp "$home/.gemini/config" ||
+		unavailable "agy's config ($home/.gemini/config) is in, or reached through, a shared temporary directory, where a review's sandboxed terminal could plant what later agy runs load outside the sandbox"
+	for e in .gemini/GEMINI.md .gemini/AGENTS.md .gemini/config/hooks.json .gemini/config/rules \
+		.gemini/config/GEMINI.md .gemini/config/AGENTS.md .gemini/config/skills .gemini/config/skills.json; do
+		[ ! -e "$home/$e" ] && [ ! -L "$home/$e" ] || what="${what:+$what, }~/$e"
+	done
+	[ -z "$what" ] ||
+		unavailable "agy's global config holds $what, which agy loads into every run outside its sandbox, the reviewer's included, with no switch to leave them out of one; it reviews only without them (remove them, or accept that the agy pass is skipped on this machine)"
+}
 if [ "$reviewer" = agy ]; then
 	(cd / && env -i "${envs[@]}" sh -c 'command -v jq') >/dev/null 2>&1 ||
 		unavailable "agy's tool gate needs jq, which isn't on PATH"
@@ -432,9 +968,8 @@ if [ "$reviewer" = agy ]; then
 	tools=$(cd / && env -i "${envs[@]}" "$found" mcp list 2>&1)
 	[ "$tools" = "No MCP servers configured." ] ||
 		unavailable "agy has MCP servers configured (or 'agy mcp list' failed), whose tools would run outside its sandbox; it reviews only with none"
-	tools=$(cd / && env -i "${envs[@]}" "$found" plugin list 2>&1)
-	[ "$tools" = "No plugins installed." ] ||
-		unavailable "agy has plugins installed (or 'agy plugin list' failed), whose tools would run outside its sandbox; it reviews only with none"
+	agy_global_check
+	agy_plugin_check
 fi
 
 # --- the repository and the scope --------------------------------------------
@@ -508,15 +1043,7 @@ EOF
 # it), it could swap one for a symlink to a file in the home directory, which
 # this script would then read and pass on. So every review's output directory
 # is a private one in the user's cache, which that terminal can't reach, and
-# an --out in a shared temporary directory is refused.
-shared_tmp() { # shared_tmp <dir>: succeeds when <dir> is in a shared temporary directory
-	local t
-	for t in /tmp /private/tmp /var/tmp /private/var/tmp /var/folders /private/var/folders "${TMPDIR:-/tmp}"; do
-		t=$(cd "$t" 2>/dev/null && pwd -P) || continue
-		case $1/ in "$t"/*) return 0 ;; esac
-	done
-	return 1
-}
+# an --out in a shared temporary directory (shared_tmp, above) is refused.
 made=''
 if [ -z "$out" ]; then
 	cache=${XDG_CACHE_HOME:-$home/.cache}/local-review
@@ -544,6 +1071,28 @@ if shared_tmp "$out"; then
 	[ -z "$made" ] || rmdir "$out" 2>/dev/null
 	die "--out '$out' is in a shared temporary directory, which agy's sandbox can write; leave --out out, or give a private directory"
 fi
+# Nor one that holds a PATH entry: the reviewer's workspace is inside it and
+# writable to Antigravity's terminal, and agy finds its hooks' commands
+# through PATH, outside the sandbox. (Hardening: PATH is the calling
+# environment.)
+old_ifs=$IFS
+IFS=:
+set -f
+for e in $rpath; do
+	er=$(cd "$e" 2>/dev/null && pwd -P) || er=$e
+	case $e/ in "$out"/*)
+		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		die "--out '$out' holds a PATH entry ('$e'), and the reviewer can write its workspace there; give another --out"
+		;;
+	esac
+	case $er/ in "$out"/*)
+		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		die "--out '$out' holds a PATH entry ('$e'), and the reviewer can write its workspace there; give another --out"
+		;;
+	esac
+done
+set +f
+IFS=$old_ifs
 chmod 700 "$out" 2>/dev/null
 bundle="$out/bundle"
 mkdir -p "$bundle/files" || refuse "can't make $bundle"
@@ -899,6 +1448,7 @@ echo "reviewer: $reviewer"
 echo "model: $ran_model"
 echo "effort: $effort"
 echo "sandbox: ${sandbox:-unknown}"
+[ "$reviewer" != agy ] || echo "plugins: $agy_plugins"
 echo "head: $head_sha"
 if [ -n "$from" ]; then echo "range: $from..$head_sha"; fi
 echo "files: $nfiles under review, $ncontext for context"

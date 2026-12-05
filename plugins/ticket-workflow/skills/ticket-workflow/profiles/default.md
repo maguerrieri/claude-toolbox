@@ -892,8 +892,12 @@ is the default bot; CodeRabbit or a CI review action are handled the same way (r
       whether to rotate anything.
     - `unavailable: <cause>` (6): the reviewer's own setup can't run a review here: it isn't
       installed, or isn't logged in (Codex), its install sits where its sandbox can't run it, or
-      `agy` has MCP servers, plugins or no usable jq for its gate. Each is checked before the
-      review, from `/`, never read from what a run printed.
+      `agy` has MCP servers, hooks, rules or skills of its own in its global config, a plugin
+      other than this repository's ticket-workflow as shipped (below), or no usable jq for its
+      gate. Each is checked before the
+      review, from `/`, never read from what a run printed. The cause names what was found
+      (each plugin's name, with the version and source agy lists), so the `Local review:`
+      line's `<cause>` can quote it.
     - `refused: <why>` (7): the change's files can't make the reviewer's copy (two paths landing
       on one file, names differing only in case), or something failed that the script can't
       attribute.
@@ -926,8 +930,39 @@ is the default bot; CodeRabbit or a CI review action are handled the same way (r
     starts, with its connectors, browser, plugins, hooks and web search off, no approvals, and
     never `--trust`, which would persist trust in the owner's Codex config. Antigravity's
     `--sandbox` confines only its terminal (its own `read_file` and `search_web` reached past it
-    in a test), so a hook lets it use the terminal alone, never to leave the sandbox, and it runs
-    only with no MCP servers or plugins configured. That terminal can still read and write `/tmp`,
+    in a test), so a hook lets it use the terminal alone, never to leave the sandbox. It runs with
+    no MCP server, and with no plugin but ticket-workflow, since a plugin's hooks and servers run
+    outside the sandbox (nor a `plugins.json` in agy's config, whose registrations agy loads but
+    `agy plugin list` doesn't show, tested on 1.5.20, or a folder in its plugins directory that
+    the list doesn't name):
+    ticket-workflow installed by `agy plugin install` in the home directory, with no link
+    in it, and byte for byte `plugins/ticket-workflow` as a commit on this repository's default
+    branch holds it, any version, so a release doesn't stale the install. Only the branch's
+    first-parent line counts: the states it held itself, a merge's result included, never a
+    merged branch's own commits. That history is read
+    through git, from the repository under review's `origin/HEAD` (else `origin/main`) when its
+    origin is the repository the script came from (a fork's, or one with no origin, is skipped
+    and the refusal says so), or from the clone of this repository Claude Code keeps beside its
+    plugin cache, at its marketplace's tip as Claude Code last fetched it, never from a working tree or a
+    commit the change holds. That rules out a hand-edited, third-party or imported copy, and one
+    only the change holds, but no more: `origin/HEAD` is the clone's own setting (`git remote
+    set-head` moves it), over branches anyone who can push to the repository can push, so a bad
+    commit pushed to the default branch, or a clone pointed at another branch, is the calling
+    environment's and the repository's trust (authenticating commits is #370), and no shipped
+    version can be revoked yet (#442). The version must
+    also bring agy nothing beyond its manifests, its
+    skills and the role hooks, which, in a reviewer's run (no role marker, and no Claude Code
+    session id in agy's cleaned environment, the one thing that arms their deny of a
+    `role-marker.sh` write in Claude Code's form), inject nothing, touch no file and answer
+    nothing: no MCP config, rules, subagents or tools, and no other hook command. agy's
+    global config (`~/.gemini/config`, and a `GEMINI.md` or `AGENTS.md` in `~/.gemini`, each
+    of which a live test showed loading; other places are #443) must hold no hooks, rules or
+    skills of its own either:
+    not because the owner's config is hostile, but because agy has no switch to keep them out
+    of a run that reads PR content, the reason plugins are refused. Remove them, or accept
+    that the agy pass is skipped on that machine. The script's header says why each is
+    checked; the checks on links, hard links and `PATH` are hardening against the calling
+    environment, which the threat model below trusts. That terminal can still read and write `/tmp`,
     so it can read what other processes leave there. So every review's output directory, a Codex
     review's included (an agy review beside it could reach it), is a private one in the user's
     cache, which that terminal can't reach, and an `--out` in a shared temporary directory is
@@ -939,7 +974,8 @@ is the default bot; CodeRabbit or a CI review action are handled the same way (r
     environment variables and replace refs ignored, and its diff with `--text`, so a hook the
     checkout runs on `cd` can't point the reads at another repository and the change's
     `.gitattributes` can't turn its own diff into "binary files differ". The reviewer's `PATH`
-    drops relative entries and any inside the repository; a login or config directory it gets
+    drops relative entries, any inside the repository, and any in a shared temporary directory,
+    where Antigravity's terminal could plant a command its hooks run; a login or config directory it gets
     that points into the repository, or is given as a relative path, refuses the call, and so
     does a reviewer binary that is relative or sits in the repository, or whose links can't be
     followed. Codex's install can't sit inside the home directory, whose files its profile would
