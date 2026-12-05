@@ -69,6 +69,108 @@ bash_case deny implementer "line continuations" "$(printf '%s\n' 'claude \' '  -
 bash_case deny implementer "claude by path" '~/.local/bin/claude --bg "/start-ticket 7"'
 bash_case deny implementer "prompt assigned to a variable first" 'p="/start-ticket 7"; claude --bg --name x "$p"'
 bash_case deny implementer "env prefix and assignment" 'env FOO=1 BAR=2 claude --bg "/start-ticket 7"'
+# The Antigravity runner's launch of a foreign implementer (SPAWN Step 3's
+# foreign block, #396) is an issue spawn too: its prompt, on stdin, sends the
+# child to the foreign-implementer skill.
+foreign_launch=$(printf '%s\n' "read -r -d '' name <<'LAUNCH_NAME_EOF'" 'repo #52: fix x' 'LAUNCH_NAME_EOF' \
+	'"$HOME/.local/bin/pr-notifier" antigravity launch --dir "/repo" --name "$name" <<'"'"'LAUNCH_PROMPT_EOF_k3v9'"'"'' \
+	'Read ~/.gemini/config/plugins/ticket-workflow/skills/foreign-implementer/SKILL.md whole, and follow it to work issue 52 as a ticket-workflow implementer.' \
+	'Role: implementer' 'LAUNCH_PROMPT_EOF_k3v9')
+bash_case deny implementer "the Antigravity runner launching a foreign implementer" "$foreign_launch"
+bash_case deny implementer "a foreign launch's prompt piped to the runner" \
+	"printf '%s' 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' | pr-notifier antigravity launch --dir /repo"
+bash_case deny implementer "a foreign launch's prompt as a here-string" \
+	"pr-notifier antigravity launch --dir /repo <<< 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.'"
+bash_case allow implementer "the runner launching a helper's task" \
+	"$(printf '%s\n' "pr-notifier antigravity launch --dir /repo <<'LAUNCH_PROMPT_EOF_k3v9'" 'Investigate the flaky build for #7; report back only.' 'LAUNCH_PROMPT_EOF_k3v9')"
+bash_case allow implementer "the runner's status" '"$HOME/.local/bin/pr-notifier" antigravity status'
+bash_case deny implementer "a redirection before the runner's subcommand" \
+	"$(printf '%s\n' "pr-notifier 2>/dev/null antigravity launch --dir /r <<'E'" 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' 'E')"
+bash_case deny implementer "a runner launch whose prompt is a file the command can't show" \
+	'pr-notifier antigravity launch --dir /r < /tmp/prompt.txt'
+bash_case deny implementer "the runner's own script, launched directly" \
+	"$(printf '%s\n' "bash /x/scripts/agy-runner.sh launch --dir /r <<'E'" 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' 'E')"
+bash_case deny implementer "the skill named past the prompt's first line" \
+	"$(printf '%s\n' "pr-notifier antigravity launch --dir /r <<'E'" 'Role: implementer' 'Read ~/.gemini/config/plugins/ticket-workflow/skills/foreign-implementer/SKILL.md whole.' 'E')"
+bash_case deny implementer "the skill named in other words" \
+	"$(printf '%s\n' "pr-notifier antigravity launch --dir /r <<'E'" 'Read the skill at ~/.gemini/config/plugins/ticket-workflow/skills/foreign-implementer/SKILL.md whole.' 'E')"
+# An entry point as the prompt's lead: Antigravity lists `start-ticket` and the
+# rest as skills, which hand off to the ticket-workflow skill, and that sends a
+# session on another harness to the foreign-implementer skill.
+bash_case deny implementer "a runner launch whose prompt leads with /start-ticket" \
+	"$(printf '%s\n' "pr-notifier antigravity launch --dir /r --name x <<'E'" '/start-ticket 42' 'Role: implementer' 'E')"
+bash_case deny implementer "a runner launch whose piped prompt leads with /spawn-tickets" \
+	"printf '%s' '/spawn-tickets 3 5' | pr-notifier antigravity launch --dir /r"
+# A prompt read into a variable first, then fed as a here-string of it.
+bash_case deny implementer "a runner launch fed a here-string of a variable" \
+	"$(printf '%s\n' "read -r -d '' p <<'E'" 'Read ~/.gemini/config/plugins/ticket-workflow/skills/foreign-implementer/SKILL.md whole.' 'E' \
+		'pr-notifier antigravity launch --dir /r --name x <<< "$p"')"
+bash_case deny implementer "a runner launch fed a here-string of a substituted variable" \
+	"$(printf '%s\n' "p=\"\$(cat <<'E'" 'Read ~/.gemini/config/plugins/ticket-workflow/skills/foreign-implementer/SKILL.md whole.' 'E' ')"' \
+		'pr-notifier antigravity launch --dir /r --name x <<< "$p"')"
+bash_case deny implementer "claude -p fed a here-string of a variable" \
+	"$(printf '%s\n' "read -r -d '' p <<'E'" '/start-ticket 7' 'E' 'claude -p <<< "$p"')"
+# A pipe from a command whose words aren't the prompt (a file's cat) hides
+# stdin as a < redirect does, so it is denied as that is.
+bash_case deny implementer "a runner launch piped a file" \
+	'cat /tmp/prompt.txt | "$HOME/.local/bin/pr-notifier" antigravity launch --dir /r --name x'
+bash_case allow implementer "a runner launch piped a helper's task by printf" \
+	"printf '%s' 'Investigate the flaky build for #7; report back only.' | pr-notifier antigravity launch --dir /r"
+bash_case allow implementer "a runner launch fed a helper's task as a here-string of a variable" \
+	"$(printf '%s\n' "read -r -d '' p <<'E'" 'Investigate the flaky build for #7; report back only.' 'E' \
+		'pr-notifier antigravity launch --dir /r --name x <<< "$p"')"
+# Stdin wherever the simple command sets it, before the command's name too,
+# and a here-string on fd 0 (a local review's findings on #396).
+bash_case deny implementer "a runner launch with a file on stdin before its name" \
+	'< /tmp/prompt.txt pr-notifier antigravity launch --dir /r'
+bash_case deny implementer "a runner launch with a here-string before its name" \
+	"<<< 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' pr-notifier antigravity launch --dir /r"
+bash_case deny implementer "a runner launch with a heredoc before its name" \
+	"$(printf '%s\n' "<<'E' pr-notifier antigravity launch --dir /r" 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' 'E')"
+bash_case deny implementer "a runner launch fed a here-string on fd 0" \
+	"pr-notifier antigravity launch --dir /r 0<<<'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.'"
+bash_case deny implementer "a claude -p fed a here-string on fd 0" \
+	"claude -p 0<<<'/start-ticket 7'"
+bash_case deny implementer "a claude -p with its here-string before its name" \
+	"<<< '/start-ticket 7' claude -p"
+# A pipe whose line ends after the |, a |&, and a piped command whose stdin
+# doc isn't what it prints (a cat of a file, an echo's words).
+bash_case deny implementer "a runner launch piped a file over a line break" \
+	"$(printf '%s\n' 'cat /tmp/prompt.txt |' '  pr-notifier antigravity launch --dir /r')"
+bash_case deny implementer "a runner launch piped a file by |&" \
+	'cat /tmp/prompt.txt |& pr-notifier antigravity launch --dir /r'
+bash_case deny implementer "a runner launch piped a file's cat beside a dummy here-string" \
+	"cat /tmp/prompt.txt <<<'' | pr-notifier antigravity launch --dir /r"
+bash_case deny implementer "a runner launch piped an echo of the skill beside a dummy here-string" \
+	"echo 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' <<<'' | pr-notifier antigravity launch --dir /r"
+bash_case deny implementer "a runner launch piped a heredoc's cat naming the skill" \
+	"$(printf '%s\n' "cat <<'E' | pr-notifier antigravity launch --dir /r" 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' 'E')"
+bash_case allow implementer "a runner launch piped a heredoc's cat of a helper's task" \
+	"$(printf '%s\n' "cat <<'E' | pr-notifier antigravity launch --dir /r" 'Investigate the flaky build for #7; report back only.' 'E')"
+bash_case allow implementer "a runner launch piped a helper's task by printf over a line break" \
+	"$(printf '%s\n' "printf '%s' 'Investigate the flaky build for #7; report back only.' |" '  pr-notifier antigravity launch --dir /r')"
+bash_case deny implementer "a claude -p piped the lead over a line break" \
+	"$(printf '%s\n' "printf '%s' '/start-ticket 7' |" '  claude -p')"
+# The launcher by any path and quoting.
+bash_case deny implementer "a runner launch by a single-quoted path" \
+	"'/u/me/.local/bin/pr-notifier' antigravity launch --dir /r < /tmp/prompt.txt"
+bash_case deny implementer "a runner launch by a partly quoted path" \
+	'"$HOME"/.local/bin/pr-notifier antigravity launch --dir /r < /tmp/prompt.txt'
+bash_case deny implementer "a claude launch by a quoted path with a space" \
+	"\"/Users/Jane Doe/bin/claude\" -p '/start-ticket 7'"
+# The delimiter forms the Claude Code launch cases below loop over (#409): the
+# template's placeholder copied as written, and a suffix with a hyphen.
+for delim in 'LAUNCH_PROMPT_EOF_<suffix>' LAUNCH_PROMPT_EOF_a-9; do
+	bash_case deny implementer "a foreign launch's prompt delimited by $delim" \
+		"$(printf '%s\n' "\"\$HOME/.local/bin/pr-notifier\" antigravity launch --dir /r --name \"\$name\" <<'$delim'" \
+			'Read ~/.gemini/config/plugins/ticket-workflow/skills/foreign-implementer/SKILL.md whole, and follow it to work issue 7.' "$delim")"
+done
+bash_case allow implementer "a Claude Code helper that reads the foreign skill passes" \
+	"claude --bg 'Read plugins/ticket-workflow/skills/foreign-implementer/SKILL.md and list typos in it'"
+bash_case allow implementer "a wake of a foreign session" '"$HOME/.local/bin/pr-notifier" wake antigravity agy-0123abcd --pr o/r#7'
+bash_case allow implementer "a commit message that quotes a foreign launch" \
+	"git commit -m 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.'"
+bash_case allow planner "the guard leaves a planner's launches alone, foreign ones too" "$foreign_launch"
 bash_case deny implementer "spawn edge's env -u prefix" 'env -u CLAUDE_SESSION_ID claude --bg --name x "/start-ticket 7"'
 bash_case deny implementer "after then" 'if true; then claude --bg "/start-ticket 7"; fi'
 bash_case deny implementer "command substitution" 'out=$(claude --bg "/start-ticket 7")'
