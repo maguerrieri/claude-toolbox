@@ -228,6 +228,54 @@ and `agy plugin list` run there reports no plugins. An uninstall leaves
 with every other import, so leave it in place (all tested on agy 1.5.20, #393
 and #395).
 
+#397 ran issues end to end on Antigravity under a Claude Code spawner; its
+record, one section per run, is
+`docs/superpowers/specs/2026-11-30-antigravity-live-run.md`. A foreign launch
+needs the pr-notifier with its runner, `wake`, `ping` and waits, and its launchd job
+running; `agy` on `PATH`, signed in as the sessions' user; and the plugin
+installed in `agy`'s global config, where SPAWN's prompt points and one of the
+places the runner's script rules cover. The pr-notifier README's *What an Antigravity
+launch needs, and how to tell it works* lists what shows it working, and its
+INSTALL.md's *Antigravity children* is the owner's install list. The runs used the
+edge's first form, in which the child posted each ping on its PR; since the owner's
+decision on #408 (2026-12-04) it is local messages, `pr-notifier ping` up and a
+`pr-notifier wake` with text down, which no live run has exercised yet. Three
+lessons from the runs bear on every foreign child:
+
+- **A call no rule matches goes to `agy`'s reviewers, and a refusal ends the
+  turn.** The rules are `command(git)`; the named `gh` subcommands a
+  ticket-workflow child runs, with no bare `command(gh)` (the owner's decision
+  on #408: no merge, close, reopen or `gh pr review`; both runs still had the
+  bare rule); `command(gh api)` only while #447's guard is installed and
+  current (`.plugin.gh_guard`), so until #447 lands a foreign child can't
+  reply to or resolve a review bot's threads; each script by path in
+  the global install (only while the runner's plugin check reads `match`) and
+  in the spawner's own copy (unless that copy sits under the launch
+  directory); and the notifier's `wait`, `unwait`, `subscribe`,
+  `unsubscribe` and `ping` (not `status`, which run 2 still had), matched by
+  leading tokens. The pr-notifier README's *Antigravity* has the list. A compound command
+  (`cd <worktree> && …`, `… ; echo $?`), a script called with its value on a
+  heredoc (shown for `branch-name.sh <<'EOF'`, which `agy` flags as a shell
+  operator too; `commit-id.sh` was never called), and any other program
+  (`python3 …`) match none, and an unquoted `#` (`<owner>/<repo>#<n>`), which
+  `agy` also flags, probably doesn't either. In run 2, 4 or 5 of the child's 54 unsandboxed
+  calls matched none, and the reviewers refused only one, a deliberate test. In print
+  mode a refusal cancels the turn, which
+  the runner records as `cutoff` (#417, #418; in run 1, before those fixes,
+  two such refusals read `ok`).
+- **A busy spawner holds its wakes.** A Claude Code session with a background
+  task running (a `run_in_background` Bash, a Monitor) reads `busy` to the
+  notifier, which holds each wake from its child, a turn's end or a ping, until
+  the task ends.
+- **An idle spawner could be held too** (#429): in run 2 a turn-end wake to a
+  spawner reading `status=idle state=working` was held for over two hours,
+  because a background task's completion notification had left a queued
+  count in the spawner's job state. PR #434 (pr-notifier 0.8.1) settles such
+  a count, so the wake should relay about two minutes after the spawner goes
+  quiet (shown by #434's tests, not yet in a live run). A spawner watching a
+  run still reads the child's launch record itself rather than relying on the
+  wake alone.
+
 ## Development workflow
 
 Built with the **`superpowers`** plugin (from the built-in `claude-plugins-official`
