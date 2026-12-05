@@ -442,6 +442,28 @@ script_rules() { # script_rules <handle>: an allow rule per ticket-workflow scri
 	done
 }
 
+turn_path() { # turn_path <handle>: the PATH it launched with, then any of this caller's entries it lacks
+	# Absolute entries only, each once, as the notifier's resume_path merges a
+	# Claude session's: a launch record from before #398 has none, so its
+	# turns keep the caller's PATH. Nothing printed means the caller's too.
+	jq -r --arg b "${PATH:-}" '[((.path // "") | strings), $b] | map(split(":")[]) | map(select(startswith("/")))
+		| reduce .[] as $e ([]; if any(.[]; . == $e) then . else . + [$e] end) | join(":")' "$(record "$1")" 2>/dev/null
+}
+
+launch_path() { # launch_path <dir>: this caller's PATH less each entry a turn could write to
+	# That is one under the launch directory or a temporary one (agy's
+	# sandboxed terminal writes both), where a program a turn left would run in
+	# place of a rule-allowed one, such as command(git), on every later turn
+	# (#398's self-review). Every other entry stays as it is; turn_path
+	# drops relative ones and repeats.
+	jq -nr --arg p "${PATH:-}" --arg d "$1" --arg t "${TMPDIR:-}" '
+		[$d, $t, "/tmp", "/var/tmp"] | map(select(startswith("/")) | rtrimstr("/") | select(. != ""))
+		| (. + map("/private" + .)) as $no
+		| $p | split(":")
+		| map(select(. as $e | any($no[]; . as $n | $e == $n or ($e | startswith($n + "/"))) | not))
+		| join(":")' 2>/dev/null
+}
+
 refuse_in_turn() { # refuse_in_turn <what>: a command an Antigravity turn's own calls may never run
 	# Every turn marks agy's environment (PR_NOTIFIER_AGY_TURN), so a call the
 	# agent makes can't launch a session or adopt one, under rules of its
@@ -618,9 +640,15 @@ cmd_launch() {
 	[[ $h =~ ^agy-[0-9a-f]{8}$ ]] || fail "can't make a handle"
 	(umask 077 && mkdir "$state/$h") || fail "can't make $state/$h"
 	hf=$(files_file "$h" "$hk") || fail "can't write its launch record"
+	# The launching session's PATH, which every turn runs under (turn_path), as
+	# the notifier resumes a Claude session under the PATH it recorded: a turn
+	# a check starts, with no spawner alive (#398), would otherwise get the
+	# launchd job's PATH, and every other turn its waker's. Less what a turn
+	# could write to (launch_path). (spawner.path is another thing: the
+	# spawner's own, for resuming it.)
 	jq -n --arg h "$h" --arg name "$name" --arg dir "$dir" --arg sp "$spawner" --arg cfg "$cfg" \
 		--arg sppath "$(spawner_path "$spawner")" \
-		--arg pr "$plugin_root" --argjson pt "$pt" --arg at "$(now_iso)" \
+		--arg pr "$plugin_root" --argjson pt "$pt" --arg at "$(now_iso)" --arg path "$(launch_path "$dir")" \
 		--argjson d "$(printf '%s\n' "${default_allow[@]}" | jq -Rsc 'split("\n") | map(select(. != ""))')" \
 		--slurpfile hk "$hf" \
 		--args '{handle: $h, name: $name, dir: $dir, conversation_id: null,
@@ -628,6 +656,7 @@ cmd_launch() {
 		                                                path: (if $sppath == "" then null else $sppath end)} end),
 		         allow: ($d + $ARGS.positional | unique),
 		         print_timeout: $pt, plugin_root: (if $pr == "" then null else $pr end),
+		         path: (if $path == "" then null else $path end),
 		         launched_at: $at, turns: 0, turn: null, last: null, plugin: null, allow_version: 2,
 		         hooks: {files: $hk[0], recorded_at: $at}}' \
 		${rules[@]+"${rules[@]}"} >"$(record "$h")" || { rm -f "$hf"; fail "can't write its launch record"; }
@@ -802,9 +831,11 @@ Session handle: $h"
 	# stdin.
 	args=(-p '' --input-format stream-json --output-format stream-json --print-timeout "${pt}s" --settings "$settings")
 	[ -z "$conv" ] || args+=(--conversation "$conv")
-	local env_cmd=(env) v
+	local env_cmd=(env) v p
 	for v in "${session_vars[@]}" "${turn_unset_vars[@]}"; do env_cmd+=(-u "$v"); done
 	env_cmd+=("PR_NOTIFIER_AGY_TURN=$h") # refuse_in_turn
+	p=$(turn_path "$h")
+	[ -z "$p" ] || env_cmd+=("PATH=$p")
 	# agy's own print timeout ends the turn; a hard stop five minutes past it
 	# keeps a hung agy from holding the conversation for good. Every step
 	# execs, so the pid sh writes to the lock is agy's own (holder_live).
