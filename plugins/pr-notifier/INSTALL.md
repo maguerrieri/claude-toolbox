@@ -280,6 +280,164 @@ session sees the new directory only if its own recorded `PATH` has it (one subsc
 a session started after the change does), and `pni status` doesn't flag the difference. A
 session woken earlier keeps the `PATH` it was resumed with until its process restarts.
 
+## Antigravity children (epic #374)
+
+A Claude Code spawner can launch a ticket-workflow implementer on Antigravity (`agy`)
+through this notifier's runner (the [README](README.md)'s *Antigravity*). None of this is
+needed until a repo sets `Session harness (implementer): antigravity` (ticket-workflow's
+`launch-model.md`). The steps are grouped by where each one belongs, and ordered within
+each group. #397's live run is what they rest on: its record,
+[`2026-11-30-antigravity-live-run.md`](../../docs/superpowers/specs/2026-11-30-antigravity-live-run.md),
+says what was tested and what wasn't.
+
+**This plugin, in bot's Claude config roots:**
+
+1. Update the plugin to a version with the runner, `wake`, `ping` and the waits (#392, #358), as
+   *After a plugin update* says, then check from a bot shell:
+   `~/.local/bin/pr-notifier antigravity status` prints a JSON array (`[]` before any
+   launch). A notifier from before #392 prints its usage and exits 2, and the spawner's
+   launch check then refuses to launch.
+2. Keep the launchd job running. A foreign child's waits are delivered only by `check`, so a
+   child that parks on a wait while the job is down is never woken. `pr-notifier wait`
+   refuses to register when no check has run for five minutes, and the child then waits in
+   its own turn. (A wake that arrives while the child's turn runs is held, and the runner
+   delivers it as the next turn when this one ends, through its turn-end wake of the
+   spawner. It goes to `check` only when the launch recorded no spawner, or when that
+   delivery fails and is retried.)
+3. **Put `agy` on the job's `PATH`.** A turn that `check` starts (a wait's outcome, a held
+   wake it retries or that has no spawner to carry it) runs `agy` by name under the job's
+   `PATH`, which is `wake_path` (the *Checklist*'s step 1 sets it). Install `agy` and sign it in as bot first, then
+   check that `jq -r .wake_path ~/.local/state/pr-notifier/config.json` lists `agy`'s
+   directory (`/opt/homebrew/bin` for Homebrew's cask), and if it doesn't, run `pni` again
+   as *After changing bot's shell `PATH`* says. Otherwise such a turn can't start, and the
+   child is never woken. #397's run didn't test this path: its stand-in for the job ran
+   from a shell.
+
+**bot's Antigravity config** (`~/.gemini/config`, as bot):
+
+4. **Look at what's there first**, read-only: `agy plugin list --json`, and `ls
+   ~/.gemini/config/plugins/`, since the listing leaves out a copy registered through a
+   `plugins.json` there, which `agy` still loads (the README's *The installed plugin*).
+   When either shows a `ticket-workflow` that step 6 didn't put there, such as one `agy`
+   imported from Claude Code's own plugins (`"source": "claude-code"`), **don't run steps 6
+   or 7 over it**: an
+   install or uninstall over an import replaces what the import put there, and what to do
+   with that config instead is the owner's call. (Bot's config on the owner's machine held
+   14 such imports, ticket-workflow 0.53.0 among them, for part of 2026-12-01, which nobody
+   on epic #374 installed; #397's record has the dates.) An imported ticket-workflow reads
+   `mismatch` once its version differs from the spawner's copy (step 7), and `modified` at
+   the same version when one of its scripts differs from that copy's, so a launch goes ahead
+   with a warning and its script calls go to `agy`'s reviewers. At the same version with
+   every script it has byte-identical to that copy's it reads `match`, with no warning and
+   with its scripts allowed. An import of 0.53.0 had Claude Code's own hooks wired in
+   unconverted, which did nothing even for a pinned conversation. What an import of a
+   version with the native form does wasn't checked (the repo's `AGENTS.md`, on the
+   plugin's native form).
+5. **Install after #400 lands, where you can.** PR #388's local review is an additional
+   pass, not a gate. While `agy plugin list` shows any plugin installed in bot's `agy`
+   config, its Antigravity reviewer doesn't run: `local-review.sh` reports itself
+   unavailable (exit 6), so that pass is skipped and the PR's self-review record and
+   hand-back say so (Codex's reviewer still runs). A copy that listing leaves out, such as
+   one registered through a `plugins.json` (step 4), doesn't stop it: #443 tracks that. #400 lets it run with exactly the form this repo ships installed. Any other
+   plugin installed there, imports included, has the same effect. A foreign child runs no
+   local reviewer itself, and its hand-back says so.
+6. Install it from a checkout of `main` that has #395, which made the plugin folder a native
+   Antigravity plugin, only when step 4 found no `ticket-workflow`:
+
+   ```zsh
+   agy plugin install ~/Developer/claude-toolbox/plugins/ticket-workflow
+   ```
+
+   The install counts only when it matches the copy the spawner runs (step 7, its
+   `CLAUDE_TICKET_WORKFLOW_ROOT`), usually Claude Code's installed ticket-workflow, not this
+   checkout. So update that plugin first (`/plugin marketplace update`), and check that the
+   checkout is on `main` at the same version: one ahead or behind reads `mismatch`, and one
+   on another branch can read `modified`.
+
+   SPAWN's foreign launch prompt names the installed copy's
+   `~/.gemini/config/plugins/ticket-workflow/skills/foreign-implementer/SKILL.md`, so a
+   launch without the install points the child at a file that isn't there. In a
+   conversation with no role marker the hooks inject nothing, and the one command they
+   still deny is a `role-marker.sh` write without `--antigravity`, and only where `agy`
+   inherited a Claude Code session id, as one started from a Claude Code session does (the
+   repo's `AGENTS.md`). So other `agy` runs as bot mostly can't tell they are installed.
+   The local review's `agy` reviewer can (step 5).
+
+   `agy plugin list --json` (agy 1.5.20) then prints an array with one object per plugin:
+   `name`, `enabled`, `version` (from its `.claude-plugin/plugin.json`), `source`
+   (`"antigravity"` for this install, `"claude-code"` for an import), `path` (the install
+   directory above), `skills` (the nine skill names) and `hooks` (`["ticket-workflow"]`).
+   With nothing installed it prints `[]`, and `agy plugin list` prints `No plugins
+   installed.` (#397's run 2).
+7. **Again after every ticket-workflow update on `main`**, for an install step 6 made: the
+   install is a copy, not a link. Run `agy plugin uninstall ticket-workflow`, then step 6.
+   **Only an install of the current copy counts.** At launch and each turn the runner
+   compares the installed copy with the spawning session's own copy, its version and each
+   of its `scripts/*.sh` byte for byte, and `pr-notifier antigravity status <handle>` shows
+   the result as `plugin.state`: `match`, `modified` (the same version with a script that
+   differs or that the spawner's copy lacks, which the record's `differs` lists),
+   `mismatch` (any other version, older or newer, or an import once either side has moved
+   on), `not-installed` or `unknown`. Only `match` gets the install's scripts allow rules.
+   On anything else the launch goes ahead and says so on stderr: `agy` still loads that
+   install's skills and hooks into every turn, so the child follows its skill text, while
+   the calls that text makes to its scripts go to `agy`'s reviewers (the spawner's own
+   copy keeps its rules). So an install from a branch whose scripts changed without a
+   version bump reads `modified`, while one whose skill text alone changed still reads
+   `match`: only the scripts are compared. The same check decides `gh api`: a turn gets
+   `command(gh api)` only while the install reads `match` and carries #447's guard,
+   byte-identical to the spawner's copy's (`.plugin.gh_guard` in `antigravity status`
+   reads `current`, else the first condition that failed). No install carries one before
+   #447 lands, so until then a foreign child can't reply to or resolve a review bot's
+   threads. After it, an install not redone after an update, which carries an older
+   version, reads `mismatch` and so `not-match`, and one at the current version whose
+   root `hooks.json`, `hooks/` or `scripts/` differ from the spawner's copy's reads
+   `stale`; either loses the grant.
+8. **The alternative, for a test only:** a copy of `plugins/ticket-workflow/` in the launch
+   directory's `.agents/plugins/ticket-workflow/`, which #397's run 1 used. `agy` loads a
+   workspace's plugins (skills and hooks) with no install, and `agy plugin list` there still
+   says `No plugins installed`, so #388's check sees nothing installed. But SPAWN and EPIC
+   write a prompt that names the global install's `SKILL.md`, so this works only for a
+   launch written by hand whose prompt names the copy's. And the runner gives no script
+   rule to a copy under the launch directory, which the agent could edit without review, so
+   every one of the child's script calls goes to `agy`'s reviewers. The copy sits under
+   `.agents/`, every file of which the runner records at launch, so changing any of it
+   mid-run refuses the next turn (`result=refused`; the README's *The workspace's hooks*).
+   Put the copy in a throwaway launch directory (#397 used a detached worktree in the
+   spawner's scratch directory), not the shared checkout, where it would sit as untracked
+   files every session sees. The runner's
+   plugin check reads `not-installed` for it, since it checks only the global install. The
+   owner chose the global install for normal use; this is noted, not reopened.
+
+**maguerrieri/config:**
+
+9. A system job that runs `agy remote-control serve` as bot, modeled on this plugin's
+   LaunchDaemon. It is needed only for the owner to look in on a child: without it the
+   children still run and wake their spawner, and each hand-back names the machine, the
+   conversation ID and `agy --conversation <id>` in place of a link. `agy remote-control
+   start` can't stand in, since it writes a LaunchAgent and bot has no GUI login session
+   to load it into. Check it as the spawn skill's Antigravity backend does: a process of
+   bot's whose command line ends `remote-control serve`, with a local port answering
+   `/healthz` with `"status": "ok"`. `agy remote-control status` is no check: it looks only
+   for a serve it launched itself.
+
+**maguerrieri/claude-config:**
+
+10. Nothing. The auto-mode classifier refused nothing a spawner needed in #397's runs (the
+   launch, the wakes, a wait, a raise on the child's PR), nor in #383's spike. (Since
+   2026-12-04 a spawner's line to the child, such as a raise's `raise:` hint, goes down the
+   edge as a `pr-notifier wake` with text, and a child's pings come back by `pr-notifier
+   ping`, both local: the runs didn't exercise those.) One refusal
+   comes from Claude Code itself, not from the config: a spawner in a worktree-isolated
+   background session runs under its isolation guard. On Claude Code 2.1.335 that guard
+   refused a launch whose name or prompt held "git" anywhere (`GitHub` and `digital`
+   count, and every foreign launch prompt's spawn cap names GitHub) in the shape the launch
+   forms in SPAWN and the spawn skill's `backends/antigravity.md` use, heredoc reads that a
+   later statement expands. It changed between versions, and #433 picks the form (its
+   comments and #397's record have the probes). In #397's runs the prompt came from a file
+   on stdin, and those launches ran. What a refused spawner does is
+   `backends/antigravity.md`'s to say: report the unit as not launched, with the guard's
+   message.
+
 ## Uninstall
 
 The LaunchDaemon first, in your own shell, so launchd isn't left running a job that's

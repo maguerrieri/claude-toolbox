@@ -1036,8 +1036,8 @@ read the same way (ticket-workflow's `AGENTS.md`, *Names from text in commands*,
   text. The installed version is read from its `plugin.json`, else a converted install's
   `.claude-plugin/plugin.json`; `agy`'s own manifest documents no version, so a converted
   install that keeps none reads `unknown`. A real install imported from Claude Code keeps
-  its version in `plugin.json` (read on the testing machine, whose `agy` holds ticket-workflow
-  0.53.0 that way). The check reads that folder itself, never `agy plugin list`, which
+  its version in `plugin.json` (read on the testing machine, whose `agy` held ticket-workflow
+  0.53.0 that way on 2026-12-01). The check reads that folder itself, never `agy plugin list`, which
   doesn't account for all `agy` loads: a folder placed there by hand is listed with no
   source or version (and reads `unknown` here unless its manifest has one), and a copy
   registered through a `plugins.json` in the plugins directory is loaded but not listed
@@ -1125,6 +1125,94 @@ read the same way (ticket-workflow's `AGENTS.md`, *Names from text in commands*,
   `launch` and `adopt`, and so does a session with a turn running (#449): its files could
   change under that turn between the review and the record, so trust them once it has
   ended.
+
+### What an Antigravity launch needs, and how to tell it works
+
+#397 ran issues end to end this way (its record, one section per run:
+`docs/superpowers/specs/2026-11-30-antigravity-live-run.md`). A launch needs:
+
+- **This notifier**, a version with the runner, `wake` and `ping` (#392) and the waits (#358),
+  and **its launchd job running**: a child's waits are delivered only by `check`, as are the
+  wakes and pings a direct call couldn't deliver at once. [INSTALL.md](INSTALL.md)'s *Antigravity
+  children* has the steps.
+- **`agy` on `PATH`**, the spawner's and the launchd job's, signed in as the user the
+  notifier runs as.
+- **ticket-workflow installed in `agy`'s global config, matching the spawner's copy.** The
+  prompt SPAWN and EPIC write names the global `agy plugin install`'s `SKILL.md`, and each
+  turn's script rules cover that copy's scripts when it reads `match` (*The installed
+  plugin*, above). An install at any other version reads `mismatch`, and one at the same
+  version whose scripts differ reads `modified`: either way the launch goes ahead with a
+  warning, and its script calls go to `agy`'s reviewers. That holds for an import from
+  Claude Code's own plugins too, which reads `match` only at the same version with every
+  script it has byte-identical to the spawner's copy's, and then with no warning. An
+  import of 0.53.0 had Claude Code's own hooks wired in unconverted, which did nothing
+  even for a pinned conversation; what an import of a version with the native form does
+  wasn't checked (the repo's `AGENTS.md`). Never install or uninstall over an install that
+  is already there, imported or not ([INSTALL.md](INSTALL.md), *Antigravity children*,
+  step 4). A copy in the launch directory's `.agents/plugins/ticket-workflow/` also loads,
+  with its skills and hooks, but only a launch written by hand can name it, and
+  its script calls get no rule, so every one goes to `agy`'s reviewers. #397's run 1 used
+  such a copy, before the script rules existed, and run 2 the global install. `agy`'s own
+  log has a `loaded <n> named hooks from <n> hooks.json file(s)` line whose count includes
+  the plugin when it found its hooks (`1` in #397's runs, where it was the only plugin with
+  hooks). The same install is where #447's `gh api` guard will go: until a current one is
+  there (the launch record's `.plugin.gh_guard` reads `current`), a child's `gh api` calls
+  get no rule, so it can't reply to or resolve a review bot's threads (*What the rules
+  approve*, above).
+
+What shows it working, all on this machine:
+
+- **The launch prints the handle** within seconds (`agy` showed its `init` two to three
+  seconds after launch in #397's runs), and `pr-notifier antigravity status <handle>` then
+  shows the conversation ID, `running: true` and `turns` counting up.
+- **`runner.log`** has one `turn-start n=<n> conversation=<id|new>` and one `turn-end n=<n>
+  rc=<rc> result=<ok|timeout|cutoff|failed|refused> pending=<yes|no>
+  spawner-wake=<delivered|queued|failed|dropped|none>` per turn, and a `ping n=<n>
+  kind=<kind>` line per ping: `dropped` when the notifier dropped the spawner's session
+  (`wake`'s exit 69, *Wake and ping*'s table), `none` when the launch recorded no spawner.
+- **`notifier.log`** shows each wake as a `wake-queued` line, never with its text:
+  `session=<spawner> kind=turn-ended result=<…> pinged=<…>` at a turn's end, `kind=ping
+  ping=<kind> … text=yes` for a ping, and `session=antigravity:<handle> kind=message
+  from=spawner … text=yes` for a spawner's line down the edge (`<spawner>` is the session's
+  short ID, and `pr=` follows when there is a PR). Then a `hold … reason=busy` every five
+  minutes while the spawner is busy, `wake session=<spawner> how=relay` once it goes idle,
+  and `wake session=antigravity:<handle> how=antigravity` for the child's.
+- **The spawner** gets `pr-notifier wake v1: a session you spawned ended a turn.` with a
+  `turn-ended session=antigravity:<handle> result=<…> pinged=<…>` line, and each ping as a
+  wake of its own (`… sent you a ping.`), whose text a resume quotes and a relay withholds
+  (`text=withheld`: read it in `.pings` with `pr-notifier antigravity status <handle>`).
+  Nothing on the edge goes to GitHub (the owner's decision on #408, 2026-12-04). #397's
+  runs predate it: their pings were comments on the child's PR.
+
+Four things read wrong unless you know them:
+
+- **`result=cutoff` is a turn `agy`'s print mode canceled**, on a call it refused (one no
+  rule matched, which its reviewers held), not a turn that finished: wake the child again.
+  `agy`'s `cli.log` shows `Print mode: soft-denying tool confirmation` for it. Before #418,
+  such a turn read `result=ok` (#397's run 1). Until #447's guard is installed, expect one
+  wherever the child's review step calls `gh api`, and again on each retry (*What the rules
+  approve*, above).
+- **`result=refused` is a turn the runner never started**, because a file under the
+  workspace's `.agents/` changed since it was last recorded (at launch, or by `trust`), or
+  couldn't be checked: not a failure to retry. *The workspace's hooks*, above, says what a
+  spawner does; `antigravity trust <handle>` runs only on the owner's word, never on the
+  child's ask, and not while a turn runs.
+- **A spawner with a background task running reads busy**, so its turn-end wakes wait in
+  `notifier.log`'s `hold … reason=busy` until the task ends. That includes a test loop
+  running `check` as one of its own background tasks, which kept a turn-end wake held for
+  25 minutes in #397's run 1. An in-turn `pr-wait.sh` run with `run_in_background` holds
+  them the same way.
+- **An idle spawner could be held as well** (#429). In #397's run 2 a turn-end wake to a
+  spawner whose row read `status=idle state=working` was held as `reason=busy` for over two
+  hours, where in run 1 the same state relayed through `stale-state` within about two
+  minutes. The spawner had taken a background task's completion notification, which left
+  a queued count in its job state. PR #434 (pr-notifier 0.8.1) settles such a count as
+  *Delivery* above says, so the wake should relay about two minutes after the spawner goes
+  quiet (shown by its tests, not yet in a live run), and the hold line now names the
+  `in-flight` and `tempo` it read. With relays off,
+  or once they have given up, the count still holds wakes until it clears, so a spawner
+  watching a child can always read its launch record (`pr-notifier antigravity status
+  <handle>`) rather than wait only on the wake.
 
 ## The usage-limit reset wake (#367)
 
