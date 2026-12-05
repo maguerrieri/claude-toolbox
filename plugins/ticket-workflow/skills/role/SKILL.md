@@ -32,7 +32,15 @@ parent's session, so the PreToolUse hook denies its marker write.
 Every marker read and write goes through the plugin's `scripts/role-marker.sh`
 (the skill's Session roles; `role-marker.md` has the detail), which finds this session's id itself: the
 harness's `CLAUDE_CODE_SESSION_ID` (Claude Code 2.1.132+), else the
-`CLAUDE_SESSION_ID` this plugin's SessionStart hook exports on older CLIs. The
+`CLAUDE_SESSION_ID` this plugin's SessionStart hook exports on older CLIs.
+`/role` is for Claude Code: don't run these commands from another harness,
+whose shell can hold its spawner's Claude Code id and so reach the spawner's
+marker, even where that harness lists this skill (Antigravity lists this
+plugin's skills under their own names). An implementer on Antigravity pins
+itself as the `foreign-implementer` skill says, with the script's
+`--antigravity` option, and there the human's `/role none` is the
+conversation running `role-marker.sh --antigravity unpin`, on that human's
+explicit word only (`role-marker.md`, *On Antigravity*). The
 commands below run it from `$CLAUDE_TICKET_WORKFLOW_ROOT`, which the same hook
 sets. If that variable is empty, a command stops with `parameter not set`
 (bash says `parameter null or not set`);

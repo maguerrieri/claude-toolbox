@@ -180,6 +180,47 @@ record "child=planner| parent=implementer| exit 0" "id: CLAUDE_SESSION_ID when t
 	"$(pin_with CLAUDE_SESSION_ID=child)"
 record "child=planner| parent=implementer| exit 0" "id: an empty harness id falls back" \
 	"$(pin_with CLAUDE_CODE_SESSION_ID= CLAUDE_SESSION_ID=child)"
+# Without --antigravity, Antigravity's conversation id is never read: a Claude
+# Code session started from an agy shell inherits it, and with no Claude Code
+# id of its own must write nothing rather than its agy parent's marker.
+record "child=planner| parent=implementer| exit 0" "id: Claude Code's own id wins over an inherited conversation id" \
+	"$(pin_with CLAUDE_CODE_SESSION_ID=child ANTIGRAVITY_CONVERSATION_ID=parent)"
+record "parent=implementer| exit 1" "id: an inherited conversation id alone writes nothing" \
+	"$(pin_with ANTIGRAVITY_CONVERSATION_ID=parent)"
+record "parent=implementer| exit 1" "id: empty Claude Code ids don't fall through to the conversation" \
+	"$(pin_with CLAUDE_CODE_SESSION_ID= CLAUDE_SESSION_ID= ANTIGRAVITY_CONVERSATION_ID=parent)"
+# --antigravity, the foreign-implementer skill's form: the conversation's id
+# alone, whatever Claude Code ids the shell inherited, and nothing without it.
+pin_agy() { # pin_agy [VAR=value ...]: pin_with's run with --antigravity
+	rm -rf "${roles_dir:?}"
+	mkdir -p "$roles_dir"
+	printf 'implementer\n' >"$roles_dir/parent"
+	env -i PATH="$PATH" HOME="$tmp/home" CLAUDE_SESSION_ROLES_DIR="$roles_dir" "$@" "$BASH" "$script" --antigravity pin planner 2>"$tmp/err"
+	local status=$?
+	for f in "$roles_dir"/*; do
+		[ -f "$f" ] && printf '%s=%s ' "$(basename "$f")" "$(tr '\n' '|' <"$f")"
+	done
+	printf 'exit %s' "$status"
+}
+record "child=planner| parent=implementer| exit 0" "--antigravity: the conversation's id over inherited Claude Code ids" \
+	"$(pin_agy CLAUDE_CODE_SESSION_ID=parent CLAUDE_SESSION_ID=parent ANTIGRAVITY_CONVERSATION_ID=child)"
+out=$(env -i PATH="$PATH" CLAUDE_SESSION_ROLES_DIR="$roles_dir" CLAUDE_CODE_SESSION_ID=parent ANTIGRAVITY_CONVERSATION_ID=child "$BASH" "$script" --antigravity show 2>&1)
+record "planner" "--antigravity show reads the conversation's marker, not the inherited id's" "$out"
+record "parent=implementer| exit 1" "--antigravity: no conversation id writes nothing, never the inherited one's marker" \
+	"$(pin_agy CLAUDE_CODE_SESSION_ID=parent CLAUDE_SESSION_ID=parent)"
+record 1 "--antigravity: says why" "$(grep -c 'ANTIGRAVITY_CONVERSATION_ID is not set' "$tmp/err")"
+record "parent=implementer| exit 1" "--antigravity: a conversation id that isn't a plain token" "$(pin_agy ANTIGRAVITY_CONVERSATION_ID=../parent)"
+record "parent=implementer| exit 1" "--antigravity alone is a usage error" \
+	"$(rm -rf "${roles_dir:?}"; mkdir -p "$roles_dir"; printf 'implementer\n' >"$roles_dir/parent"
+	env -i PATH="$PATH" CLAUDE_SESSION_ROLES_DIR="$roles_dir" ANTIGRAVITY_CONVERSATION_ID=x "$BASH" "$script" --antigravity 2>/dev/null
+	s=$?; for f in "$roles_dir"/*; do printf '%s=%s ' "$(basename "$f")" "$(tr '\n' '|' <"$f")"; done; printf 'exit %s' "$s")"
+# roles/reviewer.md is a charter, not a role, on Antigravity too: the
+# conversation's own marker is never written with it.
+record "parent=implementer| exit 1" "--antigravity: refuses to pin reviewer" \
+	"$(rm -rf "${roles_dir:?}"; mkdir -p "$roles_dir"; printf 'implementer\n' >"$roles_dir/parent"
+	env -i PATH="$PATH" CLAUDE_SESSION_ROLES_DIR="$roles_dir" ANTIGRAVITY_CONVERSATION_ID=child "$BASH" "$script" --antigravity pin reviewer 2>"$tmp/err"
+	s=$?; for f in "$roles_dir"/*; do printf '%s=%s ' "$(basename "$f")" "$(tr '\n' '|' <"$f")"; done; printf 'exit %s' "$s")"
+record 1 "--antigravity: says why it won't pin reviewer" "$(grep -c 'nothing written' "$tmp/err")"
 record "parent=implementer| exit 1" "id: none, nothing written" "$(pin_with)"
 record 1 "id: none says why" "$(grep -c 'no session id' "$tmp/err")"
 for bad in ../parent . 'a/b' 'a b' '..'; do
