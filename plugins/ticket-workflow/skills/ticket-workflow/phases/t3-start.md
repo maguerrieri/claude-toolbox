@@ -846,3 +846,9 @@ pending even after unwatch. Explicit revocation ends cleanup authority.
 Report actual PR and issue state, failed or uncertain
 release and outstanding cleanup. Retry only unfinished authorized cleanup
 on recovery. Never transfer on uncertain release or restart from a late wake.
+
+For deliver or land, after reconciling a verified milestone and watch
+release, and on authorized recovery after the fresh sweep, read
+`link-completion.md` beside the workflow skill for this thread's own
+links. Finish any required report and release first. Link failure stays
+local and cannot delay release or change the milestone.

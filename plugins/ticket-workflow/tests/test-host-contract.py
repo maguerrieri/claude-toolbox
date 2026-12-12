@@ -555,6 +555,85 @@ class HostContract(unittest.TestCase):
         expected = [(first, "stop")] if event == "hold" else [(first, "finish"), (first, "cleanup")]
         self.assertEqual(effects, expected)
 
+    def test_link_completion(self):
+        policy = (self.skill / "link-completion.md").read_text()
+        for ref in ("phases/t3-start.md", "t3-return.md", "SKILL.md"):
+            self.assertIn("link-completion.md", (self.skill / ref).read_text())
+        clear = {"fresh", "released", "clean", "postMergeDone", "dependenciesDone"}
+        for state, expected in [
+            ("pr merged", "complete"), ("issue open", "keep"),
+            ("issue closed allFinished", "complete"), ("issue closed", "keep"),
+            ("pr closedUnmerged", "keep"), ("pr closedUnmerged abandoned", "complete"),
+            ("pr reopened", "keep"), ("issue reopened allFinished", "keep"),
+        ]:
+            facts = clear.union(state.split())
+            self.assertEqual(decide(policy, "Completion facts", facts), expected, state)
+            if expected == "complete":
+                for missing in clear:
+                    self.assertEqual(decide(policy, "Completion facts", facts - {missing}),
+                                     "keep", (state, missing))
+
+    def test_stack_recovery(self):
+        policy = (self.skill / "link-completion.md").read_text()
+        clear = {"fresh", "released", "clean", "postMergeDone", "dependenciesDone"}
+        lower = clear.union({"pr", "merged"}) - {"postMergeDone"}
+        upper = clear.union({"pr", "merged"}) - {"clean"}
+
+        def sweep():
+            layers = [decide(policy, "Completion facts", layer) for layer in (lower, upper)]
+            issue = clear.union({"issue", "closed"})
+            if layers == ["complete", "complete"]:
+                issue.add("allFinished")
+            return layers + [decide(policy, "Completion facts", issue)]
+
+        self.assertEqual(sweep(), ["keep", "keep", "keep"])
+        lower.add("postMergeDone")  # Plugin update verified.
+        self.assertEqual(sweep(), ["complete", "keep", "keep"])
+        upper.add("clean")  # Failed cleanup recovered.
+        self.assertEqual(sweep(), ["complete"] * 3)
+        upper.add("reopened")
+        self.assertEqual(sweep(), ["complete", "keep", "keep"])
+
+    def test_current_thread_links(self):
+        fields = dict(rows(self.contract, "Link key"))["subject"].split()
+        target = dict(environment="home", thread="planner", project="toolbox",
+                      tracker="github", host="github.com", repository="org/a", kind="pr", identifier="12")
+        self.assertEqual(set(fields), set(target))
+
+        def action(link, source="agent", omit=(), extra=()):
+            facts = {"t3", "authorized", "complete", "listed", "owned", "idle",
+                     "supported", "pr", source, *extra} - set(omit)
+            if all(link.get(k) == target[k] for k in fields):
+                facts.add("exact")
+            return decide(self.contract, "Link facts", facts)
+
+        self.assertEqual(action(target), "unlink_pull_request")
+        for key in fields:
+            self.assertEqual(action(dict(target, **{key: "other"})), "retain", key)
+        for source in ("manual", "stack", "stack-dismissed", "unknown"):
+            self.assertEqual(action(target, source), "retain", source)
+        for fact in ("authorized", "owned", "listed", "complete", "idle", "supported"):
+            self.assertEqual(action(target, omit=[fact]), "retain", fact)
+        self.assertEqual(action(target, omit=["t3"]), "noop")
+        target.update(thread="implementer", kind="issue")
+        self.assertEqual(action(target, omit=["pr"], extra=["issue"]), "unlink_issue")
+
+    def test_link_recovery(self):
+        # First removal confirmed, second response lost. On a duplicate
+        # receipt the missing link stays gone and a manual replacement stays put.
+        for facts, expected in [
+            ("t3 authorized complete listed absent", "done"),
+            ("t3 authorized complete listed exact manual owned idle supported pr", "retain"),
+            ("t3 authorized complete listed exact agent owned idle supported pr", "unlink_pull_request"),
+            ("t3 authorized listed exact agent owned idle supported pr", "retain"),
+        ]:
+            self.assertEqual(decide(self.contract, "Link facts", facts.split()), expected)
+        for facts, expected in [
+            ("lost", "pending"), ("failed", "pending"), ("verified absent", "done"),
+            ("verified present", "pending"), ("pending unchanged", "quiet"),
+        ]:
+            self.assertEqual(decide(self.contract, "Link result", facts.split()), expected)
+
     def test_return_binding(self):
         doc = (self.skill / "t3-return.md").read_text()
         for ref in ("SKILL.md", "t3-assignment.md", "phases/t3-start.md"):
