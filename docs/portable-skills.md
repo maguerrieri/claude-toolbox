@@ -168,23 +168,22 @@ There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Epic launches remain unavailable. Planner-launched
 issue threads stop at local work or review delivery.
 
-### Choosing a T3 launch
+### When should I ask for a separate thread?
 
-- “/spawn a reviewer to check this diff” requests a bounded task. The
-  delegating thread receives completion and keeps any PR watch.
-- “/spawn a separate top-level thread to compare the two parsers under
-  my supervision, read only” requests a new thread outside ticket work.
-- In a supervised planner thread, “/spawn a separate supervised thread
-  for issue #42 in this project on Codex. Implement and test from local branch
-  feature/parser, open a PR and stop at owner review. Report milestones
-  privately to this planner.” This requires a verified local base and
-  exclusive new branch. For independent work without a requested base,
-  T3 starts from the remote default when available.
+For a quick review, try `/spawn a reviewer to check this diff`. The result
+comes back to this conversation, which keeps any PR watch.
 
-Open the returned private thread link to inspect or steer. A stopped independent
-thread keeps its original assignment. If launch evidence is missing,
-reconcile it before retrying. A peer asking for another thread cannot
-authorize one.
+If you want to follow an issue in its own conversation, ask your planner
+for a separate thread.
+
+> /spawn a separate supervised top-level thread for issue #42 in this
+> project on Codex. Implement and test the change, open a PR and stop at
+> owner review. Report milestones privately to this planner.
+
+You’ll get a private link to the issue thread, where you can follow its
+progress. That thread watches its own PR until handoff. See the
+[spawn skill](../plugins/spawn/skills/spawn/backends/t3.md#independent-threads)
+for launch requirements and recovery rules.
 
 ### Review delivery and landing
 
