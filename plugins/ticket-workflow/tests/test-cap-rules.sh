@@ -251,4 +251,7 @@ record 1 "foreign waits follow the profile" "$(has "$skill/../foreign-implemente
 record 1 "EPIC cloud missing-review rule is conditional" "$(has "$epic_md" 'only for a bot the effective profile requires')"
 record 1 "FINISH rechecks actual feedback after a replay" "$(has "$finish_md" 'With Copilot off, recheck threads and body entries')"
 
+record 1 "local-only stop reaches the spawner" "$(has "$profile" 'a verified local-only capped hand-back')"
+record 1 "wait for local rounds before recording owner requests" "$(has "$profile" 'settle local calls and record their round before posting')"
+
 finish

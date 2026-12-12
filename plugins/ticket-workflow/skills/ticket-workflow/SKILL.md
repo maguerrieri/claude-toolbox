@@ -454,6 +454,7 @@ gh pr create --base '<base_branch>' --title "$title" --body-file - <<'PR_BODY_EO
 ## Self-review
 Before the PR: <`/code-review high` or manual adversarial read> on <head sha>: <n> findings, <k> fixed
 Final diff: pending
+<one Local round: line per pre-PR reviewed head here, with no blank lines, omit if none>
 - <anchor> — not changing — <why>   (one per unfixed finding; omit when every finding was fixed)
 
 Review rounds: 0 (cap <cap>); 0 findings open by disposition

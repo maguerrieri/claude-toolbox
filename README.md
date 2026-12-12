@@ -197,7 +197,9 @@ confirm the executed model. T3 can report which Gemini model ran.
 Use `Local review: off` for no extra calls, `Local review: always` to
 include trivial changes, or a fixed local list such as `Local review: codex,
 agy`. Put the line in trusted project memory or the landing branch's
-instructions. See [Local reviewer](plugins/ticket-workflow/skills/ticket-workflow/profiles/default.md#review_bot)
+instructions. Existing fixed lists also need an authorized route and
+a verified CLI account binding. Without both the host reports a gap.
+See [Local reviewer](plugins/ticket-workflow/skills/ticket-workflow/profiles/default.md#review_bot)
 for permissions, model evidence, costs and re-review. These reviews
 leave Copilot policy and merge requirements unchanged.
 
@@ -208,7 +210,9 @@ Copilot off. Missing coverage stays visible and held fixes block merge.
 
 Reviewers stay read-only. The authorized implementer or coordinator uses
 the project bot to post one GitHub COMMENT review per completed call,
-including clean reviews. Each gives the model, family, exact range, findings
+including clean reviews, while the reviewed head is current. A pre-PR
+review waits for creation. Superseded heads stay in the disposition
+record as unpublished. Each published review gives the model, family, exact range, findings
 and coverage limits. [Publication rules](plugins/ticket-workflow/skills/ticket-workflow/profiles/review-publication.md)
 cover retries, stale heads and missing permissions. The PR keeps its
 separate self-review record.

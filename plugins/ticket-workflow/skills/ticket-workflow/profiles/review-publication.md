@@ -9,7 +9,8 @@ after PR creation and reconcile outstanding attempts on resume.
 
 ## Prepare one record per completed call
 
-Keep a durable private record scoped to repository, branch and then PR.
+Use the neutral Local review heading for every result. Report independence
+credit separately in Self-review. Keep a durable private record scoped to repository, branch and then PR.
 Assign a positive integer `ordinal` in launch order within each pinned
 `base`..`head` (full lowercase commit IDs). Keep that number across retries
 of publication and handoffs. A fresh review gets a new number even for

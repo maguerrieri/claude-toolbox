@@ -1293,10 +1293,11 @@ record 1 "the profile says unavailable is checked before the review, never read 
 	"$(grep -c 'review, from `/`, never read from what a run printed.' "$profile")"
 record 1 "only unavailable() prints the unavailable state" \
 	"$(grep -c 'echo "local-review: unavailable' "$script")"
-# The local pass is an additional one: its findings go to ## Self-review, and
-# the completion gate is independent of local review.
-record 1 "the profile makes the local pass additional, never the gate" \
-	"$(grep -c 'is no review round and costs none, and never changes the completion gate.' "$profile")"
+# Local reviews consume the shared budget without replacing any gate.
+record 1 "completed local reviews enter the round count" \
+	"$(grep -Fc 'Count completed reviews under *Count the rounds*.' "$profile")"
+record 1 "local coverage cannot replace the completion gates" \
+	"$(tr '\n' ' ' <"$profile" | tr -s ' ' | grep -Fc 'Neither a successful pair nor a gap replaces a required bot, CI, the two self-reviews, owner review or FINISH.')"
 record 0 "no Local review record type or answer groups remain" \
 	"$(grep -c 'Answering <' "$profile")"
 

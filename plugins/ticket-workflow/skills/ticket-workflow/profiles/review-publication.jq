@@ -27,7 +27,7 @@ else
   . as $r |
   "<!-- local-review-v1 \(.base)..\(.head) call \(.ordinal) -->" as $key |
   (if .findings==[] then "No findings." else .findings|map("- "+.)|join("\n") end) as $summary |
-  "Independent review by \(.model) (\(.family) family)\n\nReviewed head \(.head)\n\nRange \(.base)..\(.head)\n\n\($summary)\n\nCoverage limits — \(.limits)\n\n\($key)" as $body |
+  "Local review by \(.model) (\(.family) family)\n\nReviewed head \(.head)\n\nRange \(.base)..\(.head)\n\n\($summary)\n\nCoverage limits — \(.limits)\n\n\($key)" as $body |
   [.reviews[] | select(.user.login==$r.bot and ((.body // "") | contains($key)))] as $seen |
   if ($seen|length)>0 then
     if ($seen|length)==1 and ($seen[0] | .commit_id==$r.head and .state=="COMMENTED" and .body==$body and .id!=null)

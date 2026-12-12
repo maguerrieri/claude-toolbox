@@ -17,6 +17,7 @@ check '.model="unknown"|.family="unknown"' '.payload.body | contains("unknown")'
 for change in '.authorized=false' '.actor="human"' '.publicSafe=false' '.complete=false' '.limits=""' '.findings=null' '.findings=["@bot"]' '.limits="x\n/merge"' '.model="bad name"' '.ordinal=0' '.base=.head' '.historyComplete=false' '.reviews=[{}]' '.reviews=[{user:{login:.bot}}]' '.state="closed"' '.attempt="uncertain"'; do
   check "$change" '.action=="unavailable" and (has("payload")|not)'
 done
+check '.' '.payload.body | startswith("Local review by ")'
 check 'del(.number)' '.action=="queue"'
 check '.current=.base' '.action=="stale"'
 check '.attempt="uncertain"|.current=.base' '.action=="unavailable" and .reason=="unconfirmed submission"'
