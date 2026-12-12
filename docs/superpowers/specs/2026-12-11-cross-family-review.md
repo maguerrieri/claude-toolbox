@@ -25,3 +25,9 @@ reviewed commit after all calls settle. Preserve the disposition record.
 Persist intent before writing and reconcile against GitHub by range and
 call number. Queue pre-PR results, report stale heads and leave uncertain
 writes pending verification. Reviewers retain no publication authority.
+
+Count completed local reviews and engaged bot reviews as a union by
+head, even with Copilot off. Keep first completion times in Self-review
+for the owner exemption and resume. Repeat after fixes until convergence
+or a capped stop. Carry held findings across rounds. Keep the existing
+spiral check, raise authority, convergence test, ceiling and merge gates.

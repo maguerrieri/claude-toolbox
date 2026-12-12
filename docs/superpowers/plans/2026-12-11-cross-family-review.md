@@ -12,3 +12,5 @@
 5. Test the publication decision with offline GitHub fixtures, including
    clean calls, duplicate and ambiguous writes, stale commits and unsafe
    summaries. Wire the publisher into the profile and check live reviews.
+6. Exercise the shared counter across retries, owner changes, bot overlap
+   and resume. Recheck fixes with fresh pairs within the remaining budget.

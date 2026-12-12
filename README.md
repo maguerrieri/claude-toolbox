@@ -201,6 +201,11 @@ instructions. See [Local reviewer](plugins/ticket-workflow/skills/ticket-workflo
 for permissions, model evidence, costs and re-review. These reviews
 leave Copilot policy and merge requirements unchanged.
 
+After fixes, fresh reviewers check the full diff until no further fixes
+are needed or the shared cap is reached. A pair and an automated bot on
+the same head cost one round together. Local rounds count even with
+Copilot off. Missing coverage stays visible and held fixes block merge.
+
 Reviewers stay read-only. The authorized implementer or coordinator uses
 the project bot to post one GitHub COMMENT review per completed call,
 including clean reviews. Each gives the model, family, exact range, findings
