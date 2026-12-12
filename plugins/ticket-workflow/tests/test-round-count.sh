@@ -34,10 +34,10 @@ trap 'rm -rf "$tmp"' EXIT
 . "$here/lib.sh"
 
 snippet=$(extract_block "$profile" 'requests=$(gh api' |
-	sed -e 's/<pr>/35/g' -e 's/<bot login>/copilot-pull-request-reviewer/g')
+	sed -e 's/<pr>/35/g' -e 's/<publisher logins>/project-bot/g' -e 's/<bot login>/copilot-pull-request-reviewer/g')
 record yes "count snippet found in the profile" "$([ -n "$snippet" ] && echo yes || echo no)"
 
-# The stub answers the snippet's three reads: the login (STUB_LOGIN, a failure
+# The stub answers the snippet's four reads: the PR body, login (STUB_LOGIN, a failure
 # when empty), the PR comments and the reviews (fixture files in slurp shape,
 # a failure when STUB_FAIL_COMMENTS is set).
 mkdir "$tmp/bin"
@@ -114,6 +114,33 @@ shells=(bash)
 command -v zsh >/dev/null 2>&1 && shells+=(zsh)
 
 for sh in "${shells[@]}"; do
+  reset
+  request 301 'request and prior completion share a second'
+  clock=0
+  local_round 1
+  marker 302 2 301
+  review 2
+  record 2 "$sh: a tie with the request cannot exempt a later head" "$(count "$sh")"
+
+  reset
+  request 301 'two candidate heads share a second'
+  marker 302 1 301
+  local_round 1
+  clock=2
+  review 2
+  record 2 "$sh: a tied earliest head is ambiguous regardless of SHA" "$(count "$sh")"
+
+  reset
+  review 1 "<!-- local-review-v1 $(sha 9)..$(sha 1) call 1 -->"
+  reviews=$(jq -c '.[0] += {user:{login:"other"},state:"COMMENTED"}' <<<"$reviews")
+  record 0 "$sh: a stranger cannot manufacture a local round" "$(NO_BOT=yes count "$sh")"
+  reviews=$(jq -c '.[0].user.login="project-bot"' <<<"$reviews")
+  record '' "$sh: published review without its record requires recovery" "$(NO_BOT=yes count "$sh")"
+  local_round 1
+  record 1 "$sh: restored publication counts once" "$(NO_BOT=yes count "$sh")"
+  reviews=$(jq -c '.[0].commit_id="c"*40' <<<"$reviews")
+  record '' "$sh: conflicting published range requires recovery" "$(NO_BOT=yes count "$sh")"
+
   reset
   local_round 1
   local_round 1
