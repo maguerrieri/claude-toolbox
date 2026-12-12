@@ -44,7 +44,10 @@ provide the same role enforcement.
 
 ## Verify an existing installation
 
-From a clean toolbox checkout at the release you expect, select one or
+This checks user-level installations. Plugins enabled only in a project
+may appear missing or disabled. Use the live session check below for them.
+Start from the expected release with no extra files in the runtime folders,
+including ignored build artifacts. From that checkout select one or
 more hosts. For example, check both Claude Code and Codex with
 
 ```sh
@@ -61,7 +64,10 @@ per host, checks the remaining hosts and exits nonzero if any failed.
 Check the reported paths and versions before updating through the native
 manager. A different checkout revision can explain a mismatch.
 
-This checks the reported installation. It cannot detect every project
+Claude Code can report both an installation cache and a local folder it
+reads directly. Both must match. Codex reports the marketplace source,
+so the verifier checks the versioned cache under its config directory.
+The inventory check cannot detect every project
 override, extra file or duplicate skill, or prove which copy a session
 loads.
 
@@ -96,8 +102,9 @@ Claude starts its session hooks and expands a command with tools disabled.
 The test needs no model response.
 
 Run `python3 scripts/test-verify-plugins.py` for offline inventory fixtures.
-Add `--live` to install with all three native CLIs in temporary homes and
-confirm the verifier detects a changed tracker file. The verifier itself
+Add `--live` to test each available CLI in a temporary home. Missing CLIs
+are skipped. Claude Code 2.1.346, Codex 0.177.3 and Antigravity 1.5.29
+passed the native install and changed-tracker checks on macOS. The verifier itself
 never installs or updates plugins.
 
 ## What the checks showed

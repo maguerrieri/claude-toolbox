@@ -44,10 +44,19 @@ def verify(host, rows, name):
         folder = home / "plugins/cache" / MARKET / name / version
     elif host == "claude":
         folder = Path(item["installPath"])
+        if item.get("readFromFolder"):
+            if item.get("folderVersion", version) != version:
+                raise ValueError(f"{key} local folder version differs from {version}")
+            check_files(source, Path(item["readFromFolder"]))
     else:
         folder = Path(item["path"])
         if name == "ticket-workflow" and (item["source"] != "antigravity" or name not in item["hooks"]):
             raise ValueError("ticket-workflow needs a native Antigravity install with hooks")
+    check_files(source, folder)
+    print(f"{host} {name} {version} OK at {folder}")
+
+
+def check_files(source, folder):
     if not folder.is_absolute() or not folder.is_dir():
         raise ValueError(f"missing or invalid installation directory {folder}")
     for file in sorted(source.rglob("*")):
@@ -61,7 +70,6 @@ def verify(host, rows, name):
             raise ValueError(f"missing or different file {copy}")
         if bool(file.stat().st_mode & 0o111) != bool(copy.stat().st_mode & 0o111):
             raise ValueError(f"different executable permission {copy}")
-    print(f"{host} {name} {version} OK at {folder}")
 
 
 def main():
@@ -73,7 +81,10 @@ def main():
             rows = inventory(host)
             for name in ("ticket-workflow", "spawn", "conventions"):
                 verify(host, rows, name)
-        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        except KeyError as error:
+            print(f"{host}: missing inventory field {error}", file=sys.stderr)
+            failed = True
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
             print(f"{host}: {error}", file=sys.stderr)
             failed = True
     return int(failed)
