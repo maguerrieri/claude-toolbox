@@ -67,19 +67,39 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
                     self.home / ("." + host) / "plugins/cache" / MARKET / name / version)
             shutil.copytree(src, dest)
             key = name + "@" + MARKET
-            rows.append(dict(name=name, id=key, pluginId=key, enabled=True, version=version,
-                             path=str(dest), installPath=str(dest), hooks=[name], source="antigravity"))
+            # Trimmed native inventory fields. Keep the three schemas distinct.
+            row = dict(enabled=True, version=version)
+            if host == "claude":
+                row.update(id=key, scope="user", installPath=str(dest), readFromFolder=str(src),
+                           folderVersion=version)
+            elif host == "codex":
+                row.update(pluginId=key, installed=True)
+            else:
+                native = name == "ticket-workflow"
+                row.update(name=name, path=str(dest), hooks=[name] if native else [],
+                           source="antigravity" if native else "claude-code")
+            rows.append(row)
         exe.with_suffix(".json").write_text(json.dumps({"installed": rows} if host == "codex" else rows))
 
     def test_native_layout(self):
         for host in ("claude", "codex", "agy"):
             with self.subTest(host=host):
+                if LIVE and not shutil.which(host):
+                    self.skipTest(f"{host} unavailable")
                 self.install(host)
                 self.assertIn("ticket-workflow", self.invoke(host))
                 base = self.home / (".gemini/config/plugins" if host == "agy" else
                                     "." + host + "/plugins/cache/" + MARKET)
                 resource = next(base.glob("ticket-workflow/**/trackers/github.md"))
                 self.assertIn(self.home, resource.resolve().parents)
+                if host == "claude":
+                    direct = self.market / "plugins/ticket-workflow/skills/ticket-workflow/trackers/github.md"
+                    original = direct.read_bytes()
+                    direct.write_text("changed source")
+                    try:
+                        self.assertIn(str(direct), self.invoke(host, ok=False))
+                    finally:
+                        direct.write_bytes(original)
                 resource.write_text("stale")
                 self.assertIn("github.md", self.invoke(host, ok=False))
 
@@ -95,16 +115,27 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
             file.write_text(json.dumps(data))
             output = self.invoke("claude", "codex", ok=False)
             self.assertIn(reason, output)
-            self.assertIn("codex", output)
+            self.assertRegex(output, r"codex conventions [^ ]+ OK at")
 
     @unittest.skipIf(LIVE, "synthetic inventory")
     def test_imported_workflow(self):
         self.install("agy")
         file = self.home / "agy.json"
         rows = json.loads(file.read_text())
+        rows[0]["hooks"] = []
+        file.write_text(json.dumps(rows))
+        self.assertIn("native", self.invoke("agy", ok=False))
+        rows[0]["hooks"] = ["ticket-workflow"]
         rows[0]["source"] = "claude-code"
         file.write_text(json.dumps(rows))
         self.assertIn("native", self.invoke("agy", ok=False))
+
+    @unittest.skipIf(LIVE, "synthetic inventory")
+    def test_executable_bit(self):
+        self.install("codex")
+        script = next((self.home / ".codex").rglob("role-marker.sh"))
+        script.chmod(0o644 if script.stat().st_mode & 0o111 else 0o755)
+        self.assertIn("executable permission", self.invoke("codex", ok=False))
 
 
 if __name__ == "__main__":
