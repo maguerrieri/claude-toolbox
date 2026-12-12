@@ -17,7 +17,7 @@
 #   the record line, a failed, silent or wrongly sandboxed reviewer (exit 1),
 #   and a timeout that stops the reviewer's whole process group (exit 4);
 # - usage and setup errors (exit 2);
-# - Antigravity beside a plugin (#400): no plugin, or ticket-workflow alone at
+# - Antigravity beside a plugin (#400): conventions (#503) and ticket-workflow at
 #   its install path and byte for byte a version origin/HEAD (of this
 #   repository, by its origin, not a fork's) or Claude Code's marketplace
 #   clone holds, never one only the change holds; a changed, linked,
@@ -523,7 +523,7 @@ rm -f "$repo/.gitattributes"
 record 2 "a usage error" "$(run codex --base "$base" --max x)"
 record "local-review: usage error" "a usage error's last line" "$(last)"
 
-# agy runs only with no MCP servers, and no plugin but ticket-workflow as this
+# agy runs only with no MCP servers, and no plugins beyond conventions and ticket-workflow as this
 # repository shipped it (its own section below), since what they bring runs
 # outside its sandbox.
 record 6 "agy: an MCP server configured is refused" "$(STUB_MCP='github  enabled' run agy --base "$base")"
@@ -784,7 +784,7 @@ record 4 "agy: a timeout" "$(STUB_SLEEP=60 run agy --base "$base" --timeout 2s)"
 
 # --- Antigravity beside ticket-workflow ---------------------------------------------------
 
-# agy reviews beside one plugin only: this repository's ticket-workflow, byte
+# agy reviews beside verified conventions and ticket-workflow, byte
 # for byte as a commit on the default branch holds it. The repository under
 # review stands in for this one: its origin/HEAD gets a history of the real
 # plugin folder, each version a commit, built with plumbing so main and the
@@ -793,6 +793,7 @@ record 4 "agy: a timeout" "$(STUB_SLEEP=60 run agy --base "$base" --timeout 2s)"
 ship=$tmp/ship
 mkdir -p "$ship/plugins"
 cp -R "$plugin" "$ship/plugins/ticket-workflow"
+cp -R "$plugin/../conventions" "$ship/plugins/conventions"
 ship_commit() { # ship_commit <version> [<parent>]: commits $ship's plugin at <version>, printing the commit
 	local mf="$ship/plugins/ticket-workflow/.claude-plugin/plugin.json" t
 	jq --arg v "$1" '.version = $v' "$mf" >"$mf.new" && mv "$mf.new" "$mf"
@@ -850,6 +851,51 @@ mkself "$priv/self" https://example.invalid/Owner/toolbox.git
 selfscript=$priv/self/plugins/ticket-workflow/scripts/local-review.sh
 g remote add origin git@example.invalid:owner/toolbox.git
 arun() { HOME="$ahome" script="$selfscript" run "$@"; } # arun <args...>: run, with the fake home, from that checkout
+
+# agy 1.5.29 copies the skills and generates a metadata-only manifest.
+conv=$ahome/.gemini/config/plugins/conventions
+mkdir -p "$conv"
+g archive "$p1:plugins/conventions" | tar -x -C "$conv"
+jq -S '{name, description, version, author: .author.name}' "$conv/.claude-plugin/plugin.json" > "$conv/plugin.json"
+cv=$(jq -nc --arg p "$conv" --slurpfile m "$conv/plugin.json" \
+    '[{name:"conventions", path:$p, enabled:true, version:$m[0].version, source:"claude-code",
+       skills:["commit-conventions","pr-conventions","repo-instructions"]}]')
+crun() { STUB_PLUGINS_JSON="${1-$cv}" arun agy --base "$base"; }
+record 0 "verified conventions alone" "$(crun)"
+record 1 "summary includes conventions release" "$(field plugins | grep -c "conventions .*as shipped at $p1")"
+record 6 "duplicate conventions" "$(crun "$(echo "$cv" | jq -c '. + .')")"
+record 6 "wrong skill inventory" "$(crun "$(echo "$cv" | jq -c '.[0].skills = []')")"
+record 6 "unexpected registered hooks" "$(crun "$(echo "$cv" | jq -c '.[0].hooks = ["x"]')")"
+record 6 "unknown plugin beside conventions" "$(crun "$(echo "$cv" | jq -c '. + [{name:"other"}]')")"
+record 6 "unlisted conventions" "$(crun '[]')"
+mkdir "$conv/rules"
+record 6 "empty rules directory" "$(crun)"
+rmdir "$conv/rules"
+for file in hooks.json mcp_config.json skills/other; do
+    echo '{}' > "$conv/$file"
+    record 6 "extra $file" "$(crun)"
+    rm "$conv/$file"
+done
+cp "$conv/plugin.json" "$priv/saved.json"
+jq '.hooks = []' "$priv/saved.json" > "$conv/plugin.json"
+record 6 "modified generated manifest" "$(crun)"
+cp "$priv/saved.json" "$conv/plugin.json"
+skill=$conv/skills/commit-conventions/SKILL.md
+cp "$skill" "$priv/saved.md"
+echo changed >> "$skill"
+record 6 "changed conventions skill" "$(crun)"
+rm "$skill"
+ln -s "$priv/saved.md" "$skill"
+record 6 "linked conventions skill" "$(crun)"
+rm "$skill"
+cp "$priv/saved.md" "$skill"
+install_at "$p1"
+both=$(printf '%s\n' "$cv" "$(tw_json)" | jq -cs 'add')
+record 0 "verified conventions with ticket-workflow" "$(crun "$both")"
+record 0 "verified pair in reverse order" "$(crun "$(echo "$both" | jq -c reverse)")"
+echo changed >> "$inst/.claude-plugin/plugin.json"
+record 6 "conventions cannot mask workflow drift" "$(crun "$both")"
+rm -rf "$conv"
 
 install_at "$p1"
 record 0 "beside ticket-workflow: a version origin/HEAD holds, older than its tip, runs the review (a release doesn't stale the install)" "$(STUB_PLUGINS_JSON="$(tw_json)" arun agy --base "$base")"

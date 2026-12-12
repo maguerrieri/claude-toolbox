@@ -14,8 +14,14 @@ set `toolbox` to the absolute path of a trusted, persistent checkout.
 Claude Code can read directly from that directory.
 
 **Keep the Antigravity setup below out of the local reviewer account.**
-Installing extra plugins disables the isolated local reviewer. Only run
-the Antigravity commands in a separate implementation home.
+The full setup includes `spawn`, which disables standalone local review.
+For a reviewer that only needs the three conventions skills, first upgrade
+every copy of `ticket-workflow` that runs reviews to a release containing
+#503. Then run only `agy plugin install "$toolbox/plugins/conventions"`
+from a clean release. The reviewer accepts this alongside an optional
+verified native `ticket-workflow`. Older reviewers refuse `conventions`.
+If needed, remove your installation with `agy plugin uninstall conventions`
+after confirming its source and path.
 
 ```sh
 # Claude Code
