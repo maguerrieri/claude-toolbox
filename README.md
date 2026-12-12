@@ -201,6 +201,13 @@ instructions. See [Local reviewer](plugins/ticket-workflow/skills/ticket-workflo
 for permissions, model evidence, costs and re-review. These reviews
 leave Copilot policy and merge requirements unchanged.
 
+Reviewers stay read-only. The authorized implementer or coordinator uses
+the project bot to post one GitHub COMMENT review per completed call,
+including clean reviews. Each gives the model, family, exact range, findings
+and coverage limits. [Publication rules](plugins/ticket-workflow/skills/ticket-workflow/profiles/review-publication.md)
+cover retries, stale heads and missing permissions. The PR keeps its
+separate self-review record.
+
 ### Copilot review in ticket-workflow
 
 The default profile answers unsolicited feedback and resolves threads. To also

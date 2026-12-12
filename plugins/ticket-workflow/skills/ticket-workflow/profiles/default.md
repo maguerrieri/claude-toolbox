@@ -1007,6 +1007,12 @@ hand until a short page).
     the reason. Retain every outstanding disposition across pushes, even
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
+  - **Publish each completed review**, including clean and advisory reviews.
+    Follow [review-publication.md](review-publication.md) for one GitHub
+    COMMENT review per call on the reviewed SHA. Only the authorized
+    PR-owning implementer or coordinator publishes as the project bot.
+    Queue pre-PR results, reconcile against GitHub before retrying, and
+    report stale or unavailable publication. Reviewers never post.
   - **Record it in `## Self-review`**, as the self-review passes are recorded: under START Step
     7's record rules, in the same contiguous block below its `Before the PR:` and `Final diff:`
     lines, and written once the call's fixes are pushed or held. Each call gets one line: the

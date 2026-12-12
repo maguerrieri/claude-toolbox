@@ -75,6 +75,8 @@ jobs:
         run: bash plugins/ticket-workflow/tests/test-text-value.sh
       - name: Independent review selection and coverage
         run: bash plugins/ticket-workflow/tests/test-review-families.sh
+      - name: GitHub review publication and reconciliation
+        run: bash plugins/ticket-workflow/tests/test-review-publication.sh
       - name: Local review call tests (stubbed CLIs, scope, bundle, sandbox flags, timeout, withheld output)
         run: bash plugins/ticket-workflow/tests/test-local-review.sh
       - name: Owner-check tests
