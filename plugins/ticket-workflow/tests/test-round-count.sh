@@ -88,10 +88,17 @@ local_round() {
 "
 }
 count() { # count [shell]
-  jq -n --arg body "Local round: unrelated text outside the record
+  jq -n --arg body "Summary mentions Local round: outside the record
 ## Self-review
 ${rounds}
 Review rounds: 0 (cap 5); 0 findings open by disposition" '{body:$body}' >"$tmp/pr.json"
+  case ${LAYOUT:-} in
+    null) echo '{"body":null}' >"$tmp/pr.json" ;;
+    detached) jq -n --arg body "## Self-review
+
+$rounds" '{body:$body}' >"$tmp/pr.json" ;;
+    noheading) jq -n --arg body "$rounds" '{body:$body}' >"$tmp/pr.json" ;;
+  esac
 	printf '%s' "$reviews" | jq -c '[.]' >"$tmp/reviews.json"
 	if [ "${PAGES:-1}" = 2 ]; then
 		printf '%s' "$comments" | jq -c '[.[:(length / 2 | floor)], .[(length / 2 | floor):]]' >"$tmp/comments.json"
@@ -125,6 +132,9 @@ for sh in "${shells[@]}"; do
   record 3 "$sh: replay changes nothing" "$(count "$sh")"
   record 4 "$sh: no exemptions without identity" "$(STUB_LOGIN='' count "$sh")"
   record '' "$sh: missing durable body cannot reset local rounds" "$(STUB_FAIL_BODY=yes count "$sh")"
+  record '' "$sh: detached round needs repair" "$(LAYOUT=detached count "$sh")"
+  record '' "$sh: missing self-review heading needs repair" "$(LAYOUT=noheading count "$sh")"
+  record 2 "$sh: null body still counts bot rounds" "$(LAYOUT=null count "$sh")"
   rounds="Local round: malformed"
   record '' "$sh: corrupt record blocks count" "$(count "$sh")"
 

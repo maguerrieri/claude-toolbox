@@ -339,16 +339,23 @@ hand until a short page).
   the body, all review pages and owner records again. A stale total is
   no substitute for the history. If the history cannot be reconstructed,
   stop and report the gap without authorizing a push or cap marker.
+  A null body means there are no local lines to read. If any local
+  work is known, restore its record before using that count.
   Use an empty bot login when none is engaged. When adopting this policy
   on an existing PR, keep earlier no-cost passes in their original record.
   Count the first pair being reconciled under this policy and later rounds.
 
   ```bash
   rounds=$(gh api "repos/OWNER/REPO/pulls/<pr>" | jq -ce '
-    [.body | gsub("\\r\\n";"\n") | split("\n") as $lines
-     | ($lines | index("## Self-review")) as $start
-     | if $start == null then empty else $lines[$start+1:] | .[:index("")] | .[] end
-     | select(startswith("Local round:"))
+    if has("body") and (.body==null or (.body|type=="string")) then (.body // "")
+    else error("missing PR body field") end
+    | gsub("\\r\\n";"\n") | split("\n") as $lines
+    | ($lines | index("## Self-review")) as $start
+    | (if $start == null then [] else $lines[$start+1:] | .[:index("")] end) as $block
+    | if ([$lines[] | select(test("^\\s*Local round:"))] | length) !=
+         ([$block[] | select(test("^Local round:"))] | length)
+      then error("detached local round") else . end
+    | [$block[] | select(startswith("Local round:"))
      | (capture("^Local round: (?<commit_id>[0-9a-f]{40}) at (?<submitted_at>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)$")
         // error("invalid local round"))
      | select(.submitted_at | fromdateiso8601 | type=="number")]')
@@ -415,9 +422,10 @@ hand until a short page).
   request's words come from (below):
   - **The request record**: `Owner request: <the owner's words, quoted or closely summarized>
     (owner: <where and when>)`. The child posts it **right before the push that lands it, once no
-    required bot review is pending on its current head**: the count pairs a record with the first head the
-    bot reviews after it, so a record posted while a review is in flight pairs with that head and
-    frees nothing. With Copilot off, never delay an owner push for it. The words come from one of three places:
+    required bot review is pending on its current head**. Always
+    settle local calls and record their round before posting the request.
+    Otherwise the current head could be the first reviewed after the
+    request, consuming the exemption. With Copilot off, never wait for Copilot. The words come from one of three places:
     - the owner in the child's own session;
     - a comment of the owner's on the child's PR (or its issue, where the login settles it),
       which the record links. *The owner's comments*, below, says whose comment that is. The
@@ -513,12 +521,12 @@ hand until a short page).
     raise (*Raising the cap*), and the child says so. A comment that asks not to merge, or not yet,
     is a hold on the owner's approval (*The owner's approval* in that file), which the child
     honors without a record, since the comment is already on the PR.
-  - **The owner head**: a pushed head whose commits since the last head the engaged bot reviewed
+  - **The owner head**: a pushed head whose commits since the last locally or bot-reviewed head
     land nothing but owner requests, so an unreviewed CI fix or restack in between makes it an
     ordinary round. After pushing one, the child posts
     `Owner head: <the full 40-character sha> lands <each record's comment URL>`, and the round
-    count skips the bot's reviews of that head. The count checks the pairing itself: a record
-    frees only the first head the bot reviews after the record was posted, and only when a marker
+    count skips that head across both sources. The count checks the pairing itself: a record
+    frees only the first head reviewed locally or by the engaged bot after the record, and only when a marker
     posted after the record names that head; each record frees one head. So a record whose request
     rode a fix push is spent on that push and frees nothing later. A marker that frees nothing (a
     wrong sha, another head) uses nothing up, so a corrected marker still works, and a marker
@@ -707,9 +715,14 @@ hand until a short page).
   owner. It is prose to judge by, not a script: telling whether a finding is about the PR's own
   earlier fix takes a model's read. Its thresholds are starting values to tune (#359). This
   bullet is the call's one definition; both spawner charters and EPIC Step 6 point here.
-  - **When.** A child hands back at its cap (a valid cap marker) with findings held (`<m>` above 0,
-    or an `agree, held at the round cap` line in its `## Self-review`), or a child still in its
-    review loop turns fiddly (the last sub-bullet).
+  - **When.** A child hands back with held findings and a valid cap marker
+    or a verified local-only capped hand-back. For the latter, require no
+    outstanding required bot condition, a reconstructed count at or above
+    the effective cap matching the PR line, and a disposition comment
+    covering the local findings with the same held items in Self-review
+    and a matching positive `<m>`. A held self-review line also needs a
+    decision even if the round itself was clean. This grants no merge
+    authority. The too-fiddly trigger below still applies mid-loop.
   - **Decide the held findings.** You are cleared to decide each one yourself, and until someone
     does, it blocks the PR's merge (FINISH Step 1's held-findings check). Real and worth fixing
     now, with the review converging (the test below): raise (*Raising the cap*). Not worth
@@ -926,6 +939,16 @@ hand until a short page).
     Match the exact host adapter, provider account ID and model against
     the host inventory. For local CLIs use a stable non-secret account ID
     that the host can verify in the runner's sanitized environment.
+    The CLI runner does not discover accounts. Before including a CLI
+    route, match a trusted host inventory binding the executable and its
+    effective profile to one account. For example, the owner can attest
+    for this task that a dedicated OS user with a single signed-in profile
+    uses the granted account. Verify the current user and resolved binary,
+    HOME and XDG locations, CODEX_HOME and, for Claude, CLAUDE_CONFIG_DIR
+    against that binding under the runner's environment allowlist. Check
+    again on retry. A directory alone proves nothing. If profiles can
+    switch, the inventory is stale or there is no such binding, omit the
+    route. Never inspect credentials or rely on inherited API keys.
     Never publish credentials or private account names in repo instructions.
     An explicit owner instruction in this session can also authorize a
     specific route for this task within project restrictions. A reviewer
@@ -1041,7 +1064,8 @@ hand until a short page).
     the reason. Retain every outstanding disposition across pushes, even
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
-  - **Publish each completed review**, including clean and advisory reviews.
+  - **Publish each completed review while its head is current**, including
+    clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
     COMMENT review per call on the reviewed SHA. Only the authorized
     PR-owning implementer or coordinator publishes as the project bot.
