@@ -59,7 +59,9 @@ def grant_key(grant):
 
 def validate(data):
     require(isinstance(data, dict))
-    require(set(data) == {"version", "preferences", "grants"} and type(data["version"]) is int
+    require(set(data) == {"version", "revision", "preferences", "grants"})
+    require(type(data["revision"]) is int and data["revision"] >= 0)
+    require(type(data["version"]) is int
             and data["version"] == 1 and isinstance(data["grants"], list))
     validate_routes(data["preferences"])
     seen = set()
@@ -86,13 +88,12 @@ def restrictions(request):
         require(isinstance(item, dict) and item["reviewer"] in ("t3", "claude", "codex", "agy"))
         require(type(item["allowed"]) is bool)
         require(isinstance(item["model"], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*", item["model"]))
-        key = (item["reviewer"], identifier(item["provider"]), item["model"])
-        if key in seen:
-            return set()  # Ambiguous policy blocks every private route.
+        require(isinstance(item["provider"], str) and item["provider"].strip())
+        key = (item["reviewer"], item["provider"], item["model"])
         seen.add(key)
         if item["allowed"]:
             allowed.add(key)
-    return allowed
+    return allowed if len(seen) == len(limits) else set()
 
 
 def inventory_gap(route, request):
@@ -118,27 +119,26 @@ def inventory_gap(route, request):
 def resolve(data, request):
     result = {"routes": [], "gaps": [], "excludeLegacyFamilies": []}
     identifier(request["environment"])
-    limits = restrictions(request)
     all_families = ["claude", "gemini", "gpt"]
-    if request["policy"] not in ("auto", "always"):
+    if request.get("policy") not in (None, "auto", "always"):
         result["excludeLegacyFamilies"] = all_families
         result["gaps"].append(dict(family=None, reason="off, invalid or explicit CLI policy"))
         return result
     repo = request["repository"]
-    scopes = [identity(repo)]
-    if repo["organization"] is True:
-        scopes.append(identity(repo, True))
-    for scope in scopes:
+    require(type(repo["organization"]) is bool)
+    scopes = [("repository", identity(repo))]
+    if repo["organization"]:
+        scopes.append(("organization", identity(repo, True)))
+    for name, scope in scopes:
+        target = dict(environment=request["environment"], scope=name, identity=scope)
         for grant in data["grants"]:
-            if grant["environment"] != request["environment"] or grant["scope"] != (
-                    "repository" if "repoId" in scope else "organization"):
+            if grant_key(grant) != grant_key(target):
                 continue
             if grant["identity"] != scope:
-                if grant["identity"].get("repoId") == repo["repoId"]:
-                    result["excludeLegacyFamilies"] = all_families
-                    result["gaps"].append(dict(family=None, reason="changed repository identity"))
-                    return result
-                continue
+                result["excludeLegacyFamilies"] = all_families
+                result["gaps"].append(dict(family=None, reason="changed " + name + " identity"))
+                return result
+            limits = restrictions(request)
             for route in grant["routes"]:
                 family = route["model"].partition("-")[0]
                 result["excludeLegacyFamilies"].append(family)
@@ -166,6 +166,7 @@ def update(data, request):
         return dict(data, preferences=routes), {"scope": scope, "routes": routes}
     require(scope in ("repository", "organization"))
     repo = request["repository"]
+    require(type(repo["organization"]) is bool)
     require(scope == "repository" or repo["organization"] is True)
     key = dict(environment=identifier(request["environment"]), scope=scope,
                identity=identity(repo, scope == "organization"))
@@ -191,7 +192,7 @@ def storage():
         require(not (directory / ".git").exists())
         if directory.exists():
             info = directory.stat()
-            require(info.st_uid in (0, os.getuid()) and
+            require(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, os.getuid()) and
                     (not info.st_mode & 0o022 or info.st_uid == 0 and info.st_mode & stat.S_ISVTX))
     folder = root / "ticket-workflow"
     if folder.exists() or folder.is_symlink():
@@ -201,7 +202,7 @@ def storage():
 
 def read_settings(folder):
     file = folder / "reviews.json"
-    data = {"version": 1, "preferences": [], "grants": []}
+    data = {"version": 1, "revision": 0, "preferences": [], "grants": []}
     if file.exists() or file.is_symlink():
         secure(file)
         data = json.loads(file.read_text(encoding="utf8"), object_pairs_hook=unique)
@@ -218,6 +219,7 @@ def run(op, request):
         return resolve(data, request)
     require(op in ("preview", "apply"))
     updated, change = update(data, request)
+    updated["revision"] += 1
     validate(updated)
     digest = hashlib.sha256(json.dumps([data, change], sort_keys=True).encode()).hexdigest()
     if op == "preview":

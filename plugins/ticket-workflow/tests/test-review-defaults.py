@@ -157,8 +157,47 @@ class Defaults(unittest.TestCase):
         folder.chmod(0o700)
         os.link(folder / "reviews.json", self.home / "hardlink")
         self.call(xdg=root, fail=True)
+        (self.home / "hardlink").unlink()
+        self.assertEqual(len(self.call(xdg=root)["routes"]), 2)
         folder.symlink_to(folder.rename(root / "backup"))
         self.call(xdg=root, fail=True)
+
+    def test_identity_changes(self):
+        renamed = dict(self.repo, owner="new-name")
+        for routes in (self.routes, []):
+            self.save("organization", routes)
+            result = self.call(repository=renamed)
+            self.assertFalse(result["routes"])
+            self.assertEqual(set(result["excludeLegacyFamilies"]), {"claude", "gemini", "gpt"})
+        for malformed in ("Organization", "true", 1, None):
+            repo = dict(self.repo, organization=malformed)
+            self.call(repository=repo, fail=True)
+            self.call("preview", repository=repo, scope="repository", routes=[], fail=True)
+
+    def test_legacy_policy(self):
+        legacy = dict(reviewer="codex", provider="team/seat", model="gpt-test", allowed=True)
+        self.assertEqual(self.call(policy=None, restrictions=[legacy])["excludeLegacyFamilies"], [])
+        self.save()
+        allow = dict(reviewer="t3", provider="work", model="claude-test", allowed=True)
+        result = self.call(policy=None, restrictions=[legacy, allow])
+        self.assertEqual([r["provider"] for r in result["routes"]], ["work"])
+        self.call(restrictions=[allow, allow, {"reviewer": "bogus"}], fail=True)
+        self.assertFalse(self.call(policy="off", restrictions=[{}])["routes"])
+
+    def test_invalid_config_root(self):
+        root = self.home / "regular-file"
+        root.touch(mode=0o600)
+        for op in ("inspect", "resolve", "preview"):
+            self.call(op, xdg=root, scope="preferences", routes=[], fail=True)
+
+    def test_confirmation_after_revocation(self):
+        self.save(routes=[])
+        change = dict(scope="repository", routes=self.routes)
+        old = self.call("preview", **change)["confirmation"]
+        self.call("apply", confirmation=old, **change)
+        self.save(routes=[])
+        self.call("apply", confirmation=old, fail=True, **change)
+        self.assertFalse(self.call()["routes"])
 
     def test_confirmation_and_recovery(self):
         change = dict(scope="repository", routes=self.routes)
