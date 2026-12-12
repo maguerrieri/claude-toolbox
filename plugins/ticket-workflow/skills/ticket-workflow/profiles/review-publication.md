@@ -43,7 +43,10 @@ one JSON object with those fields and the following trusted inputs.
   result. Bind it only to the verified repository and PR on creation.
 - Supply numeric `number`, current authenticated GitHub login `actor`, and
   the automation login `bot` independently verified from trusted project
-  configuration or explicit owner authorization. Never use a human account,
+  configuration or explicit owner authorization. Use the exact REST login
+  for both fields and history, including the `[bot]` suffix for GitHub Apps.
+  Never strip or guess it. If the host supplies only a display name, confirm
+  the REST identity before proceeding. Never use a human account,
   infer authority from a name suffix, or switch credentials.
 - Read fresh PR `state` (lowercase), `current` head SHA and every page of
   GitHub pull request reviews for that PR. Supply `reviews` with REST fields

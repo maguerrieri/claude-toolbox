@@ -18,6 +18,9 @@ for change in '.authorized=false' '.actor="human"' '.publicSafe=false' '.complet
   check "$change" '.action=="unavailable" and (has("payload")|not)'
 done
 check '.' '.payload.body | startswith("Local review by ")'
+check '.model="claude"' '.action=="unavailable"'
+check '.model="claude-"' '.action=="unavailable"'
+check '.actor="app"|.bot="app[bot]"' '.action=="unavailable"'
 check 'del(.number)' '.action=="queue"'
 check '.current=.base' '.action=="stale"'
 check '.attempt="uncertain"|.current=.base' '.action=="unavailable" and .reason=="unconfirmed submission"'
@@ -31,6 +34,7 @@ check '.reviews=[{user:null,body:false}]' '.action=="unavailable"'
 body=$(plan . | jq -r .payload.body)
 fixture=$(printf '%s\n' "$fixture" | jq --arg body "$body" '.reviews=[{user:{login:.bot},state:"COMMENTED",commit_id:.head,body:$body,id:42}]')
 check '.attempt="uncertain"|.current=.base' '.action=="published" and .id==42'
+check '.actor="app[bot]"|.bot=.actor|.reviews[0].user.login=.actor' '.action=="published"'
 check '.reviews[0].user.login="other"' '.action=="submit"'
 check '.ordinal=2' '.action=="submit"'
 for change in '.reviews[0].state="PENDING"' '.reviews[0].commit_id=.base' '.reviews+=.reviews' '.reviews[0].body="changed\n"+.reviews[0].body'; do

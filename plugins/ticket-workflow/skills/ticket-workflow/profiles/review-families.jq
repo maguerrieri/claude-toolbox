@@ -23,6 +23,8 @@ def requests:
         else {mode:"explicit",slots:($list | distinct)} end
     end;
 
+def cli_family: {claude:"claude",codex:"gpt",agy:"gemini"}[.reviewer];
+
 def select_route($slot):
   [(.routes // [])[]
    | select(type == "object" and .allowed == true)
@@ -30,7 +32,7 @@ def select_route($slot):
    | select(.model | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._:/-]*\\z"))
    | select(.reviewer == "t3" or .reviewer == "codex" or .reviewer == "agy" or .reviewer == "claude")
    | select(.reviewer == "t3" or (.model | family) == "unknown" or
-            (.model | family) == ({claude:"claude",codex:"gpt",agy:"gemini"}[.reviewer]))
+            (.model | family) == cli_family)
    | select(if $slot.family then .reviewer != "agy" and (.model | family) == $slot.family
             else .reviewer == $slot.reviewer and ($slot.pin == null or .model == $slot.pin) end)
    | {reviewer,provider,model}][0];
@@ -46,7 +48,8 @@ def assess($input; $slot):
           outcome:($run.outcome // "missing"), credit:(
             $run.outcome == "reviewed" and
             ($actual == ($r.model | family) or
-             ($slot.family == null and $slot.pin == null and $r.model == "unknown")) and
+             ($slot.family == null and $slot.pin == null and $r.model == "unknown" and
+              $actual == ($r | cli_family))) and
             ($run.executedModel == $r.model or $run.substitutionAllowed == true) and
             ($slot.pin == null or $slot.pin == $run.executedModel) and
             ($input.unknown | not) and ($input.target | index($actual)) != null)}
