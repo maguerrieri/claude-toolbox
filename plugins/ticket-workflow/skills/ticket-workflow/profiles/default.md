@@ -463,7 +463,7 @@ hand until a short page).
       takes only from its tree's login, the one above (`messaging.md`'s `request:` has the cloud
       forms).
 
-    The child never records a change of its own choosing. A fix for a bot or self-review finding
+    The child never records a change of its own choosing. A fix for a bot, local or self-review finding
     is never an owner request, even when the owner agrees with it, or every finding could be routed
     through the owner. As with a raise, these rules bind the writer: every session in the tree
     posts as its one account, so a record's author can't show which session wrote it, or whether
@@ -556,7 +556,7 @@ hand until a short page).
     rode a fix push is spent on that push and frees nothing later. A marker that frees nothing (a
     wrong sha, another head) uses nothing up, so a corrected marker still works, and a marker
     posted late lowers the count, after which the child rewrites its `Review rounds:` line.
-  - **A head that carries anything else as well** (a fix for a bot or self-review finding, a CI
+  - **A head that carries anything else as well** (a fix for a bot, local or self-review finding, a CI
     fix, a restack, a conflict merge) is an ordinary round and gets no marker. The request rides in
     the round those fixes cost anyway, so a request never hides a fix and never costs a round
     either.
@@ -851,7 +851,7 @@ hand until a short page).
     (a ping, or EPIC Step 6's poll), check two things: whether its fix commits since the PR opened
     are at least 5 and outnumber the commits it opened with, or are 10 or more whatever the ratio,
     and whether its diff has grown well past what its issue describes. Fix commits are the ones
-    that answer a bot or self-review finding, not a CI fix, a conflict merge or an owner head's
+    that answer a bot, local or self-review finding, not a CI fix, a conflict merge or an owner head's
     commits; tell them from the opening commits by author date against the PR's `createdAt`,
     which a restack keeps. **A flag means look, not act.** If either holds, run the convergence
     test (above) on the rounds so far. When the review is converging, or has fewer than two

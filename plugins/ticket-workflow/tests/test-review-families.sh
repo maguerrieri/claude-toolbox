@@ -31,6 +31,10 @@ check "prefer evidence" '.routes=([.routes[2]+{reviewer:"agy"}]+.routes)' '["cla
 check "explicit advisory" '.routes[2].reviewer="agy" | .policy="agy"' '["agy"]' '[.launch[].reviewer]'
 check "wrong automatic CLI" '.authors=["claude"] | .routes[1].reviewer="claude"' '["t3"]' '[.launch[].reviewer]'
 check "wrong explicit CLI" '.policy="codex" | .routes[1].model="claude-opus-5"' '[]' '.launch'
+# Even a caller copying the pin into execution evidence cannot promote agy.
+agy_run='.routes[2].reviewer="agy" | .runs[2].reviewer="agy"'
+check "agy pin never earns credit" "$agy_run | .policy=\"agy (gemini-4)\"" '[["agy"],"reviewed",false,[],2]' '[.launch|map(.reviewer)] + [.report[0].outcome,.report[0].credit,.covered,.shortfall]'
+check "agy default never earns credit" "$agy_run | .policy=\"agy\" | .routes[2].model=\"unknown\" | .runs[2].model=\"unknown\" | .runs[2].substitutionAllowed=true" '[]'
 check "no grants" 'del(.routes)' '[["claude","gemini"],2]' '[.missing,.shortfall]'
 check "null grants" '.routes=null | .policy="claude"' '2' '.shortfall'
 check "mixed gap" '.authors+=["claude"]' '1' '.shortfall'
