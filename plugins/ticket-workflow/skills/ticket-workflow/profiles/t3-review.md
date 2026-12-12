@@ -55,3 +55,15 @@ their local execution path. The profile decides eligibility and credit.
    supplies no evidence. Record route errors and quota as outcomes.
    Do not silently fall back to a different provider or launch method.
    Return all outcomes together to the profile for reconciliation.
+
+## Publishing from T3
+
+For both CLI and delegated results, the designated publisher follows
+`review-publication.md`. Read the current PR with `pull_request_read`.
+Use authoritative GitHub review data for fields missing from the timeline,
+including the reviewed commit. For a submit decision use
+`pull_request_review` with the verified repository and number,
+`verdict:"comment"`, `expectedHeadSha` from the payload's `commit_id`
+and the exact body. Require a host that honors the pin for comments.
+Verify the resulting review on GitHub. If pinning or verification is
+unavailable, report the gap. Never give the reviewer write access.
