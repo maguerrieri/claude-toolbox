@@ -87,11 +87,12 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
             elif host == "codex":
                 row.update(pluginId=key, installed=True)
             else:
-                native = name == "ticket-workflow"
+                native = name in ("ticket-workflow", "conventions")
                 row.update(name=name, path=str(dest),
                            skills=[f.parent.name for f in src.glob("skills/*/SKILL.md")],
-                           hooks=[name] if native else [],
                            source="antigravity" if native else "claude-code")
+                if name == "ticket-workflow":
+                    row["hooks"] = [name]
             rows.append(row)
         exe.with_suffix(".json").write_text(json.dumps({"installed": rows} if host == "codex" else rows))
 
@@ -111,6 +112,12 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
         self.assertIn("ticket-workflow", self.invoke(host))
         base = self.home / (".gemini/config/plugins" if host == "agy" else
                             "." + host + "/plugins/cache/" + MARKET)
+        if host == "agy":
+            # Native packaging must preserve the whole tree without a generated root manifest.
+            def files(folder):
+                return {f.relative_to(folder): f.read_bytes() for f in folder.rglob("*") if f.is_file()}
+
+            self.assertEqual(files(ROOT / "plugins/conventions"), files(base / "conventions"))
         resource = next(base.glob("ticket-workflow/**/trackers/github.md"))
         self.assertIn(self.home, resource.resolve().parents)
         if host == "claude":
@@ -183,6 +190,9 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
         self.install("agy")
         file = self.home / "agy.json"
         rows = json.loads(file.read_text())
+        file.write_text(json.dumps([{**r, "source": "claude-code"} if r["name"] == "conventions"
+                                    else r for r in rows]))
+        self.assertIn("conventions needs a native", self.invoke("agy", ok=False))
         for key, value, reason in (("hooks", None, "native"), ("hooks", "ticket-workflow", "native"),
                                    ("skills", [1, "x"], "skills"), ("skills", [], "skills")):
             file.write_text(json.dumps([{**rows[0], key: value}] + rows[1:]))

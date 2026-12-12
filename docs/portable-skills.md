@@ -13,9 +13,19 @@ registration and keep the existing source. For a new local registration,
 set `toolbox` to the absolute path of a trusted, persistent checkout.
 Claude Code can read directly from that directory.
 
-**Keep the Antigravity setup below out of the local reviewer account.**
-Installing extra plugins disables the isolated local reviewer. Only run
-the Antigravity commands in a separate implementation home.
+**Reviewer accounts can install conventions separately.** Skip the full
+Antigravity setup below because `spawn` disables standalone local review.
+To use the three conventions skills, first upgrade
+every copy of `ticket-workflow` that runs reviews to a release containing
+#503. Check `agy plugin list` for an existing install first. Remove an old
+converted copy only after confirming you own it and intend to replace it.
+Then run only `agy plugin install "$toolbox/plugins/conventions"`
+from a released commit on `main` with no extra files, including ignored
+files, in the plugin folder. Check that `agy plugin list` reports
+`Source: antigravity` for `conventions` (0.7.0 or later). A verified native
+`ticket-workflow` can coexist with it. Older reviewers refuse `conventions`.
+If needed, remove your installation with `agy plugin uninstall conventions`
+after confirming its source and path.
 
 ```sh
 # Claude Code
@@ -37,8 +47,9 @@ agy plugin install "$toolbox/plugins/conventions"
 
 Claude's project settings also need each dependency enabled explicitly
 (see [Usage](../README.md#usage)). On Codex, installing `defaults` alone
-doesn't supply this set. Antigravity copies the native workflow plugin and
-converts the other two from Claude format. Keep the native role hooks by
+doesn't supply this set. All three hosts use the same conventions skills.
+Antigravity copies `ticket-workflow` and `conventions` natively and converts
+only `spawn` from Claude format. Keep the native role hooks by
 installing the workflow folder directly. An imported Claude copy can't
 provide the same role enforcement.
 
