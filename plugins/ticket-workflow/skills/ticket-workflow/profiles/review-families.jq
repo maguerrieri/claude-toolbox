@@ -46,7 +46,7 @@ def assess($input; $slot):
       | ($run.executedModel | family) as $actual
       | $r + {expected:($r.model | family), family:$actual, executedModel:$run.executedModel,
           outcome:($run.outcome // "missing"), credit:(
-            $run.outcome == "reviewed" and
+            $r.reviewer != "agy" and $run.outcome == "reviewed" and
             ($actual == ($r.model | family) or
              ($slot.family == null and $slot.pin == null and $r.model == "unknown" and
               $actual == ($r | cli_family))) and
