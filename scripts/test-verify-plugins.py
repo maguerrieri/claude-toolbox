@@ -21,17 +21,21 @@ class Verify(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.home = Path(tmp.name).resolve()
+        root = Path(tmp.name).resolve()
+        self.home = root / "home"
+        self.work = root / "empty"
+        for folder in (self.home, self.work, root / "tmp"):
+            folder.mkdir()
         self.env = dict(HOME=str(self.home), CODEX_HOME=str(self.home / ".codex"),
-                        CLAUDE_CONFIG_DIR=str(self.home / ".claude"), TMPDIR=str(self.home),
+                        CLAUDE_CONFIG_DIR=str(self.home / ".claude"), TMPDIR=str(root / "tmp"),
                         PATH=os.environ["PATH"] if LIVE else str(self.home))
         (self.home / ".codex").mkdir()
-        self.market = self.home / "market place"
+        self.market = root / "market place"
         for folder in [".claude-plugin", *("plugins/" + name for name in NAMES)]:
             shutil.copytree(ROOT / folder, self.market / folder)
 
     def invoke(self, *args, ok=True):
-        result = subprocess.run([sys.executable, VERIFY, *args], cwd=self.home, env=self.env,
+        result = subprocess.run([sys.executable, VERIFY, *args], cwd=self.work, env=self.env,
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.assertEqual(result.returncode, 0 if ok else 1, result.stdout)
         return result.stdout
@@ -39,7 +43,7 @@ class Verify(unittest.TestCase):
     def install(self, host):
         if LIVE:
             def plugin(*args):
-                subprocess.run([host, "plugin", *args], cwd=self.home, env=self.env,
+                subprocess.run([host, "plugin", *args], cwd=self.work, env=self.env,
                                timeout=60, check=True, stdin=subprocess.DEVNULL)
             if host != "agy":
                 plugin("marketplace", "add", str(self.market))
@@ -76,40 +80,52 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
                 row.update(pluginId=key, installed=True)
             else:
                 native = name == "ticket-workflow"
-                row.update(name=name, path=str(dest), hooks=[name] if native else [],
+                row.update(name=name, path=str(dest),
+                           skills=[f.parent.name for f in src.glob("skills/*/SKILL.md")],
+                           hooks=[name] if native else [],
                            source="antigravity" if native else "claude-code")
             rows.append(row)
         exe.with_suffix(".json").write_text(json.dumps({"installed": rows} if host == "codex" else rows))
 
-    def test_native_layout(self):
-        for host in ("claude", "codex", "agy"):
-            with self.subTest(host=host):
-                if LIVE and not shutil.which(host):
-                    self.skipTest(f"{host} unavailable")
-                self.install(host)
-                self.assertIn("ticket-workflow", self.invoke(host))
-                base = self.home / (".gemini/config/plugins" if host == "agy" else
-                                    "." + host + "/plugins/cache/" + MARKET)
-                resource = next(base.glob("ticket-workflow/**/trackers/github.md"))
-                self.assertIn(self.home, resource.resolve().parents)
-                if host == "claude":
-                    direct = self.market / "plugins/ticket-workflow/skills/ticket-workflow/trackers/github.md"
-                    original = direct.read_bytes()
-                    direct.write_text("changed source")
-                    try:
-                        self.assertIn(str(direct), self.invoke(host, ok=False))
-                    finally:
-                        direct.write_bytes(original)
-                resource.write_text("stale")
-                self.assertIn("github.md", self.invoke(host, ok=False))
+    def test_claude(self):
+        self.check_layout("claude")
 
+    def test_codex(self):
+        self.check_layout("codex")
+
+    def test_agy(self):
+        self.check_layout("agy")
+
+    def check_layout(self, host):
+        if LIVE and not shutil.which(host):
+            self.skipTest(f"{host} unavailable")
+        self.install(host)
+        self.assertIn("ticket-workflow", self.invoke(host))
+        base = self.home / (".gemini/config/plugins" if host == "agy" else
+                            "." + host + "/plugins/cache/" + MARKET)
+        resource = next(base.glob("ticket-workflow/**/trackers/github.md"))
+        self.assertIn(self.home, resource.resolve().parents)
+        if host == "claude":
+            direct = self.market / "plugins/ticket-workflow/skills/ticket-workflow/trackers/github.md"
+            original = direct.read_bytes()
+            direct.write_text("changed source")
+            try:
+                self.assertIn(str(direct), self.invoke(host, ok=False))
+            finally:
+                direct.write_bytes(original)
+        resource.write_text("stale")
+        self.assertIn("github.md", self.invoke(host, ok=False))
     @unittest.skipIf(LIVE, "synthetic inventory")
     def test_bad_inventory(self):
         self.install("claude")
         self.install("codex")
         file = self.home / "claude.json"
         rows = json.loads(file.read_text())
-        for data, reason in ((rows[1:], "missing"), (rows + rows, "duplicate"),
+        project = dict(rows[0], scope="project")
+        file.write_text(json.dumps(rows + [project]))
+        self.invoke("claude")
+        for data, reason in (([project] + rows[1:], "missing ticket-workflow"),
+                             (rows[1:], "missing ticket-workflow"), (rows + rows, "duplicate"),
                              ([dict(rows[0], enabled=False)] + rows[1:], "disabled"),
                              ([dict(rows[0], version="old")] + rows[1:], "version")):
             file.write_text(json.dumps(data))
@@ -122,6 +138,10 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
         self.install("agy")
         file = self.home / "agy.json"
         rows = json.loads(file.read_text())
+        for key, value, reason in (("hooks", None, "native"), ("hooks", "ticket-workflow", "native"),
+                                   ("skills", [], "skills")):
+            file.write_text(json.dumps([{**rows[0], key: value}] + rows[1:]))
+            self.assertIn(reason, self.invoke("agy", ok=False))
         rows[0]["hooks"] = []
         file.write_text(json.dumps(rows))
         self.assertIn("native", self.invoke("agy", ok=False))
@@ -129,6 +149,13 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
         rows[0]["source"] = "claude-code"
         file.write_text(json.dumps(rows))
         self.assertIn("native", self.invoke("agy", ok=False))
+
+    @unittest.skipIf(LIVE, "synthetic inventory")
+    def test_config_paths(self):
+        self.install("codex")
+        for value in ("../home/.codex", "~/.codex", ""):
+            self.env["CODEX_HOME"] = value
+            self.invoke("codex")
 
     @unittest.skipIf(LIVE, "synthetic inventory")
     def test_executable_bit(self):

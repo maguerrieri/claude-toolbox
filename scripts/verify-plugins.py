@@ -12,6 +12,14 @@ MARKET = "maguerrieri-toolbox"
 KEY = {"claude": "id", "codex": "pluginId", "agy": "name"}
 
 
+def normalize_home(host):
+    key = {"claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME"}.get(host)
+    if key and key in os.environ:
+        value = os.environ.pop(key)
+        if value:
+            os.environ[key] = str(Path(value).expanduser().absolute())
+
+
 def inventory(host):
     # Keep project-specific settings out of the user inventory.
     with tempfile.TemporaryDirectory() as cwd:
@@ -28,6 +36,8 @@ def inventory(host):
 def verify(host, rows, name):
     key = name if host == "agy" else name + "@" + MARKET
     matches = [row for row in rows if row[KEY[host]] == key]
+    if host == "claude":
+        matches = [row for row in matches if row.get("scope") == "user"]
     if not matches:
         raise ValueError(f"missing {key}")
     if len(matches) > 1:
@@ -50,7 +60,12 @@ def verify(host, rows, name):
             check_files(source, Path(item["readFromFolder"]))
     else:
         folder = Path(item["path"])
-        if name == "ticket-workflow" and (item["source"] != "antigravity" or name not in item["hooks"]):
+        expected = sorted(f.parent.name for f in source.glob("skills/*/SKILL.md"))
+        if not isinstance(item.get("skills"), list) or sorted(item["skills"]) != expected:
+            raise ValueError(f"{name} indexed skills differ from checkout")
+        hooks = item.get("hooks")
+        if name == "ticket-workflow" and (item["source"] != "antigravity"
+                                          or not isinstance(hooks, list) or name not in hooks):
             raise ValueError("ticket-workflow needs a native Antigravity install with hooks")
     check_files(source, folder)
     print(f"{host} {name} {version} OK at {folder}")
@@ -61,7 +76,7 @@ def check_files(source, folder):
         raise ValueError(f"missing or invalid installation directory {folder}")
     for file in sorted(source.rglob("*")):
         rel = file.relative_to(source)
-        if rel.parts[0] not in ("skills", "scripts", "hooks", "hooks.json") or not file.is_file():
+        if rel.parts[0] not in ("skills", "scripts", "hooks", "hooks.json", ".antigravity-plugin") or not file.is_file():
             continue
         if "__pycache__" in rel.parts or file.name == ".DS_Store":
             continue
@@ -78,13 +93,17 @@ def main():
     failed = False
     for host in parser.parse_args().hosts:
         try:
+            normalize_home(host)
             rows = inventory(host)
             for name in ("ticket-workflow", "spawn", "conventions"):
                 verify(host, rows, name)
+        except subprocess.CalledProcessError as error:
+            print(f"{host}: {error} {(error.stderr or '').strip()[-500:]}", file=sys.stderr)
+            failed = True
         except KeyError as error:
             print(f"{host}: missing inventory field {error}", file=sys.stderr)
             failed = True
-        except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
+        except (OSError, RuntimeError, ValueError, TypeError, subprocess.SubprocessError) as error:
             print(f"{host}: {error}", file=sys.stderr)
             failed = True
     return int(failed)
