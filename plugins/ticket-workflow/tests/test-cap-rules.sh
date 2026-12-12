@@ -259,4 +259,5 @@ record 1 "local time uses the GitHub clock for owner exemptions" "$(has "$profil
 record 1 "creation counts pre-PR rounds" "$(has "$skill/SKILL.md" 'distinct reviewed heads before creation')"
 record 1 "refresh even without new rounds" "$(has "$skill/SKILL.md" 'even if no new round runs')"
 
+record 1 "a clean round supersedes the last held comment" "$(has "$profile" 'post a superseding disposition comment even after a clean round')"
 finish
