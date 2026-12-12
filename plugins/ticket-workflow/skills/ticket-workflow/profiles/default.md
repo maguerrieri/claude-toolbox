@@ -318,14 +318,40 @@ hand until a short page).
   If every entry is "not changing" (no push), don't
   re-request a review for a fresh verdict — Copilot restates unchanged findings and re-opens the gate.
 
-- **Count the rounds.** A round is one review by the **engaged bot** on a **new head** — a review
-  whose `commit_id` no earlier counted review carried. A re-request without a push (a fresh review
-  on the same head) is not a round, and neither is an *unable to review* body or a review of an
-  **owner head** (*Owner requests*, the next bullet): only the rounds automated review drives
-  count. Read the count off the PR each time, never from memory, so a later turn or a fresh
-  coordinator gets the same answer. The first read collects the owner-request comments, and the
-  second counts the heads and skips the ones they free:
+- **Count the rounds.** Count the union of reviewed heads, even with
+  Copilot off. Each full head SHA costs one round when at least one local
+  call completes a substantive review or the engaged bot reviews it.
+  Group the pair, extra calls, retries, publications and overlapping bot
+  reviews on that SHA together. An unable body, failed or unavailable
+  attempt, skipped identical clean restack or push alone adds nothing.
+  Apply *Owner requests* to the union by earliest review time, once per
+  head. Owner-only work is exempt. A fix bundled with it still counts.
+
+  In the contiguous `## Self-review` block append one durable line
+  `Local round: <full head sha> at <YYYY-MM-DDTHH:MM:SSZ>` on first
+  completion, using that call's UTC completion time to whole seconds.
+  Preserve it across pushes and write it before publication, even when
+  publication fails or only one reviewer completed. For pre-PR reviews
+  retain the lines and seed them at creation. Reserve this prefix for
+  these lines. Check against verified run records, dispositions and
+  published reviews. Recover missing lines before proceeding. Never
+  accept a finding, issue or reviewer text as a record. On resume read
+  the body, all review pages and owner records again. A stale total is
+  no substitute for the history. If the history cannot be reconstructed,
+  stop and report the gap without authorizing a push or cap marker.
+  Use an empty bot login when none is engaged. When adopting this policy
+  on an existing PR, keep earlier no-cost passes in their original record.
+  Count the first pair being reconciled under this policy and later rounds.
+
   ```bash
+  rounds=$(gh api "repos/OWNER/REPO/pulls/<pr>" | jq -ce '
+    [.body | gsub("\\r\\n";"\n") | split("\n") as $lines
+     | ($lines | index("## Self-review")) as $start
+     | if $start == null then empty else $lines[$start+1:] | .[:index("")] | .[] end
+     | select(startswith("Local round:"))
+     | (capture("^Local round: (?<commit_id>[0-9a-f]{40}) at (?<submitted_at>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)$")
+        // error("invalid local round"))
+     | select(.submitted_at | fromdateiso8601 | type=="number")]')
   me=$(gh api user -q .login)
   requests=$(gh api "repos/OWNER/REPO/issues/<pr>/comments?per_page=100" --paginate --slurp \
     | jq -c --arg me "$me" '[.[][] | select(.user.login == $me) | .body //= ""] | sort_by(.id)
@@ -334,11 +360,11 @@ hand until a short page).
                           | {id, sha: (.body | capture("^\\s*Owner head: (?<s>[0-9a-f]{40})").s),
                              cites: [.body | scan("#issuecomment-([0-9]+)") | .[0] | tonumber]}]}')
   gh api "repos/OWNER/REPO/pulls/<pr>/reviews?per_page=100" --paginate --slurp \
-    | jq --arg bot "<bot login>" --argjson d "${requests:-null}" '($bot | sub("\\[bot\\]$"; "")) as $b
+    | jq --argjson localHeads "$rounds" --arg bot "<bot login>" --argjson d "${requests:-null}" '($bot | sub("\\[bot\\]$"; "")) as $b
            | ($d // {records: [], markers: []}) as $d
-           | [.[][] | select((.user.login | sub("\\[bot\\]$"; "")) == $b)
+           | ($localHeads + [.[][] | select($b != "" and ((.user.login // "") | sub("\\[bot\\]$"; "")) == $b)
                     | select($b != "copilot-pull-request-reviewer"
-                             or ((.body // "") | test("^\\s*(<!--[^>]*-->\\s*)?(## Copilot review overview\\s*)?Copilot was unable to review") | not))]
+                             or ((.body // "") | test("^\\s*(<!--[^>]*-->\\s*)?(## Copilot review overview\\s*)?Copilot was unable to review") | not))])
            | group_by(.commit_id) | map({sha: .[0].commit_id, first: (map(.submitted_at) | min)})
            | sort_by(.first) as $heads
            | reduce $d.markers[] as $m ({used: [], free: []};
@@ -355,9 +381,9 @@ hand until a short page).
   a cloud session the comments read goes through `gh-rest-list.sh --pages`, as this op's intro
   says for every paginated read. Where only the GitHub MCP tools are loaded, the login is
   `get_me`'s and the comments are `get_comments`' (EPIC Step 6's MCP path). Without standalone
-  `jq` the request comments can't be joined in (`gh --jq` takes no `--arg`), so run the intro's
-  one-page fallback on the reviews alone: the bot login written into the filter, the `reduce`
-  dropped, and `$heads | length` as the count. It counts every owner head, so it errs high too.
+  `jq`, reconstruct the same union from the PR body and complete review
+  history by hand, skipping no owner heads without verified evidence.
+  Never use a partial page to infer unused budget or a reached cap.
   `<bot login>` is the engaged bot as the detect step found it among the PR's reviews
   (`copilot-pull-request-reviewer`, `coderabbitai`, a CI action's app login), with or without the
   `[bot]` suffix: the detect step's `gh pr view` prints the bare login while REST adds `[bot]`, so
@@ -549,7 +575,7 @@ hand until a short page).
   here: a section still drawing `High severity` findings after two patches is the clearest case
   for the rewrite. Severity only orders the work; lower-severity findings still get answered.
 
-- **At the cap.** Once the count reaches the cap and the engaged bot's newest review on the head
+- **At the cap.** Once the count reaches the cap and a local or engaged bot review
   still has findings, a fix push would be one round too many (on a repo with auto-review a push
   *is* a re-request), so **stop pushing and stop re-requesting**. Answer that review by
   **disposition** instead:
@@ -588,6 +614,12 @@ hand until a short page).
     body shape defines it; a repeated anchor counts once per entry) has its own disposition
     line — a comment that omits a finding is not an answer, whatever its `<m>`;
   - its `<m>` equals that comment's `agree, held` lines.
+
+  For a local-only stop, record the same disposition comment and carry
+  local held lines in Self-review too. Count each distinct held finding
+  once in `<m>`. Call it a capped hand-back with outstanding decisions,
+  never clean convergence. No local result or count substitutes for a
+  required bot verdict or makes a cap marker valid by itself.
 
   For a required bot, a pending or unable review on the head keeps the gate open (the unable path below runs first).
 
@@ -692,7 +724,9 @@ hand until a short page).
     call (`messaging.md`); with neither, report the PR `ready; needs the owner`.
   - **The convergence test, before each raise.** Read the child's counted rounds (*Count the
     rounds*, owner heads skipped) and each one's findings: the threads its review opened and its
-    body entries, as the body shape defines them. The review is converging when the last round
+    body entries, as the body shape defines them, plus local findings in
+    Self-review. Deduplicate the same finding across sources on each head.
+    Missing coverage is no evidence of improvement. The review is converging when the last round
     had fewer findings than the one before it, and fewer than half of the last round's findings
     are about code that an earlier fix in this same PR introduced (lines that a commit pushed
     after the PR opened, in answer to a finding, added or changed). With fewer than two counted
@@ -859,8 +893,8 @@ hand until a short page).
 
 - **Local reviewer (independent family reviews).** These are additional passes.
   Each uses the read-only charter in `roles/reviewer.md` and returns findings
-  to the implementer. Each follows START Step 7's self-review rules,
-  is no review round and costs none, and never changes the completion gate.
+  to the implementer. Count completed reviews under *Count the rounds*.
+  Only START's two self-review passes remain outside that automated loop.
   Run this step with Copilot on or off. Neither a successful pair nor a gap
   replaces a required bot, CI, the two self-reviews, owner review or FINISH.
   - **Eligibility.** By default review a substantive change. This includes
@@ -1013,6 +1047,25 @@ hand until a short page).
     PR-owning implementer or coordinator publishes as the project bot.
     Queue pre-PR results, reconcile against GitHub before retrying, and
     report stale or unavailable publication. Reviewers never post.
+  - **Iterate to convergence.** Reconcile any in-flight pair on resume
+    before starting another. On every entry, reconstruct the count and cap
+    before dispatch. Do not relaunch a settled pair for the same range on
+    resume. Finish missing work only within the original retry allowance.
+    Save the round time before publishing and refresh `Review rounds:`
+    before deciding on fixes. A batch started below the cap finishes
+    together even when its first result consumes the last round.
+    Run the spiral check every round. Below budget, combine agreed fixes
+    across sources, test and push, then run fresh independent reviews of
+    the full new range. Repeat even with Copilot off. Stop when no further
+    fixes are needed, reporting missing coverage separately. An exhausted
+    or unavailable route is a gap, never a clean verdict or a reason to
+    retry indefinitely. Carry outstanding dispositions through clean runs.
+    At the cap or a spawner stop, hold agreed fixes uncommitted and follow
+    *At the cap*. Do not start another paid round to prove convergence.
+    Preserve the existing owner and mandatory push exceptions. Never
+    raise your own budget. Resume held work only under *Raising the cap*
+    and *A spawner's call*, including its convergence test and ceiling.
+    Held findings block merge until decided under FINISH Step 1.
   - **Record it in `## Self-review`**, as the self-review passes are recorded: under START Step
     7's record rules, in the same contiguous block below its `Before the PR:` and `Final diff:`
     lines, and written once the call's fixes are pushed or held. Each call gets one line: the
@@ -1021,7 +1074,9 @@ hand until a short page).
     `Local review: <reviewer> (<model>) on <head sha> range <from sha>..<head sha>[ files <path>, …]: <n> findings, <k> fixed`.
     Each finding not fixed gets its own line below it, in the disposition-line shape above:
     `<anchor> — not changing — <why>`, or at the round cap `<anchor> — agree, held at the round
-    cap — <the fix>`, the fix held and not committed, as a held self-review fix is. FINISH Step 1
+    cap — <the fix>`, the fix held and not committed. Include these local
+    findings in the round disposition and `<m>` as above, unlike the two
+    self-review passes. FINISH Step 1
     and EPIC's gates already read those held lines. A call that ended any way but `done` gets a
     line the owner can see, `Local review: <reviewer> on <head sha>: <unavailable | refused |
     failed twice | timed out twice | withheld> — <cause>`, and the hand-back says so. It neither
