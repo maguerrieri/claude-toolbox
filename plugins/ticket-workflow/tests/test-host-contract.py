@@ -343,10 +343,10 @@ class HostContract(unittest.TestCase):
             ("status unknown", "summarize"),
             ("question routine", "answer"),
             ("required unknown", "deliver"),
-            ("local bound-child owner-relay unknown", "flag"),
-            ("local bound-child owner-relay unknown delivered continuous", "quiet"),
-            ("local owner-relay unknown", "quiet"),
-            ("t3 bound-child owner-relay unknown", "quiet"),
+            ("local bound-child owner-relay tracker-down", "flag"),
+            ("local bound-child owner-relay tracker-down delivered continuous", "quiet"),
+            ("local owner-relay tracker-down", "quiet"),
+            ("t3 bound-child owner-relay tracker-down", "quiet"),
             ("t3 bound-child owner-relay tracker-silent", "quiet"),
             ("local bound-child owner-relay tracker-silent", "flag"),
             ("local bound-child owner-relay tracker-silent delivered continuous", "quiet"),
@@ -431,6 +431,39 @@ class HostContract(unittest.TestCase):
         confirmed["B", "first"] = 8
         self.assertEqual(update("B", "first", 6), "none")
 
+    def test_repeated_progress_request(self):
+        policy = (self.skill / "planner-updates.md").read_text()
+        # First request at 2, event at 5, owner speaks again at 6, report at 8.
+        for change, expected in (("active repeated", "subscribed"),
+                                 ("active retained", "subscribed"),
+                                 ("added", "none"), ("cancelled", "none"),
+                                 ("expired", "none")):
+            period = decide(policy, "Period facts", set(change.split()))
+            start = 2 if period == "keep" else 6
+            facts = {"requested", "active", "matching"}
+            if 5 > start:
+                facts.add("after-request")
+            self.assertEqual(decide(policy, "Progress facts", facts), expected, change)
+
+    def test_overlapping_progress(self):
+        policy = (self.skill / "planner-updates.md").read_text()
+
+        def detail(name, start, occurred, *flags):
+            facts = {"requested", "active", "matching", *flags}
+            if occurred > start:
+                facts.add("after-request")
+            return {name} if decide(policy, "Progress facts", facts) == "subscribed" else set()
+
+        for ended in ("expired", "cancelled"):
+            broad = detail("tests", 1, 4)
+            narrow = detail("tests", 2, 4, ended)
+            self.assertEqual(broad | narrow, {"tests"})
+            self.assertFalse(narrow)
+            self.assertEqual(decide(policy, "Period facts", {ended}), "restart")
+            self.assertFalse(detail("tests", 6, 5))
+            self.assertEqual(detail("tests", 6, 7), {"tests"})
+        self.assertEqual(detail("tests", 1, 4, "covered") | detail("CI", 2, 4), {"CI"})
+
     def test_recovered_progress(self):
         policy = (self.skill / "planner-updates.md").read_text()
         for history, expected in (
@@ -446,6 +479,8 @@ class HostContract(unittest.TestCase):
             ("requested unavailable cancelled", "quiet"),
             ("requested missing expired", "quiet"),
             ("missing", "quiet"),
+            ("history-lost", "flag"),
+            ("history-lost requested active matching after-request", "flag"),
         ):
             signal = decide(policy, "Progress facts", set(history.split()))
             facts = {"verified", signal, decide(policy, "Request facts", set())}
