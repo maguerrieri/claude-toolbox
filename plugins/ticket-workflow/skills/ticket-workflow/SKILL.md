@@ -1,13 +1,13 @@
 ---
 name: ticket-workflow
 description: >-
-  Use when the user wants to start, pick up, knock out, or begin work on an issue/ticket, or
+  Use when the user wants to start or pick up an issue/ticket, or
   asks for a code change with no issue yet (fix a bug, add or change a feature) in a repo whose
   instructions or memory set a tracker; to finish, land, merge, or close out a reviewed
   PR/ticket; to file or create a new issue/ticket from the discussion, including create-and-run
   compounds ("make a ticket for this and spawn it"); to work tickets in parallel or in the
-  background; or to run an epic and its child issues, in any phrasing ("pick up #42", "fix the
-  header overflow", "land PR 7"). ALSO use
+  background; or to run an epic and its child issues, in any phrasing. In planner sessions
+  use for status ("what next?") and progress preferences. ALSO use
   whenever /make-ticket, /start-ticket, /finish-ticket, /spawn-tickets, /start-epic, or
   /spawn-epic appears anywhere in a message, even mid-sentence, and even if this skill is
   already in context, and on a prompt or peer message opening "pr-notifier wake v1:" or a T3 planner

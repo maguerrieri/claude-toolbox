@@ -273,10 +273,6 @@ to observe and report it. Missing evidence leaves the report local.
 Delegated work continues to use native completion. Live delivery remains
 to be verified.
 
-Run `python3 plugins/ticket-workflow/tests/test-host-contract.py` for offline
-table and installation fixtures. These tests interpret the published rows
-against synthetic facts. They do not exercise a live model or provider.
-
 ### What will the planner tell me?
 
 The planner calls out decisions, permissions, owner blockers and PRs ready
@@ -290,3 +286,7 @@ such as “When the PR is ready for review, include the test results
 you can verify.” Follow individual review rounds in the issue thread. A planner
 cannot see every intermediate event and will tell you when a request
 exceeds its coverage.
+
+Run `python3 plugins/ticket-workflow/tests/test-host-contract.py` for offline
+table and installation fixtures. These tests interpret the published rows
+against synthetic facts. They do not exercise a live model or provider.

@@ -392,7 +392,7 @@ class HostContract(unittest.TestCase):
     def test_combined_progress_replay(self):
         policy = (self.skill / "planner-updates.md").read_text()
         for first, action in (("required", "deliver"), ("need", "notify")):
-            history = {"requested", "active", "matching", "newer"}
+            history = {"requested", "active", "matching", "after-request"}
             for turn in range(2):
                 facts = {"verified"}
                 if not turn:
@@ -409,18 +409,40 @@ class HostContract(unittest.TestCase):
                 # Reconstruct the same event after a confirmed combined message.
                 history.add("covered")
 
+    def test_delayed_progress(self):
+        policy = (self.skill / "planner-updates.md").read_text()
+        start = 2
+        # A status answer at time 7 included only PR A's first event.
+        confirmed = {("A", "first"): 7}
+
+        def update(pr, event, occurred):
+            facts = {"requested", "active", "matching"}
+            if occurred > start:
+                facts.add("after-request")
+            if (pr, event) in confirmed:
+                facts.add("covered")
+            return decide(policy, "Progress facts", facts)
+
+        self.assertEqual(update("A", "first", 5), "none")
+        self.assertEqual(update("B", "first", 6), "subscribed")
+        self.assertEqual(update("A", "second", 6), "subscribed")
+        self.assertEqual(update("A", "earlier", 4), "subscribed")
+        self.assertEqual(update("B", "old", 1), "none")
+        confirmed["B", "first"] = 8
+        self.assertEqual(update("B", "first", 6), "none")
+
     def test_recovered_progress(self):
         policy = (self.skill / "planner-updates.md").read_text()
         for history, expected in (
-            ("requested active matching newer", "progress"),
+            ("requested active matching after-request", "progress"),
             ("requested active matching", "quiet"),
-            ("requested active matching newer cancelled", "quiet"),
-            ("requested active matching newer expired", "quiet"),
-            ("requested active newer", "quiet"),
+            ("requested active matching after-request cancelled", "quiet"),
+            ("requested active matching after-request expired", "quiet"),
+            ("requested active after-request", "quiet"),
             ("requested missing", "flag"),
             ("requested unavailable", "flag"),
-            ("requested active matching newer unavailable", "flag"),
-            ("requested active matching newer missing", "flag"),
+            ("requested active matching after-request unavailable", "flag"),
+            ("requested active matching after-request missing", "flag"),
             ("requested unavailable cancelled", "quiet"),
             ("requested missing expired", "quiet"),
             ("missing", "quiet"),

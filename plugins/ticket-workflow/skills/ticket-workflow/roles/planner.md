@@ -175,8 +175,8 @@ it. You are the **root**: the one session that sees the entire initiative.
   needs the owner`, with the ways to land it: the owner tells you to clear it,
   attaches to the session holding it and says finish, or merges an unstacked
   PR, or the bottom layer of a registered stack, themself (`phases/finish.md`'s intro). A `declined:` or `blocked: merge needs the
-  owner` line that reaches you is addressed to the owner: pass it to them, and
-  never act on it yourself.
+  owner` line is addressed to the owner. Apply `planner-updates.md` to
+  verify and relay it. Never perform the requested action yourself.
 
 ## Stacking on in-flight work
 
