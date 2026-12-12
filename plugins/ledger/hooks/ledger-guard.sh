@@ -9,7 +9,7 @@
 # agent_id. So such a call is denied when it would write the ledger: a Bash
 # command that runs scripts/ledger.sh with any subcommand but `list`
 # (ledger-guard-write.jq has the rule), or a file edit in the ledger
-# directory. Reads pass. Deny, not ask: the write is never the subagent's.
+# directory of either store. Standalone list passes.
 #
 # Fails open: any missing dependency or unparseable payload exits 0 (allow).
 # This is a drift backstop, not a security control.
@@ -28,7 +28,7 @@ hook_dir=${BASH_SOURCE[0]%/*}
 [ "$hook_dir" != "${BASH_SOURCE[0]}" ] || hook_dir=.
 
 [ -n "${CLAUDE_SESSION_LEDGER_DIR:-}${HOME:-}" ] || exit 0
-ledger_dir="${CLAUDE_SESSION_LEDGER_DIR:-$HOME/.claude/session-ledger}"
+claude_dir="${CLAUDE_SESSION_LEDGER_DIR:-$HOME/.claude/session-ledger}"
 
 # in_ledger_dir <dir>: is <dir> the ledger directory? -ef compares the
 # directory itself, so a `..` segment, a doubled slash or a symlink can't slip
@@ -52,15 +52,16 @@ if [[ $input == *ledger.sh* ]] &&
 	write=yes
 else
 	file_path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' 2>/dev/null) || exit 0
-	if [ -n "$file_path" ] && in_ledger_dir "${file_path%/*}"; then
+	if [ -n "$file_path" ] && {
+		ledger_dir="$claude_dir" in_ledger_dir "${file_path%/*}" ||
+			{ [ -n "${HOME:-}" ] && ledger_dir="$HOME/.t3-session-ledger" in_ledger_dir "${file_path%/*}"; }
+	}; then
 		write=yes
 	fi
 fi
 [ "$write" = yes ] || exit 0
 
-jq -n --arg reason "This call would write the session ledger, and it comes from an in-process subagent or other in-process agent (its hook input carries an agent_id). You run inside your parent's session and share its session id, so the ledger is the parent session's, not yours.
-
-Don't record decisions or needs yourself: report them in your final answer, and the parent records what belongs in its ledger. Reading it (ledger.sh list) is fine. If this command only mentions the script (a commit message, an echo), keep the mention inside quotes or pass the text through a file." '{
+jq -n --arg reason "In-process agents cannot write their parent's ledger. Propose a decision or need privately in your authorized return to the parent. Only in standalone Claude Code may you read with ledger.sh list. In T3 or when the host is uncertain, do not read either ledger or invoke the T3 adapter." '{
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
     permissionDecision: "deny",

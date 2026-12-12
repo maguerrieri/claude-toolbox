@@ -8,6 +8,8 @@ user-invocable: false
 follow [the T3 ledger route](../t3.md) before any operation. It replaces
 all Claude commands below. If host identity is uncertain or this is
 another unsupported host, stop and report the missing capability.
+If a standalone process inherited a T3 marker, stop and point the owner
+to [standalone launch guidance](../t3.md#standalone-claude-launch).
 The commands below are for standalone Claude Code.
 
 # Ledger: decisions made, and what a session needs from the owner

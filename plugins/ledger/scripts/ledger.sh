@@ -150,12 +150,7 @@ if [ "$cmd" = t3 ]; then
 			fail 'T3 ledger directory must be private and owned by this user'
 	fi
 else
-	[ -z "${T3CODE_THREAD_ID+x}" ] || fail 'T3 requires verified thread context'
-	sid="${CLAUDE_CODE_SESSION_ID:-${CLAUDE_SESSION_ID:-}}"
-	[ -n "$sid" ] || fail 'no session id (neither CLAUDE_CODE_SESSION_ID nor CLAUDE_SESSION_ID is set)'
-	id_ok "$sid" || fail 'the session id is not a plain token'
-	[ -n "${CLAUDE_SESSION_LEDGER_DIR:-}${HOME:-}" ] || fail 'neither CLAUDE_SESSION_LEDGER_DIR nor HOME is set'
-	dir="${CLAUDE_SESSION_LEDGER_DIR:-$HOME/.claude/session-ledger}"
+	[ -z "${T3CODE_THREAD_ID+x}" ] || fail 'T3 marker present or inherited. Use verified T3 context or start standalone Claude from a clean external shell.'
 fi
 
 # normalize_ref: $ref in the form it's stored in, or fail. Accepted: a bare
@@ -358,6 +353,13 @@ list)
 *) fail "$usage" ;;
 esac
 
+if [ -z "$binding" ]; then
+	sid="${CLAUDE_CODE_SESSION_ID:-${CLAUDE_SESSION_ID:-}}"
+	[ -n "$sid" ] || fail 'no session id (neither CLAUDE_CODE_SESSION_ID nor CLAUDE_SESSION_ID is set)'
+	id_ok "$sid" || fail 'the session id is not a plain token'
+	[ -n "${CLAUDE_SESSION_LEDGER_DIR:-}${HOME:-}" ] || fail 'neither CLAUDE_SESSION_LEDGER_DIR nor HOME is set'
+	dir="${CLAUDE_SESSION_LEDGER_DIR:-$HOME/.claude/session-ledger}"
+fi
 file="$dir/$sid.jsonl"
 # A directory that is there but can't be read fails, rather than reading as
 # one without this session's ledger, which would show its open needs as gone.
@@ -385,7 +387,10 @@ entries() {
 	if [ -n "$binding" ]; then
 		# Every T3 row carries the same original assignment. Check on
 		# the actual read (under the write lock for mutations).
-		[ -s "$file" ] || return 1
+		if [ ! -s "$file" ]; then
+			echo 'T3 ledger is empty or inaccessible. Verify the original private store before recovery.' >&2
+			return 1
+		fi
 		jq -cR --arg binding "$binding" "$entry_def"'
 			fromjson | if is_entry and .binding == $binding and (.event | type == "string")
 			then . else error("invalid T3 ledger or changed assignment") end' "$file"

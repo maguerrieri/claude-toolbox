@@ -58,13 +58,16 @@ function serially<T>(job: () => Promise<T>): Promise<T> {
 // The poll, one per module: a second session.start (a reload of the plugin,
 // never a /clear) replaces it.
 let poll: Timer | undefined
+// A marker may be inherited. Suppress the Claude UI until startup has
+// ruled it out, even if the host still holds a view from an earlier load.
+let enabled = false
 // The ledger directory, fixed for the process, so read once per load. The
 // session id is read on every refresh instead, since a /clear changes it.
 let dirRead: { dir: string | undefined } | undefined
 
 async function ledgerDir($: EngineInterface): Promise<string | undefined> {
+  if (!enabled) return undefined
   if (dirRead === undefined) {
-    if ((await $.env.get('T3CODE_THREAD_ID')) !== undefined) return undefined
     const override = await $.env.get('CLAUDE_SESSION_LEDGER_DIR')
     const home = override ? undefined : await $.env.get('HOME')
     dirRead = { dir: override || (home ? `${home}/.claude/session-ledger` : undefined) }
@@ -253,7 +256,12 @@ const meta = (parts: (string | undefined)[]): string => parts.filter(part => par
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    enabled = false
+    poll?.cancel()
+    poll = undefined
     const started = await next(e)
+    if ((await $.env.get('T3CODE_THREAD_ID')) !== undefined) return started
+    enabled = true
     await $.command.register({
       name: 'ledger-band',
       description: "Expand or fold the band of this session's open needs above the prompt",
@@ -262,7 +270,6 @@ export const register: Register = on => {
       immediate: true,
     })
     await refreshQuietly($)
-    poll?.cancel()
     poll = $.clock.every(POLL_MS, () => refreshQuietly($))
 
     return started
@@ -272,7 +279,7 @@ export const register: Register = on => {
   // catches up as one ends rather than at the next tick.
   on('turn.complete', async ($, e, next) => {
     const completed = await next(e)
-    if (e.agentId === undefined) {
+    if (enabled && e.agentId === undefined) {
       await refreshQuietly($)
     }
 
@@ -281,7 +288,7 @@ export const register: Register = on => {
 
   on('session.end', async ($, e, next) => {
     const ended = await next(e)
-    if (e.reason === 'clear' || e.reason === 'resume') {
+    if (enabled && (e.reason === 'clear' || e.reason === 'resume')) {
       await forgetSession($)
     }
 
@@ -291,12 +298,14 @@ export const register: Register = on => {
   // One command expands what is folded and folds what is expanded, so a
   // keybinding to `command:ledger-band` is a toggle key.
   on('command.run', { command: 'ledger-band' }, async $ => {
+    if (!enabled) return {}
     const said = await toggle($)
 
     return said === undefined ? {} : { text: said }
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (!enabled) return next(e)
     const current: LedgerView = await read($, view)
     const keys = current.needs.map(need => need.key)
     const isQuiet = e.props.hasSurvey || current.needs.length === 0 || isHiddenBy(current, await read($, hiddenFor))
