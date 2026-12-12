@@ -47,10 +47,11 @@ def assess($input; $slot):
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
         .model == $r.model and .head == $input.head and .base == $input.base)] | last) as $run
       | ($run.executedModel | family) as $actual
-      | ($slot.family == "gemini" and $r.model == "gemini-4-neon" and
+      | ($slot.family == "gemini" and ($r | neon) and
          $run.executedModel == "gemini-4-neon-high") as $high
-      | (if $high then ($r | neon) and $r.thoughtLevel == "high" and
+      | (if $high then $r.thoughtLevel == "high" and
            $run.thoughtLevel == $r.thoughtLevel and $run.effectiveThoughtLevel == "high"
+         elif $slot.pin != null then $slot.pin == $run.executedModel
          else $run.executedModel == $r.model or $run.substitutionAllowed == true end) as $modelMatches
       | $r + {expected:($r.model | family), family:$actual, executedModel:$run.executedModel,
           outcome:($run.outcome // "missing"), credit:(
@@ -59,14 +60,13 @@ def assess($input; $slot):
              ($slot.family == null and $slot.pin == null and $r.model == "unknown" and
               $actual == ($r | cli_family))) and
             $modelMatches and
-            ($slot.pin == null or $slot.pin == $run.executedModel) and
             ($input.unknown | not) and ($input.target | index($actual)) != null)}
       | if .credit then .
         elif $run == null then .reason = "no matching launch and range"
         elif .outcome != "reviewed" then .reason = .outcome
         elif $actual == "unknown" then .reason = "missing or unknown executed model"
         elif $high and ($modelMatches | not) then .reason = "unverified Neon High thought level"
-        elif .executedModel != .model then .reason = "model mismatch"
+        elif ($modelMatches | not) then .reason = "model mismatch"
         else .reason = "ineligible reviewer or family" end
     end;
 

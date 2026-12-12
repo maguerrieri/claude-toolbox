@@ -61,8 +61,10 @@ their local execution path. The profile decides eligibility and credit.
 Antigravity 1.5.30's `agy models` lists `gemini-4-neon-high` as
 Gemini 4 Neon (High). T3 exposes `gemini-4-neon` with a `thought_level`
 option. Verify this mapping against the current provider catalog before
-using it. Only the T3 `antigravity` instance with the Antigravity driver
-qualifies. Check that the grant covers this level and the launch-time
+using it. The filter requires the exact instance ID `antigravity`.
+As the caller, verify its `driverKind` is also `antigravity` before
+supplying the evidence. Other instances follow the ordinary substitution
+rules. Check that the grant covers this level and the launch-time
 catalog offers it. Resolve the actual selection, including overrides.
 Use a catalog default only when it demonstrably applies to this launch.
 

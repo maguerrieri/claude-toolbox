@@ -82,6 +82,11 @@ done
 check "Neon exact execution still works" "$neon | del(.routes[2].thoughtLevel) | .runs[2].executedModel=.routes[2].model" '["claude","gemini"]'
 check "explain missing effective level" "$neon | del(.runs[2].effectiveThoughtLevel)" \
  '"unverified Neon High thought level"' '.report[1].reason'
+other_neon="$neon"' | .routes[2].provider="other" | .runs[2].provider="other"'
+check "other provider needs its own grant" "$other_neon" '"model mismatch"' '.report[1].reason'
+check "other provider authorized substitution" "$other_neon | .runs[2].substitutionAllowed=true" '["claude","gemini"]'
+check "authorized but author family" '.authors=["claude"] | .policy="claude" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"ineligible reviewer or family"' '.report[0].reason'
+check "pin mismatch reason" '.policy="claude (claude-opus-5)" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"model mismatch"' '.report[0].reason'
 # Exercise the documented Antigravity launch fields, independent of the seat.
 guide="${profile%/*}/t3-review.md"
 record true "Antigravity with authorized Auto keeps Default interaction" "$(
