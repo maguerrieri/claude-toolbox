@@ -6,9 +6,9 @@ One repo, declared per-project: interactive local sessions install it on the
 trust prompt, and a committed SessionStart hook installs it in cloud sessions
 (see [Usage](#usage)).
 
-Preview user-level installation for Claude Code, Codex and Antigravity with
-`python3 scripts/provision.py`. See [setup, reviewer isolation and verification](docs/portable-skills.md#provision-a-user-account)
-before applying changes. The available operations depend on the host.
+For Claude Code, Codex and Antigravity, see [native installation](docs/portable-skills.md#install-with-the-native-plugin-manager)
+and [installation verification](docs/portable-skills.md#verify-an-existing-installation).
+The available operations depend on the host.
 
 ## Plugins
 
