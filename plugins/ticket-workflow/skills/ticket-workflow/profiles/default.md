@@ -329,7 +329,14 @@ hand until a short page).
 
   In the contiguous `## Self-review` block append one durable line
   `Local round: <full head sha> at <YYYY-MM-DDTHH:MM:SSZ>` on first
-  completion, using that call's UTC completion time to whole seconds.
+  completion. For this timestamp use GitHub server time in UTC to whole
+  seconds from a fresh uncached API response (the HTTP Date header) at
+  completion, or a GitHub write timestamp recording that completion.
+  Never compare an unsynchronized host clock with GitHub request times.
+  If time evidence is unavailable, preserve the completed head privately
+  and recover its record before relying on an exemption or unused budget.
+  A tied second is ambiguous. Require strict ordering for an exemption
+  and report uncertain pairings instead of subtracting them.
   Preserve it across pushes and write it before publication, even when
   publication fails or only one reviewer completed. For pre-PR reviews
   retain the lines and seed them at creation. Reserve this prefix for
@@ -623,10 +630,15 @@ hand until a short page).
     line — a comment that omits a finding is not an answer, whatever its `<m>`;
   - its `<m>` equals that comment's `agree, held` lines.
 
-  For a local-only stop, record the same disposition comment and carry
-  local held lines in Self-review too. Count each distinct held finding
-  once in `<m>`. Call it a capped hand-back with outstanding decisions,
-  never clean convergence. No local result or count substitutes for a
+  For a local-only stop, record the same disposition comment. For mixed
+  rounds include both sources in one comment and retain all required bot
+  anchors. Keep local held lines only in the newest disposition comment.
+  Count each held line once in `<m>`. Link to the disposition in Self-review
+  without copying its held lines. A decision rewrites the comment and
+  updates `<m>` under FINISH Step 1. Reserve Self-review held lines for
+  START's two self-review passes. Call a stop with outstanding decisions
+  a capped hand-back. Report clean convergence separately.
+  No local result or count substitutes for a
   required bot verdict or makes a cap marker valid by itself.
 
   For a required bot, a pending or unable review on the head keeps the gate open (the unable path below runs first).
@@ -719,8 +731,8 @@ hand until a short page).
     or a verified local-only capped hand-back. For the latter, require no
     outstanding required bot condition, a reconstructed count at or above
     the effective cap matching the PR line, and a disposition comment
-    covering the local findings with the same held items in Self-review
-    and a matching positive `<m>`. A held self-review line also needs a
+    covering the local findings with a matching positive `<m>`. Check
+    the Self-review references against that comment. A held self-review line also needs a
     decision even if the round itself was clean. This grants no merge
     authority. The too-fiddly trigger below still applies mid-loop.
   - **Decide the held findings.** You are cleared to decide each one yourself, and until someone
@@ -769,9 +781,9 @@ hand until a short page).
       Splitting the child's issue is the tier above's call (`roles/implementer.md`). The removal
       is a push like any fix, raised for as a rewrite is. The held findings that part drew move
       with it, deferred by the split: at its hand-back the child records each as `<anchor> — not
-      changing — on #<follow-up>, by <spawner>: split`, in its disposition comment in place of
-      carrying it forward and on its `## Self-review` line, so `<m>` drops it and FINISH Step 1's
-      held-findings check reads it as decided.
+      changing — on #<follow-up>, by <spawner>: split` where the held line
+      stands. Update `<m>` only for a disposition comment line, as FINISH
+      Step 1's held-findings check requires.
     - **Stop and re-evaluate.** The approach is wrong. Bring the owner a short summary of what
       keeps failing and an alternative, as a need in your ledger. A child already handed back
       stays there; one still in its loop is told to stop.
@@ -1096,12 +1108,11 @@ hand until a short page).
     host's range, requested and actual model, family, outcome and credit
     (omit private seat details). For local success extend the `record:` line with `<n>` filled in and `, <k> fixed` added,
     `Local review: <reviewer> (<model>) on <head sha> range <from sha>..<head sha>[ files <path>, …]: <n> findings, <k> fixed`.
-    Each finding not fixed gets its own line below it, in the disposition-line shape above:
-    `<anchor> — not changing — <why>`, or at the round cap `<anchor> — agree, held at the round
-    cap — <the fix>`, the fix held and not committed. Include these local
-    findings in the round disposition and `<m>` as above, unlike the two
-    self-review passes. FINISH Step 1
-    and EPIC's gates already read those held lines. A call that ended any way but `done` gets a
+    For a declined finding record `<anchor> — not changing — <why>`.
+    For held findings link to the round disposition under *At the cap*.
+    When carrying holds forward, keep the link current. After a decision
+    update the summary without creating a second held line.
+    A call that ended any way but `done` gets a
     line the owner can see, `Local review: <reviewer> on <head sha>: <unavailable | refused |
     failed twice | timed out twice | withheld> — <cause>`, and the hand-back says so. It neither
     passes nor blocks a gate, since the completion gate above still applies. Write the

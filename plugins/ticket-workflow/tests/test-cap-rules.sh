@@ -254,4 +254,9 @@ record 1 "FINISH rechecks actual feedback after a replay" "$(has "$finish_md" 'W
 record 1 "local-only stop reaches the spawner" "$(has "$profile" 'a verified local-only capped hand-back')"
 record 1 "wait for local rounds before recording owner requests" "$(has "$profile" 'settle local calls and record their round before posting')"
 
+record 1 "local holds use one authoritative disposition" "$(has "$profile" 'Keep local held lines only in the newest disposition comment')"
+record 1 "local time uses the GitHub clock for owner exemptions" "$(has "$profile" 'use GitHub server time')"
+record 1 "creation counts pre-PR rounds" "$(has "$skill/SKILL.md" 'distinct reviewed heads before creation')"
+record 1 "refresh even without new rounds" "$(has "$skill/SKILL.md" 'even if no new round runs')"
+
 finish
