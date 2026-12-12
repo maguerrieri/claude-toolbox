@@ -334,6 +334,34 @@ class HostContract(unittest.TestCase):
                                ("peer", "local"), ("unknown", "local")]:
             self.assertEqual(recover(source, resumed), action)
 
+    def test_planner_updates(self):
+        policy = (self.skill / "planner-updates.md").read_text()
+        for entry in ("SKILL.md", "roles/planner.md", "messaging.md", "t3-return.md"):
+            self.assertIn("planner-updates.md", (self.skill / entry).read_text())
+        for facts, expected in (
+            ("status unknown", "summarize"),
+            ("question routine", "answer"),
+            ("required unknown", "deliver"),
+            ("unknown subscribed fresh", "quiet"),
+            ("verified routine", "quiet"),
+            ("verified routine subscribed fresh", "progress"),
+            ("verified subscribed", "quiet"),
+            ("verified need subscribed fresh", "notify"),
+            ("verified need delivered continuous", "quiet"),
+            ("verified need changed-head delivered continuous", "quiet"),
+            ("verified need changed-head delivered continuous fresh-approval", "notify"),
+            ("verified need delivered reopened", "notify"),
+            ("verified need resume model-change delivered continuous", "quiet"),
+            ("verified need resume history-missing", "notify"),
+            ("verified resolved surfaced", "quiet"),
+            ("verified resolved affects-owner", "quiet"),
+            ("verified resolved surfaced affects-owner", "notify"),
+        ):
+            with self.subTest(facts=facts):
+                signals = set(facts.split())
+                signals.add(decide(policy, "Request facts", signals))
+                self.assertEqual(decide(policy, "Planner facts", signals), expected)
+
     def test_idle_planner_after_481(self):
         doc = (self.skill / "t3-return.md").read_text()
         # The independent implementer's separately authorized merge already
@@ -358,6 +386,9 @@ class HostContract(unittest.TestCase):
                     facts = {"sender", "intent", "current", "unseen"}
                     if decide(doc, "Receipt facts", facts) == "record":
                         dispositions.add(incoming)
+                        policy = (self.skill / "planner-updates.md").read_text()
+                        self.assertEqual(decide(policy, "Planner facts",
+                                                {"verified", "resolved"}), "quiet")
         self.assertEqual(inbox, [(65, 481, "merged", "merge-sha")])
         self.assertEqual(dispositions, set(inbox))
 
