@@ -44,8 +44,8 @@ provide the same role enforcement.
 
 ## Verify an existing installation
 
-This checks user-level installations. Plugins enabled only in a project
-may appear missing or disabled. Use the live session check below for them.
+The verifier checks user installations. For plugins enabled only in a
+project, use the live session check below.
 Start from the expected release with no extra files in the runtime folders,
 including ignored build artifacts. From that checkout select one or
 more hosts. For example, check both Claude Code and Codex with
@@ -59,8 +59,9 @@ home. The verifier calls only `plugin list --json` outside the project.
 It respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and the current user home.
 Native CLIs may initialize caches. It checks for one enabled entry per
 expected plugin, matching versions, runtime files and executable bits,
-and native workflow hooks on Antigravity. It stops at the first problem
-per host, checks the remaining hosts and exits nonzero if any failed.
+and, on Antigravity, indexed skills and native workflow hooks. It stops
+at the first problem per host, checks the remaining hosts and exits
+nonzero if any failed.
 Check the reported paths and versions before updating through the native
 manager. A different checkout revision can explain a mismatch.
 
