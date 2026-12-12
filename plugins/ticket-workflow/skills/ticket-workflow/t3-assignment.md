@@ -441,7 +441,11 @@ one-issue discipline. These limits override broader charter instructions.
 Suppress standalone launch, SendMessage, runner and notifier steps. A
 planner cannot edit or change workspaces. An implementer cannot start another
 issue, spawn, switch worktrees or act as coordinator. Delegates return findings and
-the head if changed through task completion. Neither planner nor coordinator can publish a PR or watch.
+the head if changed through task completion. A planner cannot publish or watch.
+Within verified plan recovery or receipt and foreground deliver or land,
+a separate permission to manage this thread's links permits only the
+`link-completion.md` check and its host operation. No delegate, inspection
+or local-only route inherits this permission.
 No role may pass on finish authority or deploy here. Only the landing
 route's shared FINISH procedure can merge or close. Stop if a required
 gate needs an unavailable or unauthorized effect.

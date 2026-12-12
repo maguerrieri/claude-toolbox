@@ -1,6 +1,6 @@
 <!-- Generated from plugins/ticket-workflow/skills/ticket-workflow/host.md by python3 .github/scripts/generate-spawn-host.py. -->
 
-# Workflow host contract v8
+# Workflow host contract v6
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
@@ -105,6 +105,7 @@ operation that needs it.
 | supervised START | {S}/phases/t3-start.md |
 | spawn | {B}/SKILL.md |
 | charter | {S}/roles/{role}.md |
+| link completion | {S}/link-completion.md |
 | independent reports | {S}/t3-return.md |
 | planner updates | {S}/planner-updates.md |
 | messaging | {S}/messaging.md |
@@ -193,3 +194,62 @@ plus result or reason. Distinguish success, unsupported (missing capability),
 refused (policy), temporarily unavailable and unknown outcome. For unknown
 effects inspect the authoritative record before retrying. An attempt alone
 never proves delivery, enforcement or review.
+
+## Remove a completed link
+
+This optional operation changes only the current thread's association.
+Hosts without native links do nothing. Only T3 has an adapter here.
+Never bulk unlink, change a watch, edit tracker state or target another
+thread. Use the first matching row throughout.
+
+| Link key | Fields |
+| --- | --- |
+| subject | environment thread project host repository tracker kind identifier |
+
+Bind the key from trusted current host identity and the verified assignment.
+Use the canonical repository (issue scope), tracker and full subject URL,
+distinguishing PR number from issue key. Require **authorized** for this
+operation and **complete** from the workflow for this exact key.
+Immediately before each removal, refresh completion and list current links
+with `list_thread_pull_requests` (all states, follow every nextCursor)
+or `list_thread_issues`. Omit thread and environment overrides throughout.
+**listed** requires a complete successful read. **absent** means no matching
+link. **exact** requires one unambiguous match on every field and URL.
+Derive project and address from current thread metadata where omitted.
+Conflicts, duplicates or uncertain provenance require retention.
+
+| Link facts | Action |
+| --- | --- |
+| t3 authorized complete listed absent | done |
+| t3 authorized complete listed exact owned idle supported pr agent | unlink_pull_request |
+| t3 authorized complete listed exact owned idle supported pr created | unlink_pull_request |
+| t3 authorized complete listed exact owned idle supported issue agent | unlink_issue |
+| t3 | retain |
+| | noop |
+
+Take **agent** or **created** only from the fresh source field.
+**owned** additionally requires trusted history of this workflow creating
+the association in this thread, with no evidence of replacement or manual
+retention. Preserve manual, stack-derived and unknown links. **idle** means
+no active or uncertain watch on the link (inapplicable for issues).
+**supported** requires the individual tool, permission and unambiguous
+addressing. Call the selected tool once with only the verified full
+`url`. No state-filtered fallback. Stop on changed facts.
+
+| Link result | Action |
+| --- | --- |
+| verified absent | done |
+| pending unchanged | quiet |
+| | pending |
+
+Check the returned identity and re-list. Confirmed absence succeeds even
+after a lost reply or `wasLinked:false`. For a failure, uncertain outcome,
+missing permission or unavailable T3 tool, keep the affected key and reason
+pending in private thread history. Record intent and the key before each call so
+a lost result can be reconciled. Keep confirmed successes separate.
+Surface new or changed blockers once. **quiet** retains the same pending
+record without repeating the notice. On authorized recovery reconcile each
+pending key from scratch, including assignment, tracker, obligations,
+source and ownership. Never replay a stored call or remove a replacement.
+If evidence is incomplete, leave the link alone. Listing and removal are
+not atomic. No live race protection or cross-environment behavior is verified.
