@@ -113,7 +113,7 @@ function world(
   // matches the path it ends.
   const at = (map: Record<string, unknown>, path: string): string =>
     Object.keys(map).find(key => key === path || (!key.startsWith('/') && path.endsWith(`/${key}`))) ?? path
-  mock.env(on, env)
+  on('env.get', (_, e) => ({ value: env[e.name] }))
   on('session.id', () => ({ value: seen.session.id }))
   on('fs.exists', (_, e) => ({ value: !seen.fault.isDirLocked && at(seen.files, e.path) in seen.files }))
   // Refused with the OS's code, as the engine's rejection carries it
@@ -514,6 +514,38 @@ test('the ages it shows move on with the clock while it stays expanded', async (
   expect((await band.find({ type: 'Text', text: /^n1 ·/ }))?.text).toBe('n1 · o/r#300 · 10m')
   await seen.clock.advance(120_000)
   expect((await band.find({ type: 'Text', text: /^n1 ·/ }))?.text).toBe('n1 · o/r#300 · 12m')
+  await band.unmount()
+})
+
+test('a T3 thread never reads the inherited Claude ledger', async ($, on) => {
+  const seen = world(on, { env: { HOME: '/home/u', T3CODE_THREAD_ID: 'child' } })
+  await $.session.start(START)
+  expect(seen.commands).toEqual([])
+  expect(await $.command.run(RUN)).toEqual({})
+  await seen.clock.advance(30_000)
+  await $.turn.complete({ answer: 'Done.', durationMs: 1_000, isAborted: false, turnId: 't1', reason: 'answer' })
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await band.find({ type: 'Text' }))?.text).toBe('engine')
+  await band.unmount()
+  expect(seen.reads).toEqual([])
+  expect(seen.stats).toEqual([])
+  expect(seen.runs).toEqual([])
+})
+
+test('an inherited marker suppresses stale rows and cancels an earlier poll on reload', async ($, on) => {
+  const env: Record<string, string> = { HOME: '/home/u' }
+  const seen = world(on, { env })
+  await $.session.start(START)
+  expect(seen.reads).toEqual([MINE])
+  env.T3CODE_THREAD_ID = ''
+  await $.session.start(START)
+  const stats = seen.stats.length
+  await seen.clock.advance(30_000)
+  expect(seen.stats.length).toBe(stats)
+  expect(seen.commands.length).toBe(1)
+  expect(await $.command.run(RUN)).toEqual({})
+  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await band.find({ type: 'Text' }))?.text).toBe('engine')
   await band.unmount()
 })
 

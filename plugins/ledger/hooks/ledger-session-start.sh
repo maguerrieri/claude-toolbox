@@ -22,6 +22,7 @@
 set -uo pipefail
 
 input=$(cat)
+[ -z "${T3CODE_THREAD_ID+x}" ] || exit 0
 
 # The session id, read with a bash regex: only a plain token may name a file.
 session_id=
