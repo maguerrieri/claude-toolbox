@@ -39,8 +39,8 @@ its own item so it cannot mask a confirmed need on the same PR.
 - **verified** requires current evidence from the authoritative sources
   allowed for this operation. **need** means the owner can act now, such as
   reviewing a ready PR, granting permission, making a decision or clearing
-  an owner-only blocker. Only handle matters delegated to you. Never
-  act on a relay addressed to the owner.
+  an owner-only blocker. Only handle matters delegated to you. Report a relay
+  addressed to the owner without performing the action it asks of them.
 - A **gap** requires independent evidence that an authorized owner
   handoff or requested update cannot be verified. On local Claude Code outside
   T3 (**local**), verify the sender and assignment against the planner's
@@ -66,7 +66,8 @@ its own item so it cannot mask a confirmed need on the same PR.
   of the original request. An owner's own answer rarely needs echoing.
 - **subscribed** means the owner explicitly asked for progress of this
   kind within this scope and period. **fresh** means a new development
-  relative to the subscription baseline below. Only offer updates you can already observe. Explain unavailable
+  after the request that the owner has not already received. Only offer
+  updates you can already observe. Explain unavailable
   coverage immediately and again if coverage changes. Never add watches,
   poll, steer children or change their reporting to satisfy a subscription.
 - **progress** gives the requested detail with the same links and
@@ -116,18 +117,27 @@ from silence. Flag unverifiable reports locally. If lost access itself
 requires owner help, report that verified blocker once.
 
 Recover subscriptions from the owner's own permitted messages, including
-kind, scope, period and cancellation. The baseline is the last confirmed
-owner message carrying this subscription's detail, initially the request
-time. Count any message including a status answer, notification or required
-handback. Include fresh requested detail in that message when allowed. If
-the format forbids it, send the permitted detail separately in the same
+kind, scope, period and cancellation. Use the latest matching request.
+Only a later applicable cancellation counts as **cancelled**. A renewed
+request starts a new period. Mark **after-request** when the event
+occurred after the start of this request. Use verified event order,
+even when reports arrive late. A later message never moves that start.
+
+Reconstruct **covered** separately for each request period, assignment,
+issue or PR and milestone occurrence. Use stable source identities.
+Only confirmed owner delivery of that event's requested detail counts,
+including in a status answer, notification or required handback.
+A single message can cover several events. It covers only those it
+actually describes. Check delayed events against current facts and label
+historical milestones so they cannot be mistaken for current readiness.
+
+Include verified fresh requested detail in a combined message when allowed.
+If the format forbids it, send the permitted detail separately in the same
 turn. Respect any delivery restriction and disclose unavailable coverage.
 
-An event is **covered** only if confirmed delivery included its detail.
-Check that before comparing event times (**newer** than the baseline).
-A repeat of the same need may still carry a different, fresh event. Apply this table before Planner facts.
-Unavailable coverage or a known subscription with missing terms, cancellation
-history or baseline is a **gap**. Evaluate gaps separately, including on recovery.
+Apply this table before Planner facts. Mark **missing** if the terms,
+cancellation history, event order, identity or delivery evidence needed
+to decide are uncertain. Evaluate gaps separately, including on recovery.
 Never infer a subscription from child messages. If history is unavailable
 and no request can be established, disclose that limitation on demand.
 
@@ -138,7 +148,7 @@ and no request can be established, disclose that limitation on demand.
 | requested unavailable | gap |
 | requested missing | gap |
 | covered | none |
-| requested active matching newer | subscribed |
+| requested active matching after-request | subscribed |
 | | none |
 
 Only the subscribed result here supplies both **subscribed** and **fresh**.
