@@ -276,16 +276,13 @@ to be verified.
 ### What will the planner tell me?
 
 The planner calls out decisions, permissions, owner blockers and PRs ready
-for your review. Routine check results and pushes stay quiet unless you
-ask for progress. T3 may still display its own notifications.
+for your review. Routine check results and pushes stay quiet.
+T3 may still display its own notifications.
 
 Ask “what next?” for current priorities, active work and recent outcomes.
-The planner tells you what it could verify and where information is
-missing. You can request updates on milestones the planner receives,
-such as “When the PR is ready for review, include the test results
-you can verify.” Follow individual review rounds in the issue thread. A planner
-cannot see every intermediate event and will tell you when a request
-exceeds its coverage.
+The planner recommends one action and explains what it could verify.
+For individual review rounds, follow the issue thread. A status question
+does not subscribe you to future updates.
 
 Run `python3 plugins/ticket-workflow/tests/test-host-contract.py` for offline
 table and installation fixtures. These tests interpret the published rows

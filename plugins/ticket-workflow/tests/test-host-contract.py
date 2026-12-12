@@ -351,20 +351,22 @@ class HostContract(unittest.TestCase):
             ("local bound-child owner-relay tracker-silent", "flag"),
             ("local bound-child owner-relay tracker-silent delivered continuous", "quiet"),
             ("local owner-relay tracker-silent", "quiet"),
+            ("local bound-child owner-relay tracker-conflict", "flag"),
+            ("local bound-child owner-relay tracker-conflict delivered continuous", "quiet"),
+            ("local owner-relay tracker-conflict", "quiet"),
+            ("t3 bound-child owner-relay tracker-conflict", "quiet"),
+            ("local bound-child owner-relay refuted", "quiet"),
+            ("local bound-child owner-relay superseded", "quiet"),
             ("need unknown", "quiet"),  # unverified peer receipt alone
             ("gap need unknown", "flag"),
             ("gap need unknown delivered continuous", "quiet"),
-            ("unknown subscribed fresh", "quiet"),
             ("verified routine", "quiet"),
-            ("verified routine subscribed fresh", "progress"),
-            ("verified subscribed", "quiet"),
-            ("verified need subscribed fresh", "notify"),
+            ("verified need", "notify"),
             ("verified need delivered continuous", "quiet"),
             ("verified need changed-head delivered continuous", "quiet"),
             ("verified need changed-head delivered continuous fresh-approval", "notify"),
             ("verified need delivered continuous reopened", "notify"),
             ("verified need delivered", "notify"),
-            ("verified need delivered continuous subscribed fresh", "progress"),
             ("required verified need delivered continuous", "deliver"),
             ("need changed-head unknown-gate", "quiet"),
             ("verified resolved surfaced affects-owner delivered continuous", "quiet"),
@@ -384,114 +386,13 @@ class HostContract(unittest.TestCase):
         self.assertIn("A coordinator or unpinned session with no parent relays "
                       "the need directly to the owner", messaging)
 
-    def test_progress_entry(self):
+    def test_status_entry(self):
         for entry in ("SKILL.md", "roles/planner.md"):
             opening = (self.skill / entry).read_text().split("planner-updates.md", 1)[0]
-            self.assertIn("progress requests or cancellations", " ".join(opening.split()))
-
-    def test_combined_progress_replay(self):
+            self.assertIn("status questions", " ".join(opening.split()))
         policy = (self.skill / "planner-updates.md").read_text()
-        for first, action in (("required", "deliver"), ("need", "notify")):
-            history = {"requested", "active", "matching", "after-request"}
-            for turn in range(2):
-                facts = {"verified"}
-                if not turn:
-                    facts.update({first, "new"})
-                elif first == "need":
-                    facts.update({"need", "same"})
-                if decide(policy, "Progress facts", history) == "subscribed":
-                    facts.update({"subscribed", "fresh"})
-                self.assertEqual(decide(policy, "Planner facts", facts),
-                                 "quiet" if turn else action)
-                if not turn:
-                    # Sending alone cannot mark the detail as covered.
-                    self.assertEqual(decide(policy, "Progress facts", history), "subscribed")
-                # Reconstruct the same event after a confirmed combined message.
-                history.add("covered")
-
-    def test_delayed_progress(self):
-        policy = (self.skill / "planner-updates.md").read_text()
-        start = 2
-        # A status answer at time 7 included only PR A's first event.
-        confirmed = {("A", "first"): 7}
-
-        def update(pr, event, occurred):
-            facts = {"requested", "active", "matching"}
-            if occurred > start:
-                facts.add("after-request")
-            if (pr, event) in confirmed:
-                facts.add("covered")
-            return decide(policy, "Progress facts", facts)
-
-        self.assertEqual(update("A", "first", 5), "none")
-        self.assertEqual(update("B", "first", 6), "subscribed")
-        self.assertEqual(update("A", "second", 6), "subscribed")
-        self.assertEqual(update("A", "earlier", 4), "subscribed")
-        self.assertEqual(update("B", "old", 1), "none")
-        confirmed["B", "first"] = 8
-        self.assertEqual(update("B", "first", 6), "none")
-
-    def test_repeated_progress_request(self):
-        policy = (self.skill / "planner-updates.md").read_text()
-        # First request at 2, event at 5, owner speaks again at 6, report at 8.
-        for change, expected in (("active repeated", "subscribed"),
-                                 ("active retained", "subscribed"),
-                                 ("added", "none"), ("cancelled", "none"),
-                                 ("expired", "none")):
-            period = decide(policy, "Period facts", set(change.split()))
-            start = 2 if period == "keep" else 6
-            facts = {"requested", "active", "matching"}
-            if 5 > start:
-                facts.add("after-request")
-            self.assertEqual(decide(policy, "Progress facts", facts), expected, change)
-
-    def test_overlapping_progress(self):
-        policy = (self.skill / "planner-updates.md").read_text()
-
-        def detail(name, start, occurred, *flags):
-            facts = {"requested", "active", "matching", *flags}
-            if occurred > start:
-                facts.add("after-request")
-            return {name} if decide(policy, "Progress facts", facts) == "subscribed" else set()
-
-        for ended in ("expired", "cancelled"):
-            broad = detail("tests", 1, 4)
-            narrow = detail("tests", 2, 4, ended)
-            self.assertEqual(broad | narrow, {"tests"})
-            self.assertFalse(narrow)
-            self.assertEqual(decide(policy, "Period facts", {ended}), "restart")
-            self.assertFalse(detail("tests", 6, 5))
-            self.assertEqual(detail("tests", 6, 7), {"tests"})
-        self.assertEqual(detail("tests", 1, 4, "covered") | detail("CI", 2, 4), {"CI"})
-
-    def test_recovered_progress(self):
-        policy = (self.skill / "planner-updates.md").read_text()
-        for history, expected in (
-            ("requested active matching after-request", "progress"),
-            ("requested active matching", "quiet"),
-            ("requested active matching after-request cancelled", "quiet"),
-            ("requested active matching after-request expired", "quiet"),
-            ("requested active after-request", "quiet"),
-            ("requested missing", "flag"),
-            ("requested unavailable", "flag"),
-            ("requested active matching after-request unavailable", "flag"),
-            ("requested active matching after-request missing", "flag"),
-            ("requested unavailable cancelled", "quiet"),
-            ("requested missing expired", "quiet"),
-            ("missing", "quiet"),
-            ("history-lost", "flag"),
-            ("history-lost requested active matching after-request", "flag"),
-        ):
-            signal = decide(policy, "Progress facts", set(history.split()))
-            facts = {"verified", signal, decide(policy, "Request facts", set())}
-            if signal == "subscribed":
-                facts.add("fresh")
-            self.assertEqual(decide(policy, "Planner facts", facts), expected, history)
-
-        gap = decide(policy, "Progress facts", {"requested", "unavailable"})
-        for prior, expected in [(set(), "flag"), ({"delivered", "continuous"}, "quiet")]:
-            match = decide(policy, "Request facts", prior)
-            self.assertEqual(decide(policy, "Planner facts", {gap, match, "unknown"}), expected)
+        self.assertNotIn("| Progress facts |", policy)
+        self.assertEqual(decide(policy, "Planner facts", {"status", "routine"}), "summarize")
 
     def test_idle_planner_after_481(self):
         doc = (self.skill / "t3-return.md").read_text()
