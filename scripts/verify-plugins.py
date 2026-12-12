@@ -26,7 +26,12 @@ def inventory(host):
         result = subprocess.run([host, "plugin", "list", "--json"], cwd=cwd,
                                 stdin=subprocess.DEVNULL, capture_output=True,
                                 text=True, timeout=90, check=True)
-    data = json.loads(result.stdout)
+    try:
+        data = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"unsupported inventory format (invalid JSON at line {error.lineno})") from error
+    if host == "codex" and not isinstance(data, dict):
+        raise ValueError("unsupported inventory format (expected a Codex object)")
     rows = data["installed"] if host == "codex" else data
     if not isinstance(rows, list):
         raise ValueError("unsupported inventory format")
@@ -113,7 +118,8 @@ def main():
             for name in ("ticket-workflow", "spawn", "conventions"):
                 verify(host, rows, name)
         except subprocess.CalledProcessError as error:
-            print(f"{host}: {error} {(error.stderr or error.stdout or '').strip()[-500:]}", file=sys.stderr)
+            detail = (error.stderr or "").strip() or (error.stdout or "").strip()
+            print(f"{host}: {error} {detail[-500:]}", file=sys.stderr)
             failed = True
         except KeyError as error:
             print(f"{host}: missing inventory field {error}", file=sys.stderr)

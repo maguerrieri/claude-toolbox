@@ -68,9 +68,9 @@ manager. A different checkout revision can explain a mismatch.
 Claude Code can report both an installation cache and a local folder it
 reads directly. Both must match. Codex reports the marketplace source,
 so the verifier checks the versioned cache under its config directory.
-The inventory check cannot detect every project
-override, extra file or duplicate skill, or prove which copy a session
-loads.
+The inventory check can miss project or CLI profile overrides, extra
+files and duplicate skills. Use the session check below to confirm which
+copy loads.
 
 ### Confirm discovery
 
