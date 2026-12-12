@@ -285,5 +285,8 @@ ask for progress. T3 may still display its own notifications.
 
 Ask “what next?” for current priorities, active work and recent outcomes.
 The planner tells you what it could verify and where information is
-missing. To follow a particular change more closely, try “Tell me when
-each review round finishes on this PR.”
+missing. You can request updates on milestones the planner receives,
+such as “Let me know when this PR merges” for a thread that reports
+landing. Follow individual review rounds in the issue thread. A planner
+cannot see every intermediate event and will tell you when a request
+exceeds its coverage.

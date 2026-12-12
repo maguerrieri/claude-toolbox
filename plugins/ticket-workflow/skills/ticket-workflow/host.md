@@ -97,6 +97,7 @@ operation that needs it.
 | spawn | {B}/SKILL.md |
 | charter | {S}/roles/{role}.md |
 | independent reports | {S}/t3-return.md |
+| planner updates | {S}/planner-updates.md |
 | messaging | {S}/messaging.md |
 | marker | {P}/scripts/role-marker.sh |
 | tracker | {S}/trackers/github.md |
