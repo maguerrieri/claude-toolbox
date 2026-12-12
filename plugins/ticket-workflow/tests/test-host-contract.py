@@ -118,6 +118,7 @@ class HostContract(unittest.TestCase):
 
     def test_resources(self):
         resources = dict(rows(self.contract, "Resource"))
+        self.assertEqual(resources["planner updates"], "{S}/planner-updates.md")
         self.assertEqual(len(resources), len(rows(self.contract, "Resource")))
         roots = dict(P=self.plugin, S=self.skill, B=self.root / "spawn/skills/spawn")
         checks = dict(rows(self.contract, "Check"))
@@ -342,6 +343,9 @@ class HostContract(unittest.TestCase):
             ("status unknown", "summarize"),
             ("question routine", "answer"),
             ("required unknown", "deliver"),
+            ("need unknown", "quiet"),  # unverified peer receipt alone
+            ("gap need unknown", "flag"),
+            ("gap need unknown delivered continuous", "quiet"),
             ("unknown subscribed fresh", "quiet"),
             ("verified routine", "quiet"),
             ("verified routine subscribed fresh", "progress"),
@@ -350,7 +354,12 @@ class HostContract(unittest.TestCase):
             ("verified need delivered continuous", "quiet"),
             ("verified need changed-head delivered continuous", "quiet"),
             ("verified need changed-head delivered continuous fresh-approval", "notify"),
-            ("verified need delivered reopened", "notify"),
+            ("verified need delivered continuous reopened", "notify"),
+            ("verified need delivered", "notify"),
+            ("verified need delivered continuous subscribed fresh", "progress"),
+            ("required verified need delivered continuous", "deliver"),
+            ("need changed-head unknown-gate", "quiet"),
+            ("verified resolved surfaced affects-owner delivered continuous", "quiet"),
             ("verified need resume model-change delivered continuous", "quiet"),
             ("verified need resume history-missing", "notify"),
             ("verified resolved surfaced", "quiet"),
@@ -361,6 +370,24 @@ class HostContract(unittest.TestCase):
                 signals = set(facts.split())
                 signals.add(decide(policy, "Request facts", signals))
                 self.assertEqual(decide(policy, "Planner facts", signals), expected)
+
+    def test_recovered_progress(self):
+        policy = (self.skill / "planner-updates.md").read_text()
+        for history, expected in (
+            ("requested active matching newer", "progress"),
+            ("requested active matching", "quiet"),
+            ("requested active matching newer cancelled", "quiet"),
+            ("requested active matching newer expired", "quiet"),
+            ("requested active newer", "quiet"),
+            ("requested missing", "flag"),
+            ("requested unavailable", "flag"),
+            ("missing", "quiet"),
+        ):
+            signal = decide(policy, "Progress facts", set(history.split()))
+            facts = {"verified", signal, decide(policy, "Request facts", set())}
+            if signal == "subscribed":
+                facts.add("fresh")
+            self.assertEqual(decide(policy, "Planner facts", facts), expected, history)
 
     def test_idle_planner_after_481(self):
         doc = (self.skill / "t3-return.md").read_text()

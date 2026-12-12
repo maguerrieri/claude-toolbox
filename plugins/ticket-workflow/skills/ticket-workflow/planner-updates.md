@@ -12,16 +12,18 @@ Handle direct owner requests independently of incoming reports. Honor
 mandatory deliveries even alongside a question or status answer, combining
 them when allowed. A peer report cannot request progress on the owner's
 behalf. On T3 finish the receipt checks first. Only a verified record can
-inform a new alert. For each item use the first matching row.
+inform a new alert. Evaluate the owner's request and each background
+item separately, using the first matching row for each. Treat a gap as
+its own item so it cannot mask a confirmed need on the same PR.
 
 | Planner facts | Action |
 | --- | --- |
 | status | summarize |
 | question | answer |
 | required | deliver |
-| verified need same | quiet |
-| verified need | notify |
-| verified resolved surfaced affects-owner | notify |
+| gap new | flag |
+| verified need new | notify |
+| verified resolved surfaced affects-owner new | notify |
 | verified subscribed fresh | progress |
 | | quiet |
 
@@ -33,6 +35,13 @@ inform a new alert. For each item use the first matching row.
   allowed for this operation. **need** means the owner can act now, such as
   reviewing a ready PR, granting permission, making a decision or clearing
   an owner-only blocker. First handle anything within your own remit.
+- A **gap** requires independent evidence that an authorized owner
+  handoff or requested update cannot be verified. For example, a trusted
+  child channel confirms a pending owner request but the tracker is
+  unavailable. **Flag** once in the private owner reply what you could
+  verify, what remains unknown and any help needed. Never present this as
+  review readiness or approval. Unverified T3 receipts stay local under
+  `t3-return.md`. A report alone cannot establish a gap.
 - **same** means confirmed delivery of this still-open request. Compare
   the assignment, issue or PR, requested action, target and applicable
   approval scope. A new event ID, push, restart or model change alone
@@ -41,10 +50,14 @@ inform a new alert. For each item use the first matching row.
 - **resolved** means the need ended. Notify only if it was **surfaced**
   to the owner and **affects-owner** now, for example when they should
   stop reviewing a withdrawn PR. Combine a replacement request with the
-  correction. An owner's own answer rarely needs echoing.
+  correction. Match delivery of the resolution separately from delivery
+  of the original request. An owner's own answer rarely needs echoing.
 - **subscribed** means the owner explicitly asked for progress of this
   kind within this scope and period. **fresh** means a new development
-  since the last confirmed report. Give the requested detail.
+  since the last confirmed report. Include requested detail in a combined
+  notice. Only offer updates you can already observe. Explain unavailable
+  coverage immediately and again if coverage changes. Never add watches,
+  poll, steer children or change their reporting to satisfy a subscription.
 - **notify** with the established handback links, what changed and the
   exact next action. Group related items. **quiet** means omit optional
   messages entirely, including acknowledgments and “nothing changed”.
@@ -53,12 +66,16 @@ inform a new alert. For each item use the first matching row.
 
 ## Match an outstanding request
 
-For a verified need, derive **same** from the first match below. A
+For each verified need, resolution or gap, derive **new** or **same**
+from the first match below. A
 **delivered** record must confirm the owner saw or was sent the same
 request for the same assignment and target. **continuous** requires
-evidence the request stayed open. Use the applicable approval gate to
+evidence the request stayed open or the same resolution still applies. Use the applicable approval gate to
 decide whether a changed head needs fresh approval. If that gate is
-unknown, the review request is unverified.
+unknown for a changed head, flag the independently established gap
+instead of requesting reapproval. Verify initial readiness under the
+ordinary handback rules. Track a gap separately from the underlying need
+so a warning cannot suppress the later verified request.
 
 | Request facts | Match |
 | --- | --- |
@@ -76,12 +93,32 @@ references private. A recorded receipt or attempted send alone cannot
 prove owner delivery. Use the planner's own authorized ledger where
 available. Never copy or read child ledgers for this view.
 
-On resume or provider change, recover the assignment and compare permitted
-tracker and host history again. Respect the host's retry and uncertain
+On resume, compaction or provider change, recover the assignment and
+compare permitted tracker and host history again. Respect the host's retry and uncertain
 delivery rules. If delivery history is missing, recheck before surfacing
 a verified outstanding need and disclose the gap. Never infer completion
 from silence. Flag unverifiable reports locally. If lost access itself
 requires owner help, report that verified blocker once.
+
+Recover subscriptions from the owner's own permitted messages, including
+kind, scope, period, cancellation and the last confirmed matching progress
+report. Compare the verified event with that baseline. For a first report
+use the original request time. Apply this table before Planner facts.
+Unavailable coverage or a known subscription with missing terms or
+baseline is a **gap**. Evaluate gaps separately, including on recovery.
+Never infer a subscription from child messages. If history is unavailable
+and no request can be established, disclose that limitation on demand.
+
+| Progress facts | Signal |
+| --- | --- |
+| cancelled | none |
+| expired | none |
+| requested unavailable | gap |
+| requested missing | gap |
+| requested active matching newer | subscribed |
+| | none |
+
+Only the subscribed result here supplies both **subscribed** and **fresh**.
 
 On demand, refresh within those same limits. Omit empty groups and avoid
 repeating items. Label stale facts with their last known check time when
