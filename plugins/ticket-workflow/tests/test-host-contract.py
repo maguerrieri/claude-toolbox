@@ -62,7 +62,7 @@ class HostContract(unittest.TestCase):
             body = entry.read_text()
             if entry.parent in (self.skill, spawn):
                 self.assertIn("`host.md`", body)
-            elif entry.parent.name in ("role", "foreign-implementer", "spawn-epic"):
+            elif entry.parent.name in ("role", "foreign-implementer", "spawn-epic", "review-defaults"):
                 self.assertIn("`../ticket-workflow/host.md`", body)
             else:
                 self.assertIn("../ticket-workflow/SKILL.md", body)

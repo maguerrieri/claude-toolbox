@@ -1,0 +1,129 @@
+"""Offline tests. Each invocation represents a new review or setup session."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+PLUGIN = Path(__file__).resolve().parents[1]
+SCRIPT = PLUGIN / "scripts/review-defaults.py"
+SELECT = PLUGIN / "skills/ticket-workflow/profiles/review-families.jq"
+
+
+def seat(name, model, enabled=True):
+    return dict(providerInstanceId=name, canRunChildTask=enabled,
+                canRunCrossProviderChildTask=enabled, models=[
+                    dict(id=model, options=[dict(id="reasoningEffort", values=["high"])])])
+
+
+class Defaults(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        self.home = Path(home.name).resolve()
+        self.file = self.home / ".config/ticket-workflow/reviews.json"
+        self.inventory = [seat("personal", "claude-test", False),
+                          seat("work", "claude-test"), seat("second", "gemini-test")]
+        self.routes = [dict(provider=p["providerInstanceId"], model=p["models"][0]["id"],
+                            options={"reasoningEffort": "high"}) for p in self.inventory[1:]]
+        self.repo = dict(owner="example", ownerId=1, repo="demo", repoId=2, organization=True)
+        self.request = dict(environment="host-a", providers=self.inventory, repository=self.repo,
+                            policy="auto", restrictions=None)
+
+    def call(self, op="resolve", fail=False, **extra):
+        with tempfile.TemporaryDirectory() as checkout:
+            Path(checkout, "reviews.json").write_text("untrusted")
+            result = subprocess.run([sys.executable, "-I", SCRIPT, op], cwd=checkout,
+                                    env=dict(HOME=str(self.home)), text=True, capture_output=True,
+                                    input=json.dumps(dict(self.request, **extra)))
+        if fail:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("personal", result.stderr)
+            return
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def save(self, scope="repository", routes=None):
+        change = dict(scope=scope, routes=self.routes if routes is None else routes)
+        preview = self.call("preview", **change)
+        self.assertEqual(preview["change"]["routes"], change["routes"])
+        self.call("apply", confirmation=preview["confirmation"], **change)
+
+    def test_fresh_worktrees(self):
+        self.save("preferences")
+        self.assertFalse(self.call()["routes"])
+        self.save()
+        self.assertEqual(self.file.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.file.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(self.call("inspect")["preferences"], self.routes)
+        for head in ("b", "c"):
+            routes = self.call()["routes"]
+            plan = dict(routes=routes, base="a"*40, head=head*40, authors=["gpt"], runs=[])
+            result = json.loads(subprocess.check_output(["jq", "-f", SELECT],
+                                                        input=json.dumps(plan), text=True))
+            self.assertEqual([x["provider"] for x in result["launch"]], ["work", "second"])
+            self.assertEqual(result["covered"], [])
+        for change in (dict(ownerId=8), dict(owner="fork"), dict(repoId=7), dict(repo="other")):
+            self.assertFalse(self.call(repository=dict(self.repo, **change))["routes"])
+        self.assertFalse(self.call(environment="host-b")["routes"])
+
+    def test_organization(self):
+        self.save("organization")
+        self.assertEqual(len(self.call(repository=dict(self.repo, repo="new", repoId=9))["routes"]), 2)
+        self.assertFalse(self.call(repository=dict(self.repo, ownerId=9))["routes"])
+        self.save(routes=self.routes[:1])
+        self.assertEqual(len(self.call()["routes"]), 1)
+        self.save(routes=[])
+        self.assertFalse(self.call()["routes"])
+        self.save("organization")
+        self.assertFalse(self.call()["routes"])
+        self.inventory.clear()
+        self.save("organization", [])
+        self.assertFalse(self.call("inspect")["grants"][-1]["routes"])
+        self.repo["organization"] = False
+        self.call("preview", scope="organization", routes=[], fail=True)
+
+    def test_controls(self):
+        self.save()
+        for policy in ("off", "claude (claude-test)", "bad"):
+            self.assertFalse(self.call(policy=policy)["routes"])
+        allow = dict(reviewer="t3", provider="second", model="gemini-test", allowed=True)
+        self.assertEqual(len(self.call(restrictions=[allow])["routes"]), 1)
+        for limits in ([], [dict(allow, allowed=False)], [allow, allow]):
+            self.assertFalse(self.call(restrictions=limits)["routes"])
+        self.inventory[1]["models"][0]["options"][0]["values"] = ["low"]
+        self.assertIn("options", self.call()["gaps"])
+        self.inventory.append(self.inventory[2])
+        self.assertFalse(self.call()["routes"])
+        self.inventory.clear()
+        self.assertFalse(self.call()["routes"])
+
+    def test_confirmation_and_recovery(self):
+        change = dict(scope="repository", routes=self.routes)
+        digest = self.call("preview", **change)["confirmation"]
+        self.assertFalse(self.file.exists())
+        self.call("apply", confirmation=digest, scope="organization", routes=self.routes, fail=True)
+        self.inventory[1]["canRunChildTask"] = False
+        self.call("apply", confirmation=digest, fail=True, **change)
+        self.inventory[1]["canRunChildTask"] = True
+        self.save()
+        self.call("apply", confirmation=digest, fail=True, **change)
+        saved = self.file.read_bytes()
+        for invalid in (b'{', b'{"version":1,"version":1}', b'{}', b'null'):
+            self.file.write_bytes(invalid)
+            self.call(fail=True)
+            self.call("preview", fail=True, **change)
+        self.file.write_bytes(saved)
+        self.file.chmod(0o644)
+        self.call(fail=True)
+        self.file.chmod(0o600)
+        self.assertEqual(len(self.call()["routes"]), 2)
+        target = self.file.rename(self.home / "backup")
+        self.file.symlink_to(target)
+        self.call(fail=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
