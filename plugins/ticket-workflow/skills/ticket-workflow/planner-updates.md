@@ -21,7 +21,7 @@ its own item so it cannot mask a confirmed need on the same PR.
 | status | summarize |
 | question | answer |
 | required | deliver |
-| local bound-child owner-relay unknown new | flag |
+| local bound-child owner-relay tracker-down new | flag |
 | local bound-child owner-relay tracker-silent new | flag |
 | gap new | flag |
 | verified need new | notify |
@@ -47,9 +47,11 @@ its own item so it cannot mask a confirmed need on the same PR.
   own launch records (**bound-child**). A ping from that child addressed
   to the owner (**owner-relay**, including declined, merge blocked or
   ready for owner review) establishes that the child is asking for help.
-  Flag a gap both when the tracker is unavailable (**unknown**) and
+  Flag a gap both when the tracker is unavailable (**tracker-down**) and
   when it answers but cannot confirm or refute the request
   (**tracker-silent**). Pass the request along explicitly marked unverified.
+  If the tracker contradicts the ping, reconcile first. Flag an unresolved
+  conflict as a gap unless the request was demonstrably superseded.
   Match repeats against that gap. **Flag** once in the private owner reply what you could
   verify, what remains unknown and any help needed. Never present this as
   review readiness or approval. Unverified T3 receipts stay local under
@@ -116,15 +118,41 @@ a verified outstanding need and disclose the gap. Never infer completion
 from silence. Flag unverifiable reports locally. If lost access itself
 requires owner help, report that verified blocker once.
 
-Recover subscriptions from the owner's own permitted messages, including
-kind, scope, period and cancellation. Use the latest matching request.
-Only a later applicable cancellation counts as **cancelled**. A renewed
-request starts a new period. Mark **after-request** when the event
-occurred after the start of this request. Use verified event order,
-even when reports arrive late. A later message never moves that start.
+Where already authorized, record the owner's progress requests, changes
+and cancellations as decisions in the planner's own ledger. Recover these
+from permitted original owner messages or those verified decisions.
+A summary alone cannot establish a preference. Respect the host's limits
+on persistence and check for later changes before relying on an old record.
+
+Evaluate each matching request independently. Apply cancellation or
+replacement only where specified. A narrower request ending leaves
+separate broader requests intact. Combine qualifying details once per
+event and credit delivery only for matching requests and details.
+For each requested detail and target, keep the earliest uninterrupted
+start when the owner repeats a request or retains that detail in a
+refinement. Preserve pending events and confirmed deliveries. Start newly
+added coverage at the change. A request after cancellation or expiry
+starts a new period. Apply these rows to each incoming owner request.
+
+| Period facts | Start |
+| --- | --- |
+| cancelled | restart |
+| expired | restart |
+| active repeated | keep |
+| active retained | keep |
+| | restart |
+
+Use verified event order for **after-request** and expiry. A late event
+inside a requested period still qualifies unless the owner stopped those
+updates. Cancellation or removal stops pending updates in that scope.
+A later request never revives cancelled events. For Progress facts,
+**expired** means the event fell outside the end of its period. An
+event still qualifies as **active** if it occurred within that period
+and the owner has not cancelled its delivery.
 
 Reconstruct **covered** separately for each request period, assignment,
 issue or PR and milestone occurrence. Use stable source identities.
+A reply recorded as sent in the owner's thread confirms delivery.
 Only confirmed owner delivery of that event's requested detail counts,
 including in a status answer, notification or required handback.
 A single message can cover several events. It covers only those it
@@ -138,13 +166,19 @@ turn. Respect any delivery restriction and disclose unavailable coverage.
 Apply this table before Planner facts. Mark **missing** if the terms,
 cancellation history, event order, identity or delivery evidence needed
 to decide are uncertain. Evaluate gaps separately, including on recovery.
-Never infer a subscription from child messages. If history is unavailable
-and no request can be established, disclose that limitation on demand.
+Never infer a subscription from child messages. If recovery confirms
+loss of history that could contain update preferences and no complete
+authorized record survives, mark **history-lost** even without a known
+request. Flag that coverage gap once in the owner's thread on the next
+permitted owner turn. Explain that updates may have stopped and invite
+the owner to restate preferences. Deduplicate the gap across resumes.
+Do not infer history loss from an empty inbox or an unverified receipt.
 
 | Progress facts | Signal |
 | --- | --- |
 | cancelled | none |
 | expired | none |
+| history-lost | gap |
 | requested unavailable | gap |
 | requested missing | gap |
 | covered | none |
