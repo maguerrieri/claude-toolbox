@@ -348,7 +348,15 @@ hand until a short page).
   stop and report the gap without authorizing a push or cap marker.
   A null body means there are no local lines to read. If any local
   work is known, restore its record before using that count.
-  Use an empty bot login when none is engaged. When adopting this policy
+  Use an empty bot login when none is engaged. Supply `<publisher logins>`
+  separately, the space-separated exact REST logins authorized to publish
+  on this PR across all rounds, including any App suffix. Use trusted
+  publication records, never names from review bodies. Use an empty
+  string only if no publisher was used. If identity is uncertain stop
+  and reconcile. A published marker checks the recorded head but cannot
+  restore its completion time from the later submission time. On missing
+  or conflicting evidence the query errors. Recover the original record
+  and repeat the count before acting. When adopting this policy
   on an existing PR, keep earlier no-cost passes in their original record.
   Count the first pair being reconciled under this policy and later rounds.
 
@@ -374,8 +382,16 @@ hand until a short page).
                           | {id, sha: (.body | capture("^\\s*Owner head: (?<s>[0-9a-f]{40})").s),
                              cites: [.body | scan("#issuecomment-([0-9]+)") | .[0] | tonumber]}]}')
   gh api "repos/OWNER/REPO/pulls/<pr>/reviews?per_page=100" --paginate --slurp \
-    | jq --argjson localHeads "$rounds" --arg bot "<bot login>" --argjson d "${requests:-null}" '($bot | sub("\\[bot\\]$"; "")) as $b
+    | jq --arg publishers "<publisher logins>" --argjson localHeads "$rounds" --arg bot "<bot login>" --argjson d "${requests:-null}" '($bot | sub("\\[bot\\]$"; "")) as $b
            | ($d // {records: [], markers: []}) as $d
+           | ($publishers | split(" ") | map(select(length>0))) as $writers
+           | [.[][] | select(.state == "COMMENTED" and (.user.login as $u | $writers | index($u) != null))
+                    | select((.body // "") | contains("<!-- local-review-v1 "))
+                    | .commit_id as $sha
+                    | ((.body | capture("<!-- local-review-v1 [0-9a-f]{40}\\.\\.(?<head>[0-9a-f]{40}) call [1-9][0-9]* -->\\s*\\z"))
+                       // error("invalid local publication"))
+                    | select(.head != $sha or all($localHeads[]; .commit_id != $sha))] as $conflicts
+           | if ($conflicts | length) > 0 then error("reconcile missing or conflicting local rounds") else . end
            | ($localHeads + [.[][] | select($b != "" and ((.user.login // "") | sub("\\[bot\\]$"; "")) == $b)
                     | select($b != "copilot-pull-request-reviewer"
                              or ((.body // "") | test("^\\s*(<!--[^>]*-->\\s*)?(## Copilot review overview\\s*)?Copilot was unable to review") | not))])
@@ -386,7 +402,9 @@ hand until a short page).
                | if $h == null or any($s.free[]; . == $m.sha) then $s
                  else [$d.records[] | select(.id as $i | any($m.cites[]; . == $i) and $i < $m.id
                                                 and (any($s.used[]; . == $i) | not))
-                                    | select(.created_at as $t | first($heads[] | select(.first > $t)).sha == $m.sha)] as $new
+                                    | select(.created_at as $t | [$heads[] | select(.first >= $t)] as $after
+                                        | $after[0].first > $t and $after[0].sha == $m.sha
+                                          and ($after[1] == null or $after[1].first > $after[0].first))] as $new
                    | if $new == [] then $s else {used: ($s.used + [$new[].id]), free: ($s.free + [$m.sha])} end
                  end)
            | ($heads | length) - (.free | length)'
@@ -699,9 +717,15 @@ hand until a short page).
     runaway cap) is visible on the PR. It then resumes the loop, pushes included (clearing the
     owner's review request before the first, START Step 9), until the new cap
     is reached or the review is clean, starting with the fixes it held: the `agree, held` lines of
-    its last disposition comment (leave that comment as posted; the next round's answer supersedes
-    it) and any held self-review lines in the body, each rewritten to `fixed in <sha> — …` as its
-    fix lands (START Step 7). Before it resumes, it reads its PR for a `Cap call:` comment newer
+    its last disposition comment and any held self-review lines in the body.
+    Rewrite the latter in place as fixes land (START Step 7). For holds
+    from the comment, leave that comment as posted. After the fixes land,
+    post a superseding disposition comment even after a clean round or
+    when no reviewer is available. Record each resolved anchor as
+    `<anchor> — fixed in <sha> — <change>` and carry every remaining hold
+    forward under *At the cap*. Verify the new comment, update its link
+    in Self-review and reconcile `<m>` against it before hand-back. Only
+    set `<m>` to zero once that comment contains no holds. Before it resumes, it reads its PR for a `Cap call:` comment newer
     than its last hand-back, from the login its spawn tree posts as (*A spawner's call*, below),
     however the raise reached it. A raise that came with a rewrite or split call is spent on that
     call instead: the one rewrite, or taking the named part out, then the hand-back, its
@@ -1096,6 +1120,8 @@ hand until a short page).
     fixes are needed, reporting missing coverage separately. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
+    After fixing a hold, supersede the prior comment under *Raising the cap*
+    before reporting convergence, including on resume with Copilot off.
     At the cap or a spawner stop, hold agreed fixes uncommitted and follow
     *At the cap*. Do not start another paid round to prove convergence.
     Preserve the existing owner and mandatory push exceptions. Never
