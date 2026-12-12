@@ -26,10 +26,11 @@ the fields for an automatic review.
 
 - Take environment from T3 environmentId. Match the actual checkout origin,
   assignment and PR base to GitHub's canonical repository and owner, using
-  lowercase names, REST numeric IDs and owner type Organization for the flag.
+  lowercase names, REST numeric IDs and a boolean flag set to true only
+  for owner type Organization.
   Refuse forks as review inputs unless separately authorized for that source
   and context. Never derive identity from a branch, issue or PR text.
-- Use the effective Local review policy (absent means auto). Pass the trusted
+- Use the effective Local review policy (absent or null means auto). Pass the trusted
   Review routes array as restrictions, null **only** for verified absence.
   A malformed, ambiguous or unreadable restriction blocks private dispatch.
   Apply all additional organization, project, task and input restrictions
@@ -81,7 +82,8 @@ the fields for an automatic review.
    any separate legacy or task permissions that remain active.
 4. Only after direct confirmation of that preview, recheck the trusted
    inputs and run `apply` with the identical request plus the returned
-   `confirmation`. The digest checks freshness only. Never infer consent
+   `confirmation`. Every save advances the file revision, even after a
+   revocation. The digest checks freshness only. Never infer consent
    from it. Inspect again. On conflict restart at inspection. On invalid
    storage withhold private dispatch and writes. Have the owner recover a
    trusted private backup or move the invalid file aside and configure anew.
@@ -101,13 +103,19 @@ Keep an explicit task choice first within restrictions. Use the private
 choice next. Before combining with independently authorized
 legacy routes, drop every automatic legacy candidate whose model family
 appears in `excludeLegacyFamilies`. This includes successful and failed
-private choices. An empty grant or changed repository identity excludes
-all automatic legacy families. With no grant the exclusion list is empty.
+private choices. An empty grant or changed repository or organization
+identity excludes all automatic legacy families. For automatic policy with
+no matching grant, the exclusion list is empty. Other policies bypass
+private selection and use the original policy, including fixed CLI pins.
 A partial replacement leaves unselected families to independent legacy
 permissions. Explain that effect before saving. Never fall through to
 another account for a failed or revoked choice. Each gap gives a family
-and reason, with null family for a scope-wide result. On a private policy error withhold automatic T3 calls
-until resolved. No file or unsupported host uses existing profile behavior.
+and reason, with null family for a scope-wide result.
+
+Verified absence of a file in trusted storage and unsupported hosts use
+existing profile behavior. Unsafe or unreadable storage cannot establish
+absence, even on first use. On storage or private policy errors withhold
+automatic T3 reviews, including legacy fallback, until resolved.
 Off, explicit CLI lists and their pins, unknown authors, eligibility, cost
 limits and all publication and review gates still apply.
 

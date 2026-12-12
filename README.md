@@ -221,8 +221,9 @@ override organization grants. Settings live under the user's XDG config
 directory in `ticket-workflow/reviews.json`. See the
 [setup and recovery guide](plugins/ticket-workflow/skills/ticket-workflow/profiles/private-reviews.md).
 
-Existing trusted `Review routes:` settings still work and restrict private
-choices. To migrate, confirm new grants privately and review old grants
+Existing trusted `Review routes:` settings restrict private choices.
+Unsafe private storage blocks automatic T3 reviews even when no settings
+are visible, since a saved exclusion could be hidden. To migrate, confirm new grants privately and review old grants
 separately before removing them. Keep private account IDs out of committed
 instructions. Other hosts keep their existing behavior. The owner can also authorize a route
 directly for the task. Without authorization no code is sent. Local
