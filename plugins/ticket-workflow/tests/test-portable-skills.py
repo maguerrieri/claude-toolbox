@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 MARKET = "maguerrieri-toolbox"
 WRAPPERS = "make-ticket start-ticket finish-ticket spawn-tickets start-epic spawn-epic role".split()
 SKILLS = {
-    "ticket-workflow": WRAPPERS + ["ticket-workflow", "foreign-implementer"],
+    "ticket-workflow": WRAPPERS + ["ticket-workflow", "foreign-implementer", "review-defaults"],
     "spawn": ["spawn"],
     "conventions": ["commit-conventions", "pr-conventions", "repo-instructions"],
 }
