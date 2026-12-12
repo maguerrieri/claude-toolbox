@@ -283,8 +283,9 @@ reach a cloud one) that sends a ping saying
 the owner is needed (`blocked: merge needs the owner`, a `declined: … needs
 the owner` line, a `ready; needs the owner` report) records that need in its
 own ledger (its `ledger:record` skill says how). Its receiver doesn't copy it
-into its own ledger, and continues the internal relay. The planner
-uses `planner-updates.md` for the final owner update. (A view across
+into its own ledger, and relays it toward the owner. At the final hop a
+planner uses `planner-updates.md`. A coordinator or unpinned session with
+no parent relays the need directly to the owner. (A view across
 every session's ledger, which would bring such a need to the session the
 owner talks to without the relay, is #316.)
 

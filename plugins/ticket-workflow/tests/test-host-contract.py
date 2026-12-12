@@ -346,6 +346,11 @@ class HostContract(unittest.TestCase):
             ("local bound-child owner-relay unknown", "flag"),
             ("local bound-child owner-relay unknown delivered continuous", "quiet"),
             ("local owner-relay unknown", "quiet"),
+            ("t3 bound-child owner-relay unknown", "quiet"),
+            ("t3 bound-child owner-relay tracker-silent", "quiet"),
+            ("local bound-child owner-relay tracker-silent", "flag"),
+            ("local bound-child owner-relay tracker-silent delivered continuous", "quiet"),
+            ("local owner-relay tracker-silent", "quiet"),
             ("need unknown", "quiet"),  # unverified peer receipt alone
             ("gap need unknown", "flag"),
             ("gap need unknown delivered continuous", "quiet"),
@@ -374,6 +379,11 @@ class HostContract(unittest.TestCase):
                 signals.add(decide(policy, "Request facts", signals))
                 self.assertEqual(decide(policy, "Planner facts", signals), expected)
 
+    def test_final_relay_without_planner(self):
+        messaging = " ".join((self.skill / "messaging.md").read_text().split())
+        self.assertIn("A coordinator or unpinned session with no parent relays "
+                      "the need directly to the owner", messaging)
+
     def test_progress_entry(self):
         for entry in ("SKILL.md", "roles/planner.md"):
             opening = (self.skill / entry).read_text().split("planner-updates.md", 1)[0]
@@ -393,6 +403,9 @@ class HostContract(unittest.TestCase):
                     facts.update({"subscribed", "fresh"})
                 self.assertEqual(decide(policy, "Planner facts", facts),
                                  "quiet" if turn else action)
+                if not turn:
+                    # Sending alone cannot mark the detail as covered.
+                    self.assertEqual(decide(policy, "Progress facts", history), "subscribed")
                 # Reconstruct the same event after a confirmed combined message.
                 history.add("covered")
 
@@ -417,6 +430,11 @@ class HostContract(unittest.TestCase):
             if signal == "subscribed":
                 facts.add("fresh")
             self.assertEqual(decide(policy, "Planner facts", facts), expected, history)
+
+        gap = decide(policy, "Progress facts", {"requested", "unavailable"})
+        for prior, expected in [(set(), "flag"), ({"delivered", "continuous"}, "quiet")]:
+            match = decide(policy, "Request facts", prior)
+            self.assertEqual(decide(policy, "Planner facts", {gap, match, "unknown"}), expected)
 
     def test_idle_planner_after_481(self):
         doc = (self.skill / "t3-return.md").read_text()

@@ -22,6 +22,7 @@ its own item so it cannot mask a confirmed need on the same PR.
 | question | answer |
 | required | deliver |
 | local bound-child owner-relay unknown new | flag |
+| local bound-child owner-relay tracker-silent new | flag |
 | gap new | flag |
 | verified need new | notify |
 | verified resolved surfaced affects-owner new | notify |
@@ -31,7 +32,9 @@ its own item so it cannot mask a confirmed need on the same PR.
 - **status** includes “what next?”. **question** covers other direct
   requests. For progress requests or cancellations confirm the resulting
   preference and explain any coverage gap in the same answer. Answer even when information is incomplete. **required** means
-  a mandatory owner delivery under the host or workflow. Send the required
+  a mandatory owner delivery still owed under the host or workflow.
+  Recheck that obligation on resume. A confirmed delivery discharges
+  that obligation even if the underlying need remains open. Send the required
   content once. Include any requested update as described below.
 - **verified** requires current evidence from the authoritative sources
   allowed for this operation. **need** means the owner can act now, such as
@@ -43,8 +46,10 @@ its own item so it cannot mask a confirmed need on the same PR.
   T3 (**local**), verify the sender and assignment against the planner's
   own launch records (**bound-child**). A ping from that child addressed
   to the owner (**owner-relay**, including declined, merge blocked or
-  ready for owner review) plus an unavailable tracker check (**unknown**)
-  establishes a gap. Pass the request along explicitly marked unverified.
+  ready for owner review) establishes that the child is asking for help.
+  Flag a gap both when the tracker is unavailable (**unknown**) and
+  when it answers but cannot confirm or refute the request
+  (**tracker-silent**). Pass the request along explicitly marked unverified.
   Match repeats against that gap. **Flag** once in the private owner reply what you could
   verify, what remains unknown and any help needed. Never present this as
   review readiness or approval. Unverified T3 receipts stay local under
@@ -64,6 +69,9 @@ its own item so it cannot mask a confirmed need on the same PR.
   relative to the subscription baseline below. Only offer updates you can already observe. Explain unavailable
   coverage immediately and again if coverage changes. Never add watches,
   poll, steer children or change their reporting to satisfy a subscription.
+- **progress** gives the requested detail with the same links and
+  grouping as a notification. A new gap in future coverage still matters
+  even if a previous event was already reported.
 - **notify** with the established handback links, what changed and the
   exact next action. Group related items. **quiet** means omit optional
   messages entirely, including acknowledgments and “nothing changed”.
