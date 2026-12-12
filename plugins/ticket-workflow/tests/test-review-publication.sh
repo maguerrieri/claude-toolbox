@@ -19,6 +19,14 @@ for change in '.authorized=false' '.actor="human"' '.publicSafe=false' '.complet
 done
 check 'del(.number)' '.action=="queue"'
 check '.current=.base' '.action=="stale"'
+check '.attempt="uncertain"|.current=.base' '.action=="unavailable" and .reason=="unconfirmed submission"'
+check '.model="claude-sonnet-5:2026"' '.payload.body | contains("claude-sonnet-5:2026")'
+check '.model="claude-sonnet-5/v2"' '.payload.body | contains("claude-sonnet-5/v2")'
+check '.family="gpt"' '.action=="unavailable"'
+check '.model="https://example.com"|.family="unknown"' '.action=="unavailable"'
+check '.reviews=[{user:null,body:"Old review"},{user:{login:.bot},body:null}]' '.action=="submit"'
+check '.reviews=[{user:{},body:null}]' '.action=="unavailable"'
+check '.reviews=[{user:null,body:false}]' '.action=="unavailable"'
 body=$(plan . | jq -r .payload.body)
 fixture=$(printf '%s\n' "$fixture" | jq --arg body "$body" '.reviews=[{user:{login:.bot},state:"COMMENTED",commit_id:.head,body:$body,id:42}]')
 check '.attempt="uncertain"|.current=.base' '.action=="published" and .id==42'

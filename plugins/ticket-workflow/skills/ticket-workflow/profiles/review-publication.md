@@ -66,5 +66,6 @@ one JSON object with those fields and the following trusted inputs.
 
 On any error, missing capability, permission or unverifiable result, report
 publication unavailable and why. Record each review link or publication
-gap alongside its disposition and in the hand-back. Publication never
-changes credit, the review round count, Copilot policy or any owner gate.
+gap alongside its disposition and in the hand-back. Count completed calls together by head under *Count the rounds*.
+Publication itself adds no round and changes no credit, Copilot policy
+or owner gate.

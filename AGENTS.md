@@ -571,7 +571,8 @@ For substantive changes the default profile's `REVIEW_BOT` (*Local reviewer*)
 selects the two other model families where authorized (#479). Read its
 eligibility and override rules before dispatch. T3 can use fresh review
 tasks. The local CLI adapter adds tool-free Claude over inline stdin to
-Codex and Antigravity. Its findings follow self-review rules. The profile's completion
+Codex and Antigravity. Completed reviews share one round per head with the engaged bot.
+Repeat after fixes until convergence or the shared cap. The profile's completion
 gate still applies with Copilot on or off. Making local review a gate is #432. It's one
 synchronous call per review, and the reviewer's rules are its charter,
 `roles/reviewer.md`, which the script quotes into every prompt. What the
