@@ -64,6 +64,10 @@ key = {"claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME"}.get(Path(sys.argv[0
 if key and "EXPECTED_CONFIG" in os.environ:
     assert os.environ.get(key) == (os.environ["EXPECTED_CONFIG"] or None)
 assert sys.argv[1:] == ["plugin", "list", "--json"]
+if "FAIL_STDERR" in os.environ:
+    print(os.environ["FAIL_STDERR"], file=sys.stderr)
+    print("stdout diagnostic")
+    sys.exit(2)
 print(Path(sys.argv[0]).with_suffix(".json").read_text())
 """)
         exe.chmod(0o755)
@@ -119,6 +123,42 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
                 direct.write_bytes(original)
         resource.write_text("stale")
         self.assertIn("github.md", self.invoke(host, ok=False))
+
+    @unittest.skipIf(LIVE, "synthetic inventory")
+    def test_inventory_format(self):
+        for host in ("claude", "codex", "agy"):
+            self.install(host)
+            file = self.home / (host + ".json")
+            cases = ["not JSON", "null", "[]" if host == "codex" else "{}"]
+            if host == "codex":
+                cases.append('{"installed": {}}')
+            for payload in cases:
+                with self.subTest(host=host, payload=payload):
+                    file.write_text(payload)
+                    output = self.invoke(host, ok=False)
+                    self.assertIn(f"{host}: unsupported inventory format", output)
+                    self.assertNotIn("Traceback", output)
+
+    @unittest.skipIf(LIVE, "synthetic inventory")
+    def test_missing_fields(self):
+        for host, field in (("claude", "installPath"), ("codex", "installed"), ("agy", "path")):
+            self.install(host)
+            file = self.home / (host + ".json")
+            data = json.loads(file.read_text())
+            rows = data["installed"] if host == "codex" else data
+            del rows[0][field]
+            file.write_text(json.dumps(data))
+            self.assertIn(f"{host}: missing inventory field '{field}'", self.invoke(host, ok=False))
+
+    @unittest.skipIf(LIVE, "synthetic CLI failure")
+    def test_cli_diagnostics(self):
+        self.install("codex")
+        self.env["FAIL_STDERR"] = "   "
+        self.assertIn("stdout diagnostic", self.invoke("codex", ok=False))
+        self.env["FAIL_STDERR"] = "stderr diagnostic"
+        output = self.invoke("codex", ok=False)
+        self.assertIn("stderr diagnostic", output)
+        self.assertNotIn("stdout diagnostic", output)
 
     @unittest.skipIf(LIVE, "synthetic inventory")
     def test_bad_inventory(self):
