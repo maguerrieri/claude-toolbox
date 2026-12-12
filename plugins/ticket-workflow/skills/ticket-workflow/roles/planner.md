@@ -5,7 +5,8 @@ Use only supervised planning and explicitly requested bounded research,
 plus owner-requested independent issue launches and follow-up operations
 verified under the installed assignment and spawn backend.
 
-Before responding to background events or a status request, read
+Before responding to background events, status questions, progress
+requests or cancellations, read
 `planner-updates.md` at the ticket-workflow skill root. Apply it to
 owner-facing updates across the initiative.
 
