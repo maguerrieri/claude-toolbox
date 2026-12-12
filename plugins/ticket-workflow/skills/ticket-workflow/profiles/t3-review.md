@@ -56,6 +56,31 @@ their local execution path. The profile decides eligibility and credit.
    Do not silently fall back to a different provider or launch method.
    Return all outcomes together to the profile for reconciliation.
 
+## Verify Neon High on automatic reviews
+
+Antigravity 1.5.30's `agy models` lists `gemini-4-neon-high` as
+Gemini 4 Neon (High). T3 exposes `gemini-4-neon` with a `thought_level`
+option. Verify this mapping against the current provider catalog before
+using it. Only the T3 `antigravity` instance with the Antigravity driver
+qualifies. Check that the grant covers this level and the launch-time
+catalog offers it. Resolve the actual selection, including overrides.
+Use a catalog default only when it demonstrably applies to this launch.
+
+For a verified High selection add `"thoughtLevel":"high"` to that allowed
+route before planning. Copy that launch entry including `thoughtLevel`
+into the run as the profile requires. Pass
+the selected level as `target.options.thought_level` when launching.
+Check the matched child and run for the effective option, including any
+host overrides. Only when confirmed add `"effectiveThoughtLevel":"high"`
+to that run alongside the unchanged `executedModel`. Never infer the
+option from the suffix, a later default or the request alone.
+
+The automatic pair `gemini-4-neon` and `gemini-4-neon-high` requires
+both fields. Leave missing evidence absent and report the gap.
+Do not set `substitutionAllowed` for this spelling. It remains reserved
+for independently authorized model changes under the profile. Never
+strip suffixes or relax an explicit pin.
+
 ## Publishing from T3
 
 For both CLI and delegated results, the designated publisher follows

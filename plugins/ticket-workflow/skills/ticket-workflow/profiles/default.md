@@ -1035,6 +1035,10 @@ hand until a short page).
     successful, substantive answer on the pinned range after verification.
     Other outcomes include `quota`, `failed`, `unavailable` and `refused`.
     Read the second result as a report only. Count distinct `covered` families.
+    For automatic T3 Neon High use the launch and run fields in
+    `t3-review.md`. Keep both raw IDs. This verified thought level needs
+    no substitution grant. Include any withheld row's `reason` or
+    `outcome` in the report.
     Same-family model changes within a requested reviewer family count only
     when unpinned and independently authorized (set `substitutionAllowed:true`
     on that run after checking). Record substitutions, missing evidence,
