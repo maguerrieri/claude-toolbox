@@ -216,40 +216,68 @@ or `list_thread_issues`. Omit thread and environment overrides throughout.
 **listed** requires a complete successful read. **absent** means no matching
 link. **exact** requires one unambiguous match on every field and URL.
 Derive project and address from current thread metadata where omitted.
-Conflicts, duplicates or uncertain provenance require retention.
+Mark **conflict** for contradictory facts (including source, identity,
+watch or permission), **duplicate** for multiple matches and **unknown**
+for uncertain provenance. Retain these even if positive facts also appear.
 
 | Link facts | Action |
 | --- | --- |
+| t3 conflict | retain |
+| t3 duplicate | retain |
+| t3 absent exact | retain |
+| t3 pr issue | retain |
+| t3 manual | retain |
+| t3 stack | retain |
+| t3 stack-dismissed | retain |
+| t3 unknown | retain |
+| t3 agent created | retain |
 | t3 authorized complete listed absent | done |
 | t3 authorized complete listed exact owned idle supported pr agent | unlink_pull_request |
 | t3 authorized complete listed exact owned idle supported pr created | unlink_pull_request |
-| t3 authorized complete listed exact owned idle supported issue agent | unlink_issue |
+| t3 authorized complete listed exact owned supported issue agent | unlink_issue |
 | t3 | retain |
 | | noop |
 
 Take **agent** or **created** only from the fresh source field.
-**owned** additionally requires trusted history of this workflow creating
-the association in this thread, with no evidence of replacement or manual
-retention. Preserve manual, stack-derived and unknown links. **idle** means
-no active or uncertain watch on the link (inapplicable for issues).
+For **owned**, verify a local host record of this thread adding the
+association for the bound work. For either planner or implementer this
+includes a successful `link_issue` or `link_pull_request` that added a new
+link, even when the host or spawn required that call. A creation result
+that confirms automatic linking here also qualifies. A pre-existing link,
+another thread's call or a source label alone cannot establish ownership.
+Exclude replacements and manual retention. Only PRs require **idle**,
+confirmed absence of a watch on that link.
 **supported** requires the individual tool, permission and unambiguous
 addressing. Call the selected tool once with only the verified full
 `url`. No state-filtered fallback. Stop on changed facts.
 
 | Link result | Action |
 | --- | --- |
+| conflict pending unchanged | quiet |
+| present absent pending unchanged | quiet |
+| conflict | pending |
+| present absent | pending |
+| verified superseded | retire |
 | verified absent | done |
 | pending unchanged | quiet |
 | | pending |
 
-Check the returned identity and re-list. Confirmed absence succeeds even
-after a lost reply or `wasLinked:false`. For a failure, uncertain outcome,
-missing permission or unavailable T3 tool, keep the affected key and reason
-pending in private thread history. Record intent and the key before each call so
-a lost result can be reconciled. Keep confirmed successes separate.
-Surface new or changed blockers once. **quiet** retains the same pending
-record without repeating the notice. On authorized recovery reconcile each
-pending key from scratch, including assignment, tracker, obligations,
-source and ownership. Never replay a stored call or remove a replacement.
+Record the intent and key in private thread history before calling.
+Check any returned identity and re-list. Apply **Link result** after
+each attempt and on recovery, including a pending key now retained.
+**verified absent** requires a complete fresh listing without the link,
+even after a lost reply or `wasLinked:false`. Contradictory evidence
+stays pending. **verified superseded** means confirmed replacement,
+manual retention, loss of ownership, reopening, transfer or revocation.
+Retire the old intent quietly without touching the current association.
+Revocation ends calls immediately. Unknown ownership or temporarily
+missing permission is not proof of supersession.
+
+Keep each unresolved key and reason pending separately from successes.
+Include list failures, active watches and unavailable T3 tools. Surface
+a blocker once per change of reason. **quiet** retains the same pending
+record without repeating the notice, including for unchanged conflicts.
+On authorized recovery recheck assignment, tracker, obligations, source
+and ownership from scratch before any retry. Never replay a stored call.
 If evidence is incomplete, leave the link alone. Listing and removal are
 not atomic. No live race protection or cross-environment behavior is verified.

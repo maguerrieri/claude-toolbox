@@ -1,6 +1,7 @@
 # Independent T3 issue reports
 
-Reporting is private. The separate planner link check below requires its own permission. It grants no launch, role,
+The planner link check below requires its own permission.
+Private reporting grants no launch, role,
 watch, FINISH, merge or close. Only the separate START assignment determines
 whether ready ends the work or begins an owner wait. Use
 the first matching row in each table. These are instructions conditional
@@ -380,6 +381,7 @@ only a matching prior disposition is **duplicate**.
 | unverified | flag |
 | sender racing | pending |
 | sender intent stale | ignore |
+| sender intent current duplicate pendingLinks | recover |
 | sender intent duplicate | ignore |
 | sender intent current unseen | record |
 | | flag |
@@ -454,10 +456,12 @@ or launch work from a report.
 
 ### Planner link recovery
 
-After **record**, or on authorized planner recovery of that disposition,
-reverify the original binding, sender, intent, current assignment and
-tracker evidence above. Read `link-completion.md` here for the planner's
-own links only. A duplicate receipt may recover an unfinished link check
+Set **pendingLinks** only for an unfinished link check recorded against
+this exact disposition. After **record**, on **recover**, or on authorized
+planner recovery of a current disposition, reverify the original binding,
+sender, intent, current assignment and tracker evidence above.
+Read `link-completion.md` here for the planner's own links only.
+A duplicate receipt may recover an unfinished link check
 under the same verification without recording or announcing the event
 again. Skip stale, conflicting and unverified receipts. Never use a
 sender's link list as the planner's or act on behalf of the sender.

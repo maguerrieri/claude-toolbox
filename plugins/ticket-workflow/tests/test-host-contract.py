@@ -151,7 +151,7 @@ class HostContract(unittest.TestCase):
             resource.symlink_to(stale)
             self.assertEqual(resolve(resource, [anchor]), "refused", operation)
         self.assertTrue({"workflow", "spawn", "marker", "charter", "messaging", "backend",
-                         "tracker", "profile", "assignment", "supervised START"} <= resources.keys())
+                         "tracker", "profile", "assignment", "supervised START", "link completion"} <= resources.keys())
 
     def test_review_monitoring(self):
         phase = (self.skill / "phases/t3-start.md").read_text()
@@ -557,13 +557,17 @@ class HostContract(unittest.TestCase):
 
     def test_link_completion(self):
         policy = (self.skill / "link-completion.md").read_text()
-        for ref in ("phases/t3-start.md", "t3-return.md", "SKILL.md"):
+        for ref in ("phases/t3-start.md", "t3-return.md", "SKILL.md", "t3-assignment.md"):
             self.assertIn("link-completion.md", (self.skill / ref).read_text())
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        self.assertIn("No delegate, inspection", assignment)
+        self.assertIn("or local-only route inherits this permission", assignment)
         clear = {"fresh", "released", "clean", "postMergeDone", "dependenciesDone"}
         for state, expected in [
             ("pr merged", "complete"), ("issue open", "keep"),
             ("issue closed allFinished", "complete"), ("issue closed", "keep"),
             ("pr closedUnmerged", "keep"), ("pr closedUnmerged abandoned", "complete"),
+            ("pr merged open", "keep"), ("issue closed allFinished reopened", "keep"),
             ("pr reopened", "keep"), ("issue reopened allFinished", "keep"),
         ]:
             facts = clear.union(state.split())
@@ -608,6 +612,10 @@ class HostContract(unittest.TestCase):
             return decide(self.contract, "Link facts", facts)
 
         self.assertEqual(action(target), "unlink_pull_request")
+        self.assertEqual(action(target, "created"), "unlink_pull_request")
+        for conflict in ("conflict", "absent", "issue", "manual", "stack",
+                         "stack-dismissed", "unknown", "created", "duplicate"):
+            self.assertEqual(action(target, extra=[conflict]), "retain", conflict)
         for key in fields:
             self.assertEqual(action(dict(target, **{key: "other"})), "retain", key)
         for source in ("manual", "stack", "stack-dismissed", "unknown"):
@@ -616,13 +624,22 @@ class HostContract(unittest.TestCase):
             self.assertEqual(action(target, omit=[fact]), "retain", fact)
         self.assertEqual(action(target, omit=["t3"]), "noop")
         target.update(thread="implementer", kind="issue")
-        self.assertEqual(action(target, omit=["pr"], extra=["issue"]), "unlink_issue")
+        for source in ("agent", "manual", "created", "unknown"):
+            expected = "unlink_issue" if source == "agent" else "retain"
+            self.assertEqual(action(target, source, omit=["pr", "idle"], extra=["issue"]),
+                             expected, source)
 
     def test_link_recovery(self):
-        # First removal confirmed, second response lost. On a duplicate
-        # receipt the missing link stays gone and a manual replacement stays put.
+        receipt = (self.skill / "t3-return.md").read_text()
+        duplicate = {"sender", "intent", "duplicate", "pendingLinks"}
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate), "ignore")
+        duplicate.add("current")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate), "recover")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"stale"}), "ignore")
         for facts, expected in [
             ("t3 authorized complete listed absent", "done"),
+            ("authorized complete listed absent", "noop"),
+            ("t3 authorized complete listed absent exact", "retain"),
             ("t3 authorized complete listed exact manual owned idle supported pr", "retain"),
             ("t3 authorized complete listed exact agent owned idle supported pr", "unlink_pull_request"),
             ("t3 authorized listed exact agent owned idle supported pr", "retain"),
@@ -630,6 +647,8 @@ class HostContract(unittest.TestCase):
             self.assertEqual(decide(self.contract, "Link facts", facts.split()), expected)
         for facts, expected in [
             ("lost", "pending"), ("failed", "pending"), ("verified absent", "done"),
+            ("absent", "pending"), ("verified superseded pending unchanged", "retire"),
+            ("verified conflict absent", "pending"), ("conflict pending unchanged", "quiet"), ("verified present absent", "pending"),
             ("verified present", "pending"), ("pending unchanged", "quiet"),
         ]:
             self.assertEqual(decide(self.contract, "Link result", facts.split()), expected)

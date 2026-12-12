@@ -847,8 +847,11 @@ Report actual PR and issue state, failed or uncertain
 release and outstanding cleanup. Retry only unfinished authorized cleanup
 on recovery. Never transfer on uncertain release or restart from a late wake.
 
-For deliver or land, after reconciling a verified milestone and watch
-release, and on authorized recovery after the fresh sweep, read
-`link-completion.md` beside the workflow skill for this thread's own
-links. Finish any required report and release first. Link failure stays
-local and cannot delay release or change the milestone.
+For deliver or land, after required reporting and **watch** release but
+before final assignment hand-back, apply `link-completion.md` beside the
+workflow skill for this thread's own links. Also apply it after a fresh
+sweep on authorized recovery while the assignment remains active. Watch
+release alone leaves link permission unchanged. Explicit assignment
+release, revocation or transfer ends it immediately. Never reopen an
+assignment for this check. Link failure stays local and cannot delay
+release or change the milestone.
