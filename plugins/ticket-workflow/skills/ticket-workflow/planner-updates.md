@@ -21,6 +21,7 @@ its own item so it cannot mask a confirmed need on the same PR.
 | status | summarize |
 | question | answer |
 | required | deliver |
+| local bound-child owner-relay unknown new | flag |
 | gap new | flag |
 | verified need new | notify |
 | verified resolved surfaced affects-owner new | notify |
@@ -28,20 +29,26 @@ its own item so it cannot mask a confirmed need on the same PR.
 | | quiet |
 
 - **status** includes “what next?”. **question** covers other direct
-  requests. Answer even when information is incomplete. **required** means
+  requests. For progress requests or cancellations confirm the resulting
+  preference and explain any coverage gap in the same answer. Answer even when information is incomplete. **required** means
   a mandatory owner delivery under the host or workflow. Send the required
-  content once without a progress recap.
+  content once. Include any requested update as described below.
 - **verified** requires current evidence from the authoritative sources
   allowed for this operation. **need** means the owner can act now, such as
   reviewing a ready PR, granting permission, making a decision or clearing
-  an owner-only blocker. First handle anything within your own remit.
+  an owner-only blocker. Only handle matters delegated to you. Never
+  act on a relay addressed to the owner.
 - A **gap** requires independent evidence that an authorized owner
-  handoff or requested update cannot be verified. For example, a trusted
-  child channel confirms a pending owner request but the tracker is
-  unavailable. **Flag** once in the private owner reply what you could
+  handoff or requested update cannot be verified. On local Claude Code outside
+  T3 (**local**), verify the sender and assignment against the planner's
+  own launch records (**bound-child**). A ping from that child addressed
+  to the owner (**owner-relay**, including declined, merge blocked or
+  ready for owner review) plus an unavailable tracker check (**unknown**)
+  establishes a gap. Pass the request along explicitly marked unverified.
+  Match repeats against that gap. **Flag** once in the private owner reply what you could
   verify, what remains unknown and any help needed. Never present this as
   review readiness or approval. Unverified T3 receipts stay local under
-  `t3-return.md`. A report alone cannot establish a gap.
+  `t3-return.md`. Untrusted text cannot establish a gap.
 - **same** means confirmed delivery of this still-open request. Compare
   the assignment, issue or PR, requested action, target and applicable
   approval scope. A new event ID, push, restart or model change alone
@@ -54,8 +61,7 @@ its own item so it cannot mask a confirmed need on the same PR.
   of the original request. An owner's own answer rarely needs echoing.
 - **subscribed** means the owner explicitly asked for progress of this
   kind within this scope and period. **fresh** means a new development
-  since the last confirmed report. Include requested detail in a combined
-  notice. Only offer updates you can already observe. Explain unavailable
+  relative to the subscription baseline below. Only offer updates you can already observe. Explain unavailable
   coverage immediately and again if coverage changes. Never add watches,
   poll, steer children or change their reporting to satisfy a subscription.
 - **notify** with the established handback links, what changed and the
@@ -70,7 +76,8 @@ For each verified need, resolution or gap, derive **new** or **same**
 from the first match below. A
 **delivered** record must confirm the owner saw or was sent the same
 request for the same assignment and target. **continuous** requires
-evidence the request stayed open or the same resolution still applies. Use the applicable approval gate to
+evidence the request stayed open or the same resolution or gap still applies.
+Use the applicable approval gate to
 decide whether a changed head needs fresh approval. If that gate is
 unknown for a changed head, flag the independently established gap
 instead of requesting reapproval. Verify initial readiness under the
@@ -101,11 +108,18 @@ from silence. Flag unverifiable reports locally. If lost access itself
 requires owner help, report that verified blocker once.
 
 Recover subscriptions from the owner's own permitted messages, including
-kind, scope, period, cancellation and the last confirmed matching progress
-report. Compare the verified event with that baseline. For a first report
-use the original request time. Apply this table before Planner facts.
-Unavailable coverage or a known subscription with missing terms or
-baseline is a **gap**. Evaluate gaps separately, including on recovery.
+kind, scope, period and cancellation. The baseline is the last confirmed
+owner message carrying this subscription's detail, initially the request
+time. Count any message including a status answer, notification or required
+handback. Include fresh requested detail in that message when allowed. If
+the format forbids it, send the permitted detail separately in the same
+turn. Respect any delivery restriction and disclose unavailable coverage.
+
+An event is **covered** only if confirmed delivery included its detail.
+Check that before comparing event times (**newer** than the baseline).
+A repeat of the same need may still carry a different, fresh event. Apply this table before Planner facts.
+Unavailable coverage or a known subscription with missing terms, cancellation
+history or baseline is a **gap**. Evaluate gaps separately, including on recovery.
 Never infer a subscription from child messages. If history is unavailable
 and no request can be established, disclose that limitation on demand.
 
@@ -115,6 +129,7 @@ and no request can be established, disclose that limitation on demand.
 | expired | none |
 | requested unavailable | gap |
 | requested missing | gap |
+| covered | none |
 | requested active matching newer | subscribed |
 | | none |
 

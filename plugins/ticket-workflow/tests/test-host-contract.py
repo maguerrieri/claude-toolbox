@@ -343,6 +343,9 @@ class HostContract(unittest.TestCase):
             ("status unknown", "summarize"),
             ("question routine", "answer"),
             ("required unknown", "deliver"),
+            ("local bound-child owner-relay unknown", "flag"),
+            ("local bound-child owner-relay unknown delivered continuous", "quiet"),
+            ("local owner-relay unknown", "quiet"),
             ("need unknown", "quiet"),  # unverified peer receipt alone
             ("gap need unknown", "flag"),
             ("gap need unknown delivered continuous", "quiet"),
@@ -371,6 +374,28 @@ class HostContract(unittest.TestCase):
                 signals.add(decide(policy, "Request facts", signals))
                 self.assertEqual(decide(policy, "Planner facts", signals), expected)
 
+    def test_progress_entry(self):
+        for entry in ("SKILL.md", "roles/planner.md"):
+            opening = (self.skill / entry).read_text().split("planner-updates.md", 1)[0]
+            self.assertIn("progress requests or cancellations", " ".join(opening.split()))
+
+    def test_combined_progress_replay(self):
+        policy = (self.skill / "planner-updates.md").read_text()
+        for first, action in (("required", "deliver"), ("need", "notify")):
+            history = {"requested", "active", "matching", "newer"}
+            for turn in range(2):
+                facts = {"verified"}
+                if not turn:
+                    facts.update({first, "new"})
+                elif first == "need":
+                    facts.update({"need", "same"})
+                if decide(policy, "Progress facts", history) == "subscribed":
+                    facts.update({"subscribed", "fresh"})
+                self.assertEqual(decide(policy, "Planner facts", facts),
+                                 "quiet" if turn else action)
+                # Reconstruct the same event after a confirmed combined message.
+                history.add("covered")
+
     def test_recovered_progress(self):
         policy = (self.skill / "planner-updates.md").read_text()
         for history, expected in (
@@ -381,6 +406,10 @@ class HostContract(unittest.TestCase):
             ("requested active newer", "quiet"),
             ("requested missing", "flag"),
             ("requested unavailable", "flag"),
+            ("requested active matching newer unavailable", "flag"),
+            ("requested active matching newer missing", "flag"),
+            ("requested unavailable cancelled", "quiet"),
+            ("requested missing expired", "quiet"),
             ("missing", "quiet"),
         ):
             signal = decide(policy, "Progress facts", set(history.split()))
