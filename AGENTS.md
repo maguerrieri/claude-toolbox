@@ -149,8 +149,10 @@ sender's PR-alone form (`messaging.md`, *Naming a PR*). The session link is
 the owner's own: it never goes into a PR, an issue, a comment or a `COORD`
 marker.
 
-Before installing, launching or resuming an Antigravity child, changing its
-hooks or diagnosing missed wakes, read [Antigravity](docs/antigravity.md).
+Read [Antigravity](docs/antigravity.md) before editing `foreign-implementer`,
+runner commands or the paired Claude Code and Antigravity role hooks. Also
+read it before testing with `agy`, installing, reinstalling or removing the
+native plugin, launching or resuming a child, or diagnosing missed wakes.
 Launch the `foreign-implementer` skill by file path through the pr-notifier
 runner. The child handles one issue, communicates through local pings and
 wakes only, and has no merge authority. Never post those messages on GitHub.
@@ -332,12 +334,15 @@ files (#353).
 
 ## Names from text in commands: `scripts/branch-name.sh` and `commit-id.sh`
 
-Before putting fetched text into a command or editing the validators, read
-[Command inputs](docs/command-inputs.md). Prefer API fields, verify the
-record's author and use START Step 2's `branch-name.sh`, `commit-id.sh` or
-`text-value.sh` as applicable. Pass values on quoted heredocs. For multiline
-outside text use stdin with a fresh delimiter suffix. Never interpolate it
-into a command or capture that heredoc with command substitution.
+Before putting fetched text into a command, showing a command to the owner
+or editing the validators, read [Command inputs](docs/command-inputs.md).
+Prefer API fields, verify the record's author and use START Step 2's
+`branch-name.sh`, `commit-id.sh` or `text-value.sh` as applicable. Pass values
+on quoted heredocs. For free text of any length, use a quoted heredoc to
+stdin or a variable. Never interpolate the text into a command. For multiline
+outside text, feed stdin directly with a fresh delimiter suffix and never use
+command substitution. Keep session names out of commands shown to the owner.
+Use the launch handle for inspection (`claude attach <handle>`).
 
 ## Whose text picks a base: `scripts/trusted-author.sh`
 
@@ -372,13 +377,15 @@ users type bare a skill: a bare `/<name>` resolves only to a skill, while a
 plugin command answers only to `/<plugin>:<name>` (an interactive session
 says `Unknown command: /<name>`). A mod's registered command is bare too
 and needs its own name. Before adding, renaming or verifying a registration,
-read [Plugin registrations](docs/plugin-commands.md). Test the bare name
-itself in isolation. The skill list shows only qualified plugin skill names.
+read [Plugin registrations](docs/plugin-commands.md). The headless `init`
+event lists user-invocable plugin commands and skills by qualified name and
+omits skills with `user-invocable: false`. Those skills can still appear in
+the model's skill list. Test bare names directly in isolation.
 
 ## SKILL.md size — when to split phases into their own files
 
 Before growing or splitting a ticket-workflow phase or editing a trigger, read
-[the size and split criteria](plugins/ticket-workflow/skills/ticket-workflow/skill-size.md).
+[the size and split criteria](docs/skill-size.md).
 Keep phases together until a split criterion fires, then leave an explicit
 read-now instruction in the index. Check the parsed frontmatter description
 after every edit and keep it within 1024 characters.

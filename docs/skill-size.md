@@ -1,5 +1,7 @@
 # SKILL.md size — when to split phases into their own files
 
+Paths below are relative to the [ticket-workflow skill](../plugins/ticket-workflow/skills/ticket-workflow/SKILL.md).
+
 ticket-workflow's `SKILL.md` keeps the phases **in one file** by default (~430
 lines as of #79): the phases cross-reference each other's steps by number (EPIC →
 START Steps 2/3/7, FINISH's gate → START Step 6), and one file keeps full-context
