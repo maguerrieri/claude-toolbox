@@ -154,7 +154,8 @@ The foreign implementer's own launch instructions still govern its START.
 Claude Code in a T3 thread follows the T3 route. The read-only
 `start-ticket --check` probe and direct `make-ticket` filing remain
 available. See *Supervised work in T3* below for single-issue START,
-bounded delegation and role inspection. Standalone FINISH, epics and role
+bounded delegation, explicit independent threads and role inspection.
+Standalone FINISH, epic launches and role
 changes still stop before side effects. This keeps a T3 thread from
 launching a second session tree or subscribing a second PR watcher
 through Claude Code.
@@ -216,8 +217,25 @@ the thread one assignment and an explicit stopping point. For example:
 
 Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
-facts stop the operation. The plugin cannot launch independent
-issue threads or run epics on this route.
+facts stop the operation. Epic launches remain unavailable. Planner-launched
+issue threads stop at local work or review delivery.
+
+### When should I ask for a separate thread?
+
+For a quick review, try `/spawn a reviewer to check this diff`. The result
+comes back to this conversation, which keeps any PR watch.
+
+If you want to follow an issue in its own conversation, ask your planner
+for a separate thread.
+
+> /spawn a separate supervised top-level thread for issue #42 in this
+> project on Codex. Implement and test the change, open a PR and stop at
+> owner review. Report milestones privately to this planner.
+
+You’ll get a private link to the issue thread, where you can follow its
+progress. That thread watches its own PR until handoff. See the
+[spawn skill](../plugins/spawn/skills/spawn/backends/t3.md#independent-threads)
+for launch requirements and recovery rules.
 
 ### Review delivery and landing
 
