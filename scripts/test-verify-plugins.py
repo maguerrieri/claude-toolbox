@@ -57,8 +57,12 @@ class Verify(unittest.TestCase):
             return
         exe = self.home / host
         exe.write_text("#!" + sys.executable + "\n" + """
+import os
 import sys
 from pathlib import Path
+key = {"claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME"}.get(Path(sys.argv[0]).name)
+if key and "EXPECTED_CONFIG" in os.environ:
+    assert os.environ.get(key) == (os.environ["EXPECTED_CONFIG"] or None)
 assert sys.argv[1:] == ["plugin", "list", "--json"]
 print(Path(sys.argv[0]).with_suffix(".json").read_text())
 """)
@@ -115,6 +119,7 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
                 direct.write_bytes(original)
         resource.write_text("stale")
         self.assertIn("github.md", self.invoke(host, ok=False))
+
     @unittest.skipIf(LIVE, "synthetic inventory")
     def test_bad_inventory(self):
         self.install("claude")
@@ -124,7 +129,7 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
         project = dict(rows[0], scope="project")
         file.write_text(json.dumps(rows + [project]))
         self.invoke("claude")
-        for data, reason in (([project] + rows[1:], "missing ticket-workflow"),
+        for data, reason in (([project] + rows[1:], "found project"),
                              (rows[1:], "missing ticket-workflow"), (rows + rows, "duplicate"),
                              ([dict(rows[0], enabled=False)] + rows[1:], "disabled"),
                              ([dict(rows[0], version="old")] + rows[1:], "version")):
@@ -139,7 +144,7 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
         file = self.home / "agy.json"
         rows = json.loads(file.read_text())
         for key, value, reason in (("hooks", None, "native"), ("hooks", "ticket-workflow", "native"),
-                                   ("skills", [], "skills")):
+                                   ("skills", [1, "x"], "skills"), ("skills", [], "skills")):
             file.write_text(json.dumps([{**rows[0], key: value}] + rows[1:]))
             self.assertIn(reason, self.invoke("agy", ok=False))
         rows[0]["hooks"] = []
@@ -152,10 +157,40 @@ print(Path(sys.argv[0]).with_suffix(".json").read_text())
 
     @unittest.skipIf(LIVE, "synthetic inventory")
     def test_config_paths(self):
+        for host, key in (("codex", "CODEX_HOME"), ("claude", "CLAUDE_CONFIG_DIR")):
+            self.install(host)
+            for value in ("../home/." + host, "~/." + host, ""):
+                self.env[key] = value
+                self.env["EXPECTED_CONFIG"] = str(self.home / ("." + host)) if value else ""
+                self.invoke(host)
+
+    @unittest.skipIf(LIVE, "synthetic inventory")
+    def test_direct_manifest(self):
+        self.install("claude")
+        file = self.home / "claude.json"
+        rows = json.loads(file.read_text())
+        direct = Path(rows[0]["readFromFolder"])
+        rows[0]["folderVersion"] = "0.0.1"
+        file.write_text(json.dumps(rows))
+        self.assertIn("0.0.1", self.invoke("claude", ok=False))
+        del rows[0]["folderVersion"]
+        file.write_text(json.dumps(rows + [{}]))
+        self.assertIn(str(direct), self.invoke("claude"))
+        manifest = direct / ".claude-plugin/plugin.json"
+        manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), version="0.0.2")))
+        self.assertIn("0.0.2", self.invoke("claude", ok=False))
+        del rows[0]["readFromFolder"]
+        file.write_text(json.dumps(rows))
+        self.invoke("claude")
+
+    @unittest.skipIf(LIVE, "synthetic inventory")
+    def test_codex_uninstalled(self):
         self.install("codex")
-        for value in ("../home/.codex", "~/.codex", ""):
-            self.env["CODEX_HOME"] = value
-            self.invoke("codex")
+        file = self.home / "codex.json"
+        data = json.loads(file.read_text())
+        data["installed"][0]["installed"] = False
+        file.write_text(json.dumps(data))
+        self.assertIn("not installed", self.invoke("codex", ok=False))
 
     @unittest.skipIf(LIVE, "synthetic inventory")
     def test_executable_bit(self):
