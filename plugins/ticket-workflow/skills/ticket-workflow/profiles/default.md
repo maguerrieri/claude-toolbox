@@ -968,12 +968,12 @@ hand until a short page).
     origin is the repository the script came from (a fork's, or one with no origin, is skipped
     and the refusal says so), or from the clone of this repository Claude Code keeps beside its
     plugin cache, at its marketplace's tip as Claude Code last fetched it, never from a working tree or a
-    commit the change holds. That rules out a hand-edited, third-party or imported copy, and one
+    commit the change holds. That rules out a modified copy, a third-party plugin or a converted workflow, and one
     only the change holds, but no more: `origin/HEAD` is the clone's own setting (`git remote
     set-head` moves it), over branches anyone who can push to the repository can push, so a bad
     commit pushed to the default branch, or a clone pointed at another branch, is the calling
     environment's and the repository's trust (authenticating commits is #370), and no shipped
-    version can be revoked yet (#442). The version must
+    version can be revoked yet (#442). The installed `ticket-workflow` must
     also bring agy nothing beyond its manifests, its
     skills and the role hooks, which, in a reviewer's run (no role marker, and no Claude Code
     session id in agy's cleaned environment, the one thing that arms their deny of a

@@ -91,9 +91,9 @@
 # other places it may read are #443), and `agy plugin list --json` shows none, or this
 # repository's verified ticket-workflow and/or conventions (#400, #503), with no plugins.json in agy's
 # config and no folder in its plugins directory that list doesn't name, since
-# agy may load either unlisted. The workflow must be installed at
-# ~/.gemini/config/plugins/ticket-workflow, with no link or special file in
-# it, and byte for byte plugins/ticket-workflow as a commit on this
+# agy may load either unlisted. Each plugin must live at
+# ~/.gemini/config/plugins/<name>, with no link or special file. Its source
+# must match plugins/<name> byte for byte as a commit on this
 # repository's default branch holds it, found through git in the repository
 # under review (its origin/HEAD, else origin/main, and only when its origin is
 # the repository this script came from) or in the clone of this repository
@@ -155,7 +155,7 @@
 # answer: Codex's final message, Antigravity's text output) and review.err
 # (its log; Codex's header there names the model and the sandbox it ran
 # with). On stdout, one `<key>: <value>` line each for reviewer, model,
-# effort, sandbox, plugins (agy: `none`, or the ticket-workflow version and
+# effort, sandbox, plugins (agy: `none`, or each verified plugin version and
 # the commit it matched), head, range or files, output and a `record:` line, the
 # line the session adds to the PR's `## Self-review` record, with `<n>` left to
 # fill in (REVIEW_BOT, *Local reviewer*), then a last line with the state,
@@ -185,8 +185,8 @@
 #   6  unavailable: the reviewer's own setup can't run a review here (it isn't
 #      installed, or isn't logged in (Codex), its install is where its sandbox
 #      can't run it, agy has MCP servers, hooks, rules or skills in its global
-#      config, a plugin other than ticket-workflow as this repository shipped
-#      it, or no usable jq for its gate), named on
+#      config, a plugin outside the verified ticket-workflow and
+#      conventions set, or no usable jq for its gate), named on
 #      the last line, with the plugins found or what failed the comparison.
 #      Decided only by checks run before the review, from /, never from what a
 #      run printed
@@ -755,6 +755,16 @@ $cands
 EOF
 	return 1
 }
+# Format only the public inventory fields for a refusal.
+agy_names() {
+	printf '%s' "$1" | jq -r '
+		def tok($re): if type == "string" and test($re) then . else null end;
+		[.[] | ((.name | tok("^[A-Za-z0-9._+-]{1,64}$")) // "(a plugin whose name is not shown)")
+			+ ((.version | tok("^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$")) // "" | if . == "" then "" else " " + . end)
+			+ ((.source | tok("^[A-Za-z0-9._-]{1,64}$")) // "" | if . == "" then "" else " from " + . end)]
+		| join(", ")' 2>/dev/null
+}
+
 agy_plugin_check() {
 	local listing n named name pdir unlisted row
 	# Nothing of the listing is shown but names, versions and sources that are
@@ -782,59 +792,59 @@ agy_plugin_check() {
 	[ -z "$unlisted" ] ||
 		unavailable "agy's plugins directory ($pdir) holds folders its plugin list doesn't name ($unlisted), which it may load beside the reviewer; it reviews only when the list names everything there"
 	[ "$n" -gt 0 ] || return 0
-	named=$(printf '%s' "$listing" | jq -r '
-		def tok($re): if type == "string" and test($re) then . else null end;
-		[.[] | ((.name | tok("^[A-Za-z0-9._+-]{1,64}$")) // "(a plugin whose name is not shown)")
-			+ ((.version | tok("^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$")) // "" | if . == "" then "" else " " + . end)
-			+ ((.source | tok("^[A-Za-z0-9._-]{1,64}$")) // "" | if . == "" then "" else " from " + . end)]
-		| join(", ")' 2>/dev/null) || named='names not shown'
+	named=$(agy_names "$listing") || named='names not shown'
 	# Only pass literal known names to the path and history checks.
 	printf '%s' "$listing" | jq -e '
 		map(.name) | length == (unique | length) and
-		all(.[]; . == "ticket-workflow" or . == "conventions")' >/dev/null ||
+		all(.[]; . == "ticket-workflow" or . == "conventions")' >/dev/null 2>&1 ||
 		unavailable "agy has plugins installed; only verified ticket-workflow and conventions are supported: found $n ($named)"
 	for name in ticket-workflow conventions; do
-		row=$(printf '%s' "$listing" | jq -c --arg name "$name" 'map(select(.name == $name))') ||
+		row=$(printf '%s' "$listing" | jq -c --arg name "$name" 'map(select(.name == $name))' 2>/dev/null) ||
 			unavailable "cannot read agy plugin inventory"
 		[ "$row" = '[]' ] || check_agy_copy "$name" "$row"
 	done
 }
 
+# Even a direct install of conventions reports source claude-code because
+# agy converts its Claude manifest. Pin the inventory and Markdown layout
+# so new hooks, rules, commands or MCP integrations require a fresh review.
 # agy 1.5.29 converts this skills-only plugin. Verify the one generated
 # file before excluding it from the Git comparison. No extra paths, even
 # empty directories. The source manifest itself must still match Git.
 check_conventions() {
 	local d=$1 row=$2 dirs
 	printf '%s' "$row" | jq -e '.[0] |
-		keys == ["enabled","name","path","skills","source","version"] and
+		type == "object" and keys == ["enabled","name","path","skills","source","version"] and
 		.enabled == true and .source == "claude-code" and
 		(.version | type == "string" and test("\\A[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}\\z")) and
-		(.skills | sort == ["commit-conventions","pr-conventions","repo-instructions"])' >/dev/null ||
-		unavailable "unexpected agy conventions inventory"
-	dirs=$(cd "$d" && find . -mindepth 1 -type d -print | LC_ALL=C sort) ||
-		unavailable "cannot inspect conventions directories"
+		(.skills | type == "array" and sort == ["commit-conventions","pr-conventions","repo-instructions"])' >/dev/null 2>&1 ||
+		unavailable "unexpected agy conventions inventory ($named)"
+	dirs=$(cd "$d" && find . -mindepth 1 -type d -print 2>/dev/null | LC_ALL=C sort) ||
+		unavailable "cannot inspect conventions directories ($named)"
 	[ "$dirs" = './.claude-plugin
 ./skills
 ./skills/commit-conventions
 ./skills/pr-conventions
 ./skills/repo-instructions' ] ||
-		unavailable "unexpected conventions directories"
+		unavailable "unexpected conventions directories ($named)"
 	[ "$(printf '%s\n' "$inst" | cut -d ' ' -f2- | LC_ALL=C sort)" = '.claude-plugin/plugin.json
 plugin.json
 skills/commit-conventions/SKILL.md
 skills/pr-conventions/SKILL.md
 skills/repo-instructions/SKILL.md' ] ||
-		unavailable "unexpected conventions files"
-	jq -eS 'select(keys == ["author","description","name","version"] and .name == "conventions"
-		and (.author | keys == ["name"]) and ([.author.name,.version,.description] | all(type == "string")))
-		| {name, description, version, author: .author.name}' "$d/.claude-plugin/plugin.json" |
-		cmp -s - "$d/plugin.json" || unavailable "unexpected generated conventions manifest"
+		unavailable "unexpected conventions files ($named)"
+	jq -eS 'select(type == "object" and keys == ["author","description","name","version"] and .name == "conventions"
+		and (.author | type == "object" and keys == ["name"]) and ([.author.name,.version,.description] | all(type == "string")))
+		| {name, description, version, author: .author.name}' "$d/.claude-plugin/plugin.json" 2>/dev/null |
+		cmp -s - "$d/plugin.json" || unavailable "unexpected generated conventions manifest ($named)"
 	inst=$(printf '%s\n' "$inst" | sed '/^[^ ]* plugin\.json$/d')
 }
 
+# Check one installed plugin against its own inventory row and Git history.
 check_agy_copy() {
 	local name=$1 listing=$2 install="$plugin_root/$1" lpath real want ver lver clone self_url top_url differ n_differ
-	local inst why vblob hit hit_repo searched near near_c
+	local named inst why vblob hit hit_repo searched near near_c
+	named=$(agy_names "$listing") || named='name not shown'
 	# Where agy loads it from: the one place `agy plugin install` copies it, in
 	# the home directory, which its sandboxed terminal can't reach. A link to
 	# anywhere else, a shared temporary directory above all, could hand the
@@ -852,7 +862,7 @@ check_agy_copy() {
 	# terminal could re-point. (Hardening: the home and its links are the
 	# calling environment, which the threat model below trusts.)
 	! shared_tmp "$real" && ! shared_tmp "$lpath" ||
-		unavailable "agy's $name is installed in a shared temporary directory, or through one ($(printf '%s' "$lpath" | LC_ALL=C tr -cd '[:print:]')), where a review's sandboxed terminal could rewrite the hook it runs outside the sandbox"
+		unavailable "agy's $name is installed in a shared temporary directory, or through one ($(printf '%s' "$lpath" | LC_ALL=C tr -cd '[:print:]')), where a review's sandboxed terminal could rewrite files loaded outside the sandbox"
 	dir_listing "$real" || unavailable "agy's $name ($real) holds $why, so it isn't a copy this script can compare"
 	if [ "$name" = conventions ]; then check_conventions "$real" "$listing"; fi
 	# The versions it may be: the plugin as this repository's
@@ -935,6 +945,7 @@ check_agy_copy() {
 	agy_plugins="${agy_plugins:+$agy_plugins, }$name $ver (as shipped at $hit)"
 }
 
+# Check the workflow plugin components exposed to the reviewer.
 check_workflow_components() {
 	local real=$1 inst=$2 hit=$3 hit_repo=$4 top_entries e k keys cmds
 	# What that version brings into agy, read from git: the shipped bytes,
