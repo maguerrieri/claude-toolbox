@@ -251,4 +251,16 @@ record 1 "foreign waits follow the profile" "$(has "$skill/../foreign-implemente
 record 1 "EPIC cloud missing-review rule is conditional" "$(has "$epic_md" 'only for a bot the effective profile requires')"
 record 1 "FINISH rechecks actual feedback after a replay" "$(has "$finish_md" 'With Copilot off, recheck threads and body entries')"
 
+record 1 "local-only stop reaches the spawner" "$(has "$profile" 'a verified local-only capped hand-back')"
+record 1 "wait for local rounds before recording owner requests" "$(has "$profile" 'settle local calls and record their round before posting')"
+
+record 1 "local holds use one authoritative disposition" "$(has "$profile" 'Keep local held lines only in the newest disposition comment')"
+record 1 "local time uses the GitHub clock for owner exemptions" "$(has "$profile" 'use GitHub server time')"
+record 1 "creation counts pre-PR rounds" "$(has "$skill/SKILL.md" 'distinct reviewed heads before creation')"
+record 1 "refresh even without new rounds" "$(has "$skill/SKILL.md" 'even if no new round runs')"
+
+record 1 "a clean round supersedes the last held comment" "$(has "$profile" 'post a superseding disposition comment even after a clean round')"
+record 3 "both owner exclusions and fix-commit counting include local reviews" \
+  "$(grep -cF 'a bot, local or self-review finding' "$profile")"
+
 finish

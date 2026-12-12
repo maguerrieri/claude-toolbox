@@ -34,10 +34,10 @@ trap 'rm -rf "$tmp"' EXIT
 . "$here/lib.sh"
 
 snippet=$(extract_block "$profile" 'requests=$(gh api' |
-	sed -e 's/<pr>/35/g' -e 's/<bot login>/copilot-pull-request-reviewer/g')
+	sed -e 's/<pr>/35/g' -e 's/<publisher logins>/project-bot/g' -e 's/<bot login>/copilot-pull-request-reviewer/g')
 record yes "count snippet found in the profile" "$([ -n "$snippet" ] && echo yes || echo no)"
 
-# The stub answers the snippet's three reads: the login (STUB_LOGIN, a failure
+# The stub answers the snippet's four reads: the PR body, login (STUB_LOGIN, a failure
 # when empty), the PR comments and the reviews (fixture files in slurp shape,
 # a failure when STUB_FAIL_COMMENTS is set).
 mkdir "$tmp/bin"
@@ -46,6 +46,7 @@ cat >"$tmp/bin/gh" <<'STUB_EOF'
 case "$2" in
 user) [ -n "${STUB_LOGIN:-}" ] || { echo 'HTTP 401' >&2; exit 1; }; printf '%s\n' "$STUB_LOGIN" ;;
 */issues/35/comments*) [ -z "${STUB_FAIL_COMMENTS:-}" ] || { echo 'HTTP 502' >&2; exit 1; }; cat "$STUB_DIR/comments.json" ;;
+*/pulls/35) [ -z "${STUB_FAIL_BODY:-}" ] || exit 1; cat "$STUB_DIR/pr.json" ;;
 */pulls/35/reviews*) cat "$STUB_DIR/reviews.json" ;;
 *) echo "unexpected gh call: $*" >&2; exit 1 ;;
 esac
@@ -59,7 +60,7 @@ sha() { printf '%040x' "$1"; } # a deterministic full-length head sha
 # Fixture builders. Each call appends to the current fixture, stamped one
 # second after the call before it, so the calls' order is the timeline; reset
 # starts over.
-reset() { reviews='[]' comments='[]' clock=0; }
+reset() { reviews='[]' comments='[]' clock=0 rounds=''; }
 tick() { clock=$((clock + 1)); now=$(printf '2026-10-22T10:%02d:%02dZ' $((clock / 60)) $((clock % 60))); }
 review() { # review <head n> [body]
 	tick
@@ -81,20 +82,89 @@ marker() { # marker <id> <head n> <cited comment id>...
 
 # Writes the fixture as one page of comments and one of reviews (or comments
 # split over two pages with PAGES=2), runs the snippet, and prints the count.
+local_round() {
+  tick
+  rounds="${rounds}Local round: $(sha "$1") at $now
+"
+}
 count() { # count [shell]
+  jq -n --arg body "Summary mentions Local round: outside the record
+## Self-review
+${rounds}
+Review rounds: 0 (cap 5); 0 findings open by disposition" '{body:$body}' >"$tmp/pr.json"
+  case ${LAYOUT:-} in
+    null) echo '{"body":null}' >"$tmp/pr.json" ;;
+    detached) jq -n --arg body "## Self-review
+
+$rounds" '{body:$body}' >"$tmp/pr.json" ;;
+    noheading) jq -n --arg body "$rounds" '{body:$body}' >"$tmp/pr.json" ;;
+  esac
 	printf '%s' "$reviews" | jq -c '[.]' >"$tmp/reviews.json"
 	if [ "${PAGES:-1}" = 2 ]; then
 		printf '%s' "$comments" | jq -c '[.[:(length / 2 | floor)], .[(length / 2 | floor):]]' >"$tmp/comments.json"
 	else
 		printf '%s' "$comments" | jq -c '[.]' >"$tmp/comments.json"
 	fi
-	PATH="$tmp/bin:$PATH" STUB_LOGIN=${STUB_LOGIN-owner} "${1:-bash}" -c "$snippet" 2>/dev/null
+	local code=$snippet
+  if [ "${NO_BOT:-}" = yes ]; then code=${code/--arg bot \"copilot-pull-request-reviewer\"/--arg bot \"\"}; fi
+  PATH="$tmp/bin:$PATH" STUB_LOGIN=${STUB_LOGIN-owner} "${1:-bash}" -c "$code" 2>/dev/null
 }
 
 shells=(bash)
 command -v zsh >/dev/null 2>&1 && shells+=(zsh)
 
 for sh in "${shells[@]}"; do
+  reset
+  request 301 'request and prior completion share a second'
+  clock=0
+  local_round 1
+  marker 302 2 301
+  review 2
+  record 2 "$sh: a tie with the request cannot exempt a later head" "$(count "$sh")"
+
+  reset
+  request 301 'two candidate heads share a second'
+  marker 302 1 301
+  local_round 1
+  clock=2
+  review 2
+  record 2 "$sh: a tied earliest head is ambiguous regardless of SHA" "$(count "$sh")"
+
+  reset
+  review 1 "<!-- local-review-v1 $(sha 9)..$(sha 1) call 1 -->"
+  reviews=$(jq -c '.[0] += {user:{login:"other"},state:"COMMENTED"}' <<<"$reviews")
+  record 0 "$sh: a stranger cannot manufacture a local round" "$(NO_BOT=yes count "$sh")"
+  reviews=$(jq -c '.[0].user.login="project-bot"' <<<"$reviews")
+  record '' "$sh: published review without its record requires recovery" "$(NO_BOT=yes count "$sh")"
+  local_round 1
+  record 1 "$sh: restored publication counts once" "$(NO_BOT=yes count "$sh")"
+  reviews=$(jq -c '.[0].commit_id="c"*40' <<<"$reviews")
+  record '' "$sh: conflicting published range requires recovery" "$(NO_BOT=yes count "$sh")"
+
+  reset
+  local_round 1
+  local_round 1
+  record 1 "$sh: pair and retries count once without Copilot" "$(count "$sh")"
+  review 1
+  review 2 'Copilot was unable to review'
+  record 1 "$sh: overlapping cloud round and quota" "$(count "$sh")"
+  request 501 'owner only'
+  marker 502 2 501
+  local_round 2
+  record 1 "$sh: local owner head is exempt" "$(count "$sh")"
+  local_round 3
+  review 4
+  record 3 "$sh: union after resume with stale total" "$(count "$sh")"
+  record 2 "$sh: local rounds survive with no engaged bot" "$(NO_BOT=yes count "$sh")"
+  record 3 "$sh: replay changes nothing" "$(count "$sh")"
+  record 4 "$sh: no exemptions without identity" "$(STUB_LOGIN='' count "$sh")"
+  record '' "$sh: missing durable body cannot reset local rounds" "$(STUB_FAIL_BODY=yes count "$sh")"
+  record '' "$sh: detached round needs repair" "$(LAYOUT=detached count "$sh")"
+  record '' "$sh: missing self-review heading needs repair" "$(LAYOUT=noheading count "$sh")"
+  record 2 "$sh: null body still counts bot rounds" "$(LAYOUT=null count "$sh")"
+  rounds="Local round: malformed"
+  record '' "$sh: corrupt record blocks count" "$(count "$sh")"
+
 	# --- maguerrieri/home#35 ------------------------------------------------
 	# Rounds 1-5 on heads 1-5. Mid-review the owner adds a setting (head 6),
 	# answers the admin account (head 7), a fix round follows (head 8), and

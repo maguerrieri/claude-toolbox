@@ -395,7 +395,7 @@ for sh in "${shells[@]}"; do
 	out=$(cd "$tmp" && PATH="$tmp/bin:$PATH" "$sh" -c "$snippet" 2>/dev/null)
 	[ -e "$tmp/pwned" ] && got=ran || got='did not run'
 	record 'did not run' "nothing in a PR body with planted delimiters runs ($sh)" "$got"
-	for line in 'EOF' 'PR_BODY_EOF' 'PR_BODY_EOF_<suffix>' 'touch pwned' '## Test plan' 'Review rounds: 0 (cap <cap>); 0 findings open by disposition'; do
+	for line in 'EOF' 'PR_BODY_EOF' 'PR_BODY_EOF_<suffix>' 'touch pwned' '## Test plan' 'Review rounds: <n> (cap <cap>); <m> findings open by disposition'; do
 		printf '%s\n' "$out" | grep -qxF "$line" && got=yes || got=no
 		record yes "the body reaches gh with its line '$line' ($sh)" "$got"
 	done
