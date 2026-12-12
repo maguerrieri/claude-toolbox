@@ -63,7 +63,7 @@ Gemini 4 Neon (High). T3 exposes `gemini-4-neon` with a `thought_level`
 option. Verify this mapping against the current provider catalog before
 using it. The filter requires the exact instance ID `antigravity`.
 As the caller, verify its `driverKind` is also `antigravity` before
-supplying the evidence. Other instances follow the ordinary substitution
+supplying the evidence. Other provider IDs follow the ordinary substitution
 rules. Check that the grant covers this level and the launch-time
 catalog offers it. Resolve the actual selection, including overrides.
 Use a catalog default only when it demonstrably applies to this launch.
@@ -77,11 +77,11 @@ host overrides. Only when confirmed add `"effectiveThoughtLevel":"high"`
 to that run alongside the unchanged `executedModel`. Never infer the
 option from the suffix, a later default or the request alone.
 
-The automatic pair `gemini-4-neon` and `gemini-4-neon-high` requires
-both fields. Leave missing evidence absent and report the gap.
-Do not set `substitutionAllowed` for this spelling. It remains reserved
-for independently authorized model changes under the profile. Never
-strip suffixes or relax an explicit pin.
+On the `antigravity` provider ID, automatic credit for `gemini-4-neon`
+executed as `gemini-4-neon-high` requires both fields. If the driver
+differs or evidence is missing, omit the unverified fields and report
+the gap. Never set `substitutionAllowed` for this pair on this provider
+ID, even if the driver differs. Never strip suffixes or relax a pin.
 
 ## Publishing from T3
 

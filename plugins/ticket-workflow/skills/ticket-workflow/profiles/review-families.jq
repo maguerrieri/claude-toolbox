@@ -67,6 +67,7 @@ def assess($input; $slot):
         elif $actual == "unknown" then .reason = "missing or unknown executed model"
         elif $high and ($modelMatches | not) then .reason = "unverified Neon High thought level"
         elif ($modelMatches | not) then .reason = "model mismatch"
+        elif $input.unknown then .reason = "unknown authorship"
         else .reason = "ineligible reviewer or family" end
     end;
 
