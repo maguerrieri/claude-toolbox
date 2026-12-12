@@ -109,12 +109,13 @@
 # origin/HEAD held, and origin/HEAD is the
 # clone's own setting (`git remote set-head` moves it), over branches anyone
 # who can push to the repository can push. It rules out a hand-edited,
-# third-party or imported copy, and one only the change holds. It doesn't
+# third-party or converted copy, and one only the change holds. It doesn't
 # rule out a bad commit pushed to the default branch, or a clone told to
 # treat another branch as its default: those are the calling environment
 # and the repository's own trust (authenticating commits is #370). Nor can it
 # revoke a version: any the history holds stays acceptable, so one whose hook
-# wasn't inert would too (a floor or a revocation list is #442). That version must also bring agy nothing but its
+# wasn't inert would too (a floor or a revocation list is #442). The workflow plugin
+# must also bring agy nothing but its
 # manifests, its skills and its role hooks, which in a reviewer's run inject
 # nothing, touch no file and answer nothing: its conversation has no role
 # marker, and agy gets no Claude Code session id from the cleaned environment
@@ -603,7 +604,7 @@ fi
 # access: a plugin's hooks run on every turn and tool call, its MCP servers
 # start, and its rules and skills join the reviewer's context. So it runs with
 # no MCP server. It allows the three verified Markdown skills in conventions
-# with a checked generated manifest (#503), and this repository's own
+# with native packaging (#503), and this repository's own
 # ticket-workflow, exactly as its default branch shipped it (agy_plugin_check,
 # below). Its tool gate (below) needs jq.
 #
@@ -814,39 +815,39 @@ agy_plugin_check() {
 	done
 }
 
-# Even a direct install of conventions reports source claude-code because
-# agy converts its Claude manifest. Pin the inventory and Markdown layout
-# so new hooks, rules, commands or MCP integrations require a fresh review.
-# agy 1.5.29 converts this skills-only plugin. Verify the one generated
-# file before excluding it from the Git comparison. No extra paths, even
-# empty directories. The source manifest itself must still match Git.
+# Pin the skills-only native layout. The shared history check compares
+# every installed file, including both manifests, against the same commit.
 check_conventions() {
 	local d=$1 row=$2 dirs
 	printf '%s' "$row" | jq -e '.[0] |
 		type == "object" and keys == ["enabled","name","path","skills","source","version"] and
-		.enabled == true and .source == "claude-code" and
+		.enabled == true and .source == "antigravity" and
 		(.version | type == "string" and test("\\A[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}\\z")) and
 		(.skills | type == "array" and sort == ["commit-conventions","pr-conventions","repo-instructions"])' >/dev/null 2>&1 ||
 		unavailable "unexpected agy conventions inventory ($named)"
 	dirs=$(cd "$d" && find . -mindepth 1 -type d -print 2>/dev/null | LC_ALL=C sort) ||
 		unavailable "cannot inspect conventions directories ($named)"
-	[ "$dirs" = './.claude-plugin
+	[ "$dirs" = './.antigravity-plugin
+./.claude-plugin
 ./skills
 ./skills/commit-conventions
 ./skills/pr-conventions
 ./skills/repo-instructions' ] ||
 		unavailable "unexpected conventions directories ($named)"
-	[ "$(printf '%s\n' "$inst" | cut -d ' ' -f2- | LC_ALL=C sort)" = '.claude-plugin/plugin.json
-plugin.json
+	[ "$(printf '%s\n' "$inst" | cut -d ' ' -f2- | LC_ALL=C sort)" = '.antigravity-plugin/plugin.json
+.claude-plugin/plugin.json
 skills/commit-conventions/SKILL.md
 skills/pr-conventions/SKILL.md
 skills/repo-instructions/SKILL.md' ] ||
 		unavailable "unexpected conventions files ($named)"
-	jq -eS 'select(type == "object" and keys == ["author","description","name","version"] and .name == "conventions"
-		and (.author | type == "object" and keys == ["name"]) and ([.author.name,.version,.description] | all(type == "string")))
-		| {name, description, version, author: .author.name}' "$d/.claude-plugin/plugin.json" 2>/dev/null |
-		cmp -s - "$d/plugin.json" || unavailable "unexpected generated conventions manifest ($named)"
-	inst=$(printf '%s\n' "$inst" | sed '/^[^ ]* plugin\.json$/d')
+	# Only the Claude manifest carries the release version.
+	jq -es 'length == 2 and
+		(.[0] | type == "object" and keys == ["author","description","name","version"]
+		 and .name == "conventions" and (.author | type == "object" and keys == ["name"])
+		 and ([.author.name,.version,.description] | all(type == "string"))) and
+		(.[0] | del(.version)) == .[1]' \
+		"$d/.claude-plugin/plugin.json" "$d/.antigravity-plugin/plugin.json" >/dev/null 2>&1 ||
+		unavailable "unexpected conventions manifests ($named)"
 }
 
 # Check one installed plugin against its own inventory row and Git history.

@@ -83,6 +83,8 @@ def verify(host, rows, name):
             raise ValueError(f"{name} malformed indexed skills")
         if sorted(skills) != expected:
             raise ValueError(f"{name} indexed skills {skills!r}, expected {expected!r}")
+        if name == "conventions" and item.get("source") != "antigravity":
+            raise ValueError("conventions needs a native Antigravity install")
         hooks = item.get("hooks")
         if name == "ticket-workflow" and (item["source"] != "antigravity"
                                           or not isinstance(hooks, list) or name not in hooks):
