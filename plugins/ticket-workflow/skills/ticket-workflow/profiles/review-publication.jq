@@ -16,7 +16,8 @@ then unavailable("check authority, completion, disclosure and range")
 elif (.limits|prose|not) or (.findings|type!="array" or length>12 or any(.[]; prose|not))
   or (.model|type!="string" or (test("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}\\z")|not))
   or (.model|contains("://"))
-  or (.family!="unknown" and (.model|split("-")[0])!=.family)
+  or (.family!="unknown" and ((.model|split("-")[0])!=.family or
+      (.model|test("^[a-z]+-[A-Za-z0-9._:/-]+\\z")|not)))
   or (.family as $f | ["gpt","claude","gemini","unknown"] | index($f)==null)
 then unavailable("prepare a safe public summary")
 elif .number==null then {action:"queue"}
