@@ -18,3 +18,10 @@ A pair sees one full diff. Repeating the full diff costs more than separate
 incremental ranges but avoids divergent baselines after missed runs, fixes
 and conflict resolution. Hold results apart until both finish. Carry
 dispositions forward and repeat after substantive changes.
+
+The #496 pilot adds a public record for each completed review, even a
+clean one. One authorized publisher submits a bot COMMENT review on the
+reviewed commit after all calls settle. Preserve the disposition record.
+Persist intent before writing and reconcile against GitHub by range and
+call number. Queue pre-PR results, report stale heads and leave uncertain
+writes pending verification. Reviewers retain no publication authority.

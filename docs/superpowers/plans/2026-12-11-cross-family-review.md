@@ -9,3 +9,6 @@
    ticket-workflow and run the portability, review policy and release checks.
 4. Review a single pinned range, reconcile findings, and verify the final
    record, owner request and CI on the PR.
+5. Test the publication decision with offline GitHub fixtures, including
+   clean calls, duplicate and ambiguous writes, stale commits and unsafe
+   summaries. Wire the publisher into the profile and check live reviews.

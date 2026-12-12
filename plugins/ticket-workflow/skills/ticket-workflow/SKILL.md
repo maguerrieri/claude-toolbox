@@ -474,7 +474,7 @@ gh stack link --base '<bottom-base>' <bottom-pr> ... <top-pr>   # prints "stack 
 
 ### Step 8 — Review-bot cycle + CI watch
 
-Apply the effective `REVIEW_BOT` before scheduling waits. Run its *Local reviewer* selection on each new diff even with Copilot off and report coverage gaps at hand-back. With the default op and Copilot off, skip all Copilot requests and waits, parked and in-turn, including after a restack. Watch CI in parallel with any required review bot, pinned to the head you just pushed. **First, hand the wait to the pr-notifier** where it holds waits (#358), and end the turn rather than hold it open:
+Apply the effective `REVIEW_BOT` before scheduling waits. For the default profile, reconcile queued independent reviews after PR creation and on resume under [publication rules](profiles/review-publication.md). Run its *Local reviewer* selection on each new diff even with Copilot off and report coverage gaps at hand-back. With the default op and Copilot off, skip all Copilot requests and waits, parked and in-turn, including after a restack. Watch CI in parallel with any required review bot, pinned to the head you just pushed. **First, hand the wait to the pr-notifier** where it holds waits (#358), and end the turn rather than hold it open:
 
 ```bash
 bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/pr-subscription.sh" wait <pr url> --for ci --head "$(git rev-parse HEAD)"
