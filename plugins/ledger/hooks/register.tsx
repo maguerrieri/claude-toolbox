@@ -64,6 +64,7 @@ let dirRead: { dir: string | undefined } | undefined
 
 async function ledgerDir($: EngineInterface): Promise<string | undefined> {
   if (dirRead === undefined) {
+    if ((await $.env.get('T3CODE_THREAD_ID')) !== undefined) return undefined
     const override = await $.env.get('CLAUDE_SESSION_LEDGER_DIR')
     const home = override ? undefined : await $.env.get('HOME')
     dirRead = { dir: override || (home ? `${home}/.claude/session-ledger` : undefined) }

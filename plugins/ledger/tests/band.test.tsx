@@ -517,6 +517,13 @@ test('the ages it shows move on with the clock while it stays expanded', async (
   await band.unmount()
 })
 
+test('a T3 thread never reads the inherited Claude ledger', async ($, on) => {
+  const seen = world(on, { env: { HOME: '/home/u', T3CODE_THREAD_ID: 'child' } })
+  await $.session.start(START)
+  expect(seen.reads).toEqual([])
+  expect(seen.stats).toEqual([])
+})
+
 test('CLAUDE_SESSION_LEDGER_DIR names the directory it reads', async ($, on) => {
   const elsewhere = `/tmp/ledgers/${ME}.jsonl`
   const seen = world(on, { files: { [elsewhere]: LEDGER }, env: { HOME: '/home/u', CLAUDE_SESSION_LEDGER_DIR: '/tmp/ledgers' } })

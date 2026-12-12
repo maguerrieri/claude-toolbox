@@ -135,6 +135,10 @@ touch -t 202001010000 "$tmp/other.jsonl"
 printf '%s' '{"session_id": "x"}' |
 	env -i PATH="$PATH" HOME="$home" CLAUDE_SESSION_LEDGER_DIR="$tmp" "$BASH" "$start"
 record "yes" "an overridden directory is never reaped" "$([ -f "$tmp/other.jsonl" ] && echo yes)"
+printf '%s' '{"session_id":"mine"}' | env -i PATH="$PATH" HOME="$home" T3CODE_THREAD_ID=child \
+	CLAUDE_ENV_FILE="$tmp/t3-env" CLAUDE_PLUGIN_ROOT=/p "$BASH" "$start"
+record no "T3 skips Claude startup exports" "$(if [ -e "$tmp/t3-env" ]; then echo yes; else echo no; fi)"
+
 record "0" "no input, no HOME" "$(printf '' | env -i PATH="$PATH" "$BASH" "$start"; echo $?)"
 
 # --- the write rule stays ticket-workflow's ----------------------------------

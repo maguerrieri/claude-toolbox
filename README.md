@@ -104,6 +104,9 @@ The available operations depend on the host.
   answers from it. Local sessions only: the ledgers are files under
   `~/.claude/session-ledger/`. The band shows this session's ledger alone; a
   glanceable view across every session's ledger is #316.
+  On T3, [verify the thread and recover open needs explicitly](plugins/ledger/skills/t3.md).
+  The separate local store requires trusted assignment history and a matching
+  runtime thread. Hooks and provider continuity depend on the host.
 - **yaml** — YAML editing guardrails: the `yaml` skill. Fires on the *surfaces*
   (frontmatter in SKILL.md / command / agent .md files, GitHub Actions workflows,
   docker-compose, k8s manifests, CI configs) — even for prose-feeling edits —

@@ -4,6 +4,13 @@ description: "Show this session's ledger (the owner's decisions and what the ses
 argument-hint: '[resolve <need id>]'
 disable-model-invocation: true
 ---
+
+**Check the host first.** In T3, including Claude inside T3, read and
+follow [the T3 ledger route](../t3.md) before any operation. It replaces
+all Claude commands below. If host identity is uncertain or this is
+another unsupported host, stop and report the missing capability.
+The commands below are for standalone Claude Code.
+
 Show or update this session's ledger: **$ARGUMENTS**
 
 The ledger is the `ledger` plugin's per-session record of the owner's

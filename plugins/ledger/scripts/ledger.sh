@@ -27,7 +27,8 @@
 #   ledger.sh list                                        this session's entries
 #
 # The docs run it as `bash "${CLAUDE_LEDGER_ROOT:?}/scripts/ledger.sh" …`; the
-# plugin's SessionStart hook sets that variable.
+# plugin's SessionStart hook sets that variable. On T3 only, see skills/t3.md
+# for the verified dispatch prefix and mandatory delivery id on adds.
 #
 # The text comes on stdin, from a quoted heredoc, so no character of it
 # reaches a shell as syntax. Its first line must be `Why: <history and goal>`,
@@ -72,6 +73,9 @@ set -uo pipefail
 export LC_ALL=C
 
 cmd=${1:-}
+script_dir=${BASH_SOURCE[0]%/*}
+[ "$script_dir" != "${BASH_SOURCE[0]}" ] || script_dir=.
+event= binding=
 
 fail() {
 	case "$cmd" in
@@ -84,9 +88,6 @@ fail() {
 usage='usage: ledger.sh add-decision|add-need [--ref <ref>] (Why line and text on stdin) | resolve <need id> | resolve --ref <ref> | list'
 
 command -v jq >/dev/null 2>&1 || fail 'jq is required'
-case "$cmd" in
-add-decision | add-need | resolve) command -v perl >/dev/null 2>&1 || fail 'perl is required (it takes the write lock)' ;;
-esac
 
 # id_ok <id> succeeds when <id> is a plain token that may name a ledger file:
 # no path separator, no dot-dot, not just a dot (the role marker's rule).
@@ -95,6 +96,67 @@ id_ok() {
 	'' | . | *[!A-Za-z0-9._-]* | *..*) return 1 ;;
 	esac
 }
+
+# The installed skill verifies authority with native tools before dispatch.
+# This adapter checks the projection and corroborates the thread. Neither
+# the shell environment nor an argument can independently authenticate it.
+host_token() {
+	case "$1" in
+	'' | *[!A-Za-z0-9._%:-]*) return 1 ;;
+	esac
+	[ "${#1}" -le 512 ]
+}
+
+if [ "$cmd" = t3 ]; then
+	[ "$#" -ge 3 ] || fail 'missing T3 context or command'
+	context=$2
+	shift 2
+	cmd=$1
+	thread=${T3CODE_THREAD_ID:-}
+	host_token "$thread" || fail 'missing runtime thread'
+	verified=$(jq -ner --argjson facts "$context" --arg runtime "$thread" --arg cmd "$cmd" \
+		-f "$script_dir/t3.jq" 2>/dev/null) || fail 'missing or conflicting T3 authority'
+	environment=${verified%%$'\t'*}
+	host_token "$environment" && [ "$environment" != "$verified" ] || fail 'incomplete T3 authority'
+	binding=$(perl -MDigest::SHA=sha256_hex -e 'print sha256_hex(shift)' -- "$verified") ||
+		fail 'cannot derive assignment binding'
+	[ "${#binding}" -eq 64 ] || fail 'missing assignment binding'
+	case "$cmd" in
+	add-need | add-decision)
+		event=${2:-}
+		host_token "$event" && [ "$event" != --ref ] || fail 'missing or invalid delivery id'
+		shift 2
+		set -- "$cmd" "$@"
+		;;
+	resolve) [ "${2:-}" != --ref ] || fail 'resolve one need by id on T3' ;;
+	list) ;;
+	*) fail "$usage" ;;
+	esac
+	case "${HOME:-}" in
+	/*) ;;
+	*) fail 'missing private home' ;;
+	esac
+	umask 077
+	dir="$HOME/.t3-session-ledger"
+	# Hash both components with an unambiguous separator. Even on a
+	# case-insensitive filesystem, distinct opaque addresses stay distinct.
+	sid=$(perl -MDigest::SHA=sha256_hex -e 'print sha256_hex(join "\0", @ARGV)' -- "$environment" "$thread") ||
+		fail 'cannot derive T3 ledger key'
+	[ "${#sid}" -eq 64 ] || fail 'missing T3 ledger key'
+	[ ! -L "$dir" ] && [ ! -L "$dir/$sid.jsonl" ] && [ ! -L "$dir/.lock" ] ||
+		fail 'unexpected link in private state'
+	if [ -e "$dir" ]; then
+		perl -e 'my @s = stat shift; exit !(@s && -d _ && $s[4] == $< && !($s[2] & 0077))' "$dir" ||
+			fail 'T3 ledger directory must be private and owned by this user'
+	fi
+else
+	[ -z "${T3CODE_THREAD_ID+x}" ] || fail 'T3 requires verified thread context'
+	sid="${CLAUDE_CODE_SESSION_ID:-${CLAUDE_SESSION_ID:-}}"
+	[ -n "$sid" ] || fail 'no session id (neither CLAUDE_CODE_SESSION_ID nor CLAUDE_SESSION_ID is set)'
+	id_ok "$sid" || fail 'the session id is not a plain token'
+	[ -n "${CLAUDE_SESSION_LEDGER_DIR:-}${HOME:-}" ] || fail 'neither CLAUDE_SESSION_LEDGER_DIR nor HOME is set'
+	dir="${CLAUDE_SESSION_LEDGER_DIR:-$HOME/.claude/session-ledger}"
+fi
 
 # normalize_ref: $ref in the form it's stored in, or fail. Accepted: a bare
 # #<n> (an issue or PR of this checkout's repo, qualified from origin's URL:
@@ -175,6 +237,10 @@ normalize_ref() {
 	esac
 	[ "${#ref}" -le 200 ] || fail 'the ref is over 200 bytes'
 }
+
+case "$cmd" in
+add-decision | add-need | resolve) command -v perl >/dev/null 2>&1 || fail 'perl is required (it takes the write lock)' ;;
+esac
 
 # Check every argument before touching anything.
 ref='' has_ref=no why='' text='' need=''
@@ -292,11 +358,6 @@ list)
 *) fail "$usage" ;;
 esac
 
-sid="${CLAUDE_CODE_SESSION_ID:-${CLAUDE_SESSION_ID:-}}"
-[ -n "$sid" ] || fail 'no session id (neither CLAUDE_CODE_SESSION_ID nor CLAUDE_SESSION_ID is set)'
-id_ok "$sid" || fail 'the session id is not a plain token'
-[ -n "${CLAUDE_SESSION_LEDGER_DIR:-}${HOME:-}" ] || fail 'neither CLAUDE_SESSION_LEDGER_DIR nor HOME is set'
-dir="${CLAUDE_SESSION_LEDGER_DIR:-$HOME/.claude/session-ledger}"
 file="$dir/$sid.jsonl"
 # A directory that is there but can't be read fails, rather than reading as
 # one without this session's ledger, which would show its open needs as gone.
@@ -316,14 +377,21 @@ fi
 # beside this script, which the SessionStart hook's reaping reads too.
 # Anything else a hand edit left is skipped, so one bad line can't break a
 # listing, and a resolve leaves it as it is.
-script_dir=${BASH_SOURCE[0]%/*}
-[ "$script_dir" != "${BASH_SOURCE[0]}" ] || script_dir=.
 entry_def=$(cat "$script_dir/is-entry.jq" 2>/dev/null) || fail 'is-entry.jq is missing beside the script'
 entry_filter="$entry_def"' fromjson? // empty | select(is_entry)'
 
 # entries: this session's entries, one compact JSON object per line.
 entries() {
-	jq -cR "$entry_filter" "$file"
+	if [ -n "$binding" ]; then
+		# Every T3 row carries the same original assignment. Check on
+		# the actual read (under the write lock for mutations).
+		[ -s "$file" ] || return 1
+		jq -cR --arg binding "$binding" "$entry_def"'
+			fromjson | if is_entry and .binding == $binding and (.event | type == "string")
+			then . else error("invalid T3 ledger or changed assignment") end' "$file"
+	else
+		jq -cR "$entry_filter" "$file"
+	fi
 }
 
 # replace <command…>: the command's stdout, through a temp file beside the
@@ -375,23 +443,6 @@ unlock() {
 
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-# The jq helpers the listing uses: a date in local time, an entry's heading
-# line, its Why line and its indented text, control characters shown as ? (a
-# hand-edited file may hold one), and newest-first order.
-jq_defs='
-def clean: gsub("[\u0001-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u00ad\u061c\u180e\ufff9-\ufffb\udb40\udc00-\udb40\udc7f]"; "?");
-def when: (.at | (fromdateiso8601? // null)) as $t
-	| if $t == null then "?" else ($t | strflocaltime("%Y-%m-%d %H:%M")) end;
-def num: (.id[1:] | tonumber? // 0);
-def heading: ([.id, when] + (if (.ref | type) == "string" then [.ref] else [] end))
-	| map(clean) | join(" · ");
-def why: if (.why | type) == "string" then ["    Why: " + (.why | split("\n") | join(" ") | clean)] else [] end;
-def body: (.text | split("\n") | map("    " + clean) | join("\n"));
-def show: "  " + heading + "\n" + (why + [body] | join("\n"));
-def section($title): if length == 0 then empty
-	else ($title + " (\(length)):"), (.[] | show) end;
-'
-
 # append_entry: the ledger with $entry added on a line of its own.
 append_entry() {
 	if [ -f "$file" ]; then
@@ -420,6 +471,20 @@ add-decision | add-need)
 	# digits), so a hand-edited one like n1.5 or n1e999 can't break the
 	# arithmetic and block every add after it.
 	lock
+	if [ -n "$event" ] && [ -f "$file" ]; then
+		# Compare the original payload, never the current resolution state.
+		previous=$(entries | jq -rs --arg event "$event" --arg kind "$kind" \
+			--arg ref "$ref" --arg why "$why" --arg text "$text" '
+			map(select(.event == $event)) |
+			if length == 0 then empty
+			elif length == 1 and (.[0] | .kind == $kind and (.ref // "") == $ref
+				and .why == $why and .text == $text) then .[0].id
+			else error("conflicting delivery") end') || fail 'cannot reconcile delivery'
+		if [ -n "$previous" ]; then
+			printf '%s\n' "$previous"
+			exit 0
+		fi
+	fi
 	last=0
 	if [ -f "$file" ]; then
 		last=$(entries | jq -s --arg k "$kind" --arg l "$letter" \
@@ -430,8 +495,9 @@ add-decision | add-need)
 	[ "$last" -lt 999999999 ] || fail "the ledger has used every $kind id"
 	id="$letter$((last + 1))"
 	entry=$(jq -cn --arg kind "$kind" --arg id "$id" --arg why "$why" --arg text "$text" --arg ref "$ref" \
-		--arg at "$now" --arg cwd "$PWD" \
-		'{kind: $kind, id: $id, why: $why, text: $text} + (if $ref == "" then {} else {ref: $ref} end) + {at: $at, cwd: $cwd}') ||
+		--arg at "$now" --arg cwd "$PWD" --arg event "$event" --arg binding "$binding" \
+		'{kind: $kind, id: $id, why: $why, text: $text} + (if $ref == "" then {} else {ref: $ref} end) + {at: $at, cwd: $cwd}
+		 + (if $event == "" then {} else {event: $event, binding: $binding} end)') ||
 		fail 'the entry could not be built'
 	replace append_entry
 	unlock
@@ -482,12 +548,6 @@ list)
 	# Read in full before anything is printed, so a ledger that can't be read
 	# fails without first claiming it has no entries.
 	read_entries=$(entries) || fail 'the ledger could not be read'
-	printf '%s\n' "$read_entries" | jq -rs "$jq_defs"'
-		sort_by(.at, num) | reverse
-		| if length == 0 then "This session'"'"'s ledger has no entries." else
-			([.[] | select(.kind == "need" and .resolved_at == null)] | section("Open needs")),
-			([.[] | select(.kind == "decision")] | section("Decisions")),
-			([.[] | select(.kind == "need" and .resolved_at != null)] | section("Resolved needs"))
-		  end' || fail 'the ledger could not be read'
+	printf '%s\n' "$read_entries" | jq -rsf "$script_dir/list.jq" || fail 'the ledger could not be read'
 	;;
 esac
