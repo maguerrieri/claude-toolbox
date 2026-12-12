@@ -29,6 +29,8 @@ def select_route($slot):
    | select(.provider | type == "string" and test("\\S"))
    | select(.model | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._:/-]*\\z"))
    | select(.reviewer == "t3" or .reviewer == "codex" or .reviewer == "agy" or .reviewer == "claude")
+   | select(.reviewer == "t3" or (.model | family) == "unknown" or
+            (.model | family) == ({claude:"claude",codex:"gpt",agy:"gemini"}[.reviewer]))
    | select(if $slot.family then .reviewer != "agy" and (.model | family) == $slot.family
             else .reviewer == $slot.reviewer and ($slot.pin == null or .model == $slot.pin) end)
    | {reviewer,provider,model}][0];
