@@ -276,3 +276,14 @@ to be verified.
 Run `python3 plugins/ticket-workflow/tests/test-host-contract.py` for offline
 table and installation fixtures. These tests interpret the published rows
 against synthetic facts. They do not exercise a live model or provider.
+
+### What will the planner tell me?
+
+The planner calls out decisions, permissions, owner blockers and PRs ready
+for your review. Routine check results and pushes stay quiet unless you
+ask for progress. T3 may still display its own notifications.
+
+Ask “what next?” for current priorities, active work and recent outcomes.
+The planner tells you what it could verify and where information is
+missing. To follow a particular change more closely, try “Tell me when
+each review round finishes on this PR.”
