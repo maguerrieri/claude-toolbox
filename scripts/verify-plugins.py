@@ -17,7 +17,7 @@ def normalize_home(host):
     if key and key in os.environ:
         value = os.environ.pop(key)
         if value:
-            os.environ[key] = str(Path(value).expanduser().absolute())
+            os.environ[key] = str(Path(value).expanduser().resolve())
 
 
 def inventory(host):
@@ -35,9 +35,12 @@ def inventory(host):
 
 def verify(host, rows, name):
     key = name if host == "agy" else name + "@" + MARKET
-    matches = [row for row in rows if row[KEY[host]] == key]
-    if host == "claude":
+    matches = [row for row in rows if isinstance(row, dict) and row.get(KEY[host]) == key]
+    if host == "claude" and matches:
+        scopes = ", ".join(str(row.get("scope", "unknown")) for row in matches)
         matches = [row for row in matches if row.get("scope") == "user"]
+        if not matches:
+            raise ValueError(f"no user installation for {key} (found {scopes})")
     if not matches:
         raise ValueError(f"missing {key}")
     if len(matches) > 1:
@@ -49,26 +52,38 @@ def verify(host, rows, name):
     version = json.loads((source / ".claude-plugin/plugin.json").read_text())["version"]
     if item["version"] != version:
         raise ValueError(f"{name} version {item['version']}, expected {version}")
+    detail = ""
     if host == "codex":
+        if item["installed"] is not True:
+            raise ValueError(f"{key} not installed")
         home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
         folder = home / "plugins/cache" / MARKET / name / version
     elif host == "claude":
         folder = Path(item["installPath"])
         if item.get("readFromFolder"):
-            if item.get("folderVersion", version) != version:
-                raise ValueError(f"{key} local folder version differs from {version}")
-            check_files(source, Path(item["readFromFolder"]))
+            direct = Path(item["readFromFolder"])
+            check_files(source, direct)
+            manifest = json.loads((direct / ".claude-plugin/plugin.json").read_text())
+            if not isinstance(manifest, dict) or manifest.get("name") != name:
+                raise ValueError(f"unexpected plugin at {direct}, expected {name}")
+            for actual in (manifest.get("version"), item.get("folderVersion", version)):
+                if actual != version:
+                    raise ValueError(f"{direct} version {actual}, expected {version}")
+            detail = f" (direct folder {direct})"
     else:
         folder = Path(item["path"])
         expected = sorted(f.parent.name for f in source.glob("skills/*/SKILL.md"))
-        if not isinstance(item.get("skills"), list) or sorted(item["skills"]) != expected:
-            raise ValueError(f"{name} indexed skills differ from checkout")
+        skills = item.get("skills")
+        if not isinstance(skills, list) or not all(isinstance(s, str) for s in skills):
+            raise ValueError(f"{name} malformed indexed skills")
+        if sorted(skills) != expected:
+            raise ValueError(f"{name} indexed skills {skills!r}, expected {expected!r}")
         hooks = item.get("hooks")
         if name == "ticket-workflow" and (item["source"] != "antigravity"
                                           or not isinstance(hooks, list) or name not in hooks):
             raise ValueError("ticket-workflow needs a native Antigravity install with hooks")
     check_files(source, folder)
-    print(f"{host} {name} {version} OK at {folder}")
+    print(f"{host} {name} {version} OK at {folder}{detail}")
 
 
 def check_files(source, folder):
@@ -98,7 +113,7 @@ def main():
             for name in ("ticket-workflow", "spawn", "conventions"):
                 verify(host, rows, name)
         except subprocess.CalledProcessError as error:
-            print(f"{host}: {error} {(error.stderr or '').strip()[-500:]}", file=sys.stderr)
+            print(f"{host}: {error} {(error.stderr or error.stdout or '').strip()[-500:]}", file=sys.stderr)
             failed = True
         except KeyError as error:
             print(f"{host}: missing inventory field {error}", file=sys.stderr)
