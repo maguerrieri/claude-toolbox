@@ -75,7 +75,27 @@ def validate(data):
         validate_routes(grant["routes"])
 
 
-def gap(route, request):
+def restrictions(request):
+    limits = request["restrictions"]
+    if limits is None:
+        return None
+    require(isinstance(limits, list))
+    allowed = set()
+    seen = set()
+    for item in limits:
+        require(isinstance(item, dict) and item["reviewer"] in ("t3", "claude", "codex", "agy"))
+        require(type(item["allowed"]) is bool)
+        require(isinstance(item["model"], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*", item["model"]))
+        key = (item["reviewer"], identifier(item["provider"]), item["model"])
+        if key in seen:
+            return set()  # Ambiguous policy blocks every private route.
+        seen.add(key)
+        if item["allowed"]:
+            allowed.add(key)
+    return allowed
+
+
+def inventory_gap(route, request):
     providers = [p for p in request["providers"] if p["providerInstanceId"] == route["provider"]]
     if len(providers) != 1:
         return "missing or ambiguous provider"
@@ -85,25 +105,24 @@ def gap(route, request):
     models = [m for m in provider["models"] if m["id"] == route["model"]]
     if len(models) != 1:
         return "missing or ambiguous model"
+    metadata = models[0].get("options")
     for key, value in route["options"].items():
-        options = [o for o in models[0].get("options", []) if o["id"] == key]
-        if len(options) != 1 or not isinstance(options[0]["values"], list) or value not in options[0]["values"]:
+        if not isinstance(metadata, list):
             return "options"
-    limits = request["restrictions"]
-    if limits is not None:
-        require(isinstance(limits, list))
-        matches = [r for r in limits if r["reviewer"] == "t3" and
-                   (r["provider"], r["model"]) == (route["provider"], route["model"])]
-        if len(matches) != 1 or matches[0]["allowed"] is not True:
-            return "restricted"
+        options = [o for o in metadata if isinstance(o, dict) and o.get("id") == key]
+        if len(options) != 1 or not isinstance(options[0].get("values"), list) or value not in options[0]["values"]:
+            return "options"
     return None
 
 
 def resolve(data, request):
-    result = {"routes": [], "gaps": []}
+    result = {"routes": [], "gaps": [], "excludeLegacyFamilies": []}
     identifier(request["environment"])
+    limits = restrictions(request)
+    all_families = ["claude", "gemini", "gpt"]
     if request["policy"] not in ("auto", "always"):
-        result["gaps"].append("off, invalid or explicit CLI policy")
+        result["excludeLegacyFamilies"] = all_families
+        result["gaps"].append(dict(family=None, reason="off, invalid or explicit CLI policy"))
         return result
     repo = request["repository"]
     scopes = [identity(repo)]
@@ -116,19 +135,25 @@ def resolve(data, request):
                 continue
             if grant["identity"] != scope:
                 if grant["identity"].get("repoId") == repo["repoId"]:
-                    result["gaps"].append("changed repository identity")
+                    result["excludeLegacyFamilies"] = all_families
+                    result["gaps"].append(dict(family=None, reason="changed repository identity"))
                     return result
                 continue
             for route in grant["routes"]:
-                reason = gap(route, request)
+                family = route["model"].partition("-")[0]
+                result["excludeLegacyFamilies"].append(family)
+                reason = inventory_gap(route, request)
+                if limits is not None and ("t3", route["provider"], route["model"]) not in limits:
+                    reason = "restricted"
                 if reason:
-                    result["gaps"].append(reason)
+                    result["gaps"].append(dict(family=family, reason=reason))
                 else:
                     result["routes"].append(dict(route, reviewer="t3", allowed=True))
             if not grant["routes"]:
-                result["gaps"].append("revoked")
+                result["excludeLegacyFamilies"] = all_families
+                result["gaps"].append(dict(family=None, reason="revoked"))
             return result
-    result["gaps"].append("no grant")
+    result["gaps"].append(dict(family=None, reason="no grant"))
     return result
 
 
@@ -136,7 +161,7 @@ def update(data, request):
     scope, routes = request["scope"], request["routes"]
     validate_routes(routes)
     for route in routes:
-        require(gap(route, request) is None)
+        require(inventory_gap(route, request) is None)
     if scope == "preferences":
         return dict(data, preferences=routes), {"scope": scope, "routes": routes}
     require(scope in ("repository", "organization"))
@@ -158,7 +183,7 @@ def secure(item, directory=False):
         require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1)
 
 
-def run(op, request):
+def storage():
     root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     require(root.is_absolute() and root.resolve() == root and Path.cwd() not in root.parents
             and root != Path.cwd())
@@ -169,20 +194,24 @@ def run(op, request):
             require(info.st_uid in (0, os.getuid()) and
                     (not info.st_mode & 0o022 or info.st_uid == 0 and info.st_mode & stat.S_ISVTX))
     folder = root / "ticket-workflow"
-    file = folder / "reviews.json"
-    if op == "apply":
-        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if folder.exists() or folder.is_symlink():
         secure(folder, True)
-    if op == "apply":
-        # Serialize compare-and-replace across simultaneous setup sessions.
-        lock = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    return folder
+
+
+def read_settings(folder):
+    file = folder / "reviews.json"
     data = {"version": 1, "preferences": [], "grants": []}
     if file.exists() or file.is_symlink():
         secure(file)
         data = json.loads(file.read_text(encoding="utf8"), object_pairs_hook=unique)
     validate(data)
+    return data
+
+
+def run(op, request):
+    folder = storage()
+    data = read_settings(folder)
     if op == "inspect":
         return data
     if op == "resolve":
@@ -194,6 +223,14 @@ def run(op, request):
     if op == "preview":
         return {"change": change, "confirmation": digest}
     require(request["confirmation"] == digest)
+    # Validate before first use, then compare again under the writer lock.
+    os.umask(0o077)
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    require(storage() == folder)
+    lock = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    require(read_settings(folder) == data)
+    file = folder / "reviews.json"
     with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False) as out:
         try:
             json.dump(updated, out, indent=2)

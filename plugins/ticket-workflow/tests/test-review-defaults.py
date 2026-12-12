@@ -32,11 +32,13 @@ class Defaults(unittest.TestCase):
         self.request = dict(environment="host-a", providers=self.inventory, repository=self.repo,
                             policy="auto", restrictions=None)
 
-    def call(self, op="resolve", fail=False, **extra):
+    def call(self, op="resolve", fail=False, xdg="", **extra):
         with tempfile.TemporaryDirectory() as checkout:
             Path(checkout, "reviews.json").write_text("untrusted")
             result = subprocess.run([sys.executable, "-I", SCRIPT, op], cwd=checkout,
-                                    env=dict(HOME=str(self.home)), text=True, capture_output=True,
+                                    env=dict(HOME=str(self.home), XDG_CONFIG_HOME=str(
+                                        checkout if xdg == "checkout" else xdg)),
+                                    umask=0o002, text=True, capture_output=True,
                                     input=json.dumps(dict(self.request, **extra)))
         if fail:
             self.assertNotEqual(result.returncode, 0)
@@ -79,6 +81,10 @@ class Defaults(unittest.TestCase):
         self.assertFalse(self.call()["routes"])
         self.save("organization")
         self.assertFalse(self.call()["routes"])
+        renamed = self.call(repository=dict(self.repo, repo="renamed"))
+        self.assertFalse(renamed["routes"])
+        self.assertIn("gemini", renamed["excludeLegacyFamilies"])
+        self.assertIn("claude", self.call()["excludeLegacyFamilies"])
         self.inventory.clear()
         self.save("organization", [])
         self.assertFalse(self.call("inspect")["grants"][-1]["routes"])
@@ -94,11 +100,65 @@ class Defaults(unittest.TestCase):
         for limits in ([], [dict(allow, allowed=False)], [allow, allow]):
             self.assertFalse(self.call(restrictions=limits)["routes"])
         self.inventory[1]["models"][0]["options"][0]["values"] = ["low"]
-        self.assertIn("options", self.call()["gaps"])
+        self.assertIn(dict(family="claude", reason="options"), self.call()["gaps"])
         self.inventory.append(self.inventory[2])
         self.assertFalse(self.call()["routes"])
         self.inventory.clear()
         self.assertFalse(self.call()["routes"])
+
+    def test_setup_and_dispatch(self):
+        legacy = dict(reviewer="claude", provider="old", model="claude-test", allowed=True)
+        self.request["restrictions"] = [legacy]
+        for scope in ("preferences", "organization", "repository"):
+            self.save(scope)
+        result = self.call()
+        self.assertFalse(result["routes"])
+        self.assertEqual(set(result["excludeLegacyFamilies"]), {"claude", "gemini"})
+        allow = dict(legacy, reviewer="t3", provider="work")
+        for bad in ({"reviewer": "bogus"}, dict(legacy, allowed="yes"), dict(legacy, provider="")):
+            self.call(restrictions=[allow, bad], fail=True)
+        self.assertEqual(len(self.call(restrictions=[allow])["routes"]), 1)
+
+    def test_route_gaps(self):
+        self.save()
+        for metadata in (None, [{}], [{"id": "reasoningEffort"}], 42):
+            self.inventory[1]["models"][0]["options"] = metadata
+            result = self.call()
+            self.assertEqual(result["gaps"], [dict(family="claude", reason="options")])
+            self.assertEqual(result["excludeLegacyFamilies"], ["claude", "gemini"])
+            self.assertEqual([r["provider"] for r in result["routes"]], ["second"])
+        self.save(routes=self.routes[1:])
+        self.assertEqual(self.call()["excludeLegacyFamilies"], ["gemini"])
+        self.inventory[2]["canRunCrossProviderChildTask"] = False
+        self.assertEqual(self.call()["gaps"][-1], dict(family="gemini", reason="disabled or unavailable"))
+
+    def test_storage(self):
+        root = self.home / "custom" / "settings"
+        change = dict(scope="repository", routes=self.routes, xdg=root)
+        preview = self.call("preview", **change)
+        self.call("apply", confirmation="wrong", fail=True, **change)
+        self.assertFalse(root.parent.exists())
+        self.call("apply", confirmation=preview["confirmation"], **change)
+        self.assertEqual(len(self.call(xdg=root)["routes"]), 2)
+        self.assertFalse(self.call()["routes"])
+        link = self.home / "link"
+        link.symlink_to(root)
+        for unsafe in ("relative", "checkout", link):
+            self.call(xdg=unsafe, fail=True)
+        (root.parent / ".git").mkdir()
+        self.call(xdg=root, fail=True)
+        (root.parent / ".git").rmdir()
+        root.chmod(0o775)
+        self.call(xdg=root, fail=True)
+        root.chmod(0o700)
+        folder = root / "ticket-workflow"
+        folder.chmod(0o755)
+        self.call(xdg=root, fail=True)
+        folder.chmod(0o700)
+        os.link(folder / "reviews.json", self.home / "hardlink")
+        self.call(xdg=root, fail=True)
+        folder.symlink_to(folder.rename(root / "backup"))
+        self.call(xdg=root, fail=True)
 
     def test_confirmation_and_recovery(self):
         change = dict(scope="repository", routes=self.routes)

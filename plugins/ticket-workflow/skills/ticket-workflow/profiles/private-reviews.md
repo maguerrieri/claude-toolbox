@@ -33,7 +33,11 @@ the fields for an automatic review.
   Review routes array as restrictions, null **only** for verified absence.
   A malformed, ambiguous or unreadable restriction blocks private dispatch.
   Apply all additional organization, project, task and input restrictions
-  before offering or sending anything. Recheck the pinned landing branch.
+  before offering a review or sending anything. Recheck the pinned landing
+  branch. Setup validates inventory independently of this one project's
+  Review routes. A saved grant can be inactive here. At preview explain any
+  current restrictions and show which choices would be withheld. Never
+  remove a restriction to activate a grant.
 - Use the current host's orchestrator_capabilities providers under its call
   rules. Retain exact instance, model and option IDs. Require both child
   capabilities, a unique enabled instance with verified account binding,
@@ -94,9 +98,15 @@ when empty or unusable. Changing preferences never changes a grant.
 
 Use the returned routes as private candidates for review-families.jq.
 Keep an explicit task choice first within restrictions. Use the private
-choice next. Preserve independently authorized legacy choices for families
-without a private choice. Never fall through to another account for a failed
-or revoked choice. On a private policy error withhold automatic T3 calls
+choice next. Before combining with independently authorized
+legacy routes, drop every automatic legacy candidate whose model family
+appears in `excludeLegacyFamilies`. This includes successful and failed
+private choices. An empty grant or changed repository identity excludes
+all automatic legacy families. With no grant the exclusion list is empty.
+A partial replacement leaves unselected families to independent legacy
+permissions. Explain that effect before saving. Never fall through to
+another account for a failed or revoked choice. Each gap gives a family
+and reason, with null family for a scope-wide result. On a private policy error withhold automatic T3 calls
 until resolved. No file or unsupported host uses existing profile behavior.
 Off, explicit CLI lists and their pins, unknown authors, eligibility, cost
 limits and all publication and review gates still apply.
