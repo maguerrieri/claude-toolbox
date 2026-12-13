@@ -165,10 +165,15 @@ current host restrictions first. No generic fallback.
 | --- | --- |
 | uncertain | pause |
 | changed | pause |
-| outside | pause |
+| outOfScope | pause |
 | helper | pause |
-| stopDenied | pause |
+| stop stopDenied | pause |
 | delegated independent | pause |
+| delegated fresh | pause |
+| delegated bounded | pause |
+| independent fresh | pause |
+| independent bounded | pause |
+| bounded fresh | pause |
 | current authorized bound delegated active stop cancel | cancel task |
 | current authorized bound independent stop interrupt running | interrupt |
 | delegated stop | inspect |
@@ -177,10 +182,10 @@ current host restrictions first. No generic fallback.
 | expired | pause |
 | held | pause |
 | exhausted | pause |
+| complete | retain |
 | delegated | inspect |
 | busy | inspect |
 | waiting | inspect |
-| complete | retain |
 | current authorized bound budget independent steerRequest running | steer |
 | current authorized bound budget independent resumeRequest stopped outstanding | resume |
 | current authorized bound budget independent orchestration running | steer |
@@ -189,6 +194,13 @@ current host restrictions first. No generic fallback.
 | current authorized bound budget fresh explicit | launch |
 | current authorized bound budget fresh | ask |
 | | pause |
+
+Select one route per operation. **Independent** and **delegated**
+identify existing targets. **Fresh** and **bounded** select a new thread
+and a new bounded task respectively. Mark conflicting state or incomplete
+evidence uncertain. **outOfScope** means beyond the approved work or
+units. A launcher in another checkout still uses the backend's outside
+launcher checks.
 
 Evaluate stop authority separately. **stopDenied** includes missing,
 revoked, expired or held permission for the stop itself. Work-only

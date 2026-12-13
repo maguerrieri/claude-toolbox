@@ -27,7 +27,7 @@ class Assignment(unittest.TestCase):
         spawn = Path(tmp.name) / "separate spawn"
         shutil.copytree(Path(__file__).resolve().parents[2] / "spawn", spawn)
         self.backend = (spawn / "skills/spawn/backends/t3.md").read_text()
-        for role in ("planner", "implementer"):
+        for role in ("planner", "epic-coordinator", "implementer"):
             charter = f"roles/{role}.md"
             self.assertIn("S/" + charter, self.doc)
             self.assertTrue((skill.parent / charter).is_file())
@@ -114,6 +114,8 @@ class Assignment(unittest.TestCase):
 
     def test_correction_receipt(self):
         self.assertEqual(self.decide(self.plan, self.plan, "correct-local"), "check correction")
+        self.assertEqual(self.decide(self.plan, self.plan, "cancel-correction"), "check cancellation")
+        self.assertEqual(self.decide(self.task, self.task, "cancel-correction"), "refuse")
         task = dict(self.task, parentRole="planner", parentDelivery="local")
         self.assertEqual(self.decide(task, task, "local"), "local")
         for invalid in (dict(task, parentDelivery="review"), dict(task, parentDelivery="draftPR"),
@@ -168,9 +170,17 @@ class Assignment(unittest.TestCase):
         for condition in ("changed", "uncertain", "stopDenied", "delegated"):
             self.assertEqual(route("Dispatch", stop + condition), "pause")
         self.assertEqual(route("Dispatch", grant + "delegated orchestration stopped outstanding"), "inspect")
+        self.assertEqual(route("Dispatch", "delegated complete"), "retain")
+        for facts in ("fresh explicit", "exclusive bounded", "independent orchestration running",
+                      "independent orchestration stopped outstanding"):
+            self.assertEqual(route("Dispatch", grant + facts + " stopDenied"),
+                             route("Dispatch", grant + facts))
+        for pair in ("independent fresh", "independent bounded", "bounded fresh",
+                     "delegated fresh", "delegated bounded", "delegated independent"):
+            self.assertEqual(route("Dispatch", grant + pair + " explicit exclusive"), "pause")
         self.assertEqual(route("Dispatch", grant + "fresh"), "ask")
         self.assertEqual(route("Dispatch", grant + "fresh explicit"), "launch")
-        self.assertEqual(route("Dispatch", grant + "fresh explicit outside"), "pause")
+        self.assertEqual(route("Dispatch", grant + "fresh explicit outOfScope"), "pause")
         self.assertEqual(route("Dispatch", grant + "busy bounded"), "inspect")
         self.assertEqual(route("Dispatch", grant + "exclusive bounded"), "handoff")
         self.assertEqual(route("Dispatch", grant + "helper bounded exclusive"), "pause")
