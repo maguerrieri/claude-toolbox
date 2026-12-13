@@ -70,10 +70,15 @@ a PR, or a route grant.
    pairs in the route's `options` object and pass them unchanged as
    `target.options`. For an empty selection the route may omit `options`,
    but always send `target.options: {}` to `delegate_task` to clear
-   inherited settings. If the
-   raw T3 ID is opaque, supply its independently verified family-bearing
-   `canonicalModel`. Never relabel a family-bearing request. Omit a route
-   if any binding is uncertain. T3 routes accept only `reviewer`, `provider`,
+   inherited settings. Pass raw T3 model IDs as structured values only.
+   Skip IDs containing whitespace or control characters. The selector
+   recognizes only the lowercase family prefixes and ID syntax in
+   `review-families.jq`. For opaque IDs, including mixed-case or
+   path-prefixed names, the caller must independently verify the
+   requested and executed families with the provider. Supply the
+   verified family-bearing `canonicalModel` for an opaque request.
+   Never relabel a model or infer a family from a substring. Omit a
+   route if any binding is uncertain. T3 routes accept only `reviewer`, `provider`,
    `model`, `allowed`, `options` and `canonicalModel` to avoid silently
    dropping constraints. Rebuild old plans from the catalog before
    using this format.
@@ -133,8 +138,10 @@ mapping has this shape:
 
 Never extrapolate this spelling, level or default to another launch.
 Other adapters can use unrelated identifiers and option names. If a raw
-ID is private or cannot be published in the review format, apply the
-publication guide's unknown-model rule and keep the original privately.
+ID is private or cannot be published in the review format, set both
+`model` and `family` to `"unknown"` for publication. Keep the raw ID
+and verified family in the private review record. Redaction does not
+change the selector's credit decision.
 
 ## Publishing from T3
 

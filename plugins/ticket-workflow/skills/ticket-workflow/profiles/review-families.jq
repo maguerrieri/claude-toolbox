@@ -36,9 +36,11 @@ def select_route($slot):
   [(.routes // [])[]
    | select(type == "object" and .allowed == true)
    | select(.provider | present)
-   | select(.model | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._:/-]*\\z"))
-   | select(.reviewer != "t3" or (.model != "unknown" and
-            (keys - ["reviewer","provider","model","canonicalModel","options","allowed"] | length == 0)))
+   | select(if .reviewer == "t3" then
+       .provider != "unknown" and (.model | present and . != "unknown" and
+         (test("\\s|[[:cntrl:]]") | not)) and
+       (keys - ["reviewer","provider","model","canonicalModel","options","allowed"] | length == 0)
+     else (.model | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._:/-]*\\z")) end)
    | select(.reviewer == "t3" or .reviewer == "codex" or .reviewer == "agy" or .reviewer == "claude")
    | select(.reviewer == "t3" or (.model | family) == "unknown" or
             (.model | family) == cli_family)

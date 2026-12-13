@@ -1,11 +1,19 @@
 # Join trusted T3 observations to ONE saved launch. The caller verifies the
 # account, mapping sources, answer and reviewed range first (t3-review.md).
 def present: type == "string" and test("\\S");
+def valid_options:
+  type == "object" and all(to_entries[];
+    (.key | present) and (.value | type == "string" or type == "boolean" or type == "number"));
+def valid_launch:
+  ([.provider,.model] | all(present and . != "unknown")) and
+  (.model | test("\\s|[[:cntrl:]]") | not) and
+  ([.base,.head] | all(type == "string" and test("^[0-9a-f]{40}\\z"))) and .base != .head and
+  ((has("options") | not) or (.options | valid_options)) and
+  ((has("canonicalModel") | not) or (.canonicalModel | present and . != "unknown"));
 def valid_mapping:
   type == "object" and keys == ["canonicalModel","executedModel","model","options","provider"] and
   ([.provider,.model,.executedModel,.canonicalModel] | all(present and . != "unknown")) and
-  (.options | type == "object" and all(to_entries[];
-    (.key | present) and (.value | type == "string" or type == "boolean" or type == "number")));
+  (.options | valid_options);
 def effective_options:
   if type == "array" and all(.[]; type == "object" and (.id | present) and has("value"))
      and (length == (map(.id) | unique | length))
@@ -22,8 +30,7 @@ def effective_options:
 | ($t.options | effective_options) as $effective
 | $l + {taskId:$t.taskId, runId:$r.runId, executedModel:$r.executedModel,
         effectiveOptions:$effective, outcome:"reviewed"}
-| if $saved != $l or ($l | has("options") and (.options | type != "object")) or
-     ($l | has("canonicalModel") and (.canonicalModel | present | not))
+| if $saved != $l or ($l | valid_launch | not)
   then .outcome = "invalid launch fields"
   elif $l.reviewer != "t3" or ([$t.status,$r.status] | any(. != "completed"))
      or ([$t.taskId,$r.runId] | all(present) | not)
