@@ -208,7 +208,7 @@ class Independent(unittest.TestCase):
 
     def test_existing_write_target(self):
         fields = dict(rows(DOC, "Target record"))["matched"].split()
-        caller = dict(project="project", repository="writ", checkout="/trees/950",
+        caller = dict(projectId="project", repository="writ", checkout="/trees/950",
                       branch="issue-950", cleanupOwner="host")
         for issue in (991, 993):
             target = dict(caller, checkout=f"/trees/{issue}", branch=f"issue-{issue}")
@@ -217,7 +217,7 @@ class Independent(unittest.TestCase):
                 (dict(target, checkout=caller["checkout"]), "original resume", "stop"),
                 (dict(target, branch=caller["branch"]), "independent released", "stop"),
                 (dict(target, repository="other"), "shared transfer", "stop"),
-                (dict(target, project="other"), "original resume", "stop"),
+                (dict(target, projectId="other"), "original resume", "stop"),
                 (dict(target, cleanupOwner=None), "independent vacant", "stop"),
                 (target, "isolated", "stop"),
                 (target, "shared transfer", "shared"),
@@ -236,6 +236,33 @@ class Independent(unittest.TestCase):
                     matched = all(actual.get(k) and actual[k] == target[k] for k in fields)
                     facts = route + (" matched" if matched else "")
                     self.assertEqual(self.decide("Existing write facts", facts), expected)
+
+    def test_target_evidence(self):
+        sources = {source: fields.split() for source, fields in rows(DOC, "Evidence source")}
+        target = dict(projectId="writ", repository="origin", checkout="/trees/991",
+                      branch="issue-991", cleanupOwner="host")
+        self.assertEqual(set(sources), {"host", "git"})
+        self.assertEqual(set(sources["host"]), set(target))
+        self.assertEqual(set(sources["git"]), {"repository", "checkout", "branch"})
+        observed = {source: {key: target[key] for key in keys} for source, keys in sources.items()}
+
+        def matched():
+            return all(observed[source].get(key) == target[key]
+                       for source, keys in sources.items() for key in keys)
+
+        self.assertTrue(matched())
+        for source, keys in sources.items():
+            for key in keys:
+                observed[source][key] = "different"
+                self.assertFalse(matched(), (source, key))
+                observed[source][key] = target[key]
+
+    def test_independent_writer_recheck(self):
+        recover = DOC.split("### Inspect, steer and recover", 1)[1]
+        self.assertIn("*Workspace*", recover.split("| Sender facts", 1)[0])
+        launch = DOC.split("### Launch and verify", 1)[1].split("### Inspect, steer and recover", 1)[0]
+        self.assertIn("writer records the initial inventory", " ".join(launch.split()))
+        self.assertIn("refresh the initial inventory", " ".join(section(DOC, "Inspect and steer").split()))
 
     def test_existing_write_conflicts(self):
         # Only these exact sets may write. Include incomplete and mixed permissions.
@@ -379,6 +406,7 @@ class Launch(unittest.TestCase):
     def test_return_block_adds_no_limit_and_keeps_watch(self):
         block = section(DOC, "Launch").rsplit("```text\n", 1)[1].split("```", 1)[0]
         self.assertIn("head commit", block)
+        self.assertIn("final inventory", block)
         self.assertIn("delegating thread owns its watch", block)
         self.assertNotRegex(block, r"(?i)read-only|don't push|no more than")
 
@@ -391,7 +419,8 @@ class Launch(unittest.TestCase):
                        "push, PR", "further delegation", "entry and recovery"):
             self.assertIn(phrase, planner)
         for phrase in ("<parent>", "<scope>", "<limits>", "<endpoint and permissions>",
-                       "Exclusive writer transfer", "parent and task binding",
+                       "Exclusive writer transfer", "parent and task binding", "<projectId>",
+                       "initial inventory", "final inventory",
                        "t3-assignment.md", "phases/t3-start.md", "Release writing"):
             self.assertIn(phrase, child)
 

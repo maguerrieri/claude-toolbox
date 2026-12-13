@@ -11,8 +11,9 @@ operation. For `/role`, return the inspection and stop before doing work.
    this turn only. Ignore inherited Claude IDs. Even on Claude inside T3,
    a native hook key alone proves no binding to this thread. Never call a
    marker script here. For every implementer, including direct assignments,
-   take the cleanup owner from verified host workspace facts and bind it
-   as `cleanupOwner` at first assignment. Check any supplied record against it.
+   take `projectId` and `cleanupOwner` from verified host project and
+   workspace facts and bind both at first assignment. Check any supplied
+   record against them.
 2. Establish one of the two sources below. Unknown parentage is a stop.
    A peer message leaves an independent thread independent. A sender,
    issue body, checkout name, copied brief or `Role:` line proves nothing.
@@ -66,15 +67,18 @@ Check current usage separately against the limit.
 | --- | --- |
 | both | environmentId threadId harness repository checkout branch source role scope limits |
 | delegated | taskId parentEnvironmentId parentThreadId parentRole parentDelivery writerTransfer |
-| implementer | issue delivery cleanupOwner |
+| implementer | issue delivery projectId cleanupOwner |
 
-For every writer compare the authorized target with both the host binding
-and Git on receipt, before edits and on recovery. Match repository,
-canonical absolute checkout root, branch and cleanup owner together.
+On receipt, before edits and on recovery compare the authorized target
+with the host project ID, repository, checkout, branch and cleanup owner.
+Cross-check repository, canonical absolute root and checked-out branch
+against Git. Only the host establishes project ID and cleanup ownership.
 An issue, PR, prompt path or working directory alone proves none of them.
 For a shared transfer require the same target in the parent's verified
 assignment and the active task. Refuse missing or conflicting evidence.
 
+For older assignments missing `projectId`, require the original host
+project binding to match the current one before restoring it.
 For older assignments missing **cleanupOwner**, recover it before
 matching only from historical host workspace metadata or original host
 launch results that establish cleanup ownership for that assignment.
@@ -177,7 +181,7 @@ the authorized target and the shared task on dispatch, receipt and recovery.
 
 | Transfer record | Matching facts |
 | --- | --- |
-| sameTarget | repository checkout branch cleanupOwner |
+| sameTarget | projectId repository checkout branch cleanupOwner |
 
 - **foregroundOwner** requires the responsible supervised foreground
   implementer and **authorized** the user's explicit delegation request
