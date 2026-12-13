@@ -12,7 +12,9 @@ uses the project chat route below. T3 never takes the Claude route.
 
 **On T3** (Identity selected `t3`), read `backends/t3.md` whole now and
 follow it in place of steps 3–5's local and cloud mechanics: it launches
-bounded tasks or explicitly requested independent threads through T3's own tools. Apply its authorization and payload
+bounded tasks or explicitly requested independent threads through T3's own tools.
+For supervised ticket orchestration require the installed workflow's
+t3-dispatch.md and matching assignment before crossing plugins. Apply its authorization and payload
 rules before steps 1 and 2, including any installed assignment checks.
 They override generic fan-out and no-cap guidance. Use the report's shape.
 

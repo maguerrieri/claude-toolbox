@@ -1,4 +1,4 @@
-# Workflow host contract v6
+# Workflow host contract v7
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
@@ -63,7 +63,8 @@ generic spawn or FILE to bypass a restriction. Unassigned generic spawn
 needs no workflow install.
 
 Only the installed spawn backend may launch an explicitly owner-requested
-independent thread. Issue launches require a verified foreground planner,
+independent thread. Read t3-dispatch.md for supervised filing, local corrections and epic orchestration.
+Issue launches require a verified foreground planner or scoped coordinator,
 one existing issue per thread and the private return binding.
 The foreground implementer owns the sole PR watch, including after a
 delegate returns. Release at review handoff unless assigned to feedback or landing.
@@ -93,6 +94,7 @@ operation that needs it.
 | Resource | Required path |
 | --- | --- |
 | workflow | {S}/SKILL.md |
+| dispatch | {S}/t3-dispatch.md |
 | assignment | {S}/t3-assignment.md |
 | supervised START | {S}/phases/t3-start.md |
 | spawn | {B}/SKILL.md |

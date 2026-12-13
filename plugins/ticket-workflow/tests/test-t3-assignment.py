@@ -21,6 +21,7 @@ class Assignment(unittest.TestCase):
         skill = (entry.parent / ref).resolve(strict=True)
         self.assertEqual(skill.parent, plugin / "skills/ticket-workflow")
         self.doc = skill.read_text()
+        self.dispatch = (skill.parent / "t3-dispatch.md").read_text()
         self.entry = (skill.parent / "SKILL.md").read_text()
         self.phase = (skill.parent / "phases/t3-start.md").read_text()
         spawn = Path(tmp.name) / "separate spawn"
@@ -67,6 +68,69 @@ class Assignment(unittest.TestCase):
             if all(c in ("*", fact) for c, fact in zip(conditions, facts)):
                 return result
         self.fail(facts)
+
+    def test_orchestration(self):
+        epic = dict(self.plan, role="epic-coordinator", epic=7, units="42 43",
+                    origin="planner", mandate="owner", launchRecord="launch")
+        for actor in (self.plan, epic):
+            self.assertEqual(self.decide(actor, actor, "file"), "check file")
+            for action in ("launch", "steer", "resume", "stop"):
+                self.assertEqual(self.decide(actor, actor, action + "-independent"),
+                                 "check independent")
+            for action in ("edit", "deliver", "land", "watch"):
+                self.assertEqual(self.decide(actor, actor, action), "refuse")
+        self.assertEqual(self.decide(self.plan, self.plan, "launch-coordinator"), "check epic")
+        self.assertEqual(self.decide(epic, epic, "launch-coordinator"), "refuse")
+        for key in "epic units origin mandate launchRecord".split():
+            self.assertEqual(self.decide(epic, dict(epic, **{key: "other"}), "file"), "refuse")
+
+    def test_dispatch_replay(self):
+        def route(table, facts):
+            return next(result for required, result in self.rows(table, self.dispatch)
+                        if set(required.split()) <= set(facts.split()))
+
+        # A question about six drafts, then a filing-only workflow bug.
+        self.assertEqual(route("Request", "question file"), "advise")
+        self.assertEqual(route("Request", "draft implement"), "advise")
+        self.assertEqual(route("Request", "file"), "file only")
+        for facts, result in [("clear absent", "create"), ("clear match", "reuse"),
+                              ("clear match evidence allowed", "attach"),
+                              ("unknown clear absent", "stop"), ("ambiguous", "stop")]:
+            self.assertEqual(route("Duplicate", facts), result)
+        for request in ("approved concrete", "file implement", "existing fixes"):
+            self.assertEqual(route("Request", request), "resolve")
+        self.assertEqual(route("Request", "approved"), "advise")
+        grant = "current authorized bound budget "
+        for actor in ("planner", "coordinator"):
+            for state, outcome in [("running", "steer"), ("stopped outstanding", "resume"),
+                                   ("waiting", "inspect"), ("complete", "retain")]:
+                facts = grant + actor + " orchestration " + state
+                self.assertEqual(route("Dispatch", facts), outcome)
+                for loss in ("revoked", "expired", "changed", "uncertain", "held", "exhausted"):
+                    self.assertEqual(route("Dispatch", loss + " " + facts), "pause")
+            self.assertEqual(route("Dispatch", grant + actor + " running"), "pause")
+            self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
+        self.assertEqual(route("Dispatch", grant + "fresh"), "ask")
+        self.assertEqual(route("Dispatch", grant + "fresh explicit"), "launch")
+        self.assertEqual(route("Dispatch", grant + "fresh explicit outside"), "pause")
+        self.assertEqual(route("Dispatch", grant + "busy bounded"), "inspect")
+        self.assertEqual(route("Dispatch", grant + "exclusive bounded"), "handoff")
+        self.assertEqual(route("Dispatch", grant + "helper bounded exclusive"), "pause")
+        # One correction pass, then two fresh independent results on the new head.
+        def delivery(head, reviews):
+            facts = "pr head findings ci owner released"
+            if reviews == {"first": head, "second": head}:
+                facts += " reviews"
+            return route("Review delivery", facts)
+
+        self.assertEqual(delivery("new", {"first": "old", "second": "new"}), "outstanding")
+        self.assertEqual(delivery("new", {"first": "new", "second": "new"}), "ready")
+        ready = "pr head reviews findings ci owner released"
+        self.assertEqual(route("Review delivery", ready + " held"), "outstanding")
+        for missing in ready.split():
+            self.assertEqual(route("Review delivery", ready.replace(missing, "")), "outstanding")
+        self.assertEqual(route("Review delivery", "tests"), "outstanding")
+        self.assertEqual(route("Review delivery", ready), "ready")
 
     def test_independent_limits(self):
         work = dict(self.plan, role="implementer", cleanupOwner="host", issue=484, delivery="review",
