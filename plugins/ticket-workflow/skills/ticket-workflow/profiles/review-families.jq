@@ -58,11 +58,11 @@ def select_route($slot):
 def resolve($slot; $run):
   $run.executedModel as $id | $run.identity as $proof
   | if ($id | present | not) then {reason:"missing executed model"}
+    elif $id == "unknown" then {reason:"unknown executed model"}
     elif $slot.pin != null and $id != $slot.pin then {reason:"model mismatch"}
     elif .reviewer != "t3" then
       if $id == .model or $run.substitutionAllowed == true then {actual:$id}
       else {reason:"model mismatch"} end
-    elif $id == "unknown" then {reason:"unknown executed model"}
     elif ([$run.taskId,$run.runId] | all(present) | not)
     then {reason:"missing launch identity"}
     elif $run.effectiveOptions != (.options // {}) then {reason:"unverified effective options"}

@@ -77,7 +77,8 @@ a PR, or a route grant.
    `model`, `allowed`, `options` and `canonicalModel` to avoid silently
    dropping constraints. Rebuild old plans from the catalog before
    using this format.
-2. Save the exact `launch` entry, including base and head. At dispatch
+2. Save the exact `launch` entry, including base and head. Never
+   reuse a run as a launch. The adapter rejects extra fields. At dispatch
    record `receipt` with that entry under `launch`, the returned `taskId`
    and `childRunId` (stored as `runId`). Set `receipt.reviewed:true`
    only after the completion and full-range checks above. Verify that
@@ -85,8 +86,10 @@ a PR, or a route grant.
    driver. Neither a copied driver name nor a requested model proves
    what ran. Withhold credit if this check fails.
 3. Collect `task` from the completed task status (taskId, childRunId,
-   status, providerInstanceId, model and the effective options array of
-   id/value pairs). Collect `run` from that child's matching recentRuns
+   status, providerInstanceId, model and `options`). Use the host's
+   `task.options` array of `{id, value}` pairs, including `[]` for none.
+   The adapter turns this array into the run's `effectiveOptions` object.
+   Collect `run` from that child's matching recentRuns
    entry (runId, status, providerInstanceId, model and executedModel).
    Preserve raw IDs. Include all effective options, even false values.
    If the host cannot establish effective values, report the gap.

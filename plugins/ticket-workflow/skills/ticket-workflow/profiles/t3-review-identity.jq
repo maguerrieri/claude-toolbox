@@ -11,19 +11,29 @@ def effective_options:
      and (length == (map(.id) | unique | length))
   then map({key:.id,value}) | from_entries else null end;
 
-.launch as $l | .receipt as $receipt | .task as $t | .run as $r | .mappings as $maps
+# Project only selector launch fields, even on error. A saved result must
+# never supply an identity or substitution grant for another assessment.
+.launch as $saved
+| ($saved | if type != "object" then {} else {reviewer,provider,model,base,head}
+   + (if has("options") then {options} else {} end)
+   + (if has("canonicalModel") then {canonicalModel} else {} end) end) as $l
+| .receipt as $receipt | .task as $t | .run as $r | .mappings as $maps
 | ($l.options // {}) as $approved
 | ($t.options | effective_options) as $effective
 | $l + {taskId:$t.taskId, runId:$r.runId, executedModel:$r.executedModel,
         effectiveOptions:$effective, outcome:"reviewed"}
-| if $l.reviewer != "t3" or ([$t.status,$r.status] | any(. != "completed"))
-     or ([$t.taskId,$r.runId,$r.executedModel] | all(present) | not)
+| if $saved != $l or ($l | has("options") and (.options | type != "object")) or
+     ($l | has("canonicalModel") and (.canonicalModel | present | not))
+  then .outcome = "invalid launch fields"
+  elif $l.reviewer != "t3" or ([$t.status,$r.status] | any(. != "completed"))
+     or ([$t.taskId,$r.runId] | all(present) | not)
      or $t.childRunId != $r.runId or $t.providerInstanceId != $l.provider
      or $r.providerInstanceId != $l.provider or $t.model != $l.model or $r.model != $l.model
   then .outcome = "unmatched completed run"
   elif $receipt.taskId != $t.taskId or $receipt.runId != $r.runId or
        $receipt.launch != $l or $receipt.reviewed != true
   then .outcome = "unverified launch or reviewed range"
+  elif ($r.executedModel | present | not) then .outcome = "missing executed model"
   elif $approved != $effective then .outcome = "unverified effective options"
   elif ($maps | type) != "array" then .outcome = "missing mapping inventory"
   elif ($maps | any(valid_mapping | not)) then .outcome = "invalid mapping inventory"

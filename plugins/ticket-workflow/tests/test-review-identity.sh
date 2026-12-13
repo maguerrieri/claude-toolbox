@@ -30,6 +30,15 @@ review() { # label, host mutation, expected, optional run mutation, optional pro
 }
 review Neon . '["gemini-4-neon","gemini-4-neon-high",["claude","gemini"],0]' . \
  '[.report[1].model,.report[1].executedModel,.covered,.shortfall]'
+# Reusing a previous result as the saved launch must never supply proof or a grant.
+review "inherited proof" '
+ .launch.identity=(.mappings[0]+{base:.launch.base,head:.launch.head,taskId:"task",runId:"turn"}) |
+ .receipt.launch=.launch | .mappings=[]' '[false,"invalid launch fields"]' . '.report[1] | [.credit,.reason]'
+review "inherited grant" '
+ .launch.substitutionAllowed=true | .receipt.launch=.launch | .mappings[0].canonicalModel="gemini-other"' \
+ '[false,"invalid launch fields"]' . '.report[1] | [.credit,.reason]'
+review "missing execution" 'del(.run.executedModel)' '"missing executed model"' . '.report[1].reason'
+review "blank execution" '.run.executedModel=" "' '"missing executed model"' . '.report[1].reason'
 review "task model mismatch" '.task.model="other"' '"unmatched completed run"' . '.report[1].reason'
 # Check the adapter directly. The selector would skip a different reviewer.
 record 'unmatched completed run' "wrong reviewer" "$(echo "$fixture" | jq -c --argjson p "$plan" '
@@ -112,6 +121,8 @@ review "plain reserved level" '.run.executedModel="gemini-4-high"' false "$grant
 review "plain reported option" '.task.options=[{id:"thought_level",value:"pro"}]' false "$grant"
 review "plain planned option mismatch" '.mappings[0].options={thought_level:"pro"}' false "$grant"
 review "plain conflicting variant" '.mappings+=[.mappings[0]+{canonicalModel:"gemini-4"}]' false "$grant"
+review "null launch options" '.launch.options=null | .receipt.launch=.launch | .run.executedModel=.run.model' false
+review "null launch canonical" '.launch.canonicalModel=null | .receipt.launch=.launch | .run.executedModel=.run.model' false
 review "plain exact" '.run.executedModel=.run.model | .mappings=[]' true
 for field in taskId runId effectiveOptions; do
  review "plain missing $field" '.run.executedModel=.run.model' false "del(.runs[1].$field)"
@@ -120,4 +131,6 @@ review "unexpected options reported" '.task.options=[{id:"mode",value:"pro"}]' '
 for change in '.model="unknown" | .canonicalModel="gemini-other"' '.canonicalModel="gemini-other"' '.thoughtLevel="high"' '.options=null' '.options=[]' '.options={bad:null}' '.options={bad:{}}' '.canonicalModel="claude-other"' '.allowed=false'; do
  record '"fallback"' "skip $change" "$(echo "$plan" | jq -c '.routes += [.routes[1]+{provider:"fallback"}] | .routes[1] |= ('"$change"')' | jq -cf "$selector" | jq -c '.launch[1].provider')"
 done
+plan=$(echo "$plan" | jq -c '.routes[1].options={}')
+review "explicit empty options" '.run.executedModel=.run.model | .mappings=[]' true
 finish

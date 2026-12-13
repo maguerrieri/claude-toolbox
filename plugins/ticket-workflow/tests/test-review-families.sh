@@ -67,6 +67,8 @@ check substitute '.runs[0].substitutionAllowed=true | .runs[0].executedModel="cl
 check pinned '.runs[0].substitutionAllowed=true | .policy="claude (claude-opus-5)" | .runs[0].executedModel="claude-sonnet-5"' '[]'
 check pending '.runs=[]' '["claude","gemini"]' '.missing'
 check "authorized but author family" '.authors=["claude"] | .policy="claude" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"ineligible reviewer or family"' '.report[0].reason'
+check "unknown pinned CLI" '.policy="claude (claude-opus-5)" | .runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
+check "unknown automatic CLI" '.runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
 check "pin mismatch reason" '.policy="claude (claude-opus-5)" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"model mismatch"' '.report[0].reason'
 # Exercise the adapter and selector together, including the actual launch projection.
 bash "$here/test-review-identity.sh" || exit 1
