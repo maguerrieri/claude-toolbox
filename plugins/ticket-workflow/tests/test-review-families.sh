@@ -110,7 +110,18 @@ done
 check "Neon exact execution still works" "$neon | del(.routes[2].thoughtLevel,.routes[2].catalogVariant) | .runs[2].executedModel=.routes[2].model" '["claude","gemini"]'
 check "explain missing effective level" "$neon | del(.runs[2].effectiveThoughtLevel)" \
  '"unverified Gemini thought level"' '.report[1].reason'
-other_neon="$neon"' | .routes[2].provider="other" | .runs[2].provider="other"'
+bare="$neon"' | .runs[2].executedModel=.routes[2].model'
+check "verified level with base ID" "$bare" '["claude","gemini"]'
+for change in 'del(.runs[2].effectiveThoughtLevel)' '.runs[2].effectiveThoughtLevel="low"' \
+ '.runs[2].driverKind="other"' 'del(.runs[2].catalogVariant)' 'del(.runs[2].thoughtLevel)'; do
+ check "base ID requires planned evidence: $change" "$bare | $change" '[false,"unverified Gemini thought level"]' '[.report[1].credit,.report[1].reason]'
+done
+check "show actual level separately" "$bare"' | .runs[2].effectiveThoughtLevel="low"' '["high","low"]' '[.report[1].thoughtLevel,.report[1].effectiveThoughtLevel]'
+check "unsupported account skips to fallback" "$future"' | .routes += [.routes[2]] | .routes[2].provider="other"' '"antigravity"' '.launch[1].provider'
+check "level fields on CLI route" '.routes[0].thoughtLevel="high"' '["t3"]' '[.launch[].reviewer]'
+check "explain missing catalog substitute" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-pro",substitutionAllowed:true}' '"unverified substitutionModel"' '.report[1].reason'
+other_neon="$neon"' | .routes[2].provider="other" | .runs[2].provider="other"
+ | del(.routes[2].thoughtLevel,.routes[2].catalogVariant,.routes[2].driverKind)'
 check "other provider needs its own grant" "$other_neon" '"model mismatch"' '.report[1].reason'
 check "other provider authorized substitution" "$other_neon | .runs[2].substitutionAllowed=true" '["claude","gemini"]'
 check "authorized but author family" '.authors=["claude"] | .policy="claude" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"ineligible reviewer or family"' '.report[0].reason'

@@ -30,13 +30,23 @@ def antigravity: .reviewer == "t3" and .provider == "antigravity" and (.model | 
 
 # A shared prefix alone proves neither a level nor a distinct model.
 # Known levels and reported option spellings always need level evidence.
-def needs_level_evidence($run):
+def model_error($slot; $run):
   (.model + "-") as $prefix
   | $run.executedModel as $id
-  | ($id | type == "string" and startswith($prefix)) and
-    ($run.substitutionModel != $id or $run.catalogVariant == $id or
-     any((thought_levels[], $run.thoughtLevel, $run.effectiveThoughtLevel) | strings;
-         $id == ($prefix + .)));
+  | (antigravity and ($id | type == "string" and startswith($prefix))) as $shared
+  | if $slot.pin != null then
+      if $id == $slot.pin then null else "model mismatch" end
+    elif .thoughtLevel != null and
+         ($run.catalogVariant != .catalogVariant or $run.driverKind != .driverKind or
+          $run.thoughtLevel != .thoughtLevel or $run.effectiveThoughtLevel != .thoughtLevel)
+    then "unverified Gemini thought level"
+    elif $id == .model or (.catalogVariant != null and $id == .catalogVariant) then null
+    elif $shared and ($run.catalogVariant == $id or
+         any((thought_levels[], $run.thoughtLevel, $run.effectiveThoughtLevel) | strings;
+             $id == ($prefix + .))) then "unverified Gemini thought level"
+    elif $run.substitutionAllowed != true then "model mismatch"
+    elif $shared and $run.substitutionModel != $id then "unverified substitutionModel"
+    else null end;
 
 def select_route($slot):
   [(.routes // [])[]
@@ -48,8 +58,8 @@ def select_route($slot):
             (.model | family) == cli_family)
    | select(if $slot.family then .reviewer != "agy" and (.model | family) == $slot.family
             else .reviewer == $slot.reviewer and ($slot.pin == null or .model == $slot.pin) end)
-   | if antigravity and (has("thoughtLevel") or has("catalogVariant")) then
-       select(.driverKind == "antigravity" and (.thoughtLevel | IN(thought_levels[])) and
+   | if has("thoughtLevel") or has("catalogVariant") then
+       select(antigravity and .driverKind == "antigravity" and (.thoughtLevel | IN(thought_levels[])) and
               .catalogVariant == (.model + "-" + .thoughtLevel))
        | {reviewer,provider,model,driverKind,thoughtLevel,catalogVariant}
      else {reviewer,provider,model} end][0];
@@ -61,26 +71,21 @@ def assess($input; $slot):
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
         .model == $r.model and .head == $input.head and .base == $input.base)] | last) as $run
       | ($run.executedModel | family) as $actual
-      | ($slot.family == "gemini" and ($r | antigravity and needs_level_evidence($run))) as $variant
-      | (if $variant then $r.catalogVariant == $run.executedModel and
-           $run.catalogVariant == $r.catalogVariant and $run.driverKind == $r.driverKind and
-           $run.thoughtLevel == $r.thoughtLevel and $run.effectiveThoughtLevel == $r.thoughtLevel
-         elif $slot.pin != null then $slot.pin == $run.executedModel
-         else $run.executedModel == $r.model or $run.substitutionAllowed == true end) as $modelMatches
+      | ($r | model_error($slot; $run)) as $error
       | $r + {expected:($r.model | family), family:$actual, executedModel:$run.executedModel,
           outcome:($run.outcome // "missing"), credit:(
             $r.reviewer != "agy" and $run.outcome == "reviewed" and
             ($actual == ($r.model | family) or
              ($slot.family == null and $slot.pin == null and $r.model == "unknown" and
               $actual == ($r | cli_family))) and
-            $modelMatches and
+            ($error == null) and
             ($input.unknown | not) and ($input.target | index($actual)) != null)}
+      | if .thoughtLevel != null then .effectiveThoughtLevel = $run.effectiveThoughtLevel else . end
       | if .credit then .
         elif $run == null then .reason = "no matching launch and range"
         elif .outcome != "reviewed" then .reason = .outcome
         elif $actual == "unknown" then .reason = "missing or unknown executed model"
-        elif $variant and ($modelMatches | not) then .reason = "unverified Gemini thought level"
-        elif ($modelMatches | not) then .reason = "model mismatch"
+        elif $error then .reason = $error
         elif $input.unknown then .reason = "unknown authorship"
         else .reason = "ineligible reviewer or family" end
     end;

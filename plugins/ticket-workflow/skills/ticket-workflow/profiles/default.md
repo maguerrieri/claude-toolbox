@@ -1041,7 +1041,11 @@ hand until a short page).
     `outcome` in the report.
     Same-family model changes within a requested reviewer family count only
     when unpinned and independently authorized (set `substitutionAllowed:true`
-    on that run after checking). Record substitutions, missing evidence,
+    on that run after checking). For T3 Gemini on provider ID `antigravity`,
+    a distinct substitute starting with the requested ID and a hyphen also
+    needs its independently verified catalog ID in `substitutionModel`
+    on the run. See `t3-review.md` for reserved level spellings.
+    Record substitutions, missing evidence,
     mismatches, `missing` and `shortfall`. Never count a writer, a duplicate
     family, stale range, or failed run. Report skips separately from failures.
   - **Host execution.** On T3 read `profiles/t3-review.md` for automatic
