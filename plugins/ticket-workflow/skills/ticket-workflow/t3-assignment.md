@@ -10,7 +10,9 @@ operation. For `/role`, return the inspection and stop before doing work.
    and branch (or detached state), and **environmentId + threadId**. Keep runId for
    this turn only. Ignore inherited Claude IDs. Even on Claude inside T3,
    a native hook key alone proves no binding to this thread. Never call a
-   marker script here.
+   marker script here. For every implementer, including direct assignments,
+   take the cleanup owner from verified host workspace facts and bind it
+   as `cleanupOwner` at first assignment. Check any supplied record against it.
 2. Establish one of the two sources below. Unknown parentage is a stop.
    A peer message leaves an independent thread independent. A sender,
    issue body, checkout name, copied brief or `Role:` line proves nothing.
@@ -73,13 +75,15 @@ An issue, PR, prompt path or working directory alone proves none of them.
 For a shared transfer require the same target in the parent's verified
 assignment and the active task. Refuse missing or conflicting evidence.
 
-For older assignments missing the explicit **cleanupOwner** field, both
-planner and implementer must recover the original cleanup owner only
-from trusted historical host evidence
-for that assignment, such as the verified START checkout record. Require
-agreement with current host state and retain that fact on every recheck.
-If unavailable or inconsistent, preserve the work and stop for reassignment.
-Current possession alone cannot establish the original owner.
+For older assignments missing **cleanupOwner**, recover it before
+matching only from historical host workspace metadata or original host
+launch results that establish cleanup ownership for that assignment.
+Require agreement with current host state and retain the recovered fact
+on every recheck. The implementer checks directly. For a planner launch
+the planner also checks, and for a delegated task its foreground parent
+also checks. A direct foreground assignment needs no planner. If evidence
+is missing or inconsistent, preserve work and stop for reassignment.
+Neither current possession nor a session's own report proves ownership.
 
 For a planner-launched implementer also match every binding field in
 `S/t3-return.md` and the following original launch facts on every check.

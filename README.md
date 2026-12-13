@@ -190,10 +190,10 @@ vacant or after the prior owner confirms release. Check the [workspace rules](pl
 before dispatch and verify the actual binding again before editing.
 These are agent instructions. T3 still controls permissions and prompts.
 
-If an older assignment omits the cleanup owner, both planner and writer
-must verify the original owner from trusted history. If that evidence is missing
-or conflicts with the current assignment, preserve the work and stop for
-reassignment.
+If an older assignment omits the cleanup owner, the writer and any
+assigning agent must verify the original owner from trusted host history.
+If that evidence is missing or conflicts with the current assignment,
+preserve the work and stop for reassignment.
 
 To validate #521 offline, run `python3 plugins/spawn/tests/test-t3-backend.py`
 and `python3 plugins/ticket-workflow/tests/test-t3-assignment.py`. The two synthetic
