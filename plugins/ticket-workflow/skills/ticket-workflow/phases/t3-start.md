@@ -392,7 +392,10 @@ failure if registration fails or remains uncertain.
 **Authorized** means permission to keep waiting, independent of the fix
 budget. **Final** includes any definitive stop, lost required coverage
 that cannot be restored or a blocker requiring intervention outside
-the assignment. Never wait on a final blocker.
+the assignment. A restriction on a fix alone becomes final once
+authorized pending checks, required reviews and holds settle. A
+clarification or owner review request alone cannot extend that limit.
+Never wait on a final blocker.
 
 | Blocked feedback | Result |
 | --- | --- |
@@ -429,9 +432,11 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
 | feedback landing | report |
 | feedback blocked waiting held | until: merged |
 | feedback blocked waiting review | until: merged |
+| feedback blocked waiting restricted checks | until: merged |
+| feedback blocked waiting restricted | report |
+| feedback blocked waiting exhausted checks | until: merged |
+| feedback blocked waiting exhausted | disposition |
 | feedback blocked waiting unsafe | until: merged |
-| feedback blocked waiting restricted | until: merged |
-| feedback blocked waiting exhausted | until: merged |
 | feedback blocked waiting changes independent permitted | fix |
 | feedback blocked waiting | until: merged |
 | blocked waiting review | until: merged |
@@ -469,21 +474,23 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
   above. Record the outcome and clear candidate for that revision before
   choosing again. Set approved only on success, blocked on missing
   evidence. Never enter landing verification.
-- **Restricted** means an assignment limit forbids the proposed fix.
-  After any authorized pending checks, reviews or holds, report a final
-  blocker and release. A live watch alone is never a reason to keep
-  waiting. An explicit stop always takes precedence.
-- **Disposition** handles exhausted automated rounds. Settle the current
-  head's checks and reviews first. Complete Step 8's cap procedure once,
-  including the required dispositions and cap marker. Never push held
-  findings. Remove disposed work from pending changes and recompute the
-  budget only for new proposed work. Sweep again without exhausted for
-  that settled batch. A valid marker satisfies only the profile's review
-  gate. Keep all other gates, holds and outstanding owner decisions.
-  Request or continue covered owner review as usual. Reassess mandatory
-  and owner-only pushes separately, preserving held findings. If cap
-  disposition cannot complete, set blocked and name the intervention.
-  Never exceed a tighter limit or repeat a failed effect without new evidence.
+- **Restricted** forbids the proposed fix. While permitted, finish
+  pending checks and required reviews and respect active holds. Then
+  report the restriction and release even if a clarification remains
+  pending. An explicit stop always takes precedence.
+- **Disposition** records a completed review at the automated cap. Settle
+  local calls, required reviews and checks first. A separate clarification
+  or a restriction on pushing (`unsafe`) does not prevent recording the
+  result. Require verified evidence for the disposition itself. If missing
+  or a write fails, clear exhausted for this attempt, set blocked and
+  report the needed intervention. Never repeat an uncertain write.
+  Apply Step 8 once, including thread resolutions, carried findings and
+  the appropriate bot or local-only record. A valid disposition satisfies
+  only the review gate. Never push or re-request review in this action.
+  Remove disposed findings from pending work and sweep again, preserving
+  unresolved questions, held findings and all other gates. Reassess any
+  remaining owner-only or mandatory work separately. If only clarification
+  remains, keep the authorized wait without another review request.
 - **Independent** requires a separately verified, in-scope fix that
   cannot depend on the outstanding question or invalidate the evidence
   needed to answer it. Mark **unsafe** on uncertainty, missing gate
