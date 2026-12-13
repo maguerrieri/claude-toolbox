@@ -555,19 +555,43 @@ class HostContract(unittest.TestCase):
         expected = [(first, "stop")] if event == "hold" else [(first, "finish"), (first, "cleanup")]
         self.assertEqual(effects, expected)
 
+    def test_link_permission(self):
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        for route in ("planner", "deliver", "land"):
+            grant = {"active", "verified", "ownerGrant", "inScope", route}
+            self.assertEqual(decide(assignment, "Link permission", grant), "authorized")
+            for missing in grant:
+                self.assertEqual(decide(assignment, "Link permission", grant - {missing}), "refuse")
+            for stop in ("revoked", "transferred", "assignmentReleased", "conflict", "optOut"):
+                self.assertEqual(decide(assignment, "Link permission", grant | {stop}), "refuse")
+        for file, guards in {
+            "host.md": ["Omit thread and environment overrides throughout",
+                        "Call the selected tool once with only the verified full `url`",
+                        "Only PRs may use **created**"],
+            "t3-return.md": ["unfinished link check recorded against this exact disposition"],
+            "phases/t3-start.md": ["after required reporting and **watch** release",
+                                   "before final assignment hand-back",
+                                   "release, revocation or transfer ends it immediately"],
+            "link-completion.md": ["Exclude the final status message"],
+        }.items():
+            body = " ".join((self.skill / file).read_text().split())
+            for guard in guards:
+                self.assertIn(guard, body)
+
     def test_link_completion(self):
         policy = (self.skill / "link-completion.md").read_text()
         for ref in ("phases/t3-start.md", "t3-return.md", "SKILL.md", "t3-assignment.md"):
             self.assertIn("link-completion.md", (self.skill / ref).read_text())
         assignment = (self.skill / "t3-assignment.md").read_text()
-        self.assertIn("No delegate, inspection", assignment)
-        self.assertIn("or local-only route inherits this permission", assignment)
+        self.assertIn("No delegate, inspection or local-only route inherits this permission",
+                      " ".join(assignment.split()))
         clear = {"fresh", "released", "clean", "postMergeDone", "dependenciesDone"}
         for state, expected in [
             ("pr merged", "complete"), ("issue open", "keep"),
             ("issue closed allFinished", "complete"), ("issue closed", "keep"),
             ("pr closedUnmerged", "keep"), ("pr closedUnmerged abandoned", "complete"),
-            ("pr merged open", "keep"), ("issue closed allFinished reopened", "keep"),
+            ("pr merged conflict", "keep"), ("pr issue merged", "keep"),
+            ("pr merged closedUnmerged", "keep"), ("pr merged open", "keep"), ("issue closed allFinished reopened", "keep"),
             ("pr reopened", "keep"), ("issue reopened allFinished", "keep"),
         ]:
             facts = clear.union(state.split())
@@ -635,8 +659,17 @@ class HostContract(unittest.TestCase):
         self.assertEqual(decide(receipt, "Receipt facts", duplicate), "ignore")
         duplicate.add("current")
         self.assertEqual(decide(receipt, "Receipt facts", duplicate), "recover")
-        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"stale"}), "ignore")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"stale"}), "flag")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"racing"}), "pending")
+        recovery = (duplicate - {"pendingLinks"}) | {"ownerRecovery"}
+        self.assertEqual(decide(receipt, "Receipt facts", recovery), "recover")
+        stale = (duplicate - {"current"}) | {"stale"}
+        self.assertEqual(decide(receipt, "Receipt facts", stale), "retire")
+        self.assertEqual(decide(receipt, "Receipt facts", stale | {"unverified"}), "flag")
         for facts, expected in [
+            ("t3 authorized complete listed absent agent", "retain"),
+            ("t3 authorized complete listed absent created", "retain"),
+            ("t3 authorized complete listed absent owned", "retain"),
             ("t3 authorized complete listed absent", "done"),
             ("authorized complete listed absent", "noop"),
             ("t3 authorized complete listed absent exact", "retain"),
@@ -648,7 +681,8 @@ class HostContract(unittest.TestCase):
         for facts, expected in [
             ("lost", "pending"), ("failed", "pending"), ("verified absent", "done"),
             ("absent", "pending"), ("verified superseded pending unchanged", "retire"),
-            ("verified conflict absent", "pending"), ("conflict pending unchanged", "quiet"), ("verified present absent", "pending"),
+            ("verified conflict absent", "pending"), ("verified superseded conflict", "pending"),
+            ("conflict pending unchanged", "quiet"), ("verified present absent", "pending"),
             ("verified present", "pending"), ("pending unchanged", "quiet"),
         ]:
             self.assertEqual(decide(self.contract, "Link result", facts.split()), expected)

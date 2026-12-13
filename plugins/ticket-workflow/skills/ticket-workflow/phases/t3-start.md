@@ -854,4 +854,7 @@ sweep on authorized recovery while the assignment remains active. Watch
 release alone leaves link permission unchanged. Explicit assignment
 release, revocation or transfer ends it immediately. Never reopen an
 assignment for this check. Link failure stays local and cannot delay
-release or change the milestone.
+release or change the milestone. If a link remains pending at final
+hand-back, include its reason and tell the owner to clear it manually
+once the obligations are complete. There is no automatic retry after
+assignment release.

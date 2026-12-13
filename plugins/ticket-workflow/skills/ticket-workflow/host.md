@@ -223,6 +223,9 @@ for uncertain provenance. Retain these even if positive facts also appear.
 | t3 conflict | retain |
 | t3 duplicate | retain |
 | t3 absent exact | retain |
+| t3 absent agent | retain |
+| t3 absent created | retain |
+| t3 absent owned | retain |
 | t3 pr issue | retain |
 | t3 manual | retain |
 | t3 stack | retain |
@@ -237,6 +240,9 @@ for uncertain provenance. Retain these even if positive facts also appear.
 | | noop |
 
 Take **agent** or **created** only from the fresh source field.
+Only PRs may use **created**. Issues require **agent** even when the
+host automatically linked one at creation. Source and ownership are
+separate requirements.
 For **owned**, verify a local host record of this thread adding the
 association for the bound work. For either planner or implementer this
 includes a successful `link_issue` or `link_pull_request` that added a new

@@ -1,7 +1,7 @@
 # Completion of linked work
 
-Run only within a verified foreground assignment that permits managing
-its own thread links. Respect read-only instructions and cleanup opt-outs.
+Require **authorized** under `t3-assignment.md`'s *Permission to manage
+completed links* for this subject. Respect read-only instructions and cleanup opt-outs.
 A milestone or recovery triggers a check and grants no permission.
 For each assigned PR and issue independently, apply the first matching
 row below. Give only **complete** subjects to the installed `host.md`
@@ -9,6 +9,9 @@ operation *Remove a completed link*. Retain everything else.
 
 | Completion facts | Decision |
 | --- | --- |
+| conflict | keep |
+| pr issue | keep |
+| merged closedUnmerged | keep |
 | reopened | keep |
 | open | keep |
 | pr merged fresh released clean postMergeDone dependenciesDone | complete |
@@ -21,11 +24,14 @@ operation *Remove a completed link*. Retain everything else.
   GitHub and issue status and resolution from the configured tracker.
   Match the current lifecycle to trusted assignment history. A reopen
   invalidates earlier completion and pending removal. Require new evidence
-  for a subsequent closure. Missing or conflicting evidence keeps the link.
+  for a subsequent closure. Mark contradictory evidence **conflict**.
+  Missing or conflicting evidence keeps the link.
 - **released** requires verified release of the responsible watch or
   confirmation none was required. **clean** requires every applicable
   FINISH and cleanup obligation for this subject accounted for and done,
-  including outstanding handoffs. Verify against actual records, including
+  including any transfer of work to another responsible party.
+  Exclude the final status message and this link check itself from
+  **clean**. Verify against actual records, including
   the responsible thread's activity when different. A report alone, cached
   link state or watch expiry proves no completion.
 - **postMergeDone** requires evidence for all applicable release, deployment
