@@ -1022,7 +1022,8 @@ hand until a short page).
     line's value as policy and routes in preference order. Use `t3`, `codex`, `agy` or `claude` as reviewer and distinct
     provider IDs per configured seat. Automatic selection requires a verified canonical ID beginning
     `claude-`, `gpt-` or `gemini-`. For an opaque T3 request, keep the raw
-    `model` and provide that ID as `canonicalModel`. Pass approved T3
+    `model` and set `canonicalModel` to the independently verified
+    family-bearing ID. Pass approved T3
     `options` as a flat object of strings, numbers or booleans.
     Reserve the advisory-only `agy` CLI for explicit lists. With no grants
     use an empty routes array. An intentional skip reports no shortfall.
@@ -1038,7 +1039,10 @@ hand until a short page).
     Other outcomes include `quota`, `failed`, `unavailable` and `refused`.
     Read the second result as a report only. Count distinct `covered` families.
     For T3 use the adapter in `t3-review.md`. Preserve raw IDs and check
-    the approved options against the completed task. A different execution
+    the approved options against the completed task. Every T3 run needs
+    `taskId`, `runId` and `effectiveOptions` (empty object for none).
+    Compare `resolvedModel` with the requested canonical ID to identify
+    substitutions, even when the raw execution ID is opaque. A different execution
     ID requires a unique host identity record bound to this account,
     request, options, task, run and range. A verified variant of the same
     canonical model needs no substitution grant. An actual substitution

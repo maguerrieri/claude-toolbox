@@ -99,9 +99,10 @@ a PR, or a route grant.
 
 ### Provider evidence
 
-A mapping records `provider`, requested `model`, approved `options` (empty
+A mapping records exactly `provider`, requested `model`, approved `options` (empty
 object for none), raw `executedModel` and the verified `canonicalModel`
-of the execution. A provider's documented mapping or authoritative
+of the execution. Validate account and driver constraints before projecting
+these five fields. Missing or extra fields invalidate the inventory. A provider's documented mapping or authoritative
 inventory must establish the relation for this account. The T3 model
 and options list alone cannot do that. Supply all applicable records
 so ambiguity fails closed. Use an empty array for no mapping. Exact IDs

@@ -12,10 +12,12 @@ check() {
 		 routes:[{reviewer:"claude",provider:"seat-a",model:"claude-opus-5",allowed:true},
 		         {reviewer:"codex",provider:"seat-b",model:"gpt-6",allowed:true},
 		         {reviewer:"t3",provider:"seat-c",model:"gemini-4",allowed:true}]}
-		| .runs=[.routes[] | . + {base:$base,head:$head,executedModel:.model,outcome:"reviewed"}]
+		| .runs=[.routes[] | . + {base:$base,head:$head,executedModel:.model,outcome:"reviewed",taskId:.provider,runId:.model,effectiveOptions:{}}]
 		| '"$2" | jq -cf "$profile" | jq -c "${4:-.covered}")
 	record "$3" "$1" "$result"
 }
+check "CLI options" '.routes[0].options={}' '["gemini"]'
+check "CLI canonical" '.routes[0].model="opaque" | .routes[0].canonicalModel="claude-opus-5"' '["t3"]' '[.launch[].reviewer]'
 check GPT . '["claude","gemini"]'
 check Claude '.authors=["claude"]' '["gpt","gemini"]'
 check Gemini '.authors=["gemini"]' '["claude","gpt"]'

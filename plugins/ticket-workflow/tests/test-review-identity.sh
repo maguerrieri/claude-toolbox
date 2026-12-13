@@ -24,7 +24,7 @@ review() { # label, host mutation, expected, optional run mutation, optional pro
  result=$(echo "$fixture" | jq -c --argjson entries "$launches" '
     .launch=$entries[1] | .receipt={launch:.launch,taskId:"task",runId:"turn",reviewed:true} | '"$2" |
   jq -cf "$adapter" | jq -c --argjson p "$plan" --argjson entries "$launches" '
-    . as $review | $p | .runs=[($entries[0]+{outcome:"reviewed",executedModel:$entries[0].model}),$review]
+    . as $review | $p | .runs=[($entries[0]+{outcome:"reviewed",taskId:"other",runId:"first",effectiveOptions:{},executedModel:$entries[0].model}),$review]
     | '"${4:-.}" | jq -cf "$selector" | jq -c "${5:-.report[1].credit}")
  record "$3" "$1" "$result"
 }
@@ -49,6 +49,11 @@ for mutation in 'del(.runs[1].identity)' '.runs[1].identity.provider="wrong"' \
  '.runs[1].effectiveOptions={}' '.routes[1].options={thought_level:"low"}'; do
  review "reject run $mutation" . false "$mutation"
 done
+for malformed in 'del(.mappings)' '.mappings={}' '.mappings+=[null]' '.mappings[0].account="other"' \
+ '.mappings+=[.mappings[0]|del(.options)]' '.mappings+=[.mappings[0]|.options={bad:null}]'; do
+ review "invalid inventory $malformed" "$malformed" false
+done
+review "exact conflicting proof" '.run.executedModel=.run.model | .mappings[0] |= (.executedModel=.model | .canonicalModel="gemini-other")' false '.runs[1].substitutionAllowed=true'
 review "base ID with options" '.run.executedModel=.run.model | .mappings=[]' true
 review "exact with no task" '.run.executedModel=.run.model' false 'del(.runs[1].taskId)'
 review "unknown sentinel" '.run.executedModel="unknown" | .mappings[0].executedModel="unknown"' false
@@ -63,6 +68,9 @@ fixture=$(echo "$fixture" | jq -c '
  .mappings=[{provider:"lab",model:"slot/42",options:{depth:3,fast:false},
              executedModel:"urn:engine/09",canonicalModel:"gemini-test"}]')
 review opaque . true
+review "stale options" . true '.runs+=[.runs[1]+{options:{depth:4}}]'
+review "stale canonical" . true '.runs+=[.runs[1]+{canonicalModel:"claude-other"}]'
+review "resolved substitute" '.mappings[0].canonicalModel="gemini-other"' '"gemini-other"' '.runs[1].substitutionAllowed=true' '.report[1].resolvedModel'
 review "opaque option type" '.task.options[1].value="3"' false
 review "opaque writer" . false '.authors=["gpt","gemini"]' '.covered|index("gemini")!=null'
 review "conflicting known family" '.run.executedModel="gpt-6" | .mappings[0].executedModel="gpt-6"' false
@@ -93,7 +101,11 @@ review "plain reported option" '.task.options=[{id:"thought_level",value:"pro"}]
 review "plain planned option mismatch" '.mappings[0].options={thought_level:"pro"}' false "$grant"
 review "plain conflicting variant" '.mappings+=[.mappings[0]+{canonicalModel:"gemini-4"}]' false "$grant"
 review "plain exact" '.run.executedModel=.run.model | .mappings=[]' true
-for change in '.thoughtLevel="high"' '.options=null' '.options=[]' '.options={bad:null}' '.options={bad:{}}' '.canonicalModel="claude-other"' '.allowed=false'; do
+for field in taskId runId effectiveOptions; do
+ review "plain missing $field" '.run.executedModel=.run.model' false "del(.runs[1].$field)"
+done
+review "unexpected options reported" '.task.options=[{id:"mode",value:"pro"}]' '{"mode":"pro"}' . '.report[1].effectiveOptions'
+for change in '.canonicalModel="gemini-other"' '.thoughtLevel="high"' '.options=null' '.options=[]' '.options={bad:null}' '.options={bad:{}}' '.canonicalModel="claude-other"' '.allowed=false'; do
  record '"fallback"' "skip $change" "$(echo "$plan" | jq -c '.routes += [.routes[1]+{provider:"fallback"}] | .routes[1] |= ('"$change"')' | jq -cf "$selector" | jq -c '.launch[1].provider')"
 done
 finish

@@ -63,16 +63,12 @@ def resolve($slot; $run):
       if $id == .model or $run.substitutionAllowed == true then {actual:$id}
       else {reason:"model mismatch"} end
     elif $id == "unknown" then {reason:"unknown executed model"}
-    elif (has("options") or has("canonicalModel")) and ([$run.taskId,$run.runId] | all(present) | not)
+    elif ([$run.taskId,$run.runId] | all(present) | not)
     then {reason:"missing launch identity"}
-    elif $run.options != .options or $run.canonicalModel != .canonicalModel or
-         ((has("options") or ($run | has("effectiveOptions"))) and
-          $run.effectiveOptions != (.options // {}))
-    then {reason:"unverified launch options or model"}
+    elif $run.effectiveOptions != (.options // {}) then {reason:"unverified effective options"}
     elif $id == .model and ($run | has("identity") | not) then {actual:canonical}
     elif ($proof | type) != "object" then {reason:"unverified execution identity"}
-    elif ([$run.taskId,$run.runId] | all(present) | not) or
-         $proof.taskId != $run.taskId or $proof.runId != $run.runId or
+    elif $proof.taskId != $run.taskId or $proof.runId != $run.runId or
          $proof.provider != .provider or $proof.model != .model or
          $proof.options != (.options // {}) or $proof.options != $run.effectiveOptions or
          $proof.base != $run.base or $proof.head != $run.head or $proof.executedModel != $id
@@ -90,7 +86,8 @@ def assess($input; $slot):
   | if $r == null then $slot + {outcome:"unavailable or restricted",credit:false}
     else
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
-        .model == $r.model and .head == $input.head and .base == $input.base)] | last) as $run
+        .model == $r.model and .options == $r.options and .canonicalModel == $r.canonicalModel and
+        .head == $input.head and .base == $input.base)] | last) as $run
       | ($r | resolve($slot; $run)) as $result
       | ($result.actual | family) as $actual
       | $r + {expected:($r | canonical | family), family:$actual, executedModel:$run.executedModel,
@@ -101,7 +98,9 @@ def assess($input; $slot):
               $actual == ($r | cli_family))) and
             $result.reason == null and
             ($input.unknown | not) and ($input.target | index($actual)) != null)}
-      | if has("options") then .effectiveOptions = $run.effectiveOptions else . end
+      | if .reviewer == "t3" then
+          .effectiveOptions = $run.effectiveOptions | .resolvedModel = $result.actual
+        else . end
       | if .credit then .
         elif $run == null then .reason = "no matching launch and range"
         elif .outcome != "reviewed" then .reason = .outcome
