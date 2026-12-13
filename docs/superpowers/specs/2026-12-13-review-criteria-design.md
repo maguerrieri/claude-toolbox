@@ -63,22 +63,26 @@ the change's paths on stdin, picks the criteria types, and prints, in order:
 2. the severity block;
 3. one block for each selected type, or a line saying that none matched.
 
-`local-review.sh` calls it and passes in the diff's files, deletions included.
+`local-review.sh` calls it with the range's paths, listed with
+`git diff --name-only -z --no-renames` so that deletions and both names of a
+rename count.
 Its new `--criteria <type>` option adds a type. On T3, `profiles/t3-review.md`
-has the implementer pipe `git diff --name-only -z` into the script and open
-every brief with its output, replacing a hand-copied charter. Both hosts get
-the same bytes.
+has the implementer pipe the same listing into the script and open every
+brief with its output, replacing a hand-copied charter. Both hosts get the
+same bytes. An empty listing or a failed `git diff` is refused, never read as
+a change with no criteria.
 
 ### Path rules
 
-Each path takes the first matching type, in this order:
+Each path takes the first matching rule, in this order:
 
 | Type | Paths |
 | --- | --- |
-| `design` | `*/specs/*`, `*/adr/*`, `*-design.md` |
+| `code` | `*.sh`, `*.py`, `*.jq`, `*.js`, `*.ts` and other program files, wherever they are |
+| `design` | `*/specs/*`, `*/adr/*`, `*/plans/*`, `*-design.md` |
 | `policy` | `*.md` under `skills/`, `commands/` or `agents/`; `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`; `.claude/rules/*` |
-| `code` | `*.sh`, `*.py`, `*.jq`, `*.js`, `*.ts` and other program files; `scripts/`, `hooks/`, `tests/`, `.github/workflows/` |
-| `release` | a plugin manifest, `marketplace.json`, `package.json`, `pyproject.toml` |
+| `code` | `scripts/`, `hooks/`, `tests/`, `.github/workflows/`; `hooks.json`, `.mcp.json`, `.claude/settings*.json` |
+| `release` | a plugin manifest (`.claude-plugin/`, `.antigravity-plugin/`), `marketplace.json`, `package.json`, `pyproject.toml` |
 
 A path that matches none of these (a README, say) adds no type. The rules'
 default order still applies to it.
@@ -115,12 +119,17 @@ default order still applies to it.
      held at the cap as today. A held finding is decided by the same people
      as today.
    - An `important` finding about code the change didn't touch is filed as a
-     follow-up issue and recorded as `not changing — follow-up #<n>`.
+     follow-up issue and recorded as `not changing — follow-up #<n>`. A
+     `critical` one there is filed the same way and named in the hand-back
+     for the owner, since it is already live on the base branch.
    - A `nit` is fixed in the same push or recorded as `not changing — nit`.
-     It never starts a round of its own, and it is never held at the cap.
+     It never earns a local round of its own, and it is never held at the cap.
    - A round whose verified findings are all nits (or that has none) ends
-     the loop, even when nit fixes are pushed afterwards. The final
-     self-review covers those fixes.
+     the loop. Under the default `Local review:` policy its nit fixes get no
+     further local review, and the final self-review covers them. `always`
+     and an explicit list still review them. With Copilot on, the push
+     still costs a bot round, so at the edge of the cap the nits are
+     recorded rather than pushed.
 
    **For the owner to decide**, since this changes when the loop ends.
 6. **Prompt size.** The severity block plus all four type blocks are capped

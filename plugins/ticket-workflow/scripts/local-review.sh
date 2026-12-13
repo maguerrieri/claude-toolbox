@@ -1359,15 +1359,26 @@ fi
 # --- the prompt ---------------------------------------------------------------
 
 # The charter's rules, its severity block and the criteria for the kinds of
-# change the diff touches, deletions included (#531). review-criteria.sh is
-# their one source, on this host and on T3. $criteria holds only the words
-# the option check above let through.
-if [ -n "$from" ]; then paths=$changed; else paths=$under; fi
-# shellcheck disable=SC2086
-rules=$("$BASH" "$here/review-criteria.sh" $criteria <<EOF
-$paths
+# change the diff touches (#531). review-criteria.sh is their one source, on
+# this host and on T3, and both list the range's paths the same way: NUL-
+# separated, so git quotes no name, and with renames split, so a renamed
+# file's old name counts too, as every deletion does. $criteria holds only the
+# words the option check above let through.
+criteria_for() { # criteria_for: review-criteria.sh's text for the change's paths
+	if [ -n "$from" ]; then
+		g diff --name-only -z --no-renames --no-ext-diff "$from" "$head_sha" -- "$@" >"$out/paths" ||
+			refuse "git diff failed for $from..$head_sha"
+		# shellcheck disable=SC2086
+		"$BASH" "$here/review-criteria.sh" -z $criteria <"$out/paths"
+	else
+		# shellcheck disable=SC2086
+		"$BASH" "$here/review-criteria.sh" $criteria <<EOF
+$under
 EOF
-) || refuse "review-criteria.sh couldn't build the prompt's rules from $charter"
+	fi
+}
+rules=$(criteria_for "$@") || refuse "review-criteria.sh couldn't build the prompt's rules from $charter"
+rm -f "$out/paths"
 [ -n "$rules" ] || refuse "the reviewer's rules are missing from $charter"
 scope_files=''
 [ $# -eq 0 ] || scope_files=", limited to the files listed below"

@@ -84,9 +84,22 @@ record release "a plugin manifest is release" "$(pick plugins/x/.claude-plugin/p
 record release "the marketplace is release" "$(pick .claude-plugin/marketplace.json)"
 record "" "a README is nothing" "$(pick plugins/x/README.md)"
 record design "a spec under skills/ is design first" "$(pick skills/x/specs/y.md)"
+record design "a plan is design" "$(pick docs/superpowers/plans/x.md)"
+record code "a program file under specs/ is still code" "$(pick tests/specs/run.sh)"
+record code "a root hooks.json is code" "$(pick plugins/ticket-workflow/hooks.json)"
+record code "Claude Code's settings are code" "$(pick .claude/settings.json)"
+record code "an MCP config is code" "$(pick .mcp.json)"
+record release "an Antigravity manifest is release" "$(pick plugins/x/.antigravity-plugin/plugin.json)"
 record "policy code release" "several paths give several types, in a fixed order" \
 	"$(printf 'x/.claude-plugin/plugin.json\nscripts/a.sh\nAGENTS.md\nscripts/b.sh\n' | types | tr '\n' ' ' | sed 's/ $//')"
 record "policy code" "-z reads NUL-separated paths" "$(printf 'AGENTS.md\0a b/c.sh\0' | types -z | tr '\n' ' ' | sed 's/ $//')"
+record code "-z keeps a last path with no NUL after it" "$(printf 'scripts/a.sh' | types -z)"
+record code "a last line with no newline counts" "$(printf 'scripts/a.sh' | types)"
+printf '' | crit >"$tmp/empty"
+record 2 "no paths at all is refused, never read as a change with no criteria" "$(cat "$tmp/rc")"
+record 0 "and prints nothing" "$(wc -c <"$tmp/empty" | tr -d ' ')"
+printf '' | crit --type design >/dev/null
+record 2 "a --type doesn't stand in for the paths" "$(cat "$tmp/rc")"
 
 # --type adds a type, never removes one.
 record "design" "--type adds a type to a change with none" "$(printf 'README.md\n' | types --type design)"
@@ -115,6 +128,15 @@ grep -v 'review-criteria:code:end' "$charter" >"$tmp/p/skills/ticket-workflow/ro
 printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >"$tmp/partial" 2>/dev/null
 record 2 "a charter missing a block's end marker is refused" "$?"
 record 0 "and nothing is printed" "$(wc -c <"$tmp/partial" | tr -d ' ')"
+awk '/review-criteria:severity:start/ { print; skip = 1; next } /review-criteria:severity:end/ { skip = 0 } !skip' "$charter" \
+	>"$tmp/p/skills/ticket-workflow/roles/reviewer.md"
+printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >"$tmp/partial" 2>/dev/null
+record 2 "an empty severity block is refused" "$?"
+record 0 "and nothing is printed" "$(wc -c <"$tmp/partial" | tr -d ' ')"
+awk '/review-criteria:code:start/ { held = $0; next } { print } /review-criteria:code:end/ { print held }' "$charter" \
+	>"$tmp/p/skills/ticket-workflow/roles/reviewer.md"
+printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >/dev/null 2>&1
+record 2 "a block whose end marker comes first is refused" "$?"
 rm "$tmp/p/skills/ticket-workflow/roles/reviewer.md"
 printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >/dev/null 2>&1
 record 2 "a missing charter is refused" "$?"
@@ -136,6 +158,11 @@ record yes "t3-review.md opens each brief with the script's output" \
 	"$(grep -q 'scripts/review-criteria.sh' "$skill/profiles/t3-review.md" && echo yes || echo no)"
 record yes "local-review.sh builds its prompt with the script" \
 	"$(grep -q 'review-criteria.sh' "$plugin/scripts/local-review.sh" && echo yes || echo no)"
+record yes "both hosts list the range's paths the same way (-z, renames split)" \
+	"$(grep -q 'diff --name-only -z --no-renames' "$plugin/scripts/local-review.sh" &&
+		grep -q 'diff --name-only -z --no-renames' "$skill/profiles/t3-review.md" && echo yes || echo no)"
+record yes "the T3 command fails when git does (pipefail)" \
+	"$(grep -q 'set -o pipefail; git -C' "$skill/profiles/t3-review.md" && echo yes || echo no)"
 record yes "the default profile defines the caller's severity handling" \
 	"$(grep -q 'not changing — nit' "$skill/profiles/default.md" && echo yes || echo no)"
 
