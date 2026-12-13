@@ -348,6 +348,15 @@ class Workspace(unittest.TestCase):
         self.assertIn("Never put two\n  writers on one checkout", rules)
         self.assertIn("one writer per branch", rules)
 
+    def test_existing_writer_recovery(self):
+        rules = " ".join(section(DOC, "Workspace").split())
+        self.assertIn("last verified inventory plus subsequent authorized work", rules)
+        self.assertIn("both planner and writer", rules)
+        self.assertIn("`t3-assignment.md` **cleanupOwner** recovery", rules)
+        self.assertIn("new reservation", rules)
+        self.assertIn("send the full new assignment to that same child", rules)
+        self.assertIn("Never revive an ended ticket assignment by send", rules)
+
 
 class Launch(unittest.TestCase):
     def test_call_shape(self):
