@@ -26,6 +26,11 @@
       "description": "Diverse bulk ideation with a pluggable Promotion adapter (the generate skill, typed as /generate)"
     },
     {
+      "name": "research",
+      "source": "./plugins/research",
+      "description": "Cited research briefs with adaptive effort and a shared search budget"
+    },
+    {
       "name": "yaml",
       "source": "./plugins/yaml",
       "description": "YAML editing guardrails: surface-triggered gotcha reference + mandatory parse-verify step"
