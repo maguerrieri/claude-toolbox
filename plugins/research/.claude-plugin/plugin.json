@@ -1,0 +1,8 @@
+{
+  "name": "research",
+  "description": "Answer a research question with a cited brief, adaptive effort and a shared search budget.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Mario Guerrieri"
+  }
+}

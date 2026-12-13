@@ -13,7 +13,7 @@ The available operations depend on the host.
 ## Plugins
 
 - **defaults** — meta-plugin with no content of its own; its `dependencies`
-  list pulls in every plugin below except `gm`, `provenance` and
+  list pulls in every plugin below except `gm`, `research`, `provenance` and
   `pr-notifier`. Install this one to get the default set. New default plugins
   added to this repo should also be added to its dependencies.
 - **conventions** — cross-repo development conventions: commit-message and
@@ -108,6 +108,10 @@ The available operations depend on the host.
   answers from it. Local sessions only: the ledgers are files under
   `~/.claude/session-ledger/`. The band shows this session's ledger alone; a
   glanceable view across every session's ledger is #316.
+- **[research](plugins/research/README.md)** — opt in with
+  `/research:brief <question>` for a cited answer or private report. The
+  session starts solo and can divide independent questions between two
+  researchers sharing one search budget. No configuration required.
 - **yaml** — YAML editing guardrails: the `yaml` skill. Fires on the *surfaces*
   (frontmatter in SKILL.md / command / agent .md files, GitHub Actions workflows,
   docker-compose, k8s manifests, CI configs) — even for prose-feeling edits —
