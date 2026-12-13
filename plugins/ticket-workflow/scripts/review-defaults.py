@@ -36,14 +36,22 @@ def identity(repo, organization=False):
     return {key: repo[key] for key in keys}
 
 
+def validate_catalog_ids(route):
+    # Opaque JSON fields, never paths or command arguments.
+    provider = route["provider"]
+    require(isinstance(provider, str) and provider.strip() and provider.isprintable())
+    model = route["model"]
+    require(isinstance(model, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*", model))
+
+
 def validate_routes(routes):
     require(isinstance(routes, list))
     families = set()
     for route in routes:
         require(isinstance(route, dict))
         require(set(route) == {"provider", "model", "options"})
-        identifier(route["provider"])
-        family, _, suffix = identifier(route["model"]).partition("-")
+        validate_catalog_ids(route)
+        family, _, suffix = route["model"].partition("-")
         require(family in ("gpt", "gemini", "claude") and suffix and family not in families)
         families.add(family)
         options = route["options"]
@@ -87,8 +95,7 @@ def restrictions(request):
     for item in limits:
         require(isinstance(item, dict) and item["reviewer"] in ("t3", "claude", "codex", "agy"))
         require(type(item["allowed"]) is bool)
-        require(isinstance(item["model"], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*", item["model"]))
-        require(isinstance(item["provider"], str) and item["provider"].strip())
+        validate_catalog_ids(item)
         key = (item["reviewer"], item["provider"], item["model"])
         seen.add(key)
         if item["allowed"]:
@@ -204,8 +211,8 @@ def present(item):
 def storage():
     root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     folder = root / "ticket-workflow"
-    require(root.is_absolute() and ".." not in root.parts and Path.cwd() not in folder.parents
-            and folder != Path.cwd())
+    # Inspect every ancestor for checkout markers regardless of invocation directory.
+    require(root.is_absolute() and ".." not in root.parts)
     for directory in reversed((folder, *folder.parents)):
         if not present(directory):
             continue
