@@ -51,8 +51,11 @@ check and direct standalone FILE where the entry offers them. On T3
 it also allows supervised role inspection and bounded delegation through
 the installed spawn backend. Only an independent user request or a generic
 helper's verified original parent task grant can authorize delegation.
-For one existing issue use only supervised START, including its explicit
-same-issue writer handoff. Only the foreground implementer owns review.
+For one existing issue use supervised START, including the implementer's
+same-issue writer handoff or the planner's local-only correction under
+t3-dispatch.md. The owner's specific correction request can authorize
+that bounded task where the host permits. Only the foreground implementer
+owns PR review.
 
 On T3 entry and recovery (resume, compaction, wake or follow-up), before
 any effect, check trusted thread and task history for applicable assignments.

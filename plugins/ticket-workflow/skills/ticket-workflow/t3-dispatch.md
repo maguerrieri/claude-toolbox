@@ -53,6 +53,8 @@ mark unknown. Never use unattended create-on-error.
 | --- | --- |
 | unknown | stop |
 | ambiguous | stop |
+| closed | stop |
+| conflicting | stop |
 | clear match evidence allowed | attach |
 | clear match | reuse |
 | clear absent | create |
@@ -87,12 +89,19 @@ binding. Require the coordinator to verify its own mandate from that
 history. A forwarded brief or planner grant alone never suffices.
 For every child repeat this check and independently bind coordinator
 to implementer, including the owner instruction naming that unit, its
-resolved ID and endpoint. The implementer verifies both edges. If the
-host requires the owner's request locally, obtain it in the coordinator
-thread before that operation. Never assume transferable consent.
+resolved ID and endpoint. The implementer verifies both edges. Use an owner mandate in the planner thread for child launch only
+when the live host explicitly accepts that cross-thread request.
+Otherwise require the owner's explicit request in the coordinator
+thread for the named unit before launch. Verify that local request
+against the planner's original epic scope on both ends. Never assume transferable consent.
 
-Check FETCH, EPIC_CHILDREN and DEPS against the approved units on every
-pass. Map authorized drafts to verified IDs after filing. Escalate additions,
+**Check epic scope** is the read-only coordinate operation. Require
+the verified epic binding, current mandate and matching epic ID.
+Use FETCH, EPIC_CHILDREN and DEPS against the approved units on every
+pass. Return the dependency order and blockers. This operation alone
+permits no tracker writes, launch or follow-up.
+
+Map authorized drafts to verified IDs after filing. Escalate additions,
 cycles, changed membership, unclear claims and unsupported stacks. Wait
 for verified prerequisites and a supported base. Reserve each share of
 the common cap before dispatch and debit usage once across recovery.
@@ -120,13 +129,14 @@ current host restrictions first. No generic fallback.
 | held | pause |
 | exhausted | pause |
 | helper | pause |
-| current authorized bound budget stop interrupt running | interrupt |
+| delegated | inspect |
+| current authorized bound budget independent stop interrupt running | interrupt |
 | stop | pause |
 | busy | inspect |
 | waiting | inspect |
 | complete | retain |
-| current authorized bound budget orchestration running | steer |
-| current authorized bound budget orchestration stopped outstanding | resume |
+| current authorized bound budget independent orchestration running | steer |
+| current authorized bound budget independent orchestration stopped outstanding | resume |
 | current authorized bound budget exclusive bounded | handoff |
 | current authorized bound budget fresh explicit | launch |
 | current authorized bound budget fresh | ask |
@@ -139,6 +149,10 @@ the exact target or a verified new unit with no predecessor. **Budget**
 includes every applicable limit. Check holds per effect. Pause the affected
 work and retain outstanding obligations. Never turn a missing, busy or
 uncertain writer into a fresh launch. Inspect queued work without resending.
+
+**Independent** means a verified independent thread. For an existing
+delegated task use only the backend's task lifecycle, including separate
+cancellation permission. Never resume an ended ticket task by send.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
@@ -171,7 +185,12 @@ block. The delegate verifies the planner operation and original correction
 request on receipt and recovery. Return changed head, tests, usage, holds
 and release by task completion. The planner verifies results read-only
 and stays out of implementation. No transfer on ambiguous completion.
-Only after release may the next writer take over.
+Only after release may the next writer take over. A subsequent pass
+for fresh findings on the revised head is a distinct bounded unit.
+Key it by issue, checkout, revised head and review round. Verify previous
+completion, release, results, remaining grant and budget before a new
+transfer. Never create a second unit for the same pass or use this
+to retry an uncertain, failed or unfinished task.
 
 ## Verify the outcome
 

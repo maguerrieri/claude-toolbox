@@ -13,8 +13,11 @@ assume a request ID suppresses duplicates.
 Under t3-dispatch.md apply the same procedure separately per edge.
 For child reports read planner as the immediate verified coordinator.
 For the coordinator's own report use the epic binding with the planner,
-verify each child on GitHub and include the verified child PR and head
-per outcome in the event key and payload. Preserve blockers before a PR.
+send one six-field report per child outcome, even for a batch. Keep
+the epic as the issue field. Use `child #<id> <event>` in the event
+field, the child's PR URL and SHA in their usual fields and include
+the child ID in the event key. Use unavailable for missing PR or SHA.
+An epic-wide blocker uses the ordinary blocked form without a child. Preserve blockers before a PR.
 Verify both original launch records, mandates and reporting permissions
 before aggregation. Never forward a message as proof. Receipt alone
 cannot authorize dispatch or relay. Reconcile on an authorized turn.
@@ -258,7 +261,22 @@ the call itself is still unavailable during a verified active send
 (**racing**), keep the item pending locally for reconciliation on the
 next authorized turn. Never request a resend. Flag gaps that persist.
 
-Re-read GitHub using the bound repository and issue. Verify PR identity,
+On the epic edge verify each child independently before ordinary receipt.
+
+| Child facts | Action |
+| --- | --- |
+| approved member binding github | verify |
+| | flag |
+
+Require an approved unit, current tracker membership, both private
+bindings and authoritative GitHub evidence for the child's own issue,
+PR association and reported outcome. Flag malformed, combined or
+unverified child records. Aggregate verified dispositions by child ID.
+One child's readiness never completes another. For an epic-wide blocker
+verify the epic itself and never infer any child disposition.
+
+Re-read GitHub using the bound repository and issue (the verified child
+for a child outcome). Verify PR identity,
 head, state, merge commit when applicable and the reported condition.
 Check private disposition history by event key. Missing required evidence
 (including a failed GitHub read) is **unverified**. Mark conflicting facts

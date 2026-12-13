@@ -10,7 +10,7 @@ description: >-
   use for "status?" or "what next?". ALSO use
   whenever /make-ticket, /start-ticket, /finish-ticket, /spawn-tickets, /start-epic, or
   /spawn-epic appears anywhere in a message, even mid-sentence, and even if this skill is
-  already in context, and on a prompt or peer message opening "pr-notifier wake v1:" or a T3 planner
+  already in context, and on a prompt or peer message opening "pr-notifier wake v1:" or a T3 planner or epic coordinator
   receiving a host-marked peer message starting "T3 issue report v1 | ". See
   Portable entry outside Claude Code. GitHub Issues or Jira; PRs and CI via gh.
 ---

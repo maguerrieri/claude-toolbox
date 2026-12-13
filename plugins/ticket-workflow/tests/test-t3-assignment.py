@@ -52,9 +52,15 @@ class Assignment(unittest.TestCase):
         matches = all(current.get(key) and current[key] == original.get(key)
                       for applies, fields in self.rows("Applies to")
                       if applies in ("both", source, current["role"]) for key in fields.split())
-        if original.get("launch") or current.get("launch"):
-            allowed = dict(self.rows("Launch source"))["independent"].split()
+        if source == "delegated" and current.get("parentRole") == "planner":
+            transfer = [current.get(key) for key in
+                        ("parentRole", "parentDelivery", "writerTransfer", "delivery")]
+            matches = matches and transfer in self.rows("Correction parent")
+        if original.get("launch") or current.get("launch") or current["role"] == "epic-coordinator":
+            allowed = dict(self.rows("Launch target")).get(current["role"], "").split()
             fields = dict(self.rows("Launch record"))["independent"].split()
+            edge = [current.get("originRole"), current["role"], current.get("originCheck")]
+            matches = matches and edge in self.rows("Origin role")
             matches = (matches and original.get("launch") == current.get("launch") == "independent"
                        and current.get("originEnvironmentId") == current["environmentId"]
                        and current.get("delivery") in allowed and all(
@@ -71,7 +77,18 @@ class Assignment(unittest.TestCase):
 
     def test_orchestration(self):
         epic = dict(self.plan, role="epic-coordinator", epic=7, units="42 43",
-                    origin="planner", mandate="owner", launchRecord="launch")
+                    origin="planner", mandate="owner", launchRecord="launch",
+                    launch="independent", delivery="coordination", originEnvironmentId="local",
+                    ownerRequest="request", projectId="project", provider="claude",
+                    model="chosen", originRole="planner", originCheck="check epic", reporting=True)
+        for key in ("launch", "delivery", "originCheck", "reporting"):
+            invalid = dict(epic, **{key: None})
+            self.assertEqual(self.decide(invalid, invalid, "coordinate"), "refuse")
+        for endpoint in ("local", "review", "landing"):
+            invalid = dict(epic, delivery=endpoint)
+            self.assertEqual(self.decide(invalid, invalid, "coordinate"), "refuse")
+        self.assertEqual(self.decide(epic, epic, "coordinate"), "check epic scope")
+        self.assertIn("**Check epic scope**", self.dispatch)
         for actor in (self.plan, epic):
             self.assertEqual(self.decide(actor, actor, "file"), "check file")
             for action in ("launch", "steer", "resume", "stop"):
@@ -84,6 +101,15 @@ class Assignment(unittest.TestCase):
         for key in "epic units origin mandate launchRecord".split():
             self.assertEqual(self.decide(epic, dict(epic, **{key: "other"}), "file"), "refuse")
 
+    def test_correction_receipt(self):
+        self.assertEqual(self.decide(self.plan, self.plan, "correct-local"), "check correction")
+        task = dict(self.task, parentRole="planner", parentDelivery="local")
+        self.assertEqual(self.decide(task, task, "local"), "local")
+        for invalid in (dict(task, parentDelivery="review"), dict(task, parentDelivery="draftPR"),
+                        dict(task, delivery="draftPR"), dict(task, writerTransfer=None),
+                        dict(task, writerTransfer="shared")):
+            self.assertEqual(self.decide(invalid, invalid, invalid["delivery"]), "refuse")
+
     def test_dispatch_replay(self):
         def route(table, facts):
             return next(result for required, result in self.rows(table, self.dispatch)
@@ -95,6 +121,8 @@ class Assignment(unittest.TestCase):
         self.assertEqual(route("Request", "file"), "file only")
         for facts, result in [("clear absent", "create"), ("clear match", "reuse"),
                               ("clear match evidence allowed", "attach"),
+                              ("clear match evidence allowed closed", "stop"),
+                              ("clear match conflicting", "stop"),
                               ("unknown clear absent", "stop"), ("ambiguous", "stop")]:
             self.assertEqual(route("Duplicate", facts), result)
         for request in ("approved concrete", "file implement", "existing fixes"):
@@ -104,12 +132,14 @@ class Assignment(unittest.TestCase):
         for actor in ("planner", "coordinator"):
             for state, outcome in [("running", "steer"), ("stopped outstanding", "resume"),
                                    ("waiting", "inspect"), ("complete", "retain")]:
-                facts = grant + actor + " orchestration " + state
+                facts = grant + actor + " independent orchestration " + state
                 self.assertEqual(route("Dispatch", facts), outcome)
                 for loss in ("revoked", "expired", "changed", "uncertain", "held", "exhausted"):
                     self.assertEqual(route("Dispatch", loss + " " + facts), "pause")
-            self.assertEqual(route("Dispatch", grant + actor + " running"), "pause")
+            self.assertEqual(route("Dispatch", grant + actor + " independent running"), "pause")
             self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
+        self.assertEqual(route("Dispatch", grant + "independent stop interrupt running"), "interrupt")
+        self.assertEqual(route("Dispatch", grant + "delegated orchestration stopped outstanding"), "inspect")
         self.assertEqual(route("Dispatch", grant + "fresh"), "ask")
         self.assertEqual(route("Dispatch", grant + "fresh explicit"), "launch")
         self.assertEqual(route("Dispatch", grant + "fresh explicit outside"), "pause")
@@ -126,6 +156,7 @@ class Assignment(unittest.TestCase):
         self.assertEqual(delivery("new", {"first": "old", "second": "new"}), "outstanding")
         self.assertEqual(delivery("new", {"first": "new", "second": "new"}), "ready")
         ready = "pr head reviews findings ci owner released"
+        self.assertEqual(route("Review delivery", ready + " stale"), "outstanding")
         self.assertEqual(route("Review delivery", ready + " held"), "outstanding")
         for missing in ready.split():
             self.assertEqual(route("Review delivery", ready.replace(missing, "")), "outstanding")
@@ -135,7 +166,7 @@ class Assignment(unittest.TestCase):
     def test_independent_limits(self):
         work = dict(self.plan, role="implementer", cleanupOwner="host", issue=484, delivery="review",
                     launch="independent", originEnvironmentId="local", ownerRequest="request", projectId="project",
-                    provider="codex", model="chosen", plannerCheck="check independent",
+                    provider="codex", model="chosen", originRole="planner", originCheck="check independent",
                     reporting=True, harness="codex", scope="review delivery")
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
         feedback = dict(work, delivery="feedback", scope="fix owner feedback")
@@ -154,6 +185,12 @@ class Assignment(unittest.TestCase):
         for op in ("deliver", "local", "land", "handoff-local", "handoff-draftPR"):
             self.assertEqual(self.decide(direct, direct, op), "refuse")
             self.assertEqual(self.decide(feedback, feedback, op), "refuse")
+        child = dict(work, originRole="epic-coordinator")
+        self.assertEqual(self.decide(child, child, "deliver"), "deliver")
+        wrong = dict(child, originCheck="check epic")
+        self.assertEqual(self.decide(wrong, wrong, "deliver"), "refuse")
+        remote_child = dict(child, originEnvironmentId="remote")
+        self.assertEqual(self.decide(remote_child, remote_child, "deliver"), "refuse")
         remote = dict(work, originEnvironmentId="remote")
         self.assertEqual(self.decide(remote, remote, "deliver"), "refuse")
         local = dict(work, delivery="local")
@@ -198,7 +235,7 @@ class Assignment(unittest.TestCase):
                                cleanupOwner="host", delivery="review", scope="implementation",
                                launch="independent", originEnvironmentId="local", ownerRequest="request",
                                projectId="project", provider="codex", model="chosen", harness="codex",
-                               plannerCheck="check independent", reporting=True)
+                               originRole="planner", originCheck="check independent", reporting=True)
             for changes in ({}, {"projectId": "other"}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
                             {"repository": "other"}, {"cleanupOwner": None},
                             {"cleanupOwner": "caller"}, {"writerTransfer": None}):

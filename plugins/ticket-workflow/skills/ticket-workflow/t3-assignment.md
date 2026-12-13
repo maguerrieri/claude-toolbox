@@ -19,8 +19,9 @@ operation. For `/role`, return the inspection and stop before doing work.
    - **foreground** requires an independent thread and the user's explicit
      supervised request here. For an independently launched coordinator or implementer
      also accept the owner's **original** supervised request in the originating
-     planner's trusted local history only after verifying the entire
-     `S/t3-return.md` binding, actual launch arguments and result, and the
+     planner's or coordinator's trusted local history only after verifying
+     the entire `S/t3-return.md` binding, actual launch arguments and
+     result, and the
      origin's verified launch-independent or launch-coordinator check.
      For epic work apply S/t3-dispatch.md to both edges, including
      each separate owner mandate. Record epic-coordinator for the
@@ -43,7 +44,7 @@ operation. For `/role`, return the inspection and stop before doing work.
      A helper or a peer cannot assume that assignment. The parent retains
      its responsibilities. A planner owns no PR.
 3. Bind that source, role, scope, parent, task, workspace and limits to
-   this thread. For delegated or planner-launched issue work apply the
+   this thread. For delegated, planner-launched or coordinator-launched work apply the
    profile's `SPAWN_CAP` and all tighter restrictions.
    Keep the budget, usage, holds and stopping point. Repeat the limits in
    the brief and stop at the cap. Never infer a raise or reset usage on
@@ -83,7 +84,7 @@ On receipt, before edits and on recovery each writer compares the target
 with the host project ID, repository, checkout, branch and cleanup owner.
 Cross-check repository, root and checked-out branch against Git. Resolve
 all checkout paths to physical absolute paths before comparison. Only
-the host establishes project ID and cleanup ownership. A planner outside
+the host establishes project ID and cleanup ownership. A planner or coordinator outside
 the target uses *Workspace*'s outside launcher checks and stays in its
 own checkout. The writer must still verify locally.
 An issue, PR, prompt path or working directory alone proves none of them.
@@ -96,27 +97,42 @@ For older assignments missing **cleanupOwner**, recover it before
 matching only from historical host workspace metadata or original host
 launch results that establish cleanup ownership for that assignment.
 Require agreement with current host state and retain the recovered fact
-on every recheck. The implementer checks directly. For a planner launch
-the planner also checks, and for a delegated task its foreground parent
+on every recheck. The implementer checks directly. For an independent launch
+the immediate origin also checks, and for a delegated task its foreground parent
 also checks. A direct foreground assignment needs no planner. If evidence
 is missing or inconsistent, preserve work and stop for reassignment.
 Neither current possession nor a session's own report proves ownership.
 
-For a planner- or coordinator-launched implementer also match every binding field in
+For each independent launch, including the coordinator, match every binding field in
 `S/t3-return.md` and the following original launch facts on every check.
-Require originEnvironmentId to equal environmentId for a planner launch.
+Require originEnvironmentId to equal environmentId on each edge.
 Never downgrade to a direct assignment on missing evidence. Check the
 following delivery allowlist at launch, receipt and recovery, even if the
 record and message agree. Refuse any unlisted endpoint before matching
-operations. A planner launch can never qualify for landing.
+operations. Neither planner nor coordinator launches qualify for landing.
 
-| Launch source | Allowed delivery |
+| Launch target | Allowed delivery |
 | --- | --- |
-| independent | local review feedback |
+| implementer | local review feedback |
+| epic-coordinator | coordination |
 
 | Launch record | Matching facts |
 | --- | --- |
-| independent | ownerRequest projectId provider model plannerCheck reporting |
+| independent | ownerRequest projectId provider model originRole originCheck reporting |
+
+Require the exact edge below. Verify both edges for a child.
+
+| Origin role | Target role | Origin check |
+| --- | --- | --- |
+| planner | epic-coordinator | check epic |
+| planner | implementer | check independent |
+| epic-coordinator | implementer | check independent |
+
+Match each immediate origin to its trusted host history, including
+any required local owner confirmation. For an older implementer launch
+with only plannerCheck, restore originRole planner and originCheck
+from that check only after independently verifying the original planner
+launch and matching current binding. Never infer a coordinator grant.
 
 For supervised foreground PR work without landing, choose the first
 matching row at assignment time. Keep local, draft and landing routes
@@ -157,7 +173,7 @@ A linked remote environment or unknown eligibility fails verification. This endp
 a grant, never supplies one. Reject unknown or conflicting assignments and any later increase
 in authority. A planner has no implementation delivery target.
 For orchestration read S/t3-dispatch.md whole. Its separate checks are
-mandatory for file, check epic, check correction and coordinator work.
+mandatory for file, check epic, check correction and check epic scope.
 Require the verified epic binding even for inspection. For a coordinator
 apply independent launch checks with coordinator as immediate origin
 and the original owner mandate to this actor for each child. The same
@@ -217,6 +233,16 @@ the request through the installed spawn skill's T3 checks. Stop if the
 backend is unavailable. Allow only read-only findings or draft text in
 the reply. No edits, workspace changes, push, PR, further delegation or
 independent launch. Inspection alone never launches.
+
+**check correction** requires the bounded correction conditions in
+t3-dispatch.md before reservation and on receipt and recovery. For a
+planner-parented implementer require this exact tuple in addition to
+the matching delegated facts above. Refuse any other tuple before
+selecting the operation. Verify the actual transfer and release separately.
+
+| Correction parent | Parent delivery | Writer transfer | Child delivery |
+| --- | --- | --- | --- |
+| planner | local | exclusive | local |
 
 **check handoff** requires the following first-match test twice, before
 launch and on delegated receipt or recovery. At receipt check the parent's
