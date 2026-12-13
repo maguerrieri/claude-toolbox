@@ -84,6 +84,7 @@ merge by this very thread. Do not wait for a watch to echo the change.
 | closed | closed |
 | cleanupFailed | blocked |
 | blocked | blocked |
+| feedback approved ready undecided | decision with findings |
 | feedback approved ready | decision |
 | ready | ready |
 | | none |
@@ -91,7 +92,9 @@ merge by this very thread. Do not wait for a watch to echo the change.
 For feedback, report ready once per head at the owner request and
 say whether monitoring is active or still needs registration. A verified
 approval at final handoff after confirmed release is a distinct **decision**
-event. Ask the owner to decide on merge. Never repeat ready for a duplicate
+event. Use **decision with findings** for a positive verified total.
+Both events carry Decision evidence below. Ask for outstanding decisions
+before a separate merge decision. Neither event means ready to merge. Never repeat ready for a duplicate
 wake or send routine progress. Report missing coverage as blocked immediately through
 the verified route before ending whenever permitted. If the host
 requires ending immediately after the watch call, flag that limitation
@@ -180,6 +183,45 @@ states or a mismatched reply are unknown. Report failures locally.
   surface locally and stop. No polling, alternate address, relaunch,
   repeated merge or other lifecycle replay. Keep watch duties unchanged.
 
+## Decision evidence
+
+For feedback decisions, both sender and planner independently reconstruct
+the current held findings from GitHub under FINISH Step 1's Held findings
+read rules only. This grants no FINISH operation. Include all sources.
+
+| Finding source | Reference |
+| --- | --- |
+| bot | comment |
+| local | comment |
+| self | body |
+
+**Sources** requires complete verified reads. Use only the newest
+disposition from the PR author's login. Check the profile's valid cap
+marker or verified local-only capped hand-back as applicable. Count each
+held line once, including shared findings once, and require the PR's
+open disposition count to match the comment alone. Separately include
+every held line in the current PR body's Self-review, even when the
+comment count is zero. Ignore superseded comments and resolved lines.
+
+**Count** requires the exact sum, including explicit zero. **References**
+requires a matching source link and item anchor per finding. Use the
+disposition permalink for comment entries and the PR URL with Self-review
+and the entry anchor for body entries. For zero require an empty list.
+Include total and references in the next action, using only safe identifiers
+and verified GitHub URLs. Never include raw review text.
+
+| Decision evidence | Result |
+| --- | --- |
+| count references sources | verified |
+| | unverified |
+
+The sender checks the prepared payload before sending. Use blocked
+instead of a decision on unverified evidence. On receipt compare the
+event type, total and full reference set against the independent read.
+Treat any mismatch as unverified, never as a clean decision. Surface the
+verified count and references with the outstanding decisions to the owner
+once under the receipt rules. Do not decide or merge on this evidence.
+
 ## Receive in the planner
 
 | Entry facts | Action |
@@ -224,8 +266,10 @@ only a matching prior disposition is **duplicate**.
 For a verified current feedback ready event, assess coverage separately
 from readiness, even on a duplicate with a pending assessment. Inspect
 the bound implementer's host activity and current watch state read-only.
-**Matching** requires confirmed merged-mode registration for this thread
-and PR. **Pending** requires a verified active registration attempt or
+**Active** requires current host confirmation that the watch is live.
+A past call alone is insufficient. **Matching** separately requires
+the bound implementer environment and thread, PR and merged mode.
+Use the verified mode record only for the same uninterrupted registration. **Pending** requires a verified active registration attempt or
 an active sending turn still before registration. A failed or uncertain
 result takes precedence.
 

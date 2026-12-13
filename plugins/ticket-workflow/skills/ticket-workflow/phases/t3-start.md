@@ -277,6 +277,30 @@ Check comments without a commit against that code too.
 or an empty review body. Never let this suppress the review vote or
 a separate request, objection or hold.
 
+First reconcile each live review vote against its body, inline items
+and subsequent verified discussion. A **blocking** vote is a current
+CHANGES_REQUESTED. **Answered** requires evidence that the specific
+requests were addressed and only re-review remains. A new vote or
+substantive revision invalidates that answer (**revised**). **Actionable**
+includes a concrete outstanding request in any of those locations.
+
+| Vote facts | Action |
+| --- | --- |
+| unknown | block |
+| verified blocking actionable | classify |
+| verified blocking revised | clarify |
+| verified blocking answered | record |
+| verified blocking | clarify |
+| | classify |
+
+**Clarify** treats an unexplained owner objection as verified unclear,
+including an empty or informational body with no actionable inline item.
+Ask once per unresolved vote and revision, keyed by PR and review ID.
+Carry the question across pushes and duplicate wakes. An answer or
+dismissal resolves only that question. **Record** an answered vote
+for re-review without asking again. Always classify the individual
+items below too. A recorded body cannot cancel a vote or its block.
+
 | Feedback facts | Action |
 | --- | --- |
 | unknown | block |
@@ -314,9 +338,12 @@ a separate request, objection or hold.
 distinct owner on this exact head. Use `owner-approval.sh` for evidence
 only, additionally require the exact review commit and check body, inline
 and subsequent activity for objections, edits, holds and unresolved work.
-For this decision only, **undecided** findings explicitly deferred by a
-valid cap disposition are separate from active holds and unresolved
-requests. They require disclosure, never a silent wait or a waiver.
+For this decision only, **undecided** includes every held finding in
+the newest verified disposition and Self-review, even on a local-only
+or clean round. Apply Decision evidence in `t3-return.md` even without
+a planner. Unknown totals or references block the decision. Verified
+held findings require disclosure and remain separate from active holds
+and unresolved requests.
 Approval does not decide them or satisfy any FINISH gate.
 A replay, comment, wake or missing evidence cannot qualify. Recheck just
 before release. No approval here authorizes merge, close or FINISH.
@@ -346,7 +373,22 @@ an existing approval against GitHub before any landing action.
 **Review** means a required verdict is pending, **checks** pending CI.
 **Waiting** requires authority and coverage for a specific outstanding
 event while reporting a blocker. For feedback set it only from the table
-below. **Covered** requires verified watch coverage for that event.
+below. For this routing test only, compute **covered** from One native
+wait's Watch facts after a fresh sweep. **Supported** requires the
+event and duration contract, inspection and release capabilities.
+**Register** includes first use and restorable loss. **Reuse** requires
+sufficient live coverage. Resolve a wrong mode through confirmed release
+and a new sweep first. Treat uncertainty as a gap.
+
+| Wait eligibility | Result |
+| --- | --- |
+| supported reuse | covered |
+| supported register | covered |
+| | uncovered |
+
+Eligibility allows an attempt. Claim active coverage only after
+confirmation. Report any loss interval and apply Feedback registration
+failure if registration fails or remains uncertain.
 **Authorized** means permission to keep waiting, independent of the fix
 budget. **Final** includes any definitive stop, lost required coverage
 that cannot be restored or a blocker requiring intervention outside
@@ -362,7 +404,7 @@ the assignment. Never wait on a final blocker.
 | | report |
 
 For a verified unclear request set **clarification**, ask once for the
-specific clarification and retain coverage for new comments or reviews
+specific clarification and obtain or retain coverage for new comments or reviews
 even if the review request was cleared. Include outstanding owner review
 in **review** for this table only. A failed read alone has no retry wake.
 Use permitted read retries first. On a covered wait for another event,
@@ -385,6 +427,12 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
 | delegate | return |
 | terminal | release |
 | feedback landing | report |
+| feedback blocked waiting held | until: merged |
+| feedback blocked waiting review | until: merged |
+| feedback blocked waiting unsafe | until: merged |
+| feedback blocked waiting restricted | until: merged |
+| feedback blocked waiting exhausted | until: merged |
+| feedback blocked waiting changes independent permitted | fix |
 | feedback blocked waiting | until: merged |
 | blocked waiting review | until: merged |
 | landing blocked waiting checks | until: merged |
@@ -436,6 +484,13 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
   and owner-only pushes separately, preserving held findings. If cap
   disposition cannot complete, set blocked and name the intervention.
   Never exceed a tighter limit or repeat a failed effect without new evidence.
+- **Independent** requires a separately verified, in-scope fix that
+  cannot depend on the outstanding question or invalidate the evidence
+  needed to answer it. Mark **unsafe** on uncertainty, missing gate
+  evidence, or a blocker affecting the push. Never use independence to
+  bypass a hold, required review or budget. For a mixed review ask once,
+  handle the permitted subset first and preserve outstanding blocks
+  across the new sweep. No re-request while clarification is pending.
 - **Fix** only within remaining limits. First settle any local calls
   and record their round. Wait for required bot verdicts before posting
   an owner request record or pushing. Clear the owner request before
@@ -451,7 +506,7 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
 - **Decision** releases and verifies watch absence before reporting the
   exact approved head ready for the owner's separate merge decision.
   **Decision with findings** follows the same release steps. Include
-  the count and disposition links for all undecided findings in the
+  the verified count and source references for all undecided findings in the
   handoff and any private decision report. Explicitly request the
   outstanding decisions before merge. Never declare merge readiness.
   Skip any redundant request. Check terminal state before reporting.

@@ -256,6 +256,79 @@ class HostContract(unittest.TestCase):
             facts = ["owner", "release"] + evidence.split()
             self.assertEqual(decide(phase, "Watch facts", facts), expected)
 
+    def test_feedback_mixed_requests_and_votes(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        for facts, expected in [
+            ("verified blocking", "clarify"),
+            ("verified blocking informational", "clarify"),
+            ("verified blocking answered", "record"),
+            ("verified blocking answered revised", "clarify"),
+            ("verified blocking actionable", "classify"),
+            ("verified blocking unknown", "block"),
+            ("ordinary blocking", "classify"),
+        ]:
+            self.assertEqual(decide(phase, "Vote facts", facts.split()), expected)
+        mixed = "feedback blocked waiting changes independent permitted "
+        for extra, expected in [
+            ("", "fix"), ("held", "until: merged"), ("review", "until: merged"),
+            ("terminal", "release"), ("restricted", "until: merged"),
+            ("exhausted", "until: merged"), ("unsafe", "until: merged"),
+        ]:
+            self.assertEqual(decide(phase, "PR facts", (mixed + extra).split()), expected)
+        self.assertEqual(decide(phase, "PR facts",
+                                "feedback blocked waiting changes permitted".split()), "until: merged")
+
+    def test_feedback_missed_approval_after_green(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        reports = (self.skill / "t3-return.md").read_text()
+        def step(table, facts):
+            return decide(phase, table, facts.split())
+
+        for state in ("absent", "lost"):
+            watch = step("Watch facts", "owner swept " + state)
+            self.assertEqual(watch, "register")
+            eligible = step("Wait eligibility", watch + " supported")
+            wait = step("Blocked feedback", eligible + " authorized clarification")
+            self.assertEqual(step("PR facts", "feedback blocked " + wait), "until: merged")
+            self.assertEqual(step("Wait eligibility", "gap supported"), "uncovered")
+            self.assertEqual(step("Wait eligibility", "register"), "uncovered")
+            self.assertEqual(step("PR facts", "feedback checks"), "until: merged")
+            self.assertEqual(step("PR facts", "feedback ready"), "request")
+            # A green head was handed to the owner. The last sweep saw no vote.
+            history = []
+            ready = "feedback ready reported"
+            self.assertEqual(step("PR facts", ready), "until: merged")
+            history.append(("head-A", "APPROVED"))
+            baseline = len(history)
+            self.assertEqual(decide(reports, "Registration evidence", ["matching"]), "gap")
+            self.assertEqual(decide(reports, "Registration evidence",
+                                    ["active", "matching"]), "confirmed")
+            self.assertFalse(history[baseline:])  # no wake
+            # Explicit resume sweeps the full history, including the missed vote.
+            for current, expected in [("head-B", "until: merged"), ("head-A", "decision")]:
+                facts = ready
+                for head, verdict in history:
+                    if verdict == "APPROVED":
+                        self.assertEqual(step("PR facts", facts + " candidate"), "assess")
+                        if current == head:
+                            facts += " approved"
+                self.assertEqual(step("PR facts", facts), expected)
+            self.assertEqual(step("Watch facts", "owner release active"), "unwatch")
+            self.assertEqual(step("Watch facts", "owner release absent"), "done")
+
+    def test_feedback_decision_evidence(self):
+        reports = (self.skill / "t3-return.md").read_text()
+        sources = dict(rows(reports, "Finding source"))
+        self.assertEqual(sources, {"bot": "comment", "local": "comment", "self": "body"})
+        facts = "feedback approved ready undecided"
+        self.assertEqual(decide(reports, "PR facts", facts.split()), "decision with findings")
+        for fault in ("blocked", "cleanupFailed"):
+            self.assertEqual(decide(reports, "PR facts", facts.split() + [fault]), "blocked")
+        for fields in ("count", "references", "sources"):
+            evidence = {"count", "references", "sources"}
+            self.assertEqual(decide(reports, "Decision evidence", evidence), "verified")
+            self.assertEqual(decide(reports, "Decision evidence", evidence - {fields}), "unverified")
+
     def test_t3_lifetime(self):
         doc = (self.skill / "phases/t3-start.md").read_text()
         for facts, expected in [
