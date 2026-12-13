@@ -1007,11 +1007,17 @@ hand until a short page).
   - **One range.** Pin the full head and the merge base with the fetched
     target once. Give each reviewer that exact full diff, identical context
     and neutral focus in a fresh context. Dispatch in parallel where possible.
+    The diff's paths pick the review criteria (`scripts/review-criteria.sh`).
+    Add a type the paths miss, and only that, with `--criteria` on the CLI
+    or `--type` on T3: for example `design` for a proposal outside `specs/`,
+    or `policy` for a README that states workflow rules. Give every
+    reviewer of the range the same types.
     Never share another verdict or the PR record, even when sequential.
     Wait for all results before editing or reconciling. If the head moves,
     preserve findings under their original range and reassess the new diff.
     Repeat on each changed substantive diff, including fixes, owner changes
-    and conflict resolutions. State the behavior to recheck without quoting
+    and conflict resolutions, but not a converged round's nit fixes
+    (*Iterate to convergence*). State the behavior to recheck without quoting
     earlier verdicts. Skip identical clean restacks and re-signings, keeping
     the original reviewed head. A skipped or failed attempt covers no change.
   - **Selection and reporting.** Run `jq -f <installed skill directory>/profiles/review-families.jq`
@@ -1118,6 +1124,16 @@ hand until a short page).
     the reason. Retain every outstanding disposition across pushes, even
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
+  - **Severity is yours.** The reviewer's label is its claim. Rate each
+    verified finding by the charter's severity block (`roles/reviewer.md`),
+    put that level in its disposition's `(<severity>: <title>)`, and handle
+    it by level:
+    - `critical` or `important` in the change: fix it, or at the cap hold
+      it as *At the cap* says. Who decides a held finding doesn't change.
+    - `important` about code the change didn't touch: file a follow-up
+      issue and record `not changing — follow-up #<n>`.
+    - `nit`: fix it in the same push, or record `not changing — nit`. A nit
+      never starts a round and is never held at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
@@ -1135,7 +1151,10 @@ hand until a short page).
     Run the spiral check every round. Below budget, combine agreed fixes
     across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
-    fixes are needed, reporting missing coverage separately. An exhausted
+    fixes are needed, reporting missing coverage separately. A round whose
+    verified findings are all nits, or that has none, has converged: push
+    its nit fixes without another review round, and let the final
+    self-review cover them. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*
