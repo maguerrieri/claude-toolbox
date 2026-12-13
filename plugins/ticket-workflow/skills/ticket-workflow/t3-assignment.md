@@ -106,11 +106,36 @@ operations. A planner launch can never qualify for landing.
 
 | Launch source | Allowed delivery |
 | --- | --- |
-| independent | local review |
+| independent | local review feedback |
 
 | Launch record | Matching facts |
 | --- | --- |
 | independent | ownerRequest projectId provider model plannerCheck reporting |
+
+For supervised foreground PR work without landing, choose the first
+matching row at assignment time. Keep local, draft and landing routes
+separate. **Existing** includes every resume, even after a plugin update.
+Retain only the verified original endpoint. **ReviewAllowed** requires
+permission through PR publication, checks and owner request. **Fixes**
+also requires owner permission to continue addressing feedback after
+that request, including further pushes and re-review. **Handoff** is an
+explicit stop at the request. A narrower stop always wins. Reject
+conflicting endpoints or an ambiguous required effect.
+
+| Delivery facts | Endpoint |
+| --- | --- |
+| conflict | stop |
+| existing | retain |
+| new supervised reviewAllowed handoff | review |
+| new supervised reviewAllowed fixes | feedback |
+| new supervised reviewAllowed | review |
+| | stop |
+
+Record the selected endpoint and limits in the original binding and
+any independent launch. The feedback default changes only the stopping
+point within authorized work. Keep SPAWN_CAP's review budget and holds.
+For feedback only, replace its stop at the reviewed PR with the release
+rules in supervised START. Never infer permission from watch availability.
 
 Bind **delivery** to the original authorized stopping point. Use
 `local` for local work only. Require explicit permission for every
@@ -148,6 +173,8 @@ request check every effect separately before acting.
 | foreground | implementer | verified | review | handoff-draftPR | check handoff |
 | foreground | implementer | verified | review | inspect | context |
 | foreground | implementer | verified | review | deliver | deliver |
+| foreground | implementer | verified | feedback | inspect | context |
+| foreground | implementer | verified | feedback | follow | follow |
 | foreground | implementer | verified | landing | inspect | context |
 | foreground | implementer | verified | landing | land | land |
 | delegated | implementer | verified | * | inspect | context |
@@ -155,9 +182,10 @@ request check every effect separately before acting.
 | delegated | implementer | verified | draftPR | draftPR | draftPR |
 | * | * | * | * | * | refuse |
 
-For START use the matching result in `phases/t3-start.md`. Both **deliver**
-and **land** permit shared review and the owner request. Only **land**
-continues monitoring after readiness and checks for approval-driven FINISH.
+For START use the matching result in `phases/t3-start.md`. **Deliver**, **follow**
+and **land** permit shared review and the owner request. **Follow** keeps
+responsibility through feedback and reports approval for a separate
+decision. Only **land** checks for approval-driven FINISH.
 **draftPR** ends with the new draft and task completion. **local**
 ends locally. Reject a requested endpoint without an exact match.
 
