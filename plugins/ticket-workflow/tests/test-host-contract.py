@@ -246,7 +246,7 @@ class HostContract(unittest.TestCase):
             self.assertEqual(decide(phase, "Failed registration", inputs.split()), expected)
         for inputs, expected in [
             ("active matching", "confirmed"), ("active", "gap"),
-            ("pending", "pending"), ("failed pending", "gap"),
+            ("pending", "in progress"), ("failed pending", "gap"),
             ("uncertain active matching", "gap"), ("uncertain pending", "gap"), ("", "gap"),
         ]:
             self.assertEqual(decide(reports, "Registration evidence", inputs.split()), expected)
@@ -271,12 +271,31 @@ class HostContract(unittest.TestCase):
         mixed = "feedback blocked waiting changes independent permitted "
         for extra, expected in [
             ("", "fix"), ("held", "until: merged"), ("review", "until: merged"),
-            ("terminal", "release"), ("restricted", "until: merged"),
-            ("exhausted", "until: merged"), ("unsafe", "until: merged"),
+            ("terminal", "release"), ("unsafe", "until: merged"),
         ]:
             self.assertEqual(decide(phase, "PR facts", (mixed + extra).split()), expected)
         self.assertEqual(decide(phase, "PR facts",
                                 "feedback blocked waiting changes permitted".split()), "until: merged")
+
+    def test_clarification_at_limit(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        blocked = "feedback blocked waiting "
+        for limit, expected in [("restricted", "report"), ("exhausted", "disposition")]:
+            for extra in ("checks", "held", "review"):
+                facts = (blocked + limit + " " + extra).split()
+                self.assertEqual(decide(phase, "PR facts", facts), "until: merged")
+            self.assertEqual(decide(phase, "PR facts", (blocked + limit).split()), expected)
+        self.assertEqual(decide(phase, "PR facts", (blocked + "exhausted unsafe").split()),
+                         "disposition")
+        self.assertEqual(decide(phase, "PR facts", (blocked + "restricted unsafe").split()),
+                         "report")
+        # Settle the capped review, then isolate an exempt request on the next sweep.
+        self.assertEqual(decide(phase, "PR facts", (blocked + "exhausted changes").split()),
+                         "disposition")
+        budget = decide(phase, "Fix budget", ["spent", "ownerOnly"])
+        facts = (blocked + "changes independent " + budget).split()
+        self.assertEqual(decide(phase, "PR facts", facts), "fix")
+        self.assertEqual(decide(phase, "PR facts", blocked.split()), "until: merged")
 
     def test_feedback_missed_approval_after_green(self):
         phase = (self.skill / "phases/t3-start.md").read_text()

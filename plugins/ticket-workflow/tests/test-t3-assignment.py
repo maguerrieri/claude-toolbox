@@ -82,8 +82,9 @@ class Assignment(unittest.TestCase):
             self.assertEqual(self.decide(feedback, dict(feedback, **{key: None}), "follow"), "refuse")
         self.assertEqual(self.decide(work, feedback, "follow"), "refuse")
         direct = dict(self.plan, role="implementer", issue=520, delivery="feedback",
-                      scope="fix owner feedback", branch="feature")
+                      scope="fix owner feedback", branch="feature", cleanupOwner="host")
         self.assertEqual(self.decide(direct, direct, "follow"), "follow")
+        self.assertEqual(self.decide(direct, dict(direct, cleanupOwner=None), "follow"), "refuse")
         delegated = dict(self.task, delivery="feedback")
         self.assertEqual(self.decide(delegated, delegated, "follow"), "refuse")
         for op in ("deliver", "local", "land", "handoff-local", "handoff-draftPR"):
