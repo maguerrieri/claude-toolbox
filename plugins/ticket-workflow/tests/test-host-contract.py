@@ -182,7 +182,11 @@ class HostContract(unittest.TestCase):
             ("changes ready approved", "fix"), ("changes held", "until: merged"),
             ("changes blocked", "report"), ("review", "until: merged"),
             ("ready candidate", "assess"), ("ready reported candidate", "assess"),
-            ("blocked waiting", "until: merged"), ("changes exhausted", "report"),
+            ("blocked waiting", "until: merged"), ("changes exhausted", "disposition"),
+            ("changes exhausted checks", "until: merged"),
+            ("changes exhausted waiting", "disposition"),
+            ("changes restricted", "report"),
+            ("changes restricted checks", "until: merged"),
             ("changes exhausted held", "until: merged"),
             ("changes review", "until: merged"), ("", "report"),
             ("ready reported approved", "decision"),
@@ -195,7 +199,9 @@ class HostContract(unittest.TestCase):
             ("verified applicable body", "address"), ("verified applicable comment", "address"),
             ("verified applicable duplicate", "skip"), ("verified stale", "recheck"),
             ("ordinary", "review"), ("verified unrelated", "record"),
-            ("ordinary unknown", "review"), ("verified applicable unknown", "block"), ("verified", "block"),
+            ("verified unclear", "block"), ("verified unclear stale", "recheck"),
+            ("verified unclear duplicate", "skip"), ("verified unclear superseded", "record"),
+            ("verified unknown superseded", "block"), ("ordinary unknown", "review"), ("verified applicable unknown", "block"), ("verified", "block"),
         ]:
             self.assertEqual(decide(phase, "Feedback facts", facts.split()), expected)
         self.assertEqual(decide(phase, "Final facts",
@@ -215,8 +221,8 @@ class HostContract(unittest.TestCase):
         reports = (self.skill / "t3-return.md").read_text()
         for inputs, expected in [
             ("spent ownerOnly", "fix"), ("spent mandatory", "fix"),
-            ("spent ownerOnly tighter", "report"), ("spent", "report"),
-            ("spent mixed", "report"), ("", "fix"),
+            ("spent ownerOnly tighter", "report"), ("spent", "disposition"),
+            ("spent mixed", "disposition"), ("", "fix"),
         ]:
             limit = decide(phase, "Fix budget", inputs.split())
             facts = ["feedback", "changes", limit]
@@ -228,12 +234,14 @@ class HostContract(unittest.TestCase):
             self.assertEqual(decide(phase, "Failed registration", inputs.split()), expected)
         for inputs, expected in [
             ("active matching", "confirmed"), ("active", "gap"),
-            ("pending", "pending"), ("failed pending", "gap"), ("", "gap"),
+            ("pending", "pending"), ("failed pending", "gap"),
+            ("uncertain active matching", "gap"), ("uncertain pending", "gap"), ("", "gap"),
         ]:
             self.assertEqual(decide(reports, "Registration evidence", inputs.split()), expected)
-        for evidence, expected in [("uncertain", "gap"), ("active", "unwatch"),
+        for evidence, expected in [("uncertain", "gap"), ("unavailable active", "gap"),
+                                   ("active", "unwatch"),
                                    ("absent", "done")]:
-            facts = ["owner", "release", evidence]
+            facts = ["owner", "release"] + evidence.split()
             self.assertEqual(decide(phase, "Watch facts", facts), expected)
 
     def test_t3_lifetime(self):
