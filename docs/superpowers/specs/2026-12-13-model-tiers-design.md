@@ -91,7 +91,7 @@ The sections below answer #526's eight questions in order.
       "codex": {"model": "gpt-6.2-sol", "options": {"reasoningEffort": "low"}}}}
   ],
   "roles": {"implementer": "standard", "epic-coordinator": "deep"},
-  "instances": {"claude": "claudeAgent_claude_sprue_works_sonder"}
+  "instances": {"claude": "claudeAgent_<instance>"}
 }
 ```
 
@@ -119,6 +119,13 @@ The names and models are an example only. The plugin ships no table
   file, no symbolic links or shared ancestors. Otherwise it counts as an
   unreadable source and the report says so. A repository, issue, PR or
   briefing can never point to another file.
+- **Missing versus unreadable.** No file is no source, and resolution
+  carries on. A file that exists but can't be read (unsafe storage, or a
+  sandbox that hides the home directory, as agy's sandboxed terminal
+  does) stops that run's launches with a report, since launching without
+  it would quietly ignore the owner's defaults. The resolver therefore
+  runs outside a sandbox that hides `$HOME`, as the spawner's own
+  unsandboxed command, and tells a denied read from a missing file.
 
 **Source order for the model lines**, highest first, keeping
 `launch-model.md`'s two passes (all role lines first, then plain lines):
@@ -133,20 +140,38 @@ The shared file goes above Claude's user-level file so that every
 harness resolves the same default. **When `tiers.json` has a `roles`
 object, source 5 isn't read at all**, in either pass. Otherwise a role
 line left in Claude's file would beat `roles["*"]` in the role pass for a
-Claude spawner only, and the harnesses would diverge. Without `roles`,
-Claude's file stays a legacy source for owners who haven't moved their
-lines.
+Claude spawner only, and the harnesses would diverge. Each `Session
+model` line in source 5 skipped this way is named in the report, and
+`check` mode (see 7) warns about them, so a role that `roles` leaves out
+(say `epic-coordinator`) never loses its old line without a word.
+Without `roles`, Claude's file stays a legacy source for owners who
+haven't moved their lines.
 
 Sources 1 and 5 are Claude's private config, so only a Claude spawner
 reads them. The resolver takes the spawner's harness as an argument and
-never reads them for any other (see 5).
+never reads them for any other (see 5). The same holds for the
+`Session harness` lines, which `launch-harness.sh` reads from the same
+sources: it gains the same `--spawner` gate and the same switch-off.
+
+**The harness when no line names one.** On standalone Claude Code that
+is `claude`, as today. On T3 it is the spawner's own harness, matching
+`backends/t3.md`'s inherit row: a Codex planner with no harness line
+launches Codex children and expands the tier's `codex` entry, never a
+Claude one. `launch-harness.sh --spawner <h>` prints `<h>` in that case.
 
 **Source order for the table itself.** A repo overrides tiers with one
-line in root `AGENTS.md` (main checkout, as for the model lines):
+`Model tiers:` line, read from the same repo sources as the model lines
+(root `AGENTS.md`, then the `CLAUDE.md` fallbacks, in the main checkout):
 
 ```
-Model tiers: [{"name":"standard","entries":{"claude":{"model":"claude-sonnet-5-5","options":{"effort":"high"}}}}]
+Model tiers: [{"name":"standard","entries":{"claude":{"model":"claude-sonnet-5-5"}}}]
 ```
+
+**A repo row may choose models, not options.** Committed text already
+picks models through `Session model` lines, but options (effort,
+`ultracode`) are cost choices that only the owner makes (see 3). A repo
+entry that carries `options` is refused whole and reported, and the
+user's entry for that harness stays.
 
 A repo row overlays the user row of the same name **entry by entry**: a
 harness entry the repo row names replaces the user's entry for that
@@ -183,6 +208,19 @@ working tree.
 <name>` line read like `Local review:` (project memory, else committed
 instructions on the pinned landing branch). The repo's `Model tiers:`
 line is read the same way here. Absent a table, nothing changes.
+`Review tier: default` means no review tier (today's routes), and a
+`Review tier:` naming a tier no table defines falls back to today's
+routes with a report, like an ungranted candidate below. Reviews fall
+back where launches stop because a missing review leaves a gap the
+report shows, while a launch on the wrong model does work nobody chose.
+
+**Reviewer tiers cover T3 routes only.** A tier's harness key maps to a
+T3 driver (`claude` to `claudeAgent`, `codex` to `codex`, `antigravity`
+to `antigravity`), and a route matches when its provider instance is of
+that driver in the catalog. Local CLI routes (`codex`, `agy`, `claude`
+reviewers through `local-review.sh`) keep today's selection: they have
+no options field, and passing `reasoningEffort` to a CLI flag would mean
+translating an option, which 3 rules out.
 
 For each family the selector needs, the reviewer's candidate comes from
 the review tier's entries in a fixed order: the harness that natively
@@ -237,9 +275,10 @@ Tiers propose, they never authorize:
 own option names and values (`effort`, `reasoningEffort`,
 `thought_level`). There is no portable "effort" scale to translate.
 
-- The owner wrote the table, so an option in a resolved entry counts as
-  the owner asking for it. `backends/t3.md`'s rule ("options only when
-  the user asked") gains that one source.
+- The owner wrote the user-level table, so an option in one of its
+  entries counts as the owner asking for it. `backends/t3.md`'s rule
+  ("options only when the user asked") gains that one source. Options in
+  a repo row don't count and are refused (see 1).
 - **T3 thread launch:** `modelSelection: {instanceId, model, options}`.
   **T3 delegate:** `target.options`. An entry with no options passes
   `options: {}` on both paths, as #511 does for delegates to clear
@@ -248,7 +287,12 @@ own option names and values (`effort`, `reasoningEffort`,
   launch is unverified: Stage 2 checks the child's metadata and, if it
   doesn't, writes that gap into the backend instead of claiming it.
 - **Local Claude Code:** the `effort` option becomes `--effort "<value>"`
-  right after `--model`. No other option is passed locally.
+  right after `--model`. No other option is passed locally. An entry
+  with no options passes no `--effort`, and the child runs at whatever
+  the CLI would use otherwise, which may come from the user's settings
+  or environment rather than the model's default. The CLI has no way to
+  clear that, so the report says the effort wasn't set, and Stage 2
+  checks it beside the `--bg` question in 4.
 - **Cloud:** `create_session` has no documented effort field.
 - Before any launch, every option key must appear in the catalog's
   options for that exact model and the value in its values (on local,
@@ -302,8 +346,9 @@ entry with options skip, as cloud does.
 - A line's value is either a model, matching the existing pattern
   `^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9]+\])?$`, or a tier,
   `tier:<name>` with `<name>` matching `^[a-z][a-z0-9-]{0,31}$`. `default`
-  keeps its meaning. The colon keeps tier values out of the model pattern,
-  so neither can be read as the other.
+  keeps its meaning, and `tier:default` is malformed, since `default`
+  can't name a tier. The colon keeps tier values out of the model
+  pattern, so neither can be read as the other.
 - A value matching neither is malformed and counts as absent, as today:
   skipped, named in the report, resolution carries on.
 - A well-formed tier that no table defines is different. It is a typo
@@ -424,9 +469,13 @@ live launches to test resolution.
 
 Offline, stubbed like `test-launch-harness.sh`: source order across all
 five sources, role-before-plain with tier and model values mixed,
-`default` on lines and in `roles`, `roles` disabling source 5, a
-non-Claude `--spawner` never reading sources 1 or 5, repo entry overlay
-with `null` removal and fixed rank, malformed versus undefined tiers,
+`default` on lines and in `roles`, `tier:default`, `roles` disabling
+source 5 with each skipped line reported, a non-Claude `--spawner` never
+reading sources 1 or 5 in either script, the harness defaulting to the
+spawner's on T3, repo entry overlay with `null` removal and fixed rank,
+a repo entry with options refused, `Model tiers:` in a `CLAUDE.md`
+fallback, a missing versus an unreadable `tiers.json`, an undefined or
+`default` `Review tier:`, malformed versus undefined tiers,
 missing harness entry, the `instances` default, option key or value not
 in a stubbed catalog, unsafe `tiers.json` storage, `check` mode, and
 bash 3.2.
