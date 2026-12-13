@@ -153,8 +153,11 @@ task has sole writing rights for that branch.
 3. Replace Step 3's checkout creation with verification. Match the host
    `projectId`, repository, checkout, branch and cleanup owner to the
    authorized target, including the parent reservation for a delegate.
-   Cross-check Git origin, physical absolute root and branch against
-   the host binding. After allocation the writer records the initial
+   Cross-check Git origin, root and branch against the host binding.
+   Resolve all checkout paths to physical absolute paths before matching.
+   For fresh work verify the requested base and any requested branch,
+   then bind the host's allocated path and branch as in `t3-assignment.md`.
+   After allocation the writer records the initial
    inventory of base, head, commits and staged, unstaged and untracked
    changes before edits, including on fresh worktrees. Verify any supplied
    inventory first. On recovery reconcile the saved inventory plus
@@ -163,7 +166,10 @@ task has sole writing rights for that branch.
    and head, historical checkout evidence and verified work since then.
    Stop on missing evidence. For an `existing_worktree`
    launch verify the recorded path, release or vacancy evidence and
-   inventory of commits and uncommitted changes. Preserve that work,
+   inventory of commits and uncommitted changes. For a verified vacant
+   target with no prior inventory, verify ancestry from the authorized
+   base and record the initial inventory locally before edits. Never
+   infer vacancy from missing evidence. Preserve existing work,
    account for subsequent authorized edits and stop on unexplained
    differences. Validate branch names per Step 2. Keep the
    assigned branch even if the tracker's default differs. Refuse conflicting

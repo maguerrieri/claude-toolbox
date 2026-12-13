@@ -257,11 +257,26 @@ class Independent(unittest.TestCase):
                 self.assertFalse(matched(), (source, key))
                 observed[source][key] = target[key]
 
+    def test_checkout_scope(self):
+        checks = dict(rows(DOC, "Verifier"))
+        self.assertEqual(checks["outside launcher"], "host")
+        for verifier in ("shared caller", "writer"):
+            self.assertEqual(set(checks[verifier].split()), {"host", "git"})
+        workspace = " ".join(section(DOC, "Workspace").split())
+        self.assertIn("physical absolute paths", workspace)
+        self.assertIn("dispatch only", workspace)
+        self.assertIn("projectId", section(DOC, "Handles"))
+        steer = " ".join(section(DOC, "Inspect and steer").split())
+        for phrase in ("require `reuse`", "initial and final inventories", "cleanup owner"):
+            self.assertIn(phrase, steer)
+
     def test_independent_writer_recheck(self):
         recover = DOC.split("### Inspect, steer and recover", 1)[1]
         self.assertIn("*Workspace*", recover.split("| Sender facts", 1)[0])
         launch = DOC.split("### Launch and verify", 1)[1].split("### Inspect, steer and recover", 1)[0]
         self.assertIn("writer records the initial inventory", " ".join(launch.split()))
+        self.assertIn("bind the allocated `worktreePath` and branch", " ".join(launch.split()))
+        self.assertIn("history contains the requested base", " ".join(DOC.split()))
         self.assertIn("refresh the initial inventory", " ".join(section(DOC, "Inspect and steer").split()))
 
     def test_existing_write_conflicts(self):
