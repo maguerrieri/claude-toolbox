@@ -107,6 +107,12 @@ class Assignment(unittest.TestCase):
             intended = dict(self.task, repository="writ", issue=issue,
                             checkout=f"/trees/{issue}", branch=f"issue-{issue}",
                             cleanupOwner="host")
+            independent = dict(self.plan, repository="writ", issue=issue, role="implementer",
+                               checkout=intended["checkout"], branch=intended["branch"],
+                               cleanupOwner="host", delivery="review", scope="implementation",
+                               launch="independent", originEnvironmentId="local", ownerRequest="request",
+                               projectId="project", provider="codex", model="chosen", harness="codex",
+                               plannerCheck="check independent", reporting=True)
             for changes in ({}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
                             {"repository": "other"}, {"cleanupOwner": None},
                             {"cleanupOwner": "caller"}, {"writerTransfer": None}):
@@ -114,6 +120,20 @@ class Assignment(unittest.TestCase):
                     actual = dict(intended, runId="resumed", **changes)
                     self.assertEqual(self.decide(intended, actual, "local"),
                                      "refuse" if changes else "local")
+                    if "writerTransfer" not in changes:
+                        resumed = dict(independent, runId="resumed", **changes)
+                        self.assertEqual(self.decide(independent, resumed, "deliver"),
+                                         "refuse" if changes else "deliver")
+
+    def test_existing_launch_contract(self):
+        prepare = self.backend.split("### Prepare the checkout and provider", 1)[1]
+        self.assertIn("Apply *Workspace* first", prepare.split("| Base facts", 1)[0])
+        launch = prepare.split("### Launch and verify", 1)[1]
+        for field in ("cleanupOwner", "worktreePath", "release", "vacancy", "inventory"):
+            self.assertIn(field, launch.split("Record the returned", 1)[0])
+        self.assertIn("Apply its *Workspace* check", self.doc)
+        self.assertIn("parent reservation", self.phase)
+        self.assertIn("before reserving or dispatching", self.phase)
 
     def test_delivery(self):
         owner = dict(self.plan, role="implementer", cleanupOwner="host", issue=485, delivery="review",
@@ -155,7 +175,7 @@ class Assignment(unittest.TestCase):
             owner = dict(self.plan, role="implementer", cleanupOwner="host", issue=485, threadId="parent",
                          branch="feature", scope="tests", limits="one round", delivery=parent)
             self.assertEqual(self.decide(owner, owner, "handoff-" + endpoint), "check handoff")
-            required = set("foregroundOwner authorized sameIssue bounded exclusive".split())
+            required = set("foregroundOwner authorized sameIssue bounded exclusive sameTarget".split())
             if endpoint == "draftPR":
                 required.update(("reviewOwner", "push", "newDraft", "draftPR"))
             else:
@@ -174,11 +194,20 @@ class Assignment(unittest.TestCase):
                              else "push and open a new draft PR only")
             task = dict(self.task, delivery=delivery, parentDelivery=parent,
                         parentThreadId=owner["threadId"], parentEnvironmentId=owner["environmentId"])
+            fields = dict(self.rows("Transfer record"))["sameTarget"].split()
+            self.assertTrue(all(task[k] == owner[k] for k in fields))
+            for change in ({"checkout": "/trees/991"}, {"branch": "issue-993"},
+                           {"repository": "other"}, {"cleanupOwner": "other"}):
+                candidate = dict(task, **change)
+                facts = required.copy()
+                if any(candidate[k] != owner[k] for k in fields):
+                    facts.remove("sameTarget")
+                self.assertEqual(select("Handoff facts", facts, self.doc), "refuse")
             op = self.decide(task, task, delivery)
             self.assertEqual(op, endpoint)
             self.assertEqual(self.decide(task, task, "handoff-" + endpoint), "refuse")
             for key in ("parentRole", "parentDelivery", "parentThreadId", "writerTransfer",
-                        "taskId", "branch", "checkout", "issue", "delivery"):
+                        "taskId", "branch", "checkout", "issue", "delivery", "repository", "cleanupOwner"):
                 self.assertEqual(self.decide(task, dict(task, **{key: "changed"}), op), "refuse")
             facts = {"verified", "delegate", op}
             self.assertEqual(select("Assignment facts", facts, self.phase), endpoint)

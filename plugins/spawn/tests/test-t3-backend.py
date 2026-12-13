@@ -231,6 +231,15 @@ class Independent(unittest.TestCase):
                     facts = route + (" matched" if actual == target else "")
                     self.assertEqual(self.decide("Existing write facts", facts), expected)
 
+    def test_existing_write_conflicts(self):
+        for route in ("original resume", "shared transfer", "independent released",
+                      "independent vacant"):
+            for other in ("original resume", "shared transfer", "independent released",
+                          "independent vacant"):
+                if route != other:
+                    facts = f"matched {route} {other}"
+                    self.assertEqual(self.decide("Existing write facts", facts), "stop", facts)
+
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
                                 ("dependent remote", "local base"),

@@ -88,8 +88,8 @@ of Steps 5–6 or, for a new draft, through Step 7. Never delegate a second
 issue or start another issue session.
 
 1. Compare the intended write target with the parent's actual binding
-   under Step 3 below before reserving or dispatching. A shared task
-   inherits only this checkout. Neither an absolute path in its brief
+   under item 3 of *Apply the shared START policy* before reserving or dispatching.
+   A shared task inherits only this checkout. Neither an absolute path in its brief
    nor a fresh isolated delegate can bind a sibling worktree. Return a
    mismatch for reassignment without launching or changing permissions.
    Record the authorized scope, effective caps, checkout, branch, cleanup
@@ -147,11 +147,11 @@ task has sole writing rights for that branch.
    absolute path, Git root, origin, checked-out branch, base and cleanup
    owner to trusted host state. Compare canonical roots and the original
    authorized write target, including the parent reservation for a
-   delegate. Repeat before edits and on recovery. For an existing
-   worktree takeover also verify the launch's `existing_worktree` path
-   when launched that way, prior owner release and the handoff inventory
-   of commits and uncommitted changes. Preserve them and stop on any
-   unexplained difference. Validate branch names per Step 2. Keep the
+   delegate. Repeat before edits and on recovery. For an `existing_worktree`
+   launch verify the recorded path, release or vacancy evidence and
+   inventory of commits and uncommitted changes. Preserve that work,
+   account for subsequent authorized edits and stop on unexplained
+   differences. Validate branch names per Step 2. Keep the
    assigned branch even if the tracker's default differs. Refuse conflicting
    directives, detached or default branches, unknown ownership, unrelated
    changes or another writer. A shared checkout gives no isolation. Require
