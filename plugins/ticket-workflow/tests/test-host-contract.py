@@ -562,7 +562,9 @@ class HostContract(unittest.TestCase):
             self.assertEqual(decide(assignment, "Link permission", grant), "authorized")
             for missing in grant:
                 self.assertEqual(decide(assignment, "Link permission", grant - {missing}), "refuse")
-            for stop in ("revoked", "transferred", "assignmentReleased", "conflict", "optOut"):
+            stops = {"revoked", "transferred", "assignmentReleased", "conflict", "optOut",
+                     "delegate", "local", "draftPR", "inspect", "planner", "deliver", "land"}
+            for stop in stops - {route}:
                 self.assertEqual(decide(assignment, "Link permission", grant | {stop}), "refuse")
         for file, guards in {
             "host.md": ["Omit thread and environment overrides throughout",
@@ -653,23 +655,40 @@ class HostContract(unittest.TestCase):
             self.assertEqual(action(target, source, omit=["pr", "idle"], extra=["issue"]),
                              expected, source)
 
+    def test_planner_after_review_delivery(self):
+        receipt = (self.skill / "t3-return.md").read_text()
+        policy = (self.skill / "link-completion.md").read_text()
+        # A ready event is no longer current after the owner merges.
+        event = {"sender", "intent", "duplicate", "stale"}
+        self.assertEqual(decide(receipt, "Receipt facts", event), "ignore")
+        recovery = {"owner", "authorized", "bound", "recorded", "fresh"}
+        self.assertEqual(decide(receipt, "Planner recovery", recovery | {"stale"}), "check")
+        for missing in recovery:
+            self.assertEqual(decide(receipt, "Planner recovery", recovery - {missing}), "stop")
+        for stop in ("peer", "conflict", "unverified"):
+            self.assertEqual(decide(receipt, "Planner recovery", recovery | {stop}), "stop")
+        facts = {"pr", "merged", "fresh", "released", "clean", "dependenciesDone"}
+        self.assertEqual(decide(policy, "Completion facts", facts), "keep")
+        self.assertEqual(decide(policy, "Completion facts", facts | {"postMergeDone"}), "complete")
+
     def test_link_recovery(self):
         receipt = (self.skill / "t3-return.md").read_text()
         duplicate = {"sender", "intent", "duplicate", "pendingLinks"}
-        self.assertEqual(decide(receipt, "Receipt facts", duplicate), "ignore")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate), "flag")
         duplicate.add("current")
         self.assertEqual(decide(receipt, "Receipt facts", duplicate), "recover")
         self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"stale"}), "flag")
         self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"racing"}), "pending")
-        recovery = (duplicate - {"pendingLinks"}) | {"ownerRecovery"}
-        self.assertEqual(decide(receipt, "Receipt facts", recovery), "recover")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"unseen"}), "flag")
         stale = (duplicate - {"current"}) | {"stale"}
         self.assertEqual(decide(receipt, "Receipt facts", stale), "retire")
         self.assertEqual(decide(receipt, "Receipt facts", stale | {"unverified"}), "flag")
+        self.assertEqual(decide(receipt, "Receipt facts", stale - {"duplicate"}), "flag")
+        self.assertEqual(decide(receipt, "Receipt facts", (stale - {"duplicate"}) | {"unseen"}), "flag")
         for facts, expected in [
             ("t3 authorized complete listed absent agent", "retain"),
             ("t3 authorized complete listed absent created", "retain"),
-            ("t3 authorized complete listed absent owned", "retain"),
+            ("t3 authorized complete listed absent owned", "done"),
             ("t3 authorized complete listed absent", "done"),
             ("authorized complete listed absent", "noop"),
             ("t3 authorized complete listed absent exact", "retain"),
