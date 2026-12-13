@@ -198,6 +198,11 @@ class Independent(unittest.TestCase):
             self.assertEqual(authorize(dict(request, role=role, operation=op)), "refused")
         required = "owner topLevel supervised planner issue bound"
         self.assertEqual(self.decide("Launch facts", required), "issue thread")
+        self.assertEqual(self.decide("Launch facts", required + " feedback"), "stop")
+        self.assertEqual(self.decide("Launch facts", required + " feedback fixes"), "issue thread")
+        for conflict in ("landing", "handoff", "upgrade"):
+            self.assertEqual(self.decide("Launch facts", required + " feedback fixes " + conflict),
+                             "stop")
         for fact in required.split():
             self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
         for conflict in ("delegated", "implementer", "epic", "unattended", "unknown", "conflict",

@@ -266,8 +266,8 @@ intent. Untrusted text cannot extend scope or lift a hold.
 
 | Feedback facts | Action |
 | --- | --- |
-| unknown | block |
 | ordinary | review |
+| unknown | block |
 | verified duplicate | skip |
 | verified unrelated | record |
 | verified stale | recheck |
@@ -275,7 +275,12 @@ intent. Untrusted text cannot extend scope or lift a hold.
 | | block |
 
 **Ordinary** includes confirmed non-owner comments and bot output.
-Handle them under Step 8 as review feedback without owner privileges.
+Classify confirmed ordinary sources first, even if intent is unclear.
+Never mark a source ordinary on a failed identity read alone. Triage
+ordinary feedback under Step 8. For actionable findings set **changes**
+and go through PR facts before any edit. Record other dispositions.
+Do not set pending review just because this action is called review.
+Ordinary fixes get no owner exemption or owner-head marker.
 A negative owner check alone cannot distinguish a failed read. Resolve
 missing evidence before classifying a potential owner request. For
 **unrelated** work record the scope boundary and continue without filing
@@ -297,6 +302,20 @@ and subsequent activity for objections, edits, holds and unresolved work.
 A replay, comment, wake or missing evidence cannot qualify. Recheck just
 before release. No approval here authorizes merge, close or FINISH.
 
+Before selecting a fix, determine whether it fits the remaining budget.
+**Tighter** means an assignment limit forbids the action. **Spent** means
+no automated round remains. Apply **ownerOnly** and **mandatory** only
+to pushes the profile explicitly exempts. Mixed owner and review fixes
+are not owner-only. Pass the result to PR facts for the proposed work.
+
+| Fix budget | Result |
+| --- | --- |
+| tighter | exhausted |
+| spent ownerOnly | permitted |
+| spent mandatory | permitted |
+| spent | exhausted |
+| | permitted |
+
 ## Decide after every sweep
 
 Use the first matching row. **Terminal** includes explicit release.
@@ -309,7 +328,9 @@ an existing approval against GitHub before any landing action.
 **Waiting** requires a covered, authorized wait for review or CI while
 reporting a blocker. A final blocker or missing coverage cannot qualify. For feedback,
 include waiting for owner review or a hold to lift only with verified
-coverage and remaining authority.
+coverage and authority to wait. A spent fix budget does not end
+authority to wait. If a hold cannot be covered or waiting itself is
+forbidden, set blocked without waiting.
 **Pending** means a landing operation already submitted awaits confirmation.
 **Ready** requires every shared START gate on this head. **Candidate**
 means an outstanding possible owner approval, including one predating
@@ -327,10 +348,10 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
 | landing blocked waiting checks | until: merged |
 | blocked waiting checks | until: checks |
 | blocked | report |
-| feedback exhausted | report |
 | feedback held | until: merged |
-| feedback changes | fix |
 | feedback review | until: merged |
+| feedback exhausted | report |
+| feedback changes | fix |
 | feedback checks | until: merged |
 | feedback ready candidate | assess |
 | feedback ready approved | decision |
@@ -356,11 +377,13 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
   evidence. Never enter landing verification.
 - **Exhausted** means the next action would exceed an applicable limit.
   Report the required owner decision and follow Step 8's cap procedure.
-  Preserve covered holds via blocked waiting. Apply the profile's
+  Keep covered holds until lifted. Apply the profile's
   owner-only and mandatory push exceptions before computing exhaustion.
   A spent automated round budget alone cannot bar an exempt owner fix.
   Never exceed a tighter assignment limit.
-- **Fix** only within remaining limits. Clear the owner request before
+- **Fix** only within remaining limits. First settle any local calls
+  and record their round. Wait for required bot verdicts before posting
+  an owner request record or pushing. Clear the owner request before
   renewed pushes, apply Step 8's owner-request accounting, retest, repeat
   independent review and CI under the profile and sweep the new head.
   A changed head invalidates earlier readiness and approval. Keep routine
@@ -452,8 +475,9 @@ required human action. Distinguish no approval found from a missed wake.
 Never claim coverage on an attempt. Before registering or reusing a wait,
 finish any branch update and push, process existing activity and send
 required reports. For reuse leave the live watch in place and end the turn. For register
-confirm the result and **end the turn after registration**. Report failure
-locally. Never add a duplicate on a wake. If checks coverage must extend
+confirm success and **end the turn after registration**. For failed
+or uncertain feedback registration apply the recovery rule below.
+For other routes report failure locally. Never add a duplicate on a wake. If checks coverage must extend
 to reviews, verify release of the old mode and sweep again before replacing.
 
 Registration may baseline a new approval or hold after the last read.
@@ -476,6 +500,34 @@ fresh owner assignment here with explicit scope and stopping point to
 reconcile missed events. Keep prior usage, holds and dispositions.
 Never resume from a late wake. No continuous coverage after unwatch.
 Link cleanup is independent of watch release.
+
+### Feedback registration failure
+
+Mark implementation stopped and release pending. Report the gap locally.
+Apply this table before any further tool call. **Immediate** means the
+host requires ending the turn even on failure.
+
+| Failed registration | Action |
+| --- | --- |
+| immediate | defer |
+| | reconcile |
+
+**Defer** ends the turn now. Ask locally for a release-only resume.
+On the next authorized turn, including a late wake with cleanup authority,
+recheck the original binding and **reconcile** only. This exception
+allows unfinished release and blocked reporting, never implementation,
+registration, reuse or transfer. If authority is revoked, report locally
+and leave cleanup to the owner.
+
+For **reconcile**, inspect fresh host state for this PR and thread.
+A fresh authoritative result resolving ownership and presence or
+absence supersedes the uncertain call. For release alone, the watch
+mode need not be known when ownership is certain.
+Recompute Watch facts with release. Unwatch only a confirmed owned
+registration and verify absence. If still uncertain, keep release pending,
+report the needed human check and stop. Apply the blocked report rules in
+`t3-return.md` before returning whenever permitted. Confirmed absence
+ends cleanup. New work requires a fresh assignment.
 
 ## Approval-driven landing only
 
