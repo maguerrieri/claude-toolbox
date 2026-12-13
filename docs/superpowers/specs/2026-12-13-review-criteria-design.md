@@ -81,7 +81,7 @@ Each path takes the first matching rule, in this order:
 | `code` | `*.sh`, `*.py`, `*.jq`, `*.js`, `*.ts` and other program files, wherever they are |
 | `design` | `*/specs/*`, `*/adr/*`, `*/plans/*`, `*-design.md` |
 | `policy` | `*.md` under `skills/`, `commands/` or `agents/`; `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`; `.claude/rules/*` |
-| `code` | `scripts/`, `hooks/`, `tests/`, `.github/workflows/`; `hooks.json`, `.mcp.json`, `.claude/settings*.json` |
+| `code` | `scripts/`, `bin/`, `tools/`, `hooks/`, `tests/`, `.github/workflows/`; `hooks.json`, `.mcp.json`, `.claude/settings*.json` |
 | `release` | a plugin manifest (`.claude-plugin/`, `.antigravity-plugin/`), `marketplace.json`, `package.json`, `pyproject.toml` |
 
 A path that matches none of these (a README, say) adds no type. The rules'
@@ -122,11 +122,13 @@ default order still applies to it.
      follow-up issue and recorded as `not changing — follow-up #<n>`. A
      `critical` one there is filed the same way and named in the hand-back
      for the owner, since it is already live on the base branch.
-   - A `nit` is fixed in the same push or recorded as `not changing — nit`.
-     It never earns a local round of its own, and it is never held at the cap.
+   - A `nit` is fixed in the same push or recorded as `not changing — nit`
+     (always recorded at the cap, where nothing is pushed). It never earns a
+     local round of its own, and it is never held at the cap.
    - A round whose verified findings are all nits (or that has none) ends
      the loop. Under the default `Local review:` policy its nit fixes get no
-     further local review, and the final self-review covers them. `always`
+     further local review when they change no behavior, and the final
+     self-review covers them. `always`
      and an explicit list still review them. With Copilot on, the push
      still costs a bot round, so at the edge of the cap the nits are
      recorded rather than pushed.

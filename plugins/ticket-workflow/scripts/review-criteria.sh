@@ -20,7 +20,8 @@
 #   design   */specs/*, */adr/*, */plans/*, *-design.md
 #   policy   *.md under skills/, commands/ or agents/; AGENTS.md, CLAUDE.md,
 #            GEMINI.md; .claude/rules/*
-#   code     anything under scripts/, hooks/ or tests/; .github/workflows/*;
+#   code     anything under scripts/, bin/, tools/, hooks/ or tests/;
+#            .github/workflows/*;
 #            hooks.json, .mcp.json and Claude Code's settings files
 #   release  a plugin manifest (.claude-plugin/, .antigravity-plugin/),
 #            marketplace.json, package.json, pyproject.toml
@@ -70,7 +71,8 @@ classify() { # classify <path>: the path's type, or nothing
 	skills/*.md | */skills/*.md | commands/*.md | */commands/*.md | agents/*.md | */agents/*.md | \
 		AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md | GEMINI.md | */GEMINI.md | \
 		.claude/rules/* | */.claude/rules/*) echo policy ;;
-	scripts/* | */scripts/* | hooks/* | */hooks/* | tests/* | */tests/* | .github/workflows/* | \
+	scripts/* | */scripts/* | bin/* | */bin/* | tools/* | */tools/* | \
+		hooks/* | */hooks/* | tests/* | */tests/* | .github/workflows/* | \
 		hooks.json | */hooks.json | .mcp.json | */.mcp.json | \
 		.claude/settings*.json | */.claude/settings*.json) echo code ;;
 	*/.claude-plugin/*.json | .claude-plugin/*.json | */.antigravity-plugin/*.json | .antigravity-plugin/*.json | \

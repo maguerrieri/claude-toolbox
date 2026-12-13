@@ -7,7 +7,8 @@
 #   the output opens with it;
 # - the severity block is always there, and each type's block appears exactly
 #   when a path selects it or the caller adds it with --type;
-# - the path rules (first match wins, in order design, policy, code, release),
+# - the path rules (first match wins: program files as code, then design,
+#   policy, code directories and files, release),
 #   NUL-separated input, and a path that matches nothing;
 # - usage errors (an unknown type, a stray argument) and a charter missing a
 #   block (exit 2);
@@ -77,6 +78,8 @@ record policy "a nested CLAUDE.md is policy" "$(pick pkg/CLAUDE.md)"
 record policy "a Claude rule is policy" "$(pick .claude/rules/x.md)"
 record code "a shell script is code" "$(pick plugins/ticket-workflow/scripts/local-review.sh)"
 record code "a jq filter is code" "$(pick plugins/x/lib/wake.jq)"
+record code "an extensionless CLI under bin/ is code" "$(pick plugins/pr-notifier/bin/pr-notifier)"
+record code "a tool under tools/ is code" "$(pick plugins/gm/tools/datasworn-import)"
 record code "a hooks.json is code" "$(pick plugins/ticket-workflow/hooks/hooks.json)"
 record code "a workflow is code" "$(pick .github/workflows/ci.yml)"
 record code "a test is code" "$(pick plugins/x/tests/fixture.txt)"

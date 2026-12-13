@@ -1364,10 +1364,16 @@ fi
 # separated, so git quotes no name, and with renames split, so a renamed
 # file's old name counts too, as every deletion does. $criteria holds only the
 # words the option check above let through.
+# The listing runs here, outside the substitution, so a failure refuses
+# under its own name.
+if [ -n "$from" ]; then
+	g diff --name-only -z --no-renames --no-ext-diff "$from" "$head_sha" -- "$@" >"$out/paths" || {
+		rm -f "$out/paths"
+		refuse "git diff failed for $from..$head_sha"
+	}
+fi
 criteria_for() { # criteria_for: review-criteria.sh's text for the change's paths
 	if [ -n "$from" ]; then
-		g diff --name-only -z --no-renames --no-ext-diff "$from" "$head_sha" -- "$@" >"$out/paths" ||
-			refuse "git diff failed for $from..$head_sha"
 		# shellcheck disable=SC2086
 		"$BASH" "$here/review-criteria.sh" -z $criteria <"$out/paths"
 	else
@@ -1377,7 +1383,10 @@ $under
 EOF
 	fi
 }
-rules=$(criteria_for "$@") || refuse "review-criteria.sh couldn't build the prompt's rules from $charter"
+rules=$(criteria_for) || {
+	rm -f "$out/paths"
+	refuse "review-criteria.sh couldn't build the prompt's rules from $charter"
+}
 rm -f "$out/paths"
 [ -n "$rules" ] || refuse "the reviewer's rules are missing from $charter"
 scope_files=''
