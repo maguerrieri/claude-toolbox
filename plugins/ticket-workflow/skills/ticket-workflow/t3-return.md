@@ -92,8 +92,13 @@ For feedback, report ready once per head at the owner request and
 say whether monitoring is active or still needs registration. A verified
 approval at final handoff after confirmed release is a distinct **decision**
 event. Ask the owner to decide on merge. Never repeat ready for a duplicate
-wake or send routine progress. If registration fails, surface the gap
-locally and reconcile a blocked report on the next authorized turn.
+wake or send routine progress. Report missing coverage as blocked immediately through
+the verified route before ending whenever permitted. If the host
+requires ending immediately after the watch call, flag that limitation
+in the preceding report and ask the planner to check registration on
+receipt. Surface a failed call locally with manual recovery instructions.
+Keep the blocker pending for reconciliation on the next authorized turn.
+Never assume another wake.
 
 A failed or uncertain watch release or cleanup is **cleanupFailed**.
 Report it as a blocker in place of readiness. For a terminal PR keep

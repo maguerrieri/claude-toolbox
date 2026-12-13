@@ -75,9 +75,19 @@ class Assignment(unittest.TestCase):
                     reporting=True, harness="codex", scope="review delivery")
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
         feedback = dict(work, delivery="feedback", scope="fix owner feedback")
+        self.assertIn("Delivery facts", self.backend)
+        self.assertIn("feedback permissions in the binding", self.backend)
         self.assertEqual(self.decide(feedback, feedback, "follow"), "follow")
+        for key in ("scope", "delivery", "ownerRequest"):
+            self.assertEqual(self.decide(feedback, dict(feedback, **{key: None}), "follow"), "refuse")
         self.assertEqual(self.decide(work, feedback, "follow"), "refuse")
-        for op in ("land", "handoff-local", "handoff-draftPR"):
+        direct = dict(self.plan, role="implementer", issue=520, delivery="feedback",
+                      scope="fix owner feedback", branch="feature")
+        self.assertEqual(self.decide(direct, direct, "follow"), "follow")
+        delegated = dict(self.task, delivery="feedback")
+        self.assertEqual(self.decide(delegated, delegated, "follow"), "refuse")
+        for op in ("deliver", "local", "land", "handoff-local", "handoff-draftPR"):
+            self.assertEqual(self.decide(direct, direct, op), "refuse")
             self.assertEqual(self.decide(feedback, feedback, op), "refuse")
         remote = dict(work, originEnvironmentId="remote")
         self.assertEqual(self.decide(remote, remote, "deliver"), "refuse")
