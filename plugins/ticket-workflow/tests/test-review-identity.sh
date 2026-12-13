@@ -30,6 +30,16 @@ review() { # label, host mutation, expected, optional run mutation, optional pro
 }
 review Neon . '["gemini-4-neon","gemini-4-neon-high",["claude","gemini"],0]' . \
  '[.report[1].model,.report[1].executedModel,.covered,.shortfall]'
+review "task model mismatch" '.task.model="other"' '"unmatched completed run"' . '.report[1].reason'
+# Check the adapter directly. The selector would skip a different reviewer.
+record 'unmatched completed run' "wrong reviewer" "$(echo "$fixture" | jq -c --argjson p "$plan" '
+ .launch=($p.routes[1]+{reviewer:"codex",base:$p.base,head:$p.head} | del(.allowed)) |
+ .receipt={launch:.launch,taskId:"task",runId:"turn",reviewed:true}' | jq -cf "$adapter" | jq -r .outcome)"
+review "rejected exact ID" '.run.executedModel=.run.model | .receipt.reviewed=false' \
+ '[false,null,"unknown","gemini-4-neon",{"thought_level":"high"},"unverified launch or reviewed range"]' . \
+ '.report[1] | [.credit,.resolvedModel,.family,.executedModel,.effectiveOptions,.reason]'
+review "rejected variant" . '[null,"unknown","partial"]' '.runs[1].outcome="partial"' \
+ '.report[1] | [.resolvedModel,.family,.reason]'
 for mutation in '.task.status="pending"' '.run.status="failed"' '.run.runId="stale"' \
  '.receipt.launch.head="old"' '.receipt.launch.options={}' '.receipt.taskId="stale"' \
  '.receipt.runId="stale"' '.receipt.reviewed=false' 'del(.receipt)' \
@@ -57,6 +67,8 @@ review "exact conflicting proof" '.run.executedModel=.run.model | .mappings[0] |
 review "base ID with options" '.run.executedModel=.run.model | .mappings=[]' true
 review "exact with no task" '.run.executedModel=.run.model' false 'del(.runs[1].taskId)'
 review "unknown sentinel" '.run.executedModel="unknown" | .mappings[0].executedModel="unknown"' false
+review "unknown raw ID" '.run.executedModel="unknown" | .mappings=[]' '[false,"unknown executed model"]' . '.report[1] | [.credit,.reason]'
+review "unrecognized canonical family" '.mappings[0].canonicalModel="opaque"' '"conflicting execution identity"' . '.report[1].reason'
 review "suffix plus grant alone" '.mappings=[]' false '.runs[1].substitutionAllowed=true'
 review "unknown variant reason" '.mappings=[]' '"unverified execution identity"' . '.report[1].reason'
 # Unrelated provider, opaque requested and executed IDs, typed options.
@@ -105,7 +117,7 @@ for field in taskId runId effectiveOptions; do
  review "plain missing $field" '.run.executedModel=.run.model' false "del(.runs[1].$field)"
 done
 review "unexpected options reported" '.task.options=[{id:"mode",value:"pro"}]' '{"mode":"pro"}' . '.report[1].effectiveOptions'
-for change in '.canonicalModel="gemini-other"' '.thoughtLevel="high"' '.options=null' '.options=[]' '.options={bad:null}' '.options={bad:{}}' '.canonicalModel="claude-other"' '.allowed=false'; do
+for change in '.model="unknown" | .canonicalModel="gemini-other"' '.canonicalModel="gemini-other"' '.thoughtLevel="high"' '.options=null' '.options=[]' '.options={bad:null}' '.options={bad:{}}' '.canonicalModel="claude-other"' '.allowed=false'; do
  record '"fallback"' "skip $change" "$(echo "$plan" | jq -c '.routes += [.routes[1]+{provider:"fallback"}] | .routes[1] |= ('"$change"')' | jq -cf "$selector" | jq -c '.launch[1].provider')"
 done
 finish

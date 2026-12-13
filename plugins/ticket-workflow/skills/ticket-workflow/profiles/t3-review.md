@@ -68,7 +68,9 @@ a PR, or a route grant.
    option against both the grant and the launch-time inventory. Include
    defaults only after resolving overrides. Put these typed key/value
    pairs in the route's `options` object and pass them unchanged as
-   `target.options`. Omit options only for an empty selection. If the
+   `target.options`. For an empty selection the route may omit `options`,
+   but always send `target.options: {}` to `delegate_task` to clear
+   inherited settings. If the
    raw T3 ID is opaque, supply its independently verified family-bearing
    `canonicalModel`. Never relabel a family-bearing request. Omit a route
    if any binding is uncertain. T3 routes accept only `reviewer`, `provider`,
@@ -111,7 +113,7 @@ a variant. A different canonical model is a substitution. Only after
 separately checking the grant for that actual model and options may the
 caller add `substitutionAllowed:true` to the resulting run. The flag
 cannot identify a model. Do not treat a separate catalog entry as a
-variant, even when it adds only a suffix. Withhold conflicting evidence.
+variant, even when it adds only a suffix. Keep all conflicting records and withhold credit.
 
 For example, on the approved Antigravity account, verify the driver
 and T3 model label Gemini 4 Neon, the offered `thought_level` and the

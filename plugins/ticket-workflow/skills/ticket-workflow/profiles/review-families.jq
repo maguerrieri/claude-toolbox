@@ -88,7 +88,7 @@ def assess($input; $slot):
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
         .model == $r.model and .options == $r.options and .canonicalModel == $r.canonicalModel and
         .head == $input.head and .base == $input.base)] | last) as $run
-      | ($r | resolve($slot; $run)) as $result
+      | (if $run.outcome == "reviewed" then $r | resolve($slot; $run) else {} end) as $result
       | ($result.actual | family) as $actual
       | $r + {expected:($r | canonical | family), family:$actual, executedModel:$run.executedModel,
           outcome:($run.outcome // "missing"), credit:(
