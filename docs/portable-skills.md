@@ -218,7 +218,8 @@ the thread one assignment and an explicit stopping point. For example:
 Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Epic launches remain unavailable. Planner-launched
-issue threads stop at local work or review delivery.
+issue threads can do local work, hand off at review or address owner
+feedback. They cannot land the PR.
 
 ### When should I ask for a separate thread?
 
@@ -237,11 +238,26 @@ progress. That thread watches its own PR until handoff. See the
 [spawn skill](../plugins/spawn/skills/spawn/backends/t3.md#independent-threads)
 for launch requirements and recovery rules.
 
-### Review delivery and landing
+### Three ways to handle owner review
 
 “Open the PR and hand it back for review” ends at delivery, even with
 an existing approval. The responsible implementer watches pending checks
 and, where needed, review events. It releases monitoring before handoff.
+
+“Open the PR, request my review and address my feedback. Leave the
+merge decision to me.” For new supervised PR work that authorizes
+follow-up fixes, pushes and re-review, this is the default. A planner
+can launch it with those same permissions. An explicit earlier stop
+wins. Existing assignments keep their original limits.
+
+The implementer keeps one watch after CI passes. It reads review bodies
+even when there are no inline threads, checks the author and current
+diff, fixes in-scope findings and repeats tests, independent review and
+CI as applicable. It requests review again when needed. After verifying
+your approval of the current head and checking for holds, it stops
+watching and reports the head for your decision. It never merges or
+closes the issue. Stopping the assignment, closing the PR or merging
+elsewhere also ends monitoring.
 
 “Stay responsible for this PR through owner review and land it after
 approval” selects [approval-driven START](../plugins/ticket-workflow/skills/ticket-workflow/phases/t3-start.md)
@@ -252,6 +268,28 @@ responsibility. Only a qualifying GitHub approval can trigger shared
 FINISH on this route. Holds, missing evidence or a changed diff prevent
 landing. On merge, closure or explicit release check the actual issue
 state and confirm monitoring stopped.
+
+#### Watch coverage and recovery
+
+T3's `watch_pull_request` describes `until: merged` as keeping a thread
+working until merge, closure or unwatch. It lists new comments and reviews
+as wake sources. The setting grants no permission to merge. The feedback
+route needs those wakes beyond green checks, visible registration and
+confirmed unwatch. A host offering only check completion needs upstream
+support for continued review wakes and verifiable release. If coverage
+fails, check GitHub yourself, including review bodies, and tell the
+original thread “Reconcile feedback since the last sweep on this PR.”
+After release, explicitly authorize any further work and its stopping
+point. Unwatch ends coverage regardless of whether the link is retained.
+
+**Supervised live validation plan (unrun).** With separate permission
+and distinct owner and implementer accounts, use a test PR assigned
+through feedback. Verify one active merged-mode watch after green CI
+and the owner request. Submit a body-only request for changes then
+confirm a wake, one fix, fresh checks and re-review. Approve the new
+head. Verify the decision report, absent watch, open PR and open issue.
+Record any missed wake and test manual reconciliation. The offline
+tests exercise decisions, not host delivery.
 
 The [#472 run](https://github.com/maguerrieri/claude-toolbox/pull/472)
 observed an approval wake with distinct accounts on an unstacked PR.
@@ -266,8 +304,8 @@ and transfer. Live catch-up, stacked waits and recovery remain unverified.
 For an independently authorized launch, the planner and issue thread can
 arrange [private milestone reports](../plugins/ticket-workflow/skills/ticket-workflow/t3-return.md)
 at launch. Both must recover the original host records before use. The
-issue thread reports blockers and review readiness. Only a landing
-assignment keeps its watch through approval. After review-only handoff
+issue thread reports blockers and review readiness. Feedback and landing
+assignments keep their watch through approval. After review-only handoff
 a later merge or closure needs a separate resume for the issue thread
 to observe and report it. Missing evidence leaves the report local.
 Delegated work continues to use native completion. Live delivery remains

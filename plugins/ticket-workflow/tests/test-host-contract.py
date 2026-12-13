@@ -153,6 +153,49 @@ class HostContract(unittest.TestCase):
         self.assertTrue({"workflow", "spawn", "marker", "charter", "messaging", "backend",
                          "tracker", "profile", "assignment", "supervised START"} <= resources.keys())
 
+    def test_feedback_lifetime(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        for extra, result in [("", "feedback"), ("handoff", "review"),
+                              ("existing", "retain"), ("conflict", "stop")]:
+            facts = "new supervised reviewAllowed fixes " + extra
+            self.assertEqual(decide(assignment, "Delivery facts", facts.split()), result)
+        self.assertEqual(decide(assignment, "Delivery facts",
+                                "new supervised reviewAllowed".split()), "review")
+        for extra in ("", "plannerLaunched", "delegate", "landing", "draftPR",
+                      "local", "reviewHandoff"):
+            facts = "verified supervised feedback " + extra
+            self.assertEqual(decide(phase, "Assignment facts", facts.split()),
+                             "follow" if extra in ("", "plannerLaunched") else "stop")
+
+        def sweep(facts):
+            return decide(phase, "PR facts", ("feedback " + facts).split())
+
+        # Green CI, request, body-only changes, duplicate, push, re-request.
+        for facts, expected in [
+            ("checks", "until: merged"), ("ready", "request"),
+            ("ready reported", "until: merged"),
+            ("changes ready approved", "fix"), ("changes held", "until: merged"),
+            ("changes blocked", "report"), ("review", "until: merged"),
+            ("ready candidate", "request"), ("ready reported", "until: merged"),
+            ("ready reported approved", "decision"),
+            ("ready approved held", "until: merged"),
+            ("ready approved blocked", "report"), ("terminal changes", "release"),
+            ("terminal approved", "release"), ("landing ready candidate", "report"),
+        ]:
+            self.assertEqual(sweep(facts), expected, facts)
+        for facts, expected in [
+            ("verified applicable body", "address"), ("verified applicable comment", "address"),
+            ("verified applicable duplicate", "skip"), ("verified stale", "recheck"),
+            ("verified applicable unknown", "block"), ("verified", "block"),
+        ]:
+            self.assertEqual(decide(phase, "Feedback facts", facts.split()), expected)
+        self.assertEqual(decide(phase, "Final facts",
+                                "feedback owner current clean ready gate pinned".split()), "stop")
+        for event in ("merged outstanding", "closedUnmerged", "revoked"):
+            self.assertEqual(decide(phase, "Terminal facts",
+                                    ("feedback " + event).split()), "release")
+
     def test_t3_lifetime(self):
         doc = (self.skill / "phases/t3-start.md").read_text()
         for facts, expected in [

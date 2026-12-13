@@ -34,7 +34,7 @@ locally and reconcile on the next authorized turn.
 On entry, resume, compaction, wake and before every send or receipt,
 recover the original authorization and both sides of that binding from
 trusted private host history. Match every field and recheck assignment
-limits and ownership. After review-only unwatch there is no coverage.
+limits and ownership. After any unwatch there is no coverage.
 Only on an authorized resume may a later terminal event be observed and
 reported within the original reporting permission. Reconcile outstanding
 delivery without reopening released work.
@@ -84,8 +84,16 @@ merge by this very thread. Do not wait for a watch to echo the change.
 | closed | closed |
 | cleanupFailed | blocked |
 | blocked | blocked |
+| feedback approved ready | decision |
 | ready | ready |
 | | none |
+
+For feedback, report ready once per head at the owner request and
+say whether monitoring is active or still needs registration. A verified
+approval at final handoff after confirmed release is a distinct **decision**
+event. Ask the owner to decide on merge. Never repeat ready for a duplicate
+wake or send routine progress. If registration fails, surface the gap
+locally and reconcile a blocked report on the next authorized turn.
 
 A failed or uncertain watch release or cleanup is **cleanupFailed**.
 Report it as a blocker in place of readiness. For a terminal PR keep

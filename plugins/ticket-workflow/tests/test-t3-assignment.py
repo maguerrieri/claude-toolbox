@@ -74,6 +74,11 @@ class Assignment(unittest.TestCase):
                     provider="codex", model="chosen", plannerCheck="check independent",
                     reporting=True, harness="codex", scope="review delivery")
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
+        feedback = dict(work, delivery="feedback", scope="fix owner feedback")
+        self.assertEqual(self.decide(feedback, feedback, "follow"), "follow")
+        self.assertEqual(self.decide(work, feedback, "follow"), "refuse")
+        for op in ("land", "handoff-local", "handoff-draftPR"):
+            self.assertEqual(self.decide(feedback, feedback, op), "refuse")
         remote = dict(work, originEnvironmentId="remote")
         self.assertEqual(self.decide(remote, remote, "deliver"), "refuse")
         local = dict(work, delivery="local")
