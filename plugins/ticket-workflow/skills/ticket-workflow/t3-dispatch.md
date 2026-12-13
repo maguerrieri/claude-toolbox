@@ -66,7 +66,9 @@ mark unknown. Never use unattended create-on-error.
 
 Attach only new, verified, authorized evidence to the single exact match,
 after checking existing comments. Reuse its link without another write
-otherwise. Confirm the tracker result, link the issue and return its URL.
+otherwise. Confirm the tracker result and link the issue. For an authorized
+epic child only, run the separate membership check below before returning
+its URL. Even if linking fails, retain and report the resolved issue.
 Reconcile uncertain effects against history and tracker before retry,
 requiring proof of non-acceptance. Stop on closed or conflicting scope
 for owner direction. File only ends here without dispatch or any START,
@@ -105,10 +107,40 @@ Use FETCH, EPIC_CHILDREN and DEPS against the approved units on every
 pass. Return the dependency order and blockers. This operation alone
 permits no tracker writes, launch or follow-up.
 
+### Confirm child membership
+
+Apply this step only under an explicit mandate to file children of this
+epic. Keep the confirmed create or reuse result privately before linking.
+Verify the target and parent with FETCH and the epic's complete
+EPIC_CHILDREN list. Use the same membership mechanism throughout.
+An existing member needs no write. Require authority for the specific
+relationship, including for a reused match. Ordinary filing or evidence
+attachment grants no such change.
+
+| Membership | Action |
+| --- | --- |
+| unknown | stop |
+| conflicting | stop |
+| member | retain |
+| absent authorized supported | link |
+| | stop |
+
+For **link**, add just this child once. Use GitHub's native sub-issue
+relationship for a new epic, or its existing task list, label or
+milestone when applicable. For Jira use the project's parent or Epic
+Link field. Preserve unrelated content and other relationships. Stop
+if the write could overwrite concurrent work, change an existing parent,
+or needs missing permission or tools. Re-read FETCH and EPIC_CHILDREN
+after linking and on recovery. Require confirmed membership before
+mapping or dispatch. Reconcile uncertain writes before retrying under
+File once. A blocked link leaves the same issue pending, never a second
+create. Report it as a unit blocker under t3-return.md.
+
 Keep **units** immutable as approved, including drafts. Maintain a
 separate private one-to-one mapping of each unit to its verified issue
-ID (identity for existing issues). Append only after a confirmed tracker
-result under the filing grant. Before each operation recover prior entries,
+ID (identity for existing issues). Append only after verified membership
+and a confirmed tracker result. An already authorized existing member
+requires no filing grant. Before each operation recover prior entries,
 verify them against tracker history and the original plan, and require
 the same mapping for every resolved unit. Bind only that unit's entry
 to its child. Stop on a missing, conflicting or reassigned ID. Escalate additions,

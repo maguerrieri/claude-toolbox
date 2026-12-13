@@ -79,6 +79,12 @@ class Assignment(unittest.TestCase):
                 return result
         self.fail(facts)
 
+    def test_description_limit(self):
+        description = self.entry.split("description: >-\n", 1)[1].split("\n---", 1)[0]
+        folded = " ".join(line.strip() for line in description.splitlines())
+        self.assertLessEqual(len(folded), 1024)
+        self.assertIn("T3 planner or epic coordinator", folded)
+
     def test_orchestration(self):
         epic = dict(self.plan, role="epic-coordinator", epic=7, units="42 43",
                     origin="planner", mandate="owner", launchRecord="launch",
@@ -132,6 +138,12 @@ class Assignment(unittest.TestCase):
                               ("clear match conflicting", "stop"),
                               ("unknown clear absent", "stop"), ("ambiguous", "stop")]:
             self.assertEqual(route("Duplicate", facts), result)
+        for facts, action in [("absent authorized supported", "link"),
+                              ("member authorized supported", "retain"),
+                              ("absent supported", "stop"),
+                              ("absent authorized supported unknown", "stop"),
+                              ("member conflicting", "stop")]:
+            self.assertEqual(route("Membership", facts), action)
         for request in ("approved concrete", "file implement", "existing fixes"):
             self.assertEqual(route("Request", request), "resolve")
         self.assertEqual(route("Request", "approved"), "advise")

@@ -244,7 +244,8 @@ For example, for a project like Sonder, the owner can ask the planner:
 
 > File the agreed epic and launch a separate supervised coordinator
 > thread for it. I authorize that coordinator to file the two children
-> in the approved plan and launch a separate supervised implementation
+> in the approved plan, link each new or reused issue to this epic,
+> and launch a separate supervised implementation
 > thread for each, in dependency order. Implement, test, push and open
 > PRs through CI and owner review. Orchestrate corrections within the
 > agreed caps. Report privately from each child to the coordinator and
@@ -272,6 +273,8 @@ test project with a fresh installation, record tool outcomes privately.
    evidence and interrupted create. Verify one issue, no role change
    and no launch. Repeat concrete approval with and without a grant.
 2. Try the epic example with child authority withheld, then granted.
+   Test a closed duplicate before filing and an interrupted membership
+   update. Verify the unit blocker and reuse the resolved ID on recovery.
    Check the coordinator's owner evidence, dependency order, child
    claims and report destinations. Add an unapproved child and verify
    it stays idle. Revoke the mandate and check that dispatch stops.
