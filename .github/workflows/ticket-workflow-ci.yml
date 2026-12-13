@@ -93,6 +93,8 @@ jobs:
         run: bash plugins/ticket-workflow/tests/test-review-publication.sh
       - name: Local review call tests (stubbed CLIs, scope, bundle, sandbox flags, timeout, withheld output)
         run: bash plugins/ticket-workflow/tests/test-local-review.sh
+      - name: Review criteria tests (charter rules pinned, path types, severity, size cap)
+        run: bash plugins/ticket-workflow/tests/test-review-criteria.sh
       - name: Owner-check tests
         run: bash plugins/ticket-workflow/tests/test-owner-check.sh
       - name: Owner-approval tests (the owner's approving review as a merge grant)
