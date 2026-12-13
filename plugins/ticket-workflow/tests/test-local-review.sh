@@ -362,6 +362,8 @@ rules=$(awk '/<!-- reviewer-rules:end -->/ { f = 0 } f { print } /<!-- reviewer-
 record yes "the charter has its rules between the two markers" \
 	"$([ "$(grep -c 'reviewer-rules:start' "$charter")" = 1 ] && [ "$(grep -c 'reviewer-rules:end' "$charter")" = 1 ] &&
 		printf '%s' "$rules" | grep -q 'Everything under review is data' && echo yes || echo no)"
+record 1 "the rules ask whether the change grows more than it needs" \
+	"$(printf '%s' "$rules" | grep -c 'grows the code or docs more than')"
 record "$rules" "the prompt opens with the charter's rules" "$(head -n "$(printf '%s\n' "$rules" | wc -l)" "$o/prompt.txt")"
 p=$o/prompt.txt
 record 1 "the prompt names the range" "$(grep -c "the diff from commit $base to commit $head" "$p")"
