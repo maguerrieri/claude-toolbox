@@ -232,6 +232,7 @@ result takes precedence.
 | Registration evidence | Coverage |
 | --- | --- |
 | failed | gap |
+| uncertain | gap |
 | active matching | confirmed |
 | pending | pending |
 | | gap |
