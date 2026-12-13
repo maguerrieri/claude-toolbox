@@ -101,7 +101,13 @@ Use FETCH, EPIC_CHILDREN and DEPS against the approved units on every
 pass. Return the dependency order and blockers. This operation alone
 permits no tracker writes, launch or follow-up.
 
-Map authorized drafts to verified IDs after filing. Escalate additions,
+Keep **units** immutable as approved, including drafts. Maintain a
+separate private one-to-one mapping of each unit to its verified issue
+ID (identity for existing issues). Append only after a confirmed tracker
+result under the filing grant. Before each operation recover prior entries,
+verify them against tracker history and the original plan, and require
+the same mapping for every resolved unit. Bind only that unit's entry
+to its child. Stop on a missing, conflicting or reassigned ID. Escalate additions,
 cycles, changed membership, unclear claims and unsupported stacks. Wait
 for verified prerequisites and a supported base. Reserve each share of
 the common cap before dispatch and debit usage once across recovery.
@@ -129,12 +135,15 @@ current host restrictions first. No generic fallback.
 | held | pause |
 | exhausted | pause |
 | helper | pause |
+| current authorized bound delegated active stop cancel | cancel task |
 | delegated | inspect |
 | current authorized bound budget independent stop interrupt running | interrupt |
 | stop | pause |
 | busy | inspect |
 | waiting | inspect |
 | complete | retain |
+| current authorized bound budget independent steerRequest running | steer |
+| current authorized bound budget independent resumeRequest stopped outstanding | resume |
 | current authorized bound budget independent orchestration running | steer |
 | current authorized bound budget independent orchestration stopped outstanding | resume |
 | current authorized bound budget exclusive bounded | handoff |
@@ -152,7 +161,13 @@ uncertain writer into a fresh launch. Inspect queued work without resending.
 
 **Independent** means a verified independent thread. For an existing
 delegated task use only the backend's task lifecycle, including separate
-cancellation permission. Never resume an ended ticket task by send.
+cancellation permission. **Cancel task** requires check cancellation
+and the verified active taskId. Use `task_cancel` and verify the outcome.
+Never resume an ended ticket task by send.
+
+**steerRequest** and **resumeRequest** mean a current explicit owner
+request for that single action on this exact binding, including after
+a launch-only grant. Neither grants the other or ongoing orchestration.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
