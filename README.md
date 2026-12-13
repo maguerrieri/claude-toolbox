@@ -184,15 +184,16 @@ dependencies; install them separately).
 
 Prefer the original implementer with current permission to continue.
 A shared delegate inherits its caller's checkout. An isolated delegate
-starts fresh. Neither can select a sibling checkout. After a verified
-handoff, a separately authorized independent thread can select the
-existing project worktree. Check the [workspace rules](plugins/spawn/skills/spawn/backends/t3.md#workspace)
+starts fresh. Neither can select a sibling checkout. A separately authorized
+independent thread can select an existing project worktree when it is
+vacant or after the prior owner confirms release. Check the [workspace rules](plugins/spawn/skills/spawn/backends/t3.md#workspace)
 before dispatch and verify the actual binding again before editing.
 These are agent instructions. T3 still controls permissions and prompts.
 
 To validate #521 offline, run `python3 plugins/spawn/tests/test-t3-backend.py`
-and `python3 plugins/ticket-workflow/tests/test-t3-assignment.py`. Both
-Writ follow-ups must reject the planner's checkout. To measure any effect
+and `python3 plugins/ticket-workflow/tests/test-t3-assignment.py`. The two synthetic
+follow-ups check that the routing table requires an explicit workspace
+match before allowing edits. To measure any effect
 on approvals in a separately authorized trial, use a disposable project,
 keep provider, mode and edit constant, and record the host path, Git root,
 branch and approval events separately. Stop before any mismatched write.

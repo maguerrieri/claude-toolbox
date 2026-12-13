@@ -156,9 +156,16 @@ delegation is available.
 | local draftPR | refuse |
 | local push | refuse |
 | local newDraft | refuse |
-| foregroundOwner authorized sameIssue bounded exclusive local | local |
-| foregroundOwner authorized sameIssue bounded exclusive reviewOwner push newDraft draftPR | draftPR |
+| foregroundOwner authorized sameIssue bounded exclusive sameTarget local | local |
+| foregroundOwner authorized sameIssue bounded exclusive sameTarget reviewOwner push newDraft draftPR | draftPR |
 | | refuse |
+
+For **sameTarget** match every field between the parent's actual binding,
+the authorized target and the shared task on dispatch, receipt and recovery.
+
+| Transfer record | Matching facts |
+| --- | --- |
+| sameTarget | repository checkout branch cleanupOwner |
 
 - **foregroundOwner** requires the responsible supervised foreground
   implementer and **authorized** the user's explicit delegation request
