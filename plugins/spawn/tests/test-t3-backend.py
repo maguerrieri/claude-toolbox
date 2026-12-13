@@ -207,14 +207,18 @@ class Independent(unittest.TestCase):
                          "thread")
 
     def test_existing_write_target(self):
-        caller = ("writ", "/trees/950", "issue-950")
+        fields = dict(rows(DOC, "Target record"))["matched"].split()
+        caller = dict(project="project", repository="writ", checkout="/trees/950",
+                      branch="issue-950", cleanupOwner="host")
         for issue in (991, 993):
-            target = ("writ", f"/trees/{issue}", f"issue-{issue}")
+            target = dict(caller, checkout=f"/trees/{issue}", branch=f"issue-{issue}")
             for actual, route, expected in [
                 (caller, "shared transfer", "stop"),
-                ((target[0], caller[1], target[2]), "original resume", "stop"),
-                ((target[0], target[1], caller[2]), "independent released", "stop"),
-                (("other", *target[1:]), "shared transfer", "stop"),
+                (dict(target, checkout=caller["checkout"]), "original resume", "stop"),
+                (dict(target, branch=caller["branch"]), "independent released", "stop"),
+                (dict(target, repository="other"), "shared transfer", "stop"),
+                (dict(target, project="other"), "original resume", "stop"),
+                (dict(target, cleanupOwner=None), "independent vacant", "stop"),
                 (target, "isolated", "stop"),
                 (target, "shared transfer", "shared"),
                 (target, "shared", "stop"),
@@ -229,7 +233,8 @@ class Independent(unittest.TestCase):
                 (target, "original resume unknown", "stop"),
             ]:
                 with self.subTest(issue=issue, actual=actual, route=route):
-                    facts = route + (" matched" if actual == target else "")
+                    matched = all(actual.get(k) and actual[k] == target[k] for k in fields)
+                    facts = route + (" matched" if matched else "")
                     self.assertEqual(self.decide("Existing write facts", facts), expected)
 
     def test_existing_write_conflicts(self):
@@ -351,7 +356,11 @@ class Workspace(unittest.TestCase):
     def test_existing_writer_recovery(self):
         rules = " ".join(section(DOC, "Workspace").split())
         self.assertIn("last verified inventory plus subsequent authorized work", rules)
-        self.assertIn("both planner and writer", rules)
+        self.assertIn("actual spawner or handoff parent", rules)
+        self.assertIn("without confirmed release, stop", rules)
+        self.assertIn("reconstruct a missing inventory", rules)
+        self.assertIn("initial *Workspace* inventory", section(DOC, "Handles"))
+        self.assertIn("unrestricted read-only generic work", section(DOC, "Launch"))
         self.assertIn("`t3-assignment.md` **cleanupOwner** recovery", rules)
         self.assertIn("new reservation", rules)
         self.assertIn("send the full new assignment to that same child", rules)

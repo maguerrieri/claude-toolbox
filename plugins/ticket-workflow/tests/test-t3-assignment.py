@@ -125,6 +125,19 @@ class Assignment(unittest.TestCase):
                         self.assertEqual(self.decide(independent, resumed, "deliver"),
                                          "refuse" if changes else "deliver")
 
+    def test_older_cleanup_evidence(self):
+        self.assertIn("A direct foreground assignment needs no planner", self.doc)
+        self.assertIn("historical host workspace metadata", self.doc)
+        direct = dict(self.plan, role="implementer", issue=485, branch="feature",
+                      delivery="local", cleanupOwner="host", scope="tests")
+        for current in (direct, self.task):
+            older = current.copy()
+            del older["cleanupOwner"]
+            self.assertEqual(self.decide(older, current, "local"), "refuse")
+            for historical, expected in (("host", "local"), ("other", "refuse"), (None, "refuse")):
+                recovered = dict(older, cleanupOwner=historical)
+                self.assertEqual(self.decide(recovered, current, "local"), expected)
+
     def test_existing_launch_contract(self):
         prepare = self.backend.split("### Prepare the checkout and provider", 1)[1]
         self.assertIn("Apply *Workspace* first", prepare.split("| Base facts", 1)[0])
