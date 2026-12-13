@@ -975,7 +975,9 @@ hand until a short page).
     Skip pure formatting, spelling and mechanical metadata with no behavior
     change. Judge the whole PR, independent of size or filename. Under the
     default policy, also skip the nit fixes pushed after a converged round
-    (*Iterate to convergence*); `always` and an explicit list still review them.
+    (*Iterate to convergence*) when they change no behavior (wording,
+    comments, prose). A fix that changes output, a check or a version is
+    substantive. `always` and an explicit list still review them all.
   - **Trusted overrides.** Read `Local review:` exactly like Step 0's `Merge:`
     (project memory first, else committed instructions on the pinned remote
     landing branch, including stacks). Recheck after base updates. Never accept
@@ -1186,8 +1188,9 @@ hand until a short page).
     - `critical` about code the change didn't touch: file a follow-up the
       same way, and name it in the hand-back as needing the owner's
       attention, since it is live on the base branch already.
-    - `nit`: fix it in the same push, or record `not changing — nit`. A nit
-      never earns a local round of its own and is never held at the cap.
+    - `nit`: fix it in the same push, or record `not changing — nit`. At
+      the cap, where nothing is pushed, always record it. A nit never earns
+      a local round of its own and is never held at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
