@@ -524,8 +524,9 @@ class Assignment(unittest.TestCase):
         self.assertIn("recover-links", self.entry)
         self.assertIn("recheck completed links", self.entry.split("---")[1])
         self.assertEqual(self.decide(self.plan, self.plan, "recover-links"), "check links")
-        for assignment in (self.task, dict(self.plan, active=False),
-                           dict(self.plan, role="implementer", delivery="review")):
+        implementer = dict(self.plan, role="implementer", issue=513, delivery="review")
+        self.assertEqual(self.decide(implementer, implementer, "deliver"), "deliver")
+        for assignment in (self.task, dict(self.plan, active=False), implementer):
             self.assertEqual(self.decide(assignment, assignment, "recover-links"), "refuse")
 
     def test_recovery(self):

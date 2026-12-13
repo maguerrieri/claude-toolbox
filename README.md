@@ -189,9 +189,12 @@ is pending. Its issue stays linked until the tracker confirms resolution
 and every associated PR is finished. Manual and uncertain links stay put.
 Review delivery leaves open work linked. A planner can recheck its own
 links on your request after a later merge, even if the implementer stopped
-at review. Unfinished checks are recorded privately during an active
-assignment. After release, the owner clears remaining
-links manually once the work is complete. Other hosts do nothing.
+at review. Recovery requires both threads to remain unarchived, their
+launch history to be available and a verified report to have been recorded.
+If any of that evidence is missing, the planner leaves the links in place
+and explains why. Unfinished checks are recorded privately during an active
+assignment. After release, the owner clears remaining links manually once
+the work is complete. Other hosts do nothing.
 The decision tables have offline coverage.
 Live removal and concurrent changes between listing and removal are unverified.
 
