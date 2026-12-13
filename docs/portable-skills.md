@@ -308,7 +308,10 @@ For an independently authorized launch, the planner and issue thread can
 arrange [private milestone reports](../plugins/ticket-workflow/skills/ticket-workflow/t3-return.md)
 at launch. Both must recover the original host records before use. The
 issue thread reports blockers and review readiness. Feedback and landing
-assignments keep their watch through approval. After review-only handoff
+assignments keep their watch through approval. For a feedback decision
+the planner checks the current held findings against the implementer's
+count and references, including local reviews and the PR body's self-review.
+Approval leaves those decisions to the owner. After review-only handoff
 a later merge or closure needs a separate resume for the issue thread
 to observe and report it. Missing evidence leaves the report local.
 Delegated work continues to use native completion. Live delivery remains
