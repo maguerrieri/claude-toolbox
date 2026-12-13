@@ -61,6 +61,10 @@ class Assignment(unittest.TestCase):
             fields = dict(self.rows("Launch record"))["independent"].split()
             edge = [current.get("originRole"), current["role"], current.get("originCheck")]
             matches = matches and edge in self.rows("Origin role")
+            if current.get("originRole") == "epic-coordinator":
+                fields += dict(self.rows("Upstream"))["epic-coordinator"].split()
+                matches = (matches and current.get("plannerCheck") == "check epic"
+                           and current.get("unitMap", {}).get(current.get("unit")) == current.get("issue"))
             matches = (matches and original.get("launch") == current.get("launch") == "independent"
                        and current.get("originEnvironmentId") == current["environmentId"]
                        and current.get("delivery") in allowed and all(
@@ -138,6 +142,11 @@ class Assignment(unittest.TestCase):
                     self.assertEqual(route("Dispatch", loss + " " + facts), "pause")
             self.assertEqual(route("Dispatch", grant + actor + " independent running"), "pause")
             self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
+        self.assertEqual(route("Dispatch", grant + "independent steerRequest running"), "steer")
+        self.assertEqual(route("Dispatch", grant + "independent resumeRequest stopped outstanding"), "resume")
+        self.assertEqual(route("Dispatch", grant + "independent resumeRequest running"), "pause")
+        self.assertEqual(route("Dispatch", grant + "delegated active stop cancel"), "cancel task")
+        self.assertEqual(route("Dispatch", grant + "delegated active stop"), "inspect")
         self.assertEqual(route("Dispatch", grant + "independent stop interrupt running"), "interrupt")
         self.assertEqual(route("Dispatch", grant + "delegated orchestration stopped outstanding"), "inspect")
         self.assertEqual(route("Dispatch", grant + "fresh"), "ask")
@@ -185,7 +194,15 @@ class Assignment(unittest.TestCase):
         for op in ("deliver", "local", "land", "handoff-local", "handoff-draftPR"):
             self.assertEqual(self.decide(direct, direct, op), "refuse")
             self.assertEqual(self.decide(feedback, feedback, op), "refuse")
-        child = dict(work, originRole="epic-coordinator")
+        unbound = dict(work, originRole="epic-coordinator")
+        self.assertEqual(self.decide(unbound, unbound, "deliver"), "refuse")
+        child = dict(unbound, epic=7, plannerRequest="owner", coordinatorLaunch="original",
+                     plannerCheck="check epic", unit="draft A", unitMap={"draft A": 484})
+        for key in dict(self.rows("Upstream"))["epic-coordinator"].split():
+            incomplete = {k: v for k, v in child.items() if k != key}
+            self.assertEqual(self.decide(incomplete, incomplete, "deliver"), "refuse")
+        remapped = dict(child, unitMap={"draft A": 485})
+        self.assertEqual(self.decide(remapped, remapped, "deliver"), "refuse")
         self.assertEqual(self.decide(child, child, "deliver"), "deliver")
         wrong = dict(child, originCheck="check epic")
         self.assertEqual(self.decide(wrong, wrong, "deliver"), "refuse")

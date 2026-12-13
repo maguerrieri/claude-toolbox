@@ -120,7 +120,22 @@ operations. Neither planner nor coordinator launches qualify for landing.
 | --- | --- |
 | independent | ownerRequest projectId provider model originRole originCheck reporting |
 
-Require the exact edge below. Verify both edges for a child.
+Require the exact edge below. For an implementer launched by a
+coordinator, also match the upstream facts below before any operation.
+
+| Upstream | Matching facts |
+| --- | --- |
+| epic-coordinator | epic plannerRequest coordinatorLaunch plannerCheck unit unitMap |
+
+Recover the complete planner-to-coordinator assignment from the original
+planner request and coordinator launch. Apply these same binding checks
+to that record, requiring plannerCheck **check epic**, the same environment,
+project and epic, and the coordinator as this child's immediate origin.
+Match the approved unit and its verified mapping to this issue. The
+child may verify an explicit request in that upstream planner history
+only when the host accepts it for this actor and unit under t3-dispatch.md.
+Otherwise verify the owner's local request in the coordinator thread.
+Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |
 | --- | --- | --- |
@@ -192,6 +207,7 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | file | check file |
 | foreground | planner | verified | * | launch-coordinator | check epic |
 | foreground | planner | verified | * | correct-local | check correction |
+| foreground | planner | verified | * | cancel-correction | check cancellation |
 | foreground | epic-coordinator | verified | * | inspect | context |
 | foreground | epic-coordinator | verified | * | coordinate | check epic scope |
 | foreground | epic-coordinator | verified | * | file | check file |
@@ -233,6 +249,11 @@ the request through the installed spawn skill's T3 checks. Stop if the
 backend is unavailable. Allow only read-only findings or draft text in
 the reply. No edits, workspace changes, push, PR, further delegation or
 independent launch. Inspection alone never launches.
+
+**check cancellation** requires the original verified correction task,
+its active binding and separate current owner permission to cancel it.
+Use the delegated cancellation row in t3-dispatch.md. Reconcile partial
+work and require verified writer release before any further transfer.
 
 **check correction** requires the bounded correction conditions in
 t3-dispatch.md before reservation and on receipt and recovery. For a
