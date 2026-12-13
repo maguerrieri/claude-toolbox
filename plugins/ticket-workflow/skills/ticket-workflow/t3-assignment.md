@@ -324,18 +324,7 @@ request check every effect separately before acting.
 | --- | --- | --- | --- | --- | --- |
 | foreground | planner | verified | * | inspect | context |
 | foreground | planner | verified | * | plan | plan |
-| foreground | planner | verified | * | file | check file |
-| foreground | planner | verified | * | launch-coordinator | check epic |
-| foreground | planner | verified | * | correct-local | check correction |
-| foreground | planner | verified | * | cancel-correction | check cancellation |
-| foreground | planner | verified | * | cancel-helper | check cancellation |
-| foreground | epic-coordinator | verified | coordination | inspect | context |
-| foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
-| foreground | epic-coordinator | verified | coordination | file | check file |
-| foreground | epic-coordinator | verified | coordination | launch-independent | check independent |
-| foreground | epic-coordinator | verified | coordination | steer-independent | check independent |
-| foreground | epic-coordinator | verified | coordination | resume-independent | check independent |
-| foreground | epic-coordinator | verified | coordination | stop-independent | check independent |
+| foreground | planner | verified | * | recover-links | check links |
 | foreground | planner | verified | * | delegate-bounded | check spawn |
 | foreground | planner | verified | * | launch-independent | check independent |
 | foreground | planner | verified | * | steer-independent | check independent |
@@ -448,13 +437,19 @@ gate needs an unavailable or unauthorized effect.
 
 ## Permission to manage completed links
 
-Apply this additional first-match check on every entry, receipt, recovery
-and immediately before removal. It permits only `link-completion.md` and
+**check links** permits only the owner's separate request in the verified
+planner thread to enter `t3-return.md`'s *Planner link recovery*. It grants
+no removal by itself. For all routes, apply this additional first-match
+check on entry, receipt, recovery and immediately before removal.
+It permits only `link-completion.md` and
 its host operation. No delegate, inspection or local-only route inherits
 this permission. **verified** requires the original foreground assignment
 checks above. Select exactly one route from verified planner receipt or
-plan recovery (**planner**) or the implementer's **deliver** or **land**
-result. **active** requires continued responsibility in this same thread.
+owner recovery (**planner**) or the implementer's **deliver** or **land**
+result. Use only the current operation and delivery. **localOnly**,
+**draftOnly** and **inspectOnly** mean the current route is limited to
+that endpoint. Never import facts from past inspections or handoffs.
+**active** requires continued responsibility in this same thread.
 Use **assignmentReleased** for assignment release, independent of watch state.
 
 | Link permission | Result |
@@ -464,9 +459,9 @@ Use **assignmentReleased** for assignment release, independent of watch state.
 | planner land | refuse |
 | deliver land | refuse |
 | delegate | refuse |
-| local | refuse |
-| draftPR | refuse |
-| inspect | refuse |
+| localOnly | refuse |
+| draftOnly | refuse |
+| inspectOnly | refuse |
 | revoked | refuse |
 | transferred | refuse |
 | assignmentReleased | refuse |

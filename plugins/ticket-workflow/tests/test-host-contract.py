@@ -563,7 +563,7 @@ class HostContract(unittest.TestCase):
             for missing in grant:
                 self.assertEqual(decide(assignment, "Link permission", grant - {missing}), "refuse")
             stops = {"revoked", "transferred", "assignmentReleased", "conflict", "optOut",
-                     "delegate", "local", "draftPR", "inspect", "planner", "deliver", "land"}
+                     "delegate", "localOnly", "draftOnly", "inspectOnly", "planner", "deliver", "land"}
             for stop in stops - {route}:
                 self.assertEqual(decide(assignment, "Link permission", grant | {stop}), "refuse")
         for file, guards in {
@@ -602,6 +602,14 @@ class HostContract(unittest.TestCase):
                 for missing in clear:
                     self.assertEqual(decide(policy, "Completion facts", facts - {missing}),
                                      "keep", (state, missing))
+
+    def test_reclosure(self):
+        doc = (self.skill / "link-completion.md").read_text()
+        self.assertIn("latest reopen", doc)
+        closed = {"issue", "closed", "allFinished", "fresh", "released", "clean",
+                  "postMergeDone", "dependenciesDone"}
+        self.assertEqual(decide(doc, "Completion facts", closed | {"reopened"}), "keep")
+        self.assertEqual(decide(doc, "Completion facts", closed), "complete")
 
     def test_stack_recovery(self):
         policy = (self.skill / "link-completion.md").read_text()
@@ -661,6 +669,10 @@ class HostContract(unittest.TestCase):
         # A ready event is no longer current after the owner merges.
         event = {"sender", "intent", "duplicate", "stale"}
         self.assertEqual(decide(receipt, "Receipt facts", event), "ignore")
+        delayed = (event - {"duplicate"}) | {"unseen"}
+        self.assertEqual(decide(receipt, "Receipt facts", delayed), "historical")
+        self.assertEqual(decide(receipt, "Receipt facts", delayed | {"unverified"}), "flag")
+        self.assertIn("owner request to recheck completed links", " ".join(receipt.split()))
         recovery = {"owner", "authorized", "bound", "recorded", "fresh"}
         self.assertEqual(decide(receipt, "Planner recovery", recovery | {"stale"}), "check")
         for missing in recovery:
@@ -680,6 +692,9 @@ class HostContract(unittest.TestCase):
         self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"stale"}), "flag")
         self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"racing"}), "pending")
         self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"unseen"}), "flag")
+        for pair in ("stale current", "duplicate unseen", "unseen pendingLinks"):
+            racing = {"sender", "racing"}.union(pair.split())
+            self.assertEqual(decide(receipt, "Receipt facts", racing), "flag")
         stale = (duplicate - {"current"}) | {"stale"}
         self.assertEqual(decide(receipt, "Receipt facts", stale), "retire")
         self.assertEqual(decide(receipt, "Receipt facts", stale | {"unverified"}), "flag")

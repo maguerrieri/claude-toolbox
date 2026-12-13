@@ -39,9 +39,10 @@ At an independently authorized top-level issue launch (including through
 spawn’s installed T3 backend), the planner must explicitly arrange reporting in both threads.
 Outside that backend, reporting alone requires a separate direct user
 assignment in the new thread before supervised work.
-Keep the installed workflow reference and the instruction to read this
-file only on a host-marked peer wake starting with `T3 issue report v1 | `
-in the planner's private assignment.
+Keep the installed workflow reference in the planner's private assignment.
+Read this file for a host-marked peer wake starting with
+`T3 issue report v1 | ` or an explicit owner request to recheck completed
+links. Keep those entry routes separate.
 Before launch record the planner's own host environment and thread,
 repository, issue, scope, permission to report, any owner landing grant
 verbatim with its item position, and stable launch request ID. On an authorized `t3_thread_launch`, use that clientRequestId,
@@ -373,7 +374,8 @@ head, state, merge commit when applicable and the reported condition.
 Check private disposition history by event key. Missing required evidence
 (including a failed GitHub read) is **unverified**. Mark conflicting facts
 before applying the table. Only proven supersession is **stale** and
-only a matching prior disposition is **duplicate**.
+only a matching prior disposition is **duplicate**. Set **unseen** when
+complete history confirms there is no matching disposition.
 
 Use this table only for peer receipts. Set **pendingLinks** only for
 an unfinished link check recorded against this exact disposition.
@@ -385,13 +387,14 @@ link has no retry. Clear the flag when no unfinished subjects remain.
 | --- | --- |
 | conflicting | flag |
 | unverified | flag |
-| sender racing | pending |
 | stale current | flag |
 | duplicate unseen | flag |
 | unseen pendingLinks | flag |
+| sender racing | pending |
 | sender intent stale duplicate pendingLinks | retire |
 | sender intent current duplicate pendingLinks | recover |
 | pendingLinks | flag |
+| sender intent stale unseen | historical |
 | sender intent stale | ignore |
 | sender intent duplicate | ignore |
 | sender intent current unseen | record |
@@ -472,8 +475,9 @@ instead of replaying the receipt. **owner** requires the owner's local
 request for recovery, never a peer wake. **authorized** requires the
 planner grant in `t3-assignment.md` for this operation. **bound** and
 **recorded** require rechecking both sides of the launch, original sender
-and intent, and the matching verified private disposition. **fresh**
-requires current authoritative evidence for the same bound subjects.
+and intent, and the matching verified private disposition (including
+**historical**). **fresh** requires current authoritative evidence for
+the same bound subjects.
 
 | Planner recovery | Action |
 | --- | --- |
