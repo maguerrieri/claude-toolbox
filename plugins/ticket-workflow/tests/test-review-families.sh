@@ -64,9 +64,23 @@ check unapproved '.runs[0].executedModel="claude-sonnet-5"' '[]' '[.covered[] | 
 check substitute '.runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '["claude","gemini"]'
 check pinned '.runs[0].substitutionAllowed=true | .policy="claude (claude-opus-5)" | .runs[0].executedModel="claude-sonnet-5"' '[]'
 check pending '.runs=[]' '["claude","gemini"]' '.missing'
-neon='.routes[2] |= . + {provider:"antigravity",model:"gemini-4-neon",thoughtLevel:"high"}
- | .runs[2] |= . + {provider:"antigravity",model:"gemini-4-neon",thoughtLevel:"high",
-                    executedModel:"gemini-4-neon-high",effectiveThoughtLevel:"high"}'
+neon='.routes[2] |= . + {provider:"antigravity",driverKind:"antigravity",model:"gemini-4-neon",
+                          thoughtLevel:"high",catalogVariant:"gemini-4-neon-high"}
+ | .runs[2] += .routes[2] | .runs[2] += {executedModel:"gemini-4-neon-high",effectiveThoughtLevel:"high"}'
+future="$neon"' | (.routes[2],.runs[2]) |= . + {model:"gemini-7-example-preview",
+  thoughtLevel:"medium",catalogVariant:"gemini-7-example-preview-medium"}
+ | .runs[2] += {executedModel:"gemini-7-example-preview-medium",effectiveThoughtLevel:"medium"}'
+check "future model and level" "$future" '["claude","gemini"]'
+check "retain planned variant" "$future" '"gemini-7-example-preview-medium"' '.launch[1].catalogVariant'
+for change in 'del(.routes[2].catalogVariant)' 'del(.runs[2].catalogVariant)' \
+ '.routes[2].driverKind="other"' 'del(.runs[2].driverKind)' \
+ '.routes[2].catalogVariant="gemini-7-other-medium"' '.runs[2].catalogVariant="gemini-7-other-medium"' \
+ '.runs[2].executedModel="gemini-7-example-preview-high" | .runs[2].substitutionAllowed=true' \
+ '(.routes[2],.runs[2]) |= . + {thoughtLevel:"turbo",catalogVariant:"gemini-7-example-preview-turbo"}
+  | .runs[2] += {executedModel:"gemini-7-example-preview-turbo",effectiveThoughtLevel:"turbo"}'; do
+ check "future variant withheld: $change" "$future | $change" '["claude"]'
+done
+check "independent real substitution" "$future"' | .runs[2] += {executedModel:"gemini-7-other",substitutionAllowed:true}' '["claude","gemini"]'
 check "Neon High alongside Claude" "$neon" \
  '["high","gemini-4-neon","gemini-4-neon-high",true,["claude","gemini"],[],0]' \
  '[.launch[1].thoughtLevel,.report[1].model,.report[1].executedModel,.report[1].credit,.covered,.missing,.shortfall]'
@@ -82,7 +96,7 @@ for change in 'del(.routes[2].thoughtLevel)' 'del(.runs[2].effectiveThoughtLevel
 done
 check "Neon exact execution still works" "$neon | del(.routes[2].thoughtLevel) | .runs[2].executedModel=.routes[2].model" '["claude","gemini"]'
 check "explain missing effective level" "$neon | del(.runs[2].effectiveThoughtLevel)" \
- '"unverified Neon High thought level"' '.report[1].reason'
+ '"unverified Gemini thought level"' '.report[1].reason'
 other_neon="$neon"' | .routes[2].provider="other" | .runs[2].provider="other"'
 check "other provider needs its own grant" "$other_neon" '"model mismatch"' '.report[1].reason'
 check "other provider authorized substitution" "$other_neon | .runs[2].substitutionAllowed=true" '["claude","gemini"]'

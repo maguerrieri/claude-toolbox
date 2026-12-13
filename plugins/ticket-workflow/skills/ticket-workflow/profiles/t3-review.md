@@ -56,32 +56,41 @@ their local execution path. The profile decides eligibility and credit.
    Do not silently fall back to a different provider or launch method.
    Return all outcomes together to the profile for reconciliation.
 
-## Verify Neon High on automatic reviews
+## Verify Gemini thought levels on automatic reviews
 
-Antigravity 1.5.30's `agy models` lists `gemini-4-neon-high` as
-Gemini 4 Neon (High). T3 exposes `gemini-4-neon` with a `thought_level`
-option. Verify this mapping against the current provider catalog before
-using it. The filter requires the exact instance ID `antigravity`.
-As the caller, verify its `driverKind` is also `antigravity` before
-supplying the evidence. Other provider IDs follow the ordinary substitution
-rules. Check that the grant covers this level and the launch-time
-catalog offers it. Resolve the actual selection, including overrides.
-Use a catalog default only when it demonstrably applies to this launch.
+Use the launch-time catalogs for the approved account. The T3 provider
+instance ID and its `driverKind` must both be `antigravity`. Check the
+grant for the exact Gemini model and selected level. Other provider IDs
+follow the ordinary substitution rules.
 
-For a verified High selection add `"thoughtLevel":"high"` to that allowed
-route before planning. Copy that launch entry including `thoughtLevel`
-into the run as the profile requires. Pass
-the selected level as `target.options.thought_level` when launching.
-Check the matched child and run for the effective option, including any
-host overrides. Only when confirmed add `"effectiveThoughtLevel":"high"`
-to that run alongside the unchanged `executedModel`. Never infer the
-option from the suffix, a later default or the request alone.
+1. In T3's catalog find the exact requested model ID, its label and the
+   available `thought_level` values. Resolve overrides before relying on
+   a default. The filter recognizes `low`, `medium`, `high` and `xhigh`
+   only where that model actually offers the selected value.
+2. Verify a unique entry in the same provider's model inventory
+   (`agy models`) for that model and level. Require the same model label
+   with the level in parentheses and the exact ID formed from the T3 ID,
+   a hyphen and the selected level. For example, Antigravity 1.5.30 lists
+   `gemini-4-neon-high` as Gemini 4 Neon (High) for T3's
+   `gemini-4-neon` (Gemini 4 Neon) at `high`. Never construct evidence
+   from the ID pattern alone. Reject ambiguous labels, conflicting model
+   identities or a catalog from an unrelated account.
+3. Before planning, extend the allowed route with the verified
+   `driverKind`, selected `thoughtLevel` and exact inventory ID
+   `catalogVariant`. Preserve that plan. Pass the launch entry's
+   `thoughtLevel` as `target.options.thought_level`. Copy the launch
+   entry into the run, keeping the original `model` and all three fields.
+4. Check the completed task's options and matched child run for overrides.
+   Record the confirmed level as `effectiveThoughtLevel` and T3's actual
+   `executedModel` unchanged. The request, a later catalog default or the
+   execution suffix alone cannot establish the effective level.
 
-On the `antigravity` provider ID, automatic credit for `gemini-4-neon`
-executed as `gemini-4-neon-high` requires both fields. If the driver
-differs or evidence is missing, omit the unverified fields and report
-the gap. Never set `substitutionAllowed` for this pair on this provider
-ID, even if the driver differs. Never strip suffixes or relax a pin.
+On the `antigravity` ID, an execution spelled as the requested Gemini ID
+plus a recognized level requires all this evidence. If the driver differs
+or evidence is missing, omit unverified fields and report the gap. Never
+set `substitutionAllowed` to rescue a level spelling, including an unknown
+suffix. Reserve it for an independently authorized change to a distinct
+model. Exact IDs and explicit pins keep their usual rules.
 
 ## Publishing from T3
 

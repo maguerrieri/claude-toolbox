@@ -1035,7 +1035,7 @@ hand until a short page).
     successful, substantive answer on the pinned range after verification.
     Other outcomes include `quota`, `failed`, `unavailable` and `refused`.
     Read the second result as a report only. Count distinct `covered` families.
-    For automatic T3 Neon High use the launch and run fields in
+    For automatic T3 Gemini thought levels use the launch and run fields in
     `t3-review.md`. Keep both raw IDs. This verified thought level needs
     no substitution grant. Include any withheld row's `reason` or
     `outcome` in the report.

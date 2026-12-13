@@ -25,7 +25,13 @@ def requests:
 
 def cli_family: {claude:"claude",codex:"gpt",agy:"gemini"}[.reviewer];
 
-def neon: .reviewer == "t3" and .provider == "antigravity" and .model == "gemini-4-neon";
+def thought_levels: ["low","medium","high","xhigh"];
+def antigravity: .reviewer == "t3" and .provider == "antigravity" and (.model | family) == "gemini";
+
+# Reserve these spellings even when the catalog evidence is absent. A
+# substitution grant cannot stand in for proof of the selected option.
+def level_variant($id):
+  .model as $model | any(thought_levels[]; $id == ($model + "-" + .));
 
 def select_route($slot):
   [(.routes // [])[]
@@ -37,7 +43,9 @@ def select_route($slot):
             (.model | family) == cli_family)
    | select(if $slot.family then .reviewer != "agy" and (.model | family) == $slot.family
             else .reviewer == $slot.reviewer and ($slot.pin == null or .model == $slot.pin) end)
-   | if neon and .thoughtLevel == "high" then {reviewer,provider,model,thoughtLevel}
+   | if antigravity and .driverKind == "antigravity" and
+        (.thoughtLevel | IN(thought_levels[])) and .catalogVariant == (.model + "-" + .thoughtLevel)
+     then {reviewer,provider,model,driverKind,thoughtLevel,catalogVariant}
      else {reviewer,provider,model} end][0];
 
 def assess($input; $slot):
@@ -47,10 +55,10 @@ def assess($input; $slot):
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
         .model == $r.model and .head == $input.head and .base == $input.base)] | last) as $run
       | ($run.executedModel | family) as $actual
-      | ($slot.family == "gemini" and ($r | neon) and
-         $run.executedModel == "gemini-4-neon-high") as $high
-      | (if $high then $r.thoughtLevel == "high" and
-           $run.thoughtLevel == $r.thoughtLevel and $run.effectiveThoughtLevel == "high"
+      | ($slot.family == "gemini" and ($r | antigravity and level_variant($run.executedModel))) as $variant
+      | (if $variant then $r.catalogVariant == $run.executedModel and
+           $run.catalogVariant == $r.catalogVariant and $run.driverKind == $r.driverKind and
+           $run.thoughtLevel == $r.thoughtLevel and $run.effectiveThoughtLevel == $r.thoughtLevel
          elif $slot.pin != null then $slot.pin == $run.executedModel
          else $run.executedModel == $r.model or $run.substitutionAllowed == true end) as $modelMatches
       | $r + {expected:($r.model | family), family:$actual, executedModel:$run.executedModel,
@@ -65,7 +73,7 @@ def assess($input; $slot):
         elif $run == null then .reason = "no matching launch and range"
         elif .outcome != "reviewed" then .reason = .outcome
         elif $actual == "unknown" then .reason = "missing or unknown executed model"
-        elif $high and ($modelMatches | not) then .reason = "unverified Neon High thought level"
+        elif $variant and ($modelMatches | not) then .reason = "unverified Gemini thought level"
         elif ($modelMatches | not) then .reason = "model mismatch"
         elif $input.unknown then .reason = "unknown authorship"
         else .reason = "ineligible reviewer or family" end
