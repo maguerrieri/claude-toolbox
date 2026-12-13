@@ -64,68 +64,10 @@ check unapproved '.runs[0].executedModel="claude-sonnet-5"' '[]' '[.covered[] | 
 check substitute '.runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '["claude","gemini"]'
 check pinned '.runs[0].substitutionAllowed=true | .policy="claude (claude-opus-5)" | .runs[0].executedModel="claude-sonnet-5"' '[]'
 check pending '.runs=[]' '["claude","gemini"]' '.missing'
-neon='.routes[2] |= . + {provider:"antigravity",driverKind:"antigravity",model:"gemini-4-neon",
-                          thoughtLevel:"high",catalogVariant:"gemini-4-neon-high"}
- | .runs[2] += .routes[2] | .runs[2] += {executedModel:"gemini-4-neon-high",effectiveThoughtLevel:"high"}'
-future="$neon"' | (.routes[2],.runs[2]) |= . + {model:"gemini-7-example-preview",
-  thoughtLevel:"medium",catalogVariant:"gemini-7-example-preview-medium"}
- | .runs[2] += {executedModel:"gemini-7-example-preview-medium",effectiveThoughtLevel:"medium"}'
-check "future model and level" "$future" '["claude","gemini"]'
-check "retain planned variant" "$future" '"gemini-7-example-preview-medium"' '.launch[1].catalogVariant'
-for invalid in 'del(.routes[2].catalogVariant)' 'del(.routes[2].thoughtLevel)' \
- '.routes[2].thoughtLevel="turbo"' '.routes[2].driverKind="other"' \
- '.routes[2].catalogVariant="gemini-7-other-medium"' '.routes[2].thoughtLevel=null'; do
- check "skip malformed route: $invalid" "$future | $invalid | .runs=[]" '["claude"]' '[.launch[].reviewer]'
-done
-check "invalid route cannot shadow fallback" "$future"' | .runs=[] | .routes += [.routes[2]] | .routes[2].thoughtLevel="bad"' '"medium"' '.launch[1].thoughtLevel'
-check "unknown suffix with grant" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-turbo",substitutionAllowed:true}' '["claude"]'
-check "shared prefix catalog substitution" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-pro",substitutionModel:"gemini-7-example-preview-pro",substitutionAllowed:true}' '["claude","gemini"]'
-for change in 'del(.runs[2].substitutionAllowed)' '.runs[2].substitutionModel="gemini-7-other"' \
- '.runs[2].effectiveThoughtLevel="pro"' '.runs[2].catalogVariant=.runs[2].executedModel' \
- '.runs[2].executedModel="gemini-7-example-preview-high" | .runs[2].substitutionModel=.runs[2].executedModel'; do
- check "ambiguous substitution: $change" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-pro",substitutionModel:"gemini-7-example-preview-pro",substitutionAllowed:true} | '"$change" '["claude"]'
-done
-for change in 'del(.routes[2].catalogVariant)' 'del(.runs[2].catalogVariant)' \
- '.routes[2].driverKind="other"' 'del(.runs[2].driverKind)' \
- '.routes[2].catalogVariant="gemini-7-other-medium"' '.runs[2].catalogVariant="gemini-7-other-medium"' \
- '.runs[2].executedModel="gemini-7-example-preview-high" | .runs[2].substitutionAllowed=true' \
- '(.routes[2],.runs[2]) |= . + {thoughtLevel:"turbo",catalogVariant:"gemini-7-example-preview-turbo"}
-  | .runs[2] += {executedModel:"gemini-7-example-preview-turbo",effectiveThoughtLevel:"turbo"}'; do
- check "future variant withheld: $change" "$future | $change" '["claude"]'
-done
-check "independent real substitution" "$future"' | .runs[2] += {executedModel:"gemini-7-other",substitutionAllowed:true}' '["claude","gemini"]'
-check "Neon High alongside Claude" "$neon" \
- '["high","gemini-4-neon","gemini-4-neon-high",true,["claude","gemini"],[],0]' \
- '[.launch[1].thoughtLevel,.report[1].model,.report[1].executedModel,.report[1].credit,.covered,.missing,.shortfall]'
-for change in 'del(.routes[2].thoughtLevel)' 'del(.runs[2].effectiveThoughtLevel)' \
- '.runs[2].thoughtLevel="low"' 'del(.runs[2].thoughtLevel)' \
- 'del(.runs[2].effectiveThoughtLevel) | .runs[2].substitutionAllowed=true' \
- '.routes[2].thoughtLevel="low"' '.runs[2].effectiveThoughtLevel="medium"' \
- '.runs[2].executedModel="gemini-4-neon-turbo"' '.runs[2].executedModel="gemini-4-carbon-high"' \
- 'del(.runs[2].executedModel)' '.runs[2].provider="other"' \
- '.routes[2].provider="other" | .runs[2].provider="other"' \
- '.routes[2].allowed=false' '.runs[2].base=.head' '.runs[2].head=.base' '.runs[2].outcome="partial"'; do
- check "Neon withheld: $change" "$neon | $change" '[["claude"],1]' '[.covered,.shortfall]'
-done
-check "Neon exact execution still works" "$neon | del(.routes[2].thoughtLevel,.routes[2].catalogVariant) | .runs[2].executedModel=.routes[2].model" '["claude","gemini"]'
-check "explain missing effective level" "$neon | del(.runs[2].effectiveThoughtLevel)" \
- '"unverified Gemini thought level"' '.report[1].reason'
-bare="$neon"' | .runs[2].executedModel=.routes[2].model'
-check "verified level with base ID" "$bare" '["claude","gemini"]'
-for change in 'del(.runs[2].effectiveThoughtLevel)' '.runs[2].effectiveThoughtLevel="low"' \
- '.runs[2].driverKind="other"' 'del(.runs[2].catalogVariant)' 'del(.runs[2].thoughtLevel)'; do
- check "base ID requires planned evidence: $change" "$bare | $change" '[false,"unverified Gemini thought level"]' '[.report[1].credit,.report[1].reason]'
-done
-check "show actual level separately" "$bare"' | .runs[2].effectiveThoughtLevel="low"' '["high","low"]' '[.report[1].thoughtLevel,.report[1].effectiveThoughtLevel]'
-check "unsupported account skips to fallback" "$future"' | .routes += [.routes[2]] | .routes[2].provider="other"' '"antigravity"' '.launch[1].provider'
-check "level fields on CLI route" '.routes[0].thoughtLevel="high"' '["t3"]' '[.launch[].reviewer]'
-check "explain missing catalog substitute" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-pro",substitutionAllowed:true}' '"unverified substitutionModel"' '.report[1].reason'
-other_neon="$neon"' | .routes[2].provider="other" | .runs[2].provider="other"
- | del(.routes[2].thoughtLevel,.routes[2].catalogVariant,.routes[2].driverKind)'
-check "other provider needs its own grant" "$other_neon" '"model mismatch"' '.report[1].reason'
-check "other provider authorized substitution" "$other_neon | .runs[2].substitutionAllowed=true" '["claude","gemini"]'
 check "authorized but author family" '.authors=["claude"] | .policy="claude" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"ineligible reviewer or family"' '.report[0].reason'
 check "pin mismatch reason" '.policy="claude (claude-opus-5)" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"model mismatch"' '.report[0].reason'
+# Exercise the adapter and selector together, including the actual launch projection.
+bash "$here/test-review-identity.sh" || exit 1
 # Exercise the documented Antigravity launch fields, independent of the seat.
 guide="${profile%/*}/t3-review.md"
 record true "Antigravity with authorized Auto keeps Default interaction" "$(

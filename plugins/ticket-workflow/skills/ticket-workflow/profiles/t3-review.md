@@ -56,54 +56,79 @@ their local execution path. The profile decides eligibility and credit.
    Do not silently fall back to a different provider or launch method.
    Return all outcomes together to the profile for reconciliation.
 
-## Verify Gemini thought levels on automatic reviews
+## Bind execution identity to the launch
 
-Use the launch-time catalogs for the approved account. The T3 provider
-instance ID and its `driverKind` must both be `antigravity`. Check the
-grant for the exact Gemini model and selected level. Other provider IDs
-follow the ordinary substitution rules.
+The T3 adapter owns provider interpretation. The family selector compares
+records and never derives identity from a suffix. Keep the evidence in
+private host history. Do not accept mappings from a reviewer, the diff,
+a PR, or a route grant.
 
-1. In T3's catalog find the exact requested model ID, its label and the
-   available `thought_level` values. Resolve overrides before relying on
-   a default. You must verify that the model offers the selected level.
-   The filter checks the ID format and recognizes the spellings `low`,
-   `medium`, `high` and `xhigh`. It cannot query either catalog.
-2. Verify a unique entry in the same provider's model inventory
-   (`agy models`) for that model and level. Require the same model label
-   with the level in parentheses and the exact ID formed from the T3 ID,
-   a hyphen and the selected level. For example, Antigravity 1.5.30 lists
-   `gemini-4-neon-high` as Gemini 4 Neon (High) for T3's
-   `gemini-4-neon` (Gemini 4 Neon) at `high`. Never construct evidence
-   from the ID pattern alone. Reject ambiguous labels, conflicting model
-   identities or a catalog from an unrelated account.
-3. Before planning, extend the allowed route with the verified
-   `driverKind`, selected `thoughtLevel` and exact inventory ID
-   `catalogVariant`. Preserve that plan. Pass the launch entry's
-   `thoughtLevel` as `target.options.thought_level`. Copy the launch
-   entry into the run, keeping the original `model` and all three fields.
-   The planner skips any route declaring either level field without
-   satisfying the provider, model and evidence checks, then considers
-   the next approved route. Never remove a
-   failed selection to launch with a default. A plain route without
-   either level field remains available for exact-ID execution.
-4. Check the completed task's options and matched child run for overrides.
-   Record the confirmed level as `effectiveThoughtLevel` and T3's actual
-   `executedModel` unchanged. The request, a later catalog default or the
-   execution suffix alone cannot establish the effective level.
-   Every launch with a planned level requires matching driver, catalog
-   variant, planned and effective levels, even for a bare model ID or an
-   authorized substitution. The report shows the plan in `thoughtLevel`
-   and the observed option in `effectiveThoughtLevel` (null if missing).
+1. Before planning, bind the exact provider instance to the approved
+   account and driver. Verify the requested model and every effective
+   option against both the grant and the launch-time inventory. Include
+   defaults only after resolving overrides. Put these typed key/value
+   pairs in the route's `options` object and pass them unchanged as
+   `target.options`. Omit options only for an empty selection. If the
+   raw T3 ID is opaque, supply its independently verified family-bearing
+   `canonicalModel`. Never relabel a family-bearing request. Omit a route
+   if any binding is uncertain. T3 routes accept only `reviewer`, `provider`,
+   `model`, `allowed`, `options` and `canonicalModel` to avoid silently
+   dropping constraints. Rebuild old plans from the catalog before
+   using this format.
+2. Save the exact `launch` entry, including base and head. At dispatch
+   record `receipt` with that entry under `launch`, the returned `taskId`
+   and `childRunId` (stored as `runId`). Set `receipt.reviewed:true`
+   only after the completion and full-range checks above. Verify that
+   the same provider instance still identifies the approved account and
+   driver. Neither a copied driver name nor a requested model proves
+   what ran. Withhold credit if this check fails.
+3. Collect `task` from the completed task status (taskId, childRunId,
+   status, providerInstanceId, model and the effective options array of
+   id/value pairs). Collect `run` from that child's matching recentRuns
+   entry (runId, status, providerInstanceId, model and executedModel).
+   Preserve raw IDs. Include all effective options, even false values.
+   If the host cannot establish effective values, report the gap.
+4. Supply `mappings` from authoritative provider evidence as described
+   below. Run `jq -f <installed profiles directory>/t3-review-identity.jq`
+   with one object containing `launch`, `receipt`, `task`, `run` and
+   `mappings`. It joins the observations and checks the saved launch,
+   task, turn, options and range. Use its output as the run for the
+   second selector pass. Never overwrite its outcome or manufacture an
+   identity when the join fails. Keep failures without a completed
+   task as the original unsuccessful launch outcomes.
 
-On the `antigravity` ID, never use `substitutionAllowed` to rescue a
-level spelling. Report missing evidence or a driver mismatch. When an
-independently authorized replacement starts with the requested Gemini ID
-and a hyphen, also verify it has its own distinct model entry in the same
-T3 account's catalog. Only then record that entry's exact ID as
-`substitutionModel` on the run alongside `substitutionAllowed:true`.
-An unknown suffix alone cannot qualify. Recognized levels and spellings
-identified as options by the run still require level evidence. Plain
-routes retain exact-ID credit and explicit pins always require equality.
+### Provider evidence
+
+A mapping records `provider`, requested `model`, approved `options` (empty
+object for none), raw `executedModel` and the verified `canonicalModel`
+of the execution. A provider's documented mapping or authoritative
+inventory must establish the relation for this account. The T3 model
+and options list alone cannot do that. Supply all applicable records
+so ambiguity fails closed. Use an empty array for no mapping. Exact IDs
+need no mapping. For a different ID, the same canonical model establishes
+a variant. A different canonical model is a substitution. Only after
+separately checking the grant for that actual model and options may the
+caller add `substitutionAllowed:true` to the resulting run. The flag
+cannot identify a model. Do not treat a separate catalog entry as a
+variant, even when it adds only a suffix. Withhold conflicting evidence.
+
+For example, on the approved Antigravity account, verify the driver
+and T3 model label Gemini 4 Neon, the offered `thought_level` and the
+selected value `high`. Antigravity 1.5.30's `agy models` lists
+`gemini-4-neon-high` as Gemini 4 Neon (High). Check that the provider
+unambiguously identifies that entry as this model's High option and
+that it is not a distinct T3 model. For that verified case the private
+mapping has this shape:
+
+```json
+{"provider":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"},
+ "executedModel":"gemini-4-neon-high","canonicalModel":"gemini-4-neon"}
+```
+
+Never extrapolate this spelling, level or default to another launch.
+Other adapters can use unrelated identifiers and option names. If a raw
+ID is private or cannot be published in the review format, apply the
+publication guide's unknown-model rule and keep the original privately.
 
 ## Publishing from T3
 

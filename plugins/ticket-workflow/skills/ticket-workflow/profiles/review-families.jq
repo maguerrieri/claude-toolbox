@@ -25,44 +25,65 @@ def requests:
 
 def cli_family: {claude:"claude",codex:"gpt",agy:"gemini"}[.reviewer];
 
-def thought_levels: ["low","medium","high","xhigh"];
-def antigravity: .reviewer == "t3" and .provider == "antigravity" and (.model | family) == "gemini";
-
-# A shared prefix alone proves neither a level nor a distinct model.
-# Known levels and reported option spellings always need level evidence.
-def model_error($slot; $run):
-  (.model + "-") as $prefix
-  | $run.executedModel as $id
-  | (antigravity and ($id | type == "string" and startswith($prefix))) as $shared
-  | if $slot.pin != null then
-      if $id == $slot.pin then null else "model mismatch" end
-    elif .thoughtLevel != null and
-         ($run.catalogVariant != .catalogVariant or $run.driverKind != .driverKind or
-          $run.thoughtLevel != .thoughtLevel or $run.effectiveThoughtLevel != .thoughtLevel)
-    then "unverified Gemini thought level"
-    elif $id == .model or (.catalogVariant != null and $id == .catalogVariant) then null
-    elif $shared and ($run.catalogVariant == $id or
-         any((thought_levels[], $run.thoughtLevel, $run.effectiveThoughtLevel) | strings;
-             $id == ($prefix + .))) then "unverified Gemini thought level"
-    elif $run.substitutionAllowed != true then "model mismatch"
-    elif $shared and $run.substitutionModel != $id then "unverified substitutionModel"
-    else null end;
+# Canonical IDs establish family. Raw IDs remain the launch and audit keys.
+def present: type == "string" and test("\\S");
+def canonical: if has("canonicalModel") then .canonicalModel else .model end;
+def valid_options:
+  type == "object" and all(to_entries[];
+    (.key | present) and (.value | type == "string" or type == "boolean" or type == "number"));
 
 def select_route($slot):
   [(.routes // [])[]
    | select(type == "object" and .allowed == true)
-   | select(.provider | type == "string" and test("\\S"))
+   | select(.provider | present)
    | select(.model | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._:/-]*\\z"))
+   | select(.reviewer != "t3" or (.model != "unknown" and
+            (keys - ["reviewer","provider","model","canonicalModel","options","allowed"] | length == 0)))
    | select(.reviewer == "t3" or .reviewer == "codex" or .reviewer == "agy" or .reviewer == "claude")
    | select(.reviewer == "t3" or (.model | family) == "unknown" or
             (.model | family) == cli_family)
-   | select(if $slot.family then .reviewer != "agy" and (.model | family) == $slot.family
+   | select((has("options") | not) or (.reviewer == "t3" and (.options | valid_options)))
+   | select((has("canonicalModel") | not) or
+            (.reviewer == "t3" and (.model | family) == "unknown" and
+             (.canonicalModel | family) != "unknown"))
+   | select(if $slot.family then .reviewer != "agy" and (canonical | family) == $slot.family
             else .reviewer == $slot.reviewer and ($slot.pin == null or .model == $slot.pin) end)
-   | if has("thoughtLevel") or has("catalogVariant") then
-       select(antigravity and .driverKind == "antigravity" and (.thoughtLevel | IN(thought_levels[])) and
-              .catalogVariant == (.model + "-" + .thoughtLevel))
-       | {reviewer,provider,model,driverKind,thoughtLevel,catalogVariant}
-     else {reviewer,provider,model} end][0];
+   | {reviewer,provider,model} +
+     (if has("options") then {options} else {} end) +
+     (if has("canonicalModel") then {canonicalModel} else {} end)][0];
+
+# Resolve a verified execution to a canonical ID, or explain why we cannot.
+# An authorization flag cannot establish identity. CLI adapters retain their
+# existing exact/pinned and explicitly authorized substitution contract.
+def resolve($slot; $run):
+  $run.executedModel as $id | $run.identity as $proof
+  | if ($id | present | not) then {reason:"missing executed model"}
+    elif $slot.pin != null and $id != $slot.pin then {reason:"model mismatch"}
+    elif .reviewer != "t3" then
+      if $id == .model or $run.substitutionAllowed == true then {actual:$id}
+      else {reason:"model mismatch"} end
+    elif $id == "unknown" then {reason:"unknown executed model"}
+    elif (has("options") or has("canonicalModel")) and ([$run.taskId,$run.runId] | all(present) | not)
+    then {reason:"missing launch identity"}
+    elif $run.options != .options or $run.canonicalModel != .canonicalModel or
+         ((has("options") or ($run | has("effectiveOptions"))) and
+          $run.effectiveOptions != (.options // {}))
+    then {reason:"unverified launch options or model"}
+    elif $id == .model and ($run | has("identity") | not) then {actual:canonical}
+    elif ($proof | type) != "object" then {reason:"unverified execution identity"}
+    elif ([$run.taskId,$run.runId] | all(present) | not) or
+         $proof.taskId != $run.taskId or $proof.runId != $run.runId or
+         $proof.provider != .provider or $proof.model != .model or
+         $proof.options != (.options // {}) or $proof.options != $run.effectiveOptions or
+         $proof.base != $run.base or $proof.head != $run.head or $proof.executedModel != $id
+    then {reason:"unmatched identity evidence"}
+    elif ($proof.canonicalModel | family) == "unknown" or
+         ($id == .model and $proof.canonicalModel != canonical) or
+         (($id | family) != "unknown" and ($id | family) != ($proof.canonicalModel | family))
+    then {reason:"conflicting execution identity"}
+    elif $proof.canonicalModel != canonical and $run.substitutionAllowed != true
+    then {reason:"unauthorized substitution"}
+    else {actual:$proof.canonicalModel} end;
 
 def assess($input; $slot):
   ($input | select_route($slot)) as $r
@@ -70,22 +91,22 @@ def assess($input; $slot):
     else
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
         .model == $r.model and .head == $input.head and .base == $input.base)] | last) as $run
-      | ($run.executedModel | family) as $actual
-      | ($r | model_error($slot; $run)) as $error
-      | $r + {expected:($r.model | family), family:$actual, executedModel:$run.executedModel,
+      | ($r | resolve($slot; $run)) as $result
+      | ($result.actual | family) as $actual
+      | $r + {expected:($r | canonical | family), family:$actual, executedModel:$run.executedModel,
           outcome:($run.outcome // "missing"), credit:(
             $r.reviewer != "agy" and $run.outcome == "reviewed" and
-            ($actual == ($r.model | family) or
+            ($actual == ($r | canonical | family) or
              ($slot.family == null and $slot.pin == null and $r.model == "unknown" and
               $actual == ($r | cli_family))) and
-            ($error == null) and
+            $result.reason == null and
             ($input.unknown | not) and ($input.target | index($actual)) != null)}
-      | if .thoughtLevel != null then .effectiveThoughtLevel = $run.effectiveThoughtLevel else . end
+      | if has("options") then .effectiveOptions = $run.effectiveOptions else . end
       | if .credit then .
         elif $run == null then .reason = "no matching launch and range"
         elif .outcome != "reviewed" then .reason = .outcome
-        elif $actual == "unknown" then .reason = "missing or unknown executed model"
-        elif $error then .reason = $error
+        elif $result.reason then .reason = $result.reason
+        elif $actual == "unknown" then .reason = "unknown executed model"
         elif $input.unknown then .reason = "unknown authorship"
         else .reason = "ineligible reviewer or family" end
     end;

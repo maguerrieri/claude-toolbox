@@ -1020,8 +1020,10 @@ hand until a short page).
     ```
     Use lower-case families (`unknown` for any uncertainty), the trusted
     line's value as policy and routes in preference order. Use `t3`, `codex`, `agy` or `claude` as reviewer and distinct
-    provider IDs per configured seat. Supply only verified canonical model
-    IDs beginning `claude-`, `gpt-` or `gemini-` for automatic selection.
+    provider IDs per configured seat. Automatic selection requires a verified canonical ID beginning
+    `claude-`, `gpt-` or `gemini-`. For an opaque T3 request, keep the raw
+    `model` and provide that ID as `canonicalModel`. Pass approved T3
+    `options` as a flat object of strings, numbers or booleans.
     Reserve the advisory-only `agy` CLI for explicit lists. With no grants
     use an empty routes array. An intentional skip reports no shortfall.
     For explicit lists supply the named local routes with the pin or actual
@@ -1035,17 +1037,16 @@ hand until a short page).
     successful, substantive answer on the pinned range after verification.
     Other outcomes include `quota`, `failed`, `unavailable` and `refused`.
     Read the second result as a report only. Count distinct `covered` families.
-    For automatic T3 Gemini thought levels use the launch and run fields in
-    `t3-review.md`. Keep both raw IDs. This verified thought level needs
-    no substitution grant. Include any withheld row's `reason` or
-    `outcome` in the report.
-    Same-family model changes within a requested reviewer family count only
-    when unpinned and independently authorized (set `substitutionAllowed:true`
-    on that run after checking). For T3 Gemini on provider ID `antigravity`,
-    a distinct substitute starting with the requested ID and a hyphen also
-    needs its independently verified catalog ID in `substitutionModel`
-    on the run. See `t3-review.md` for reserved level spellings.
-    Record substitutions, missing evidence,
+    For T3 use the adapter in `t3-review.md`. Preserve raw IDs and check
+    the approved options against the completed task. A different execution
+    ID requires a unique host identity record bound to this account,
+    request, options, task, run and range. A verified variant of the same
+    canonical model needs no substitution grant. An actual substitution
+    also requires independent authorization (`substitutionAllowed:true`
+    on that run only). A grant alone never proves T3 identity. Explicit
+    pins always require exact execution. Other unpinned CLI substitutions
+    retain their separate authorization requirement. Record each withheld
+    row's `reason` or `outcome`, substitutions, missing evidence,
     mismatches, `missing` and `shortfall`. Never count a writer, a duplicate
     family, stale range, or failed run. Report skips separately from failures.
   - **Host execution.** On T3 read `profiles/t3-review.md` for automatic

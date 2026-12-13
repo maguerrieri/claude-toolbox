@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -eu
+set -o pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/lib.sh"
+profiles="$here/../skills/ticket-workflow/profiles"
+selector="$profiles/review-families.jq"
+adapter="$profiles/t3-review-identity.jq"
+plan=$(jq -nc '{
+ base:("a"*40),head:("b"*40),authors:["gpt"],substantive:true,
+ routes:[{reviewer:"t3",provider:"first",model:"claude-opus-5-5",allowed:true},
+         {reviewer:"t3",provider:"antigravity",model:"gemini-4-neon",allowed:true,options:{thought_level:"high"}}]}')
+# Independent host observations, not values inferred from the execution spelling.
+fixture=$(jq -nc '{
+ task:{taskId:"task",childRunId:"turn",status:"completed",providerInstanceId:"antigravity",
+       model:"gemini-4-neon",options:[{id:"thought_level",value:"high"}]},
+ run:{runId:"turn",status:"completed",providerInstanceId:"antigravity",model:"gemini-4-neon",
+      executedModel:"gemini-4-neon-high"},
+ mappings:[{provider:"antigravity",model:"gemini-4-neon",options:{thought_level:"high"},
+            executedModel:"gemini-4-neon-high",canonicalModel:"gemini-4-neon"}]}')
+review() { # label, host mutation, expected, optional run mutation, optional projection
+ local launches result
+ launches=$(echo "$plan" | jq -cf "$selector" | jq -c .launch)
+ result=$(echo "$fixture" | jq -c --argjson entries "$launches" '
+    .launch=$entries[1] | .receipt={launch:.launch,taskId:"task",runId:"turn",reviewed:true} | '"$2" |
+  jq -cf "$adapter" | jq -c --argjson p "$plan" --argjson entries "$launches" '
+    . as $review | $p | .runs=[($entries[0]+{outcome:"reviewed",executedModel:$entries[0].model}),$review]
+    | '"${4:-.}" | jq -cf "$selector" | jq -c "${5:-.report[1].credit}")
+ record "$3" "$1" "$result"
+}
+review Neon . '["gemini-4-neon","gemini-4-neon-high",["claude","gemini"],0]' . \
+ '[.report[1].model,.report[1].executedModel,.covered,.shortfall]'
+for mutation in '.task.status="pending"' '.run.status="failed"' '.run.runId="stale"' \
+ '.receipt.launch.head="old"' '.receipt.launch.options={}' '.receipt.taskId="stale"' \
+ '.receipt.runId="stale"' '.receipt.reviewed=false' 'del(.receipt)' \
+ '.task.providerInstanceId="other"' '.run.providerInstanceId="other"' '.run.model="other"' \
+ '.task.options[0].value="low"' '.task.options+=.task.options' 'del(.task.options)' \
+ 'del(.run.executedModel)' '.run.executedModel="gemini-4-neon-turbo"' '.mappings=[]' \
+ '.mappings[0].options={}' '.mappings[0].provider="other"' '.mappings[0].model="other"' \
+ '.mappings += [.mappings[0]+{canonicalModel:"gemini-4-carbon"}]' \
+ '.mappings[0].canonicalModel="gpt-6"' '.run.executedModel=.run.model | .task.options=[]'; do
+ review "reject host $mutation" "$mutation" false
+done
+for mutation in 'del(.runs[1].identity)' '.runs[1].identity.provider="wrong"' \
+ '.runs[1].identity.base=.head' '.runs[1].identity.head=.base' '.runs[1].identity.options={}' \
+ '.runs[1].identity.taskId="old"' '.runs[1].identity.runId="old"' '.runs[1].identity.model="other"' \
+ '.runs[1].identity.executedModel="other"' '.runs[1].runId=""' '.runs[1].outcome="partial"' \
+ '.runs[1].base=.head' '.runs[1].head=.base' '.runs[1].provider="wrong"' \
+ '.runs[1].effectiveOptions={}' '.routes[1].options={thought_level:"low"}'; do
+ review "reject run $mutation" . false "$mutation"
+done
+review "base ID with options" '.run.executedModel=.run.model | .mappings=[]' true
+review "exact with no task" '.run.executedModel=.run.model' false 'del(.runs[1].taskId)'
+review "unknown sentinel" '.run.executedModel="unknown" | .mappings[0].executedModel="unknown"' false
+review "suffix plus grant alone" '.mappings=[]' false '.runs[1].substitutionAllowed=true'
+review "unknown variant reason" '.mappings=[]' '"unverified execution identity"' . '.report[1].reason'
+# Unrelated provider, opaque requested and executed IDs, typed options.
+plan=$(echo "$plan" | jq -c '.routes[1] |= . + {provider:"lab",model:"slot/42",canonicalModel:"gemini-test",options:{depth:3,fast:false}}')
+fixture=$(echo "$fixture" | jq -c '
+ (.task,.run) |= .+{providerInstanceId:"lab",model:"slot/42"} |
+ .task.options=[{id:"fast",value:false},{id:"depth",value:3}] |
+ .run.executedModel="urn:engine/09" |
+ .mappings=[{provider:"lab",model:"slot/42",options:{depth:3,fast:false},
+             executedModel:"urn:engine/09",canonicalModel:"gemini-test"}]')
+review opaque . true
+review "opaque option type" '.task.options[1].value="3"' false
+review "opaque writer" . false '.authors=["gpt","gemini"]' '.covered|index("gemini")!=null'
+review "conflicting known family" '.run.executedModel="gpt-6" | .mappings[0].executedModel="gpt-6"' false
+review "substitution without approval" '.mappings[0].canonicalModel="gemini-other"' false
+review "authorized substitution" '.mappings[0].canonicalModel="gemini-other"' true '.runs[1].substitutionAllowed=true'
+review "cross family substitution" '.mappings[0].canonicalModel="claude-other"' false '.runs[1].substitutionAllowed=true'
+# Another provider uses a string option and an unrelated execution namespace.
+plan=$(echo "$plan" | jq -c '.routes[1] |= . + {provider:"studio",model:"engine.1",options:{mode:"slow"}}')
+fixture=$(echo "$fixture" | jq -c '
+ (.task,.run) |= .+{providerInstanceId:"studio",model:"engine.1"} |
+ .task.options=[{id:"mode",value:"slow"}] | .run.executedModel="build@29" |
+ .mappings=[{provider:"studio",model:"engine.1",options:{mode:"slow"},
+             executedModel:"build@29",canonicalModel:"gemini-test"}]')
+review "second opaque provider" . true
+review "foreign account mapping" '.mappings[0].provider="lab"' false
+# Plain route: no planned-option check can mask these identity checks.
+plan=$(echo "$plan" | jq -c '.routes[1]={reviewer:"t3",provider:"antigravity",model:"gemini-4",allowed:true}')
+fixture=$(echo "$fixture" | jq -c '
+ (.task,.run) |= .+{providerInstanceId:"antigravity",model:"gemini-4"} |
+ .task.options=[] | .run.executedModel="gemini-4-pro" |
+ .mappings=[{provider:"antigravity",model:"gemini-4",options:{},
+             executedModel:"gemini-4-pro",canonicalModel:"gemini-4-pro"}]')
+grant='.runs[1].substitutionAllowed=true'
+review "plain verified replacement" . true "$grant"
+review "plain missing substitute" '.mappings=[]' false "$grant"
+review "plain reserved level" '.run.executedModel="gemini-4-high"' false "$grant"
+review "plain reported option" '.task.options=[{id:"thought_level",value:"pro"}]' false "$grant"
+review "plain planned option mismatch" '.mappings[0].options={thought_level:"pro"}' false "$grant"
+review "plain conflicting variant" '.mappings+=[.mappings[0]+{canonicalModel:"gemini-4"}]' false "$grant"
+review "plain exact" '.run.executedModel=.run.model | .mappings=[]' true
+for change in '.thoughtLevel="high"' '.options=null' '.options=[]' '.options={bad:null}' '.options={bad:{}}' '.canonicalModel="claude-other"' '.allowed=false'; do
+ record '"fallback"' "skip $change" "$(echo "$plan" | jq -c '.routes += [.routes[1]+{provider:"fallback"}] | .routes[1] |= ('"$change"')' | jq -cf "$selector" | jq -c '.launch[1].provider')"
+done
+finish
