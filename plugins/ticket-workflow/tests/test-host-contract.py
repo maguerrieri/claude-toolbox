@@ -201,9 +201,21 @@ class HostContract(unittest.TestCase):
             ("ordinary", "review"), ("verified unrelated", "record"),
             ("verified unclear", "block"), ("verified unclear stale", "recheck"),
             ("verified unclear duplicate", "skip"), ("verified unclear superseded", "record"),
-            ("verified unknown superseded", "block"), ("ordinary unknown", "review"), ("verified applicable unknown", "block"), ("verified", "block"),
+            ("verified unknown superseded", "block"), ("ordinary unknown", "block"), ("ordinary unclear", "review"),
+            ("verified informational", "record"), ("verified informational unknown", "block"), ("verified applicable unknown", "block"), ("verified", "block"),
         ]:
             self.assertEqual(decide(phase, "Feedback facts", facts.split()), expected)
+        for inputs, expected in [
+            ("covered authorized clarification", "until: merged"),
+            ("covered authorized clarification final", "report"),
+            ("covered authorized readFailure", "report"),
+            ("covered authorized readFailure review", "until: merged"),
+            ("authorized clarification", "report"), ("covered clarification", "report"),
+        ]:
+            wait = decide(phase, "Blocked feedback", inputs.split())
+            self.assertEqual(sweep("blocked " + wait), expected, inputs)
+        self.assertEqual(sweep("ready approved undecided"), "decision with findings")
+        self.assertEqual(sweep("ready approved undecided held"), "until: merged")
         self.assertEqual(decide(phase, "Final facts",
                                 "feedback landing owner current clean ready gate pinned".split()), "stop")
         reports = (self.skill / "t3-return.md").read_text()
