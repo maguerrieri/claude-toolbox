@@ -28,10 +28,15 @@ def cli_family: {claude:"claude",codex:"gpt",agy:"gemini"}[.reviewer];
 def thought_levels: ["low","medium","high","xhigh"];
 def antigravity: .reviewer == "t3" and .provider == "antigravity" and (.model | family) == "gemini";
 
-# Reserve these spellings even when the catalog evidence is absent. A
-# substitution grant cannot stand in for proof of the selected option.
-def level_variant($id):
-  .model as $model | any(thought_levels[]; $id == ($model + "-" + .));
+# A shared prefix alone proves neither a level nor a distinct model.
+# Known levels and reported option spellings always need level evidence.
+def needs_level_evidence($run):
+  (.model + "-") as $prefix
+  | $run.executedModel as $id
+  | ($id | type == "string" and startswith($prefix)) and
+    ($run.substitutionModel != $id or $run.catalogVariant == $id or
+     any((thought_levels[], $run.thoughtLevel, $run.effectiveThoughtLevel) | strings;
+         $id == ($prefix + .)));
 
 def select_route($slot):
   [(.routes // [])[]
@@ -43,9 +48,10 @@ def select_route($slot):
             (.model | family) == cli_family)
    | select(if $slot.family then .reviewer != "agy" and (.model | family) == $slot.family
             else .reviewer == $slot.reviewer and ($slot.pin == null or .model == $slot.pin) end)
-   | if antigravity and .driverKind == "antigravity" and
-        (.thoughtLevel | IN(thought_levels[])) and .catalogVariant == (.model + "-" + .thoughtLevel)
-     then {reviewer,provider,model,driverKind,thoughtLevel,catalogVariant}
+   | if antigravity and (has("thoughtLevel") or has("catalogVariant")) then
+       select(.driverKind == "antigravity" and (.thoughtLevel | IN(thought_levels[])) and
+              .catalogVariant == (.model + "-" + .thoughtLevel))
+       | {reviewer,provider,model,driverKind,thoughtLevel,catalogVariant}
      else {reviewer,provider,model} end][0];
 
 def assess($input; $slot):
@@ -55,7 +61,7 @@ def assess($input; $slot):
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
         .model == $r.model and .head == $input.head and .base == $input.base)] | last) as $run
       | ($run.executedModel | family) as $actual
-      | ($slot.family == "gemini" and ($r | antigravity and level_variant($run.executedModel))) as $variant
+      | ($slot.family == "gemini" and ($r | antigravity and needs_level_evidence($run))) as $variant
       | (if $variant then $r.catalogVariant == $run.executedModel and
            $run.catalogVariant == $r.catalogVariant and $run.driverKind == $r.driverKind and
            $run.thoughtLevel == $r.thoughtLevel and $run.effectiveThoughtLevel == $r.thoughtLevel

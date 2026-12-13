@@ -80,17 +80,24 @@ follow the ordinary substitution rules.
    `catalogVariant`. Preserve that plan. Pass the launch entry's
    `thoughtLevel` as `target.options.thought_level`. Copy the launch
    entry into the run, keeping the original `model` and all three fields.
+   The planner skips an Antigravity Gemini route with partial or invalid
+   level fields and considers the next approved route. Never remove a
+   failed selection to launch with a default. A plain route without
+   either level field remains available for exact-ID execution.
 4. Check the completed task's options and matched child run for overrides.
    Record the confirmed level as `effectiveThoughtLevel` and T3's actual
    `executedModel` unchanged. The request, a later catalog default or the
    execution suffix alone cannot establish the effective level.
 
-On the `antigravity` ID, an execution spelled as the requested Gemini ID
-plus a recognized level requires all this evidence. If the driver differs
-or evidence is missing, omit unverified fields and report the gap. Never
-set `substitutionAllowed` to rescue a level spelling, including an unknown
-suffix. Reserve it for an independently authorized change to a distinct
-model. Exact IDs and explicit pins keep their usual rules.
+On the `antigravity` ID, never use `substitutionAllowed` to rescue a
+level spelling. Report missing evidence or a driver mismatch. When an
+independently authorized replacement starts with the requested Gemini ID
+and a hyphen, also verify it has its own distinct model entry in the same
+T3 account's catalog. Only then record that entry's exact ID as
+`substitutionModel` on the run alongside `substitutionAllowed:true`.
+An unknown suffix alone cannot qualify. Recognized levels and spellings
+identified as options by the run still require level evidence. Exact IDs
+and explicit pins keep their usual rules.
 
 ## Publishing from T3
 

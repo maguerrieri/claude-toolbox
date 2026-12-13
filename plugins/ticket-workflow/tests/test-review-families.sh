@@ -72,6 +72,19 @@ future="$neon"' | (.routes[2],.runs[2]) |= . + {model:"gemini-7-example-preview"
  | .runs[2] += {executedModel:"gemini-7-example-preview-medium",effectiveThoughtLevel:"medium"}'
 check "future model and level" "$future" '["claude","gemini"]'
 check "retain planned variant" "$future" '"gemini-7-example-preview-medium"' '.launch[1].catalogVariant'
+for invalid in 'del(.routes[2].catalogVariant)' 'del(.routes[2].thoughtLevel)' \
+ '.routes[2].thoughtLevel="turbo"' '.routes[2].driverKind="other"' \
+ '.routes[2].catalogVariant="gemini-7-other-medium"' '.routes[2].thoughtLevel=null'; do
+ check "skip malformed route: $invalid" "$future | $invalid | .runs=[]" '["claude"]' '[.launch[].reviewer]'
+done
+check "invalid route cannot shadow fallback" "$future"' | .runs=[] | .routes += [.routes[2]] | .routes[2].thoughtLevel="bad"' '"medium"' '.launch[1].thoughtLevel'
+check "unknown suffix with grant" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-turbo",substitutionAllowed:true}' '["claude"]'
+check "shared prefix catalog substitution" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-pro",substitutionModel:"gemini-7-example-preview-pro",substitutionAllowed:true}' '["claude","gemini"]'
+for change in 'del(.runs[2].substitutionAllowed)' '.runs[2].substitutionModel="gemini-7-other"' \
+ '.runs[2].effectiveThoughtLevel="pro"' '.runs[2].catalogVariant=.runs[2].executedModel' \
+ '.runs[2].executedModel="gemini-7-example-preview-high" | .runs[2].substitutionModel=.runs[2].executedModel'; do
+ check "ambiguous substitution: $change" "$future"' | .runs[2] += {executedModel:"gemini-7-example-preview-pro",substitutionModel:"gemini-7-example-preview-pro",substitutionAllowed:true} | '"$change" '["claude"]'
+done
 for change in 'del(.routes[2].catalogVariant)' 'del(.runs[2].catalogVariant)' \
  '.routes[2].driverKind="other"' 'del(.runs[2].driverKind)' \
  '.routes[2].catalogVariant="gemini-7-other-medium"' '.runs[2].catalogVariant="gemini-7-other-medium"' \
@@ -94,7 +107,7 @@ for change in 'del(.routes[2].thoughtLevel)' 'del(.runs[2].effectiveThoughtLevel
  '.routes[2].allowed=false' '.runs[2].base=.head' '.runs[2].head=.base' '.runs[2].outcome="partial"'; do
  check "Neon withheld: $change" "$neon | $change" '[["claude"],1]' '[.covered,.shortfall]'
 done
-check "Neon exact execution still works" "$neon | del(.routes[2].thoughtLevel) | .runs[2].executedModel=.routes[2].model" '["claude","gemini"]'
+check "Neon exact execution still works" "$neon | del(.routes[2].thoughtLevel,.routes[2].catalogVariant) | .runs[2].executedModel=.routes[2].model" '["claude","gemini"]'
 check "explain missing effective level" "$neon | del(.runs[2].effectiveThoughtLevel)" \
  '"unverified Gemini thought level"' '.report[1].reason'
 other_neon="$neon"' | .routes[2].provider="other" | .runs[2].provider="other"'
