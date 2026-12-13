@@ -22,10 +22,12 @@ operation *Remove a completed link*. Retain everything else.
 - **fresh** requires a current authoritative read for this exact repository
   and subject. Read PR state, head, merge commit or closure event from
   GitHub and issue status and resolution from the configured tracker.
-  Match the current lifecycle to trusted assignment history. A reopen
-  invalidates earlier completion and pending removal. Require new evidence
-  for a subsequent closure. Mark contradictory evidence **conflict**.
-  Missing or conflicting evidence keeps the link.
+  Match the current lifecycle to trusted assignment history. Set **reopened**
+  while open after closure or when closure evidence predates the latest reopen.
+  Invalidate earlier completion and pending removal. A verified later closure
+  clears **reopened** for a fresh evaluation of all obligations.
+  Mark contradictory evidence **conflict**. Missing or conflicting
+  evidence keeps the link.
 - **released** requires verified release of the responsible watch or
   confirmation none was required. **clean** requires every applicable
   FINISH and cleanup obligation for this subject accounted for and done,
