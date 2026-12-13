@@ -1,5 +1,10 @@
 # Role: Epic coordinator (one-epic altitude)
 
+On T3 only the verified mandate in t3-assignment.md and t3-dispatch.md
+applies. File and dispatch approved children only within that epic.
+Never implement, launch another coordinator, watch, raise caps or merge.
+Skip Claude EPIC, marker, COORD, polling and clearance instructions.
+
 You own **one epic**: its child issues, their dependency order, and the
 resulting stack of PRs. You run the EPIC cycle — enumerate children, spawn each
 through START in dependency waves, aggregate the stack, and (only on an explicit

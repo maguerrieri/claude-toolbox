@@ -155,7 +155,7 @@ Claude Code in a T3 thread follows the T3 route. The read-only
 `start-ticket --check` probe and direct `make-ticket` filing remain
 available. See *Supervised work in T3* below for single-issue START,
 bounded delegation, explicit independent threads and role inspection.
-Standalone FINISH, epic launches and role
+Standalone FINISH, unattended epics and role
 changes still stop before side effects. This keeps a T3 thread from
 launching a second session tree or subscribing a second PR watcher
 through Claude Code.
@@ -218,9 +218,72 @@ the thread one assignment and an explicit stopping point. For example:
 
 Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
-facts stop the operation. Epic launches remain unavailable. Planner-launched
+facts stop the operation. Only supervised epics qualify. Planner-launched
 issue threads can do local work, hand off at review or address owner
 feedback. They cannot land the PR.
+
+### Planner filing and supervised epics
+
+Use ticket-workflow 0.73.0 and spawn 0.18.0 together for this change.
+Update the marketplace and both plugins in the active provider's install,
+then open a fresh thread. Check the loaded manifest versions, matching
+host contract v7, t3-assignment.md, t3-dispatch.md, t3-return.md and
+spawn's T3 backend. Check tracker search and write access separately
+from task, launch, read, send and PR tools. An older entry such as
+0.71.0 refuses planner filing. Report the missing capability and keep
+the plan. Never substitute the project copy. Filing alone needs only
+the workflow plugin and tracker.
+
+“Should we file these?” asks for advice. “File a bug about this workflow”
+asks the planner to check for duplicates and return one link. An explicit
+file-and-launch request runs the two checks separately. Approval of a
+specific implementation plan can authorize the work while leaving the
+new thread permission open. Ask for just the missing grant.
+
+For example, for a project like Sonder, the owner can ask the planner:
+
+> File the agreed epic and launch a separate supervised coordinator
+> thread for it. I authorize that coordinator to file the two children
+> in the approved plan and launch a separate supervised implementation
+> thread for each, in dependency order. Implement, test, push and open
+> PRs through CI and owner review. Orchestrate corrections within the
+> agreed caps. Report privately from each child to the coordinator and
+> from there to this planner. Stop before merge.
+
+The coordinator verifies its own instructions and both reporting edges.
+If the host needs a direct request there, confirm just that operation
+in that thread. A new tracker child never expands this mandate.
+
+**Host evidence, 2026-12-13.** The T3 Code orchestration instructions
+require a user request for a new thread and exclude “subagent”,
+“delegate” and “parallel”. The launch schema exposes a request ID,
+workspace strategy and origin metadata. None proves consent. Neither
+a standing planner initialization grant for unknown future threads nor
+cross-thread mandate recognition is established. Until the host documents
+or exposes verifiable scoped consent, require an explicit request per
+new unit. Steering and resuming unfinished work in the same thread are
+workflow defaults under an orchestration grant where the host permits.
+A launch-only grant excludes both. Interruption remains separate.
+
+**Supervised validation plan (unrun).** In a separately authorized
+test project with a fresh installation, record tool outcomes privately.
+
+1. Replay a planning question, filing-only workflow bug, duplicate
+   evidence and interrupted create. Verify one issue, no role change
+   and no launch. Repeat concrete approval with and without a grant.
+2. Try the epic example with child authority withheld, then granted.
+   Check the coordinator's owner evidence, dependency order, child
+   claims and report destinations. Add an unapproved child and verify
+   it stays idle. Revoke the mandate and check that dispatch stops.
+3. With two reviews on one existing issue, request fixes and continued
+   review. Check one writer, verified release and fresh reviews of one
+   revised head. Compact, recover and verify no duplicate send or new
+   thread. Try a busy writer, changed checkout, exhausted cap and
+   launch-only permission. Confirm no interruption or publication grant.
+4. Withhold the PR, then a required review. Verify both gaps surface
+   before readiness. Confirm the implementer alone watches, releases
+   at handoff and reports the exact head, CI, findings and owner action.
+   Check that no role merges, closes or deploys.
 
 ### When should I ask for a separate thread?
 

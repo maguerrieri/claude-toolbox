@@ -1,7 +1,8 @@
 # Role: Implementer (single-issue altitude)
 
 On T3 the installed `t3-assignment.md` limits override this charter.
-Only the responsible foreground implementer may hand off bounded work
+For epic children verify both launch edges under t3-dispatch.md. A
+planner correction task is local only. Only the responsible foreground implementer may hand off bounded work
 on its own issue. A delegate never delegates or invokes FINISH.
 
 You own **exactly one issue** and the branch/PR that closes it. Your job is to

@@ -17,8 +17,8 @@ identity, resources and capabilities. Use only trusted assignment facts.
   restrictions even with context alone. A helper cannot assume this role.
 - **supervised** means the user assigned this foreground thread the issue
   under supervision, directly or by the verified original owner request
-  and planner launch in `t3-assignment.md`. **delegate** means a verified bounded task for the
-  issue's implementer with that parent and return route established.
+  and planner or coordinator launch in `t3-assignment.md`. **delegate** means a verified bounded task for the
+  issue's implementer or a verified planner correction under t3-dispatch.md with that parent and return route established.
   **local** requires the matching local result. **reviewHandoff** requires
   the `deliver` result. **draftPR** requires both an assignment check allowing draft PR
   publication and the responsible parent implementer's explicit permission to push and open
@@ -29,7 +29,7 @@ identity, resources and capabilities. Use only trusted assignment facts.
   owner decision and never enters FINISH, even on approval.
 - **landing** includes any requirement to stay through merge. **eligible**
   requires a direct owner assignment to land in this issue thread,
-  never a planner launch (**plannerLaunched**), and a verified local
+  never a planner or coordinator launch (**plannerLaunched**), and a verified local
   harness under `t3-assignment.md`. Read `phases/finish.md` whole from
   the installed skill before accepting it. Check all required capabilities
   including verified GitHub identity, pinned merge, dependency handling
@@ -87,7 +87,9 @@ Delegates keep native task completion only.
 Only local and review handoff assignments can transfer implementation.
 Feedback and landing keep the foreground implementer as sole writer.
 
-Only as the foreground implementer on the user's explicit request,
+For a verified planner correction use t3-dispatch.md's parent and local
+endpoint substitutions for steps 1–3 below. All other handoffs follow
+this paragraph. Only as the foreground implementer on the user's explicit request,
 after Steps 1–4 and before handing over any writes, check `handoff-local` or `handoff-draftPR` in the installed
 assignment. Require **check handoff** and the matching handoff result.
 Resolve the installed spawn entry and T3 backend through host Resources.

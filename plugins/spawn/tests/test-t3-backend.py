@@ -53,8 +53,10 @@ def facts(request):
     planner = role == "planner" and request.get("operation") == "check spawn"
     independent = request.get("independent", False)
     if independent:
-        planner = role == "planner" and request.get("operation") == "check independent"
+        planner = (role in ("planner", "epic-coordinator") and request.get("operation") == "check independent"
+                   or role == "planner" and request.get("operation") == "check epic")
     handoff = not independent and role == "implementer" and request.get("operation") == "check handoff"
+    handoff |= not independent and role == "planner" and request.get("operation") == "check correction"
     return {
         "incompatible assignment or request": bool(
             role and (delegated or not (planner or handoff))
@@ -298,6 +300,21 @@ class Independent(unittest.TestCase):
                 facts = "matched " + " ".join(route)
                 expected = allowed.get(frozenset(route), "stop")
                 self.assertEqual(self.decide("Existing write facts", facts), expected, facts)
+
+    def test_epic_edges(self):
+        for role, op, edge, result in (
+                ("planner", "check epic", "planner epic", "coordinator thread"),
+                ("epic-coordinator", "check independent", "coordinator issue", "issue thread")):
+            request = dict(source="user", independent=True, role=role, operation=op)
+            self.assertEqual(authorize(request), "independent")
+            required = "owner topLevel supervised mandate bound " + edge
+            self.assertEqual(self.decide("Launch facts", required), result)
+            for fact in required.split():
+                self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
+            for conflict in ("landing", "unknown", "delegated", "generic free", "unattended"):
+                self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
+        self.assertEqual(authorize(dict(source="user", role="planner",
+                                        operation="check correction")), "handoff")
 
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
