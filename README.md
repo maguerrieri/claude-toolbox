@@ -190,6 +190,11 @@ vacant or after the prior owner confirms release. Check the [workspace rules](pl
 before dispatch and verify the actual binding again before editing.
 These are agent instructions. T3 still controls permissions and prompts.
 
+When resuming work started before ticket-workflow 0.71.1, verify the
+original cleanup owner from trusted history. If that evidence is missing
+or conflicts with the current assignment, preserve the work and stop for
+reassignment.
+
 To validate #521 offline, run `python3 plugins/spawn/tests/test-t3-backend.py`
 and `python3 plugins/ticket-workflow/tests/test-t3-assignment.py`. The two synthetic
 follow-ups check that the routing table requires an explicit workspace

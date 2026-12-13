@@ -18,6 +18,7 @@ lint the doc and SKILL.md for the route and the rules the tables can't carry:
 
     python3 plugins/spawn/tests/test-t3-backend.py
 """
+from itertools import combinations
 from pathlib import Path
 import re
 import unittest
@@ -232,13 +233,19 @@ class Independent(unittest.TestCase):
                     self.assertEqual(self.decide("Existing write facts", facts), expected)
 
     def test_existing_write_conflicts(self):
-        for route in ("original resume", "shared transfer", "independent released",
-                      "independent vacant"):
-            for other in ("original resume", "shared transfer", "independent released",
-                          "independent vacant"):
-                if route != other:
-                    facts = f"matched {route} {other}"
-                    self.assertEqual(self.decide("Existing write facts", facts), "stop", facts)
+        # Only these exact sets may write. Include incomplete and mixed permissions.
+        allowed = {
+            frozenset(("original", "resume")): "reuse",
+            frozenset(("shared", "transfer")): "shared",
+            frozenset(("independent", "released")): "existing_worktree",
+            frozenset(("independent", "vacant")): "existing_worktree",
+        }
+        tokens = sorted(set().union(*allowed))
+        for size in range(len(tokens) + 1):
+            for route in combinations(tokens, size):
+                facts = "matched " + " ".join(route)
+                expected = allowed.get(frozenset(route), "stop")
+                self.assertEqual(self.decide("Existing write facts", facts), expected, facts)
 
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
