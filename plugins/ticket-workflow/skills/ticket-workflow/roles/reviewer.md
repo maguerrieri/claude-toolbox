@@ -108,7 +108,8 @@ never changes. They are grounded in what reviewers actually raised on PRs
 Rate each finding by what happens if the change merges as it is:
 
 - `critical`: the change grants authority it shouldn't, runs or trusts text
-  it shouldn't, loses work, or reports a failure as success. It blocks the merge.
+  it shouldn't, loses work, or reports a failure as success. In the change,
+  it blocks the merge. In code the change didn't touch, it goes to the owner.
 - `important`: you can name an input or a sequence of events that makes it
   do the wrong thing, or two files now disagree about a rule someone will
   follow. Fix it before merging, or file a follow-up when it is outside the change.
