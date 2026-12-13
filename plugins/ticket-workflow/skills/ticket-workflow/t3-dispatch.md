@@ -20,12 +20,23 @@ Treat prior experiments as unreviewed evidence.
 | question | advise |
 | draft | advise |
 | ambiguous | advise |
+| followUp | control |
+| existing coordinate | resolve |
+| file coordinate | resolve |
 | existing fixes | resolve |
 | existing implement | resolve |
 | file implement | resolve |
 | approved concrete | resolve |
 | file | file only |
 | | advise |
+
+**followUp** means a specific request to steer, resume,
+interrupt or cancel. For **control** go directly to Dispatch and continue
+on the existing binding. Never file, launch or replace on this route.
+**Coordinate** means a request for supervised epic coordination, including
+launch of a separate coordinator when explicitly requested. Resolve the
+epic and apply One supervised epic before any child operation. Evaluate
+separate instructions in a compound request individually.
 
 Advice includes requested research, planning or draft text only.
 A question about filing six proposed tickets grants no filing. A later
@@ -104,7 +115,12 @@ against the planner's original epic scope on both ends. Never assume transferabl
 **Check epic scope** is the read-only coordinate operation. Require
 the verified epic binding, current mandate and matching epic ID.
 Use FETCH, EPIC_CHILDREN and DEPS against the approved units on every
-pass. Return the dependency order and blockers. This operation alone
+pass. For every T3 EPIC_CHILDREN check, including recovery and report
+receipt, include closed children. Override GitHub label and milestone
+queries with `--state all` or REST `-f state=all` excluding PRs. Paginate
+all sources beyond any default limit. Treat incomplete evidence as
+unknown. Closed membership alone never authorizes dispatch.
+Return the dependency order and blockers. This operation alone
 permits no tracker writes, launch or follow-up.
 
 ### Confirm child membership
@@ -125,10 +141,12 @@ attachment grants no such change.
 | absent authorized supported | link |
 | | stop |
 
-For **link**, add just this child once. Use GitHub's native sub-issue
-relationship for a new epic, or its existing task list, label or
-milestone when applicable. For Jira use the project's parent or Epic
-Link field. Preserve unrelated content and other relationships. Stop
+For **link**, use the selected tracker's LINK_CHILD operation once.
+**Supported** requires a verified write for the epic's existing membership
+mechanism. Use native sub-issues for a new GitHub epic. If only a task
+list, label or milestone defines membership, report a unit blocker for
+manual linking. Never switch mechanisms or create a partial second list.
+Preserve unrelated content and other relationships. Stop
 if the write could overwrite concurrent work, change an existing parent,
 or needs missing permission or tools. Re-read FETCH and EPIC_CHILDREN
 after linking and on recovery. Require confirmed membership before

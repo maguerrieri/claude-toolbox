@@ -636,6 +636,11 @@ class HostContract(unittest.TestCase):
                 facts.add("prefix")
             self.assertEqual(decide(doc, "Entry facts", facts), expected)
 
+        upward = "record coordinator authorized verified".split()
+        self.assertEqual(decide(doc, "Upward report", upward), "report")
+        self.assertEqual(decide(doc, "Upward report", upward + ["uncertain"]), "local")
+        for missing in upward:
+            self.assertEqual(decide(doc, "Upward report", set(upward) - {missing}), "retain")
         self.assertIn("unit <ordinal> blocked", doc)
         pending = "epic approved ordinal pending evidence".split()
         self.assertEqual(decide(doc, "Unit blocker", pending), "verify")
@@ -649,6 +654,10 @@ class HostContract(unittest.TestCase):
             outcomes[child] = decide(doc, "Child facts", facts.split())
         self.assertEqual(outcomes, {42: "verify", 43: "flag", 44: "flag"})
 
+        prelaunch = "approved member epic issue prelaunch hasPR github".split()
+        self.assertEqual(decide(doc, "Child facts", prelaunch + ["blocked"]), "verify")
+        self.assertEqual(decide(doc, "Child facts", prelaunch + ["ready"]), "flag")
+        self.assertEqual(decide(doc, "Child facts", prelaunch[:-1] + ["blocked"]), "flag")
         for extra, result in [("prelaunch", "verify"), ("launched child", "verify"),
                               ("launched", "flag"), ("prelaunch uncertain", "flag"),
                               ("prelaunch launched", "flag"), ("launched child hasPR", "flag")]:

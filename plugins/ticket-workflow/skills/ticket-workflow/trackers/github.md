@@ -69,6 +69,27 @@ Skip silently if it errors (e.g. label doesn't exist) — START is best-effort.
 gh issue close <n> --comment "Resolved by #<pr> (merged)."
 ```
 
+## LINK_CHILD(epic, child) — supervised T3 membership only
+
+Run only after t3-dispatch.md's membership check selects link. Require
+distinct verified issue numbers in the same authorized repository and
+native sub-issue membership. Read both issues through the API. Verify
+the returned repository, numbers, open states and absence of a PR or
+conflicting parent. Require a positive numeric child database ID.
+Use this [GitHub REST operation](https://docs.github.com/en/rest/issues/sub-issues#add-sub-issue)
+with the verified repository and numbers. Stop if the lookup fails.
+
+```bash
+child_id=$(gh api "repos/$repo/issues/$child" --jq '.id') || exit 1
+case $child_id in ''|0*|*[!0-9]*) exit 1 ;; esac
+gh api --method POST "repos/$repo/issues/$epic/sub_issues" \
+  -F sub_issue_id="$child_id" -F replace_parent=false
+```
+
+Never supply the child issue number as sub_issue_id. Confirm the same
+child ID and parent via fresh tracker reads. Reconcile ambiguous writes
+under File once before any retry. Never replace a parent.
+
 ## EPIC_CHILDREN(id)  — list an epic's child tickets (EPIC phase)
 GitHub has no native "epic", so an epic is one of these — try in order:
 - **Native sub-issues** (GitHub's sub-issue feature). List via GraphQL — `{owner}`/`{repo}` auto-populate from the current repo (verified on gh 2.88.1), so no manual substitution; replace only `<n>`:

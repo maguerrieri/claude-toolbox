@@ -1,6 +1,7 @@
 """Exercise installed assignment tables offline. These are not runtime guards."""
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -79,6 +80,37 @@ class Assignment(unittest.TestCase):
                 return result
         self.fail(facts)
 
+    def test_link_adapters(self):
+        skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
+        for name in ("trackers/github.md", "trackers/jira.md", "github-rest.md"):
+            self.assertIn("LINK_CHILD", (skill / name).read_text())
+        github = (skill / "trackers/github.md").read_text()
+        link = github.split("## LINK_CHILD", 1)[1].split("## EPIC_CHILDREN", 1)[0]
+        command = link.split("```bash\n", 1)[1].split("```", 1)[0]
+        stub = """
+repo=example/test
+child=42
+epic=7
+gh() {
+    if [ "$*" = "api repos/example/test/issues/42 --jq .id" ]; then
+        printf '%s\\n' "$lookup"
+        return 0
+    fi
+    printf '%s\\n' "$*"
+}
+"""
+        for lookup in ("9001", "0", "42x", "null", "", "12\n34"):
+            result = subprocess.run(["/bin/bash", "-c", stub + command],
+                                    env={"lookup": lookup}, capture_output=True, text=True)
+            if lookup == "9001":
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(),
+                                 "api --method POST repos/example/test/issues/7/sub_issues "
+                                 "-F sub_issue_id=9001 -F replace_parent=false")
+            else:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+
     def test_description_limit(self):
         description = self.entry.split("description: >-\n", 1)[1].split("\n---", 1)[0]
         folded = " ".join(line.strip() for line in description.splitlines())
@@ -146,7 +178,13 @@ class Assignment(unittest.TestCase):
                               ("absent authorized supported unknown", "stop"),
                               ("member conflicting", "stop")]:
             self.assertEqual(route("Membership", facts), action)
-        for request in ("approved concrete", "file implement", "existing fixes"):
+        self.assertEqual(route("Request", "followUp"), "control")
+        self.assertEqual(route("Request", "question followUp"), "advise")
+        membership = self.dispatch.split("**Check epic scope**", 1)[1].split("### Confirm", 1)[0]
+        for option in ("--state all", "state=all"):
+            self.assertIn(option, membership)
+        for request in ("approved concrete", "file implement", "existing fixes",
+                        "existing coordinate", "file coordinate"):
             self.assertEqual(route("Request", request), "resolve")
         self.assertEqual(route("Request", "approved"), "advise")
         grant = "current authorized bound budget "
