@@ -950,7 +950,9 @@ hand until a short page).
     runtime behavior, workflow prompts and policy, permissions, dependencies,
     migrations, CI and tests that change a contract. Treat doubt as substantive.
     Skip pure formatting, spelling and mechanical metadata with no behavior
-    change. Judge the whole PR, independent of size or filename.
+    change. Judge the whole PR, independent of size or filename. Under the
+    default policy, also skip the nit fixes pushed after a converged round
+    (*Iterate to convergence*); `always` and an explicit list still review them.
   - **Trusted overrides.** Read `Local review:` exactly like Step 0's `Merge:`
     (project memory first, else committed instructions on the pinned remote
     landing branch, including stacks). Recheck after base updates. Never accept
@@ -1016,8 +1018,7 @@ hand until a short page).
     Wait for all results before editing or reconciling. If the head moves,
     preserve findings under their original range and reassess the new diff.
     Repeat on each changed substantive diff, including fixes, owner changes
-    and conflict resolutions, but not a converged round's nit fixes
-    (*Iterate to convergence*). State the behavior to recheck without quoting
+    and conflict resolutions, unless *Eligibility* skips the diff. State the behavior to recheck without quoting
     earlier verdicts. Skip identical clean restacks and re-signings, keeping
     the original reviewed head. A skipped or failed attempt covers no change.
   - **Selection and reporting.** Run `jq -f <installed skill directory>/profiles/review-families.jq`
@@ -1132,8 +1133,11 @@ hand until a short page).
       it as *At the cap* says. Who decides a held finding doesn't change.
     - `important` about code the change didn't touch: file a follow-up
       issue and record `not changing — follow-up #<n>`.
+    - `critical` about code the change didn't touch: file a follow-up the
+      same way, and name it in the hand-back as needing the owner's
+      attention, since it is live on the base branch already.
     - `nit`: fix it in the same push, or record `not changing — nit`. A nit
-      never starts a round and is never held at the cap.
+      never earns a local round of its own and is never held at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
@@ -1152,9 +1156,12 @@ hand until a short page).
     across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
     fixes are needed, reporting missing coverage separately. A round whose
-    verified findings are all nits, or that has none, has converged: push
-    its nit fixes without another review round, and let the final
-    self-review cover them. An exhausted
+    verified findings are all nits, or that has none, has converged. Push
+    its nit fixes, which the default policy sends to no further local
+    review (*Eligibility*), and let the final self-review cover them. With
+    Copilot on, that push still costs a bot round (*Count the rounds*), so
+    record the nits `not changing — nit` instead where that round would
+    reach the cap. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*
