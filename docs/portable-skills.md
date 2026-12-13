@@ -205,7 +205,8 @@ the thread one assignment and an explicit stopping point. For example:
   with `/start-ticket`. Specify whether to stop before push or continue
   through PR creation, CI and handoff for owner review. The implementer
   verifies exclusive use of the assigned branch before editing.
-- To hand off part of that same issue, explicitly ask the foreground
+- Only local and review handoff assignments allow bounded implementation
+  delegation. To hand off part of that same issue, ask the foreground
   implementer to delegate a bounded task in its shared checkout and return
   local changes. For a review assignment you may instead explicitly allow
   the delegate to push and open a new draft PR. The parent must pass that
@@ -277,10 +278,12 @@ as wake sources. The setting grants no permission to merge. The feedback
 route needs those wakes beyond green checks, visible registration and
 confirmed unwatch. A host offering only check completion needs upstream
 support for continued review wakes and verifiable release. If coverage
-fails, check GitHub yourself, including review bodies, and tell the
-original thread “Reconcile feedback since the last sweep on this PR.”
-After release, explicitly authorize any further work and its stopping
-point. Unwatch ends coverage regardless of whether the link is retained.
+fails, check GitHub yourself, including review bodies. A final blocked
+handoff ends the assignment. Confirm watch release, then give the
+original thread a fresh assignment, for example “For issue #42, reconcile
+missed feedback on PR #43, fix in-scope requests, test, push, rerun
+reviews and CI, then stop at the owner review request.”
+Unwatch ends coverage regardless of whether the link is retained.
 
 **Supervised live validation plan (unrun).** With separate permission
 and distinct owner and implementer accounts, use a test PR assigned

@@ -381,6 +381,9 @@ Persist the limit and check it before acting on any queued wake.
   review time, notifier-held waits and unsubscribe at FINISH. Keep terminal,
   cloud and Projects exceptions. Antigravity uses the notifier's harness
   and session arguments for waits.
+- #520 adds a [feedback route](../../portable-skills.md#three-ways-to-handle-owner-review)
+  alongside the two original routes below. It retains review coverage
+  through owner approval and releases for a separate merge decision.
 - T3 links the PR and processes existing activity before registering
   `watch_pull_request`. For landing, keep `until: merged` through approval
   even with green CI. For delivery, hand back immediately if START is
