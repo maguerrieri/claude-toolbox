@@ -93,24 +93,29 @@ def restrictions(request):
         seen.add(key)
         if item["allowed"]:
             allowed.add(key)
-    return allowed if len(seen) == len(limits) else set()
+    require(len(seen) == len(limits))
+    return allowed
+
+
+def matching(entries, field, value):
+    if not isinstance(entries, list):
+        return []
+    return [item for item in entries if isinstance(item, dict) and item.get(field) == value]
 
 
 def inventory_gap(route, request):
-    providers = [p for p in request["providers"] if p["providerInstanceId"] == route["provider"]]
+    providers = matching(request.get("providers"), "providerInstanceId", route["provider"])
     if len(providers) != 1:
         return "missing or ambiguous provider"
     provider = providers[0]
-    if provider["canRunChildTask"] is not True or provider["canRunCrossProviderChildTask"] is not True:
+    if provider.get("canRunChildTask") is not True or provider.get("canRunCrossProviderChildTask") is not True:
         return "disabled or unavailable"
-    models = [m for m in provider["models"] if m["id"] == route["model"]]
+    models = matching(provider.get("models"), "id", route["model"])
     if len(models) != 1:
         return "missing or ambiguous model"
     metadata = models[0].get("options")
     for key, value in route["options"].items():
-        if not isinstance(metadata, list):
-            return "options"
-        options = [o for o in metadata if isinstance(o, dict) and o.get("id") == key]
+        options = matching(metadata, "id", key)
         if len(options) != 1 or not isinstance(options[0].get("values"), list) or value not in options[0]["values"]:
             return "options"
     return None
@@ -121,9 +126,9 @@ def resolve(data, request):
     identifier(request["environment"])
     all_families = ["claude", "gemini", "gpt"]
     if request.get("policy") not in (None, "auto", "always"):
-        result["excludeLegacyFamilies"] = all_families
-        result["gaps"].append(dict(family=None, reason="off, invalid or explicit CLI policy"))
+        # Fixed lists and opt-outs stay entirely with the existing selector.
         return result
+    limits = restrictions(request)
     repo = request["repository"]
     require(type(repo["organization"]) is bool)
     scopes = [("repository", identity(repo))]
@@ -138,7 +143,6 @@ def resolve(data, request):
                 result["excludeLegacyFamilies"] = all_families
                 result["gaps"].append(dict(family=None, reason="changed " + name + " identity"))
                 return result
-            limits = restrictions(request)
             for route in grant["routes"]:
                 family = route["model"].partition("-")[0]
                 result["excludeLegacyFamilies"].append(family)
@@ -166,11 +170,15 @@ def update(data, request):
         return dict(data, preferences=routes), {"scope": scope, "routes": routes}
     require(scope in ("repository", "organization"))
     repo = request["repository"]
-    require(type(repo["organization"]) is bool)
-    require(scope == "repository" or repo["organization"] is True)
-    key = dict(environment=identifier(request["environment"]), scope=scope,
-               identity=identity(repo, scope == "organization"))
-    change = dict(key, routes=routes)
+    change = dict(environment=identifier(request["environment"]), scope=scope,
+                  identity=identity(repo, scope == "organization"), routes=routes)
+    if "organization" in repo:
+        require(type(repo["organization"]) is bool)
+        require(scope == "repository" or repo["organization"])
+    else:
+        # Only revocation can rely on an inspected identity without live owner type.
+        require(not routes and repo == change["identity"])
+        require(any(dict(g, routes=[]) == change for g in data["grants"]))
     grants = [g for g in data["grants"] if grant_key(g) != grant_key(change)]
     return dict(data, grants=grants + [change]), change
 
@@ -184,18 +192,28 @@ def secure(item, directory=False):
         require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1)
 
 
+def present(item):
+    # Only ENOENT means absent. Do not swallow inaccessible paths or loops.
+    try:
+        item.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 def storage():
     root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    require(root.is_absolute() and root.resolve() == root and Path.cwd() not in root.parents
-            and root != Path.cwd())
-    for directory in (root, *root.parents):
-        require(not (directory / ".git").exists())
-        if directory.exists():
-            info = directory.stat()
-            require(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, os.getuid()) and
-                    (not info.st_mode & 0o022 or info.st_uid == 0 and info.st_mode & stat.S_ISVTX))
     folder = root / "ticket-workflow"
-    if folder.exists() or folder.is_symlink():
+    require(root.is_absolute() and ".." not in root.parts and Path.cwd() not in folder.parents
+            and folder != Path.cwd())
+    for directory in reversed((folder, *folder.parents)):
+        if not present(directory):
+            continue
+        info = directory.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, os.getuid()) and
+                (not info.st_mode & 0o022 or info.st_uid == 0 and info.st_mode & stat.S_ISVTX))
+        require(not present(directory / ".git"))
+    if present(folder):
         secure(folder, True)
     return folder
 
@@ -203,7 +221,7 @@ def storage():
 def read_settings(folder):
     file = folder / "reviews.json"
     data = {"version": 1, "revision": 0, "preferences": [], "grants": []}
-    if file.exists() or file.is_symlink():
+    if present(file):
         secure(file)
         data = json.loads(file.read_text(encoding="utf8"), object_pairs_hook=unique)
     validate(data)
