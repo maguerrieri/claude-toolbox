@@ -73,7 +73,7 @@ Check current usage separately against the limit.
 | both | environmentId threadId projectId harness repository checkout branch source role scope limits |
 | delegated | taskId parentEnvironmentId parentThreadId parentRole parentDelivery writerTransfer |
 | implementer | issue delivery cleanupOwner |
-| epic-coordinator | epic units origin mandate launchRecord |
+| epic-coordinator | epic units origin mandate launchRecord delivery |
 
 For a fresh worktree, verify the authorized project, repository, cleanup
 owner, base and any requested branch. Bind the host's allocated path and
@@ -195,7 +195,10 @@ and the original owner mandate to this actor for each child. The same
 limits apply to receipt, follow-up and recovery.
 
 Use the first matching operation row. **verified** requires all checks
-above, including matching scope and remaining limits. **local** covers
+above, including matching scope and remaining limits. For stop-independent
+and cancel-correction evaluate the separate current stop grant and its
+limits against the original verified binding. Work-only holds, expiry,
+revocation or exhausted work budget do not consume that grant. **local** covers
 only explicitly assigned work on that one issue in the assigned checkout,
 such as edits and tests, returned to the caller at delivery. For a compound
 request check every effect separately before acting.
@@ -208,13 +211,13 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | launch-coordinator | check epic |
 | foreground | planner | verified | * | correct-local | check correction |
 | foreground | planner | verified | * | cancel-correction | check cancellation |
-| foreground | epic-coordinator | verified | * | inspect | context |
-| foreground | epic-coordinator | verified | * | coordinate | check epic scope |
-| foreground | epic-coordinator | verified | * | file | check file |
-| foreground | epic-coordinator | verified | * | launch-independent | check independent |
-| foreground | epic-coordinator | verified | * | steer-independent | check independent |
-| foreground | epic-coordinator | verified | * | resume-independent | check independent |
-| foreground | epic-coordinator | verified | * | stop-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | inspect | context |
+| foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
+| foreground | epic-coordinator | verified | coordination | file | check file |
+| foreground | epic-coordinator | verified | coordination | launch-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | steer-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | resume-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | stop-independent | check independent |
 | foreground | planner | verified | * | delegate-bounded | check spawn |
 | foreground | planner | verified | * | launch-independent | check independent |
 | foreground | planner | verified | * | steer-independent | check independent |
@@ -300,11 +303,12 @@ the authorized target and the shared task on dispatch, receipt and recovery.
   implementer cannot hand off again, even with an explicit grant.
 
 **check independent** permits only the installed spawn T3 backend's
-independent checks for the owner's explicit supervised issue request in
-this planner thread or the verified coordinator route in S/t3-dispatch.md. Apply its *Workspace* check before dispatch or
-reuse, including on recovery. Verify scope, budget and reporting permission again
-for each unit. The planner stays in its assigned checkout and hands off
-to a separate implementer. Before steering, resuming or stopping, require
+independent checks for the owner's supervised issue request, coordinator
+dispatch of an approved child and follow-up on either an implementer
+or the planner's verified coordinator. Initial coordinator launch requires
+check epic. Apply its *Workspace* check before dispatch or reuse, including on
+recovery. Verify scope, applicable budget and reporting permission for
+each unit. The origin stays in its assigned checkout. Before steering, resuming or stopping, require
 the corresponding operation and recheck the original binding and current
 owner permission for that specific action under *Inspect, steer and recover*.
 Launch permission alone grants no follow-up. A current orchestration

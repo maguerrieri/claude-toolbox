@@ -637,10 +637,17 @@ class HostContract(unittest.TestCase):
             self.assertEqual(decide(doc, "Entry facts", facts), expected)
 
         outcomes = {}
-        for child, facts in [(42, "approved member binding github"),
-                             (43, "approved member binding"), (44, "member binding github")]:
+        for child, facts in [(42, "approved member epic issue launched child hasPR github"),
+                             (43, "approved member epic issue launched hasPR github"),
+                             (44, "member epic issue launched child hasPR github")]:
             outcomes[child] = decide(doc, "Child facts", facts.split())
         self.assertEqual(outcomes, {42: "verify", 43: "flag", 44: "flag"})
+
+        for extra, result in [("prelaunch", "verify"), ("launched child", "verify"),
+                              ("launched", "flag"), ("prelaunch uncertain", "flag"),
+                              ("prelaunch launched", "flag"), ("launched child hasPR", "flag")]:
+            facts = ("approved member epic issue blocked noPR " + extra).split()
+            self.assertEqual(decide(doc, "Child facts", facts), result)
 
         # A planner may run before the sender has saved the tool result.
         for facts, expected in [
