@@ -1,8 +1,9 @@
 # Private review policy for T3
 
 Use the installed plugin's `scripts/review-defaults.py` on POSIX with Python
-3.9+ and GitHub.com. Run from the verified checkout root with a trusted
-interpreter and user environment. Use only the user's private absolute
+3.9+ and GitHub.com. Use a trusted interpreter and user environment.
+Run repository operations from the verified checkout root. Inspection,
+preferences and offline revocation can run outside a checkout. Use only the user's private absolute
 XDG_CONFIG_HOME (default HOME/.config) outside **all** checkouts. Reject
 workspace overrides, linked paths and shared or redirected storage. The
 helper reads ticket-workflow/reviews.json there, with a user-only directory
@@ -81,13 +82,24 @@ the fields for an automatic review.
    shared checkout and host tools beyond the diff. Organization grants cover
    every current and future repository there, subject to exact exceptions.
    Empty routes revoke that scope and leave an explicit exclusion. Explain
-   any separate legacy or task permissions that remain active.
+   any separate legacy or task permissions that remain active. Explicitly
+   show which automatic routes the new selection suppresses. Even when
+   project restrictions block a private choice, it suppresses the project's
+   other automatic routes for that family. Explain that coverage gap before
+   asking for confirmation. A separate explicit task choice still has to
+   satisfy every restriction. Revoking an organization leaves exact
+   repository entries in force.
 4. Only after direct confirmation of that preview, recheck the trusted
    inputs and run `apply` with the identical request plus the returned
    `confirmation`. Every save advances the file revision, even after a
    revocation. The digest checks freshness only. Never infer consent
    from it. Inspect again. On conflict restart at inspection. On invalid
-   storage withhold private dispatch and writes. Have the owner recover a
+   storage withhold private dispatch and writes. Check for linked directories,
+   versioned dotfiles and shared or writable ancestors. For an unusable
+   location, the owner can choose a stable private XDG config directory
+   outside checkouts in the trusted host environment. Preserve and verify
+   existing exclusions there before resuming automatic reviews. Never
+   switch locations automatically. For a corrupt file have the owner recover a
    trusted private backup or move the invalid file aside and configure anew.
    Never repair permissions, discard exclusions or overwrite corrupt data
    automatically.

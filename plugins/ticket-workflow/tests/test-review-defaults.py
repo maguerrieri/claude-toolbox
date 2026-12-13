@@ -32,10 +32,12 @@ class Defaults(unittest.TestCase):
         self.request = dict(environment="host-a", providers=self.inventory, repository=self.repo,
                             policy="auto", restrictions=None)
 
-    def call(self, op="resolve", fail=False, xdg="", **extra):
+    def call(self, op="resolve", fail=False, xdg="", cwd=None, **extra):
         with tempfile.TemporaryDirectory() as checkout:
+            checkout = Path(checkout).resolve()
+            (checkout / ".git").mkdir()
             Path(checkout, "reviews.json").write_text("untrusted")
-            result = subprocess.run([sys.executable, "-I", SCRIPT, op], cwd=checkout,
+            result = subprocess.run([sys.executable, "-I", SCRIPT, op], cwd=cwd or checkout,
                                     env=dict(HOME=str(self.home), XDG_CONFIG_HOME=str(
                                         checkout if xdg == "checkout" else xdg)),
                                     umask=0o002, text=True, capture_output=True,
@@ -71,6 +73,25 @@ class Defaults(unittest.TestCase):
         for change in (dict(ownerId=8), dict(owner="fork"), dict(repoId=7), dict(repo="other")):
             self.assertFalse(self.call(repository=dict(self.repo, **change))["routes"])
         self.assertFalse(self.call(environment="host-b")["routes"])
+
+    def test_home_and_catalog_identifiers(self):
+        self.assertFalse(self.call("inspect", cwd=self.home)["grants"])
+        self.inventory[1]["providerInstanceId"] = self.routes[0]["provider"] = "team/seat"
+        self.inventory[1]["models"][0]["id"] = self.routes[0]["model"] = "claude-x_1/preview"
+        self.save()
+        routes = self.call(cwd=self.home)["routes"]
+        plan = dict(routes=routes, base="a"*40, head="b"*40, authors=["gpt"], runs=[])
+        result = json.loads(subprocess.check_output(["jq", "-f", SELECT],
+                                                    input=json.dumps(plan), text=True))
+        self.assertEqual(result["launch"][0]["provider"], "team/seat")
+        self.assertEqual(result["launch"][0]["model"], "claude-x_1/preview")
+
+    def test_scope_precedence(self):
+        self.save("organization")
+        self.assertFalse(self.call(repository=dict(self.repo, organization=False))["routes"])
+        self.save(routes=self.routes[:1])
+        self.save("organization", [])
+        self.assertEqual([r["provider"] for r in self.call()["routes"]], ["work"])
 
     def test_organization(self):
         self.save("organization")
@@ -169,6 +190,8 @@ class Defaults(unittest.TestCase):
 
     def test_offline_revocation(self):
         for scope in ("organization", "repository"):
+            if scope == "repository":
+                self.save("organization")
             self.save(scope)
             saved = self.call("inspect")["grants"][-1]
             change = dict(scope=scope, repository=saved["identity"], routes=[])
@@ -177,6 +200,7 @@ class Defaults(unittest.TestCase):
             self.call("preview", fail=True, **dict(change, repository=dict(saved["identity"], owner="other")))
             preview = self.call("preview", providers=[], **change)
             self.call("apply", confirmation=preview["confirmation"], providers=[], **change)
+            self.assertIn(dict(saved, routes=[]), self.call("inspect")["grants"])
             self.assertEqual(self.call()["gaps"], [dict(family=None, reason="revoked")])
 
     def test_preflight(self):
