@@ -460,6 +460,13 @@ Use **assignmentReleased** for assignment release, independent of watch state.
 | Link permission | Result |
 | --- | --- |
 | conflict | refuse |
+| planner deliver | refuse |
+| planner land | refuse |
+| deliver land | refuse |
+| delegate | refuse |
+| local | refuse |
+| draftPR | refuse |
+| inspect | refuse |
 | revoked | refuse |
 | transferred | refuse |
 | assignmentReleased | refuse |

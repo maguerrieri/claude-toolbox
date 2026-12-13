@@ -225,7 +225,6 @@ for uncertain provenance. Retain these even if positive facts also appear.
 | t3 absent exact | retain |
 | t3 absent agent | retain |
 | t3 absent created | retain |
-| t3 absent owned | retain |
 | t3 pr issue | retain |
 | t3 manual | retain |
 | t3 stack | retain |
@@ -239,6 +238,8 @@ for uncertain provenance. Retain these even if positive facts also appear.
 | t3 | retain |
 | | noop |
 
+Historical ownership can coexist with confirmed absence. Never carry
+a source or exact match forward from an earlier listing.
 Take **agent** or **created** only from the fresh source field.
 Only PRs may use **created**. Issues require **agent** even when the
 host automatically linked one at creation. Source and ownership are
