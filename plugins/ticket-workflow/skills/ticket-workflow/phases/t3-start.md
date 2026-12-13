@@ -87,7 +87,12 @@ endpoint, issue, PR and watch responsibility. Delegate one bounded portion
 of Steps 5–6 or, for a new draft, through Step 7. Never delegate a second
 issue or start another issue session.
 
-1. Record the authorized scope, effective caps, checkout, branch, cleanup
+1. Compare the intended write target with the parent's actual binding
+   under Step 3 below before reserving or dispatching. A shared task
+   inherits only this checkout. Neither an absolute path in its brief
+   nor a fresh isolated delegate can bind a sibling worktree. Return a
+   mismatch for reassignment without launching or changing permissions.
+   Record the authorized scope, effective caps, checkout, branch, cleanup
    owner and starting head. Suspend parent writes before launch. Reserve
    exclusive use for one shared task via the backend's Launch block.
    Do not issue concurrent work or resume writes on a lost reply.
@@ -140,7 +145,13 @@ task has sole writing rights for that branch.
    tools. Replace TaskList with a private checklist if necessary.
 3. Replace Step 3's checkout creation with verification. Match the assigned
    absolute path, Git root, origin, checked-out branch, base and cleanup
-   owner to trusted host state. Validate branch names per Step 2. Keep the
+   owner to trusted host state. Compare canonical roots and the original
+   authorized write target, including the parent reservation for a
+   delegate. Repeat before edits and on recovery. For an existing
+   worktree takeover also verify the launch's `existing_worktree` path
+   when launched that way, prior owner release and the handoff inventory
+   of commits and uncommitted changes. Preserve them and stop on any
+   unexplained difference. Validate branch names per Step 2. Keep the
    assigned branch even if the tracker's default differs. Refuse conflicting
    directives, detached or default branches, unknown ownership, unrelated
    changes or another writer. A shared checkout gives no isolation. Require
