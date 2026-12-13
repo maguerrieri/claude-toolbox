@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Tests for scripts/review-criteria.sh, the one way roles/reviewer.md's rules,
+# severity and per-type criteria reach a review prompt (#531), on the CLI path
+# (local-review.sh) and the T3 path (profiles/t3-review.md). They check:
+#
+# - the charter's rules block is byte for byte the one #531 started from, and
+#   the output opens with it;
+# - the severity block is always there, and each type's block appears exactly
+#   when a path selects it or the caller adds it with --type;
+# - the path rules (first match wins, in order design, policy, code, release),
+#   NUL-separated input, and a path that matches nothing;
+# - usage errors (an unknown type, a stray argument) and a charter missing a
+#   block (exit 2);
+# - the size cap on severity plus all four blocks;
+# - that the docs point both hosts at the script.
+#
+#   bash plugins/ticket-workflow/tests/test-review-criteria.sh
+# Under macOS's /bin/bash 3.2, as the script must run:
+#   PATH=/bin:/usr/bin /bin/bash plugins/ticket-workflow/tests/test-review-criteria.sh
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+plugin=$(cd "$here/.." && pwd)
+. "$here/lib.sh"
+script="$plugin/scripts/review-criteria.sh"
+skill="$plugin/skills/ticket-workflow"
+charter="$skill/roles/reviewer.md"
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+sha256() { # sha256: the hex digest of stdin
+	if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi
+}
+block() { # block <name> <file>: the text between <name>'s two markers
+	awk -v s="<!-- $1:start -->" -v e="<!-- $1:end -->" '$0 == e { f = 0 } f { print } $0 == s { f = 1 }' "$2"
+}
+types() { # types [args]...: the types the script picks for the paths on stdin
+	bash "$script" --types-only "$@"
+}
+crit() { # crit [args]...: the script's output for the paths on stdin, exit code in $tmp/rc
+	bash "$script" "$@" 2>"$tmp/stderr"
+	echo $? >"$tmp/rc"
+}
+
+# The rules block is the one #531 started from. Changing it is a change to
+# what every reviewer may do: update this pin deliberately, in its own PR.
+rules=$(block reviewer-rules "$charter")
+record 0f59c137d9386edb2ee96be9207e63b9b4190c5a1fa6461fff27de4b3cb018f7 \
+	"the charter's rules block is unchanged" "$(printf '%s\n' "$rules" | sha256)"
+for b in severity policy code design release; do
+	record 1 "the charter has one $b block" "$(grep -c "^<!-- review-criteria:$b:start -->$" "$charter")"
+done
+
+# The output opens with the rules, unchanged, then severity, then criteria.
+out=$(printf 'README.md\n' | crit)
+record 0 "a plain run exits 0" "$(cat "$tmp/rc")"
+record "$rules" "the output opens with the rules" "$(printf '%s\n' "$out" | head -n "$(printf '%s\n' "$rules" | wc -l)")"
+record 1 "the severity block is there" "$(printf '%s\n' "$out" | grep -c '^## Severity$')"
+contains() { # contains <haystack> <needle>: yes or no (a function, since 3.2 can't parse a case inside $(…))
+	case $1 in *"$2"*) echo yes ;; *) echo no ;; esac
+}
+record yes "the severity text is the charter's" "$(contains "$out" "$(block review-criteria:severity "$charter")")"
+record 1 "a path that matches nothing says so" "$(printf '%s\n' "$out" | grep -c '^No criteria list matches this change')"
+record 0 "and adds no type block" "$(printf '%s\n' "$out" | grep -c '^\*\*Workflow policy\|^\*\*Scripts\|^\*\*Design\|^\*\*Versions')"
+record "" "and no type" "$(printf 'README.md\n' | types)"
+
+# Path rules.
+pick() { printf '%s\n' "$1" | types | tr '\n' ' ' | sed 's/ $//'; }
+record design "a spec is design" "$(pick docs/superpowers/specs/2026-12-13-x.md)"
+record design "an ADR is design" "$(pick docs/adr/0001-x.md)"
+record design "a -design.md file is design" "$(pick notes/cache-design.md)"
+record policy "a skill is policy" "$(pick plugins/ticket-workflow/skills/ticket-workflow/SKILL.md)"
+record policy "a charter is policy" "$(pick plugins/ticket-workflow/skills/ticket-workflow/roles/reviewer.md)"
+record policy "a command is policy" "$(pick plugins/gm/commands/play.md)"
+record policy "AGENTS.md is policy" "$(pick AGENTS.md)"
+record policy "a nested CLAUDE.md is policy" "$(pick pkg/CLAUDE.md)"
+record policy "a Claude rule is policy" "$(pick .claude/rules/x.md)"
+record code "a shell script is code" "$(pick plugins/ticket-workflow/scripts/local-review.sh)"
+record code "a jq filter is code" "$(pick plugins/x/lib/wake.jq)"
+record code "a hooks.json is code" "$(pick plugins/ticket-workflow/hooks/hooks.json)"
+record code "a workflow is code" "$(pick .github/workflows/ci.yml)"
+record code "a test is code" "$(pick plugins/x/tests/fixture.txt)"
+record release "a plugin manifest is release" "$(pick plugins/x/.claude-plugin/plugin.json)"
+record release "the marketplace is release" "$(pick .claude-plugin/marketplace.json)"
+record "" "a README is nothing" "$(pick plugins/x/README.md)"
+record design "a spec under skills/ is design first" "$(pick skills/x/specs/y.md)"
+record "policy code release" "several paths give several types, in a fixed order" \
+	"$(printf 'x/.claude-plugin/plugin.json\nscripts/a.sh\nAGENTS.md\nscripts/b.sh\n' | types | tr '\n' ' ' | sed 's/ $//')"
+record "policy code" "-z reads NUL-separated paths" "$(printf 'AGENTS.md\0a b/c.sh\0' | types -z | tr '\n' ' ' | sed 's/ $//')"
+
+# --type adds a type, never removes one.
+record "design" "--type adds a type to a change with none" "$(printf 'README.md\n' | types --type design)"
+record "policy code" "--type adds to the floor" "$(printf 'AGENTS.md\n' | types --type code | tr '\n' ' ' | sed 's/ $//')"
+record "policy" "a repeated type is listed once" "$(printf 'AGENTS.md\n' | types --type policy)"
+out=$(printf 'AGENTS.md\n' | crit --type design)
+record 1 "an added type's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Design specs\*\*')"
+record 1 "the floor's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Workflow policy and prompts\*\*')"
+record 1 "the output names the selected types" "$(printf '%s\n' "$out" | grep -cx 'This change touches: policy, design.')"
+record 0 "a block not selected is left out" "$(printf '%s\n' "$out" | grep -c '^\*\*Scripts, hooks and tests\*\*')"
+
+# Usage errors.
+printf 'AGENTS.md\n' | crit --type nope >/dev/null
+record 2 "an unknown type is a usage error" "$(cat "$tmp/rc")"
+printf 'AGENTS.md\n' | crit --type 'policy;x' >/dev/null
+record 2 "a type with other characters is a usage error" "$(cat "$tmp/rc")"
+printf 'AGENTS.md\n' | crit extra >/dev/null
+record 2 "a stray argument is a usage error" "$(cat "$tmp/rc")"
+printf 'AGENTS.md\n' | crit --type >/dev/null
+record 2 "--type with no value is a usage error" "$(cat "$tmp/rc")"
+
+# A charter missing a block fails closed, never prints a partial prompt.
+mkdir -p "$tmp/p/scripts" "$tmp/p/skills/ticket-workflow/roles"
+cp "$script" "$tmp/p/scripts/"
+grep -v 'review-criteria:code:end' "$charter" >"$tmp/p/skills/ticket-workflow/roles/reviewer.md"
+printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >"$tmp/partial" 2>/dev/null
+record 2 "a charter missing a block's end marker is refused" "$?"
+record 0 "and nothing is printed" "$(wc -c <"$tmp/partial" | tr -d ' ')"
+rm "$tmp/p/skills/ticket-workflow/roles/reviewer.md"
+printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >/dev/null 2>&1
+record 2 "a missing charter is refused" "$?"
+
+# Size: severity plus every type block stays under the cap the spec sets.
+total=0
+for b in severity policy code design release; do
+	n=$(block "review-criteria:$b" "$charter" | wc -c | tr -d ' ')
+	total=$((total + n))
+done
+record yes "severity and all four blocks fit in 3500 bytes (now $total)" "$([ "$total" -le 3500 ] && echo yes || echo no)"
+
+# The criteria have no review bot's trigger phrase, as the rules don't.
+record "" "no review bot's trigger phrase in the criteria or the script" \
+	"$(grep -niE '@(codex|copilot|claude|coderabbitai|gemini)\b' "$script" "$charter")"
+
+# Both hosts are pointed at the script.
+record yes "t3-review.md opens each brief with the script's output" \
+	"$(grep -q 'scripts/review-criteria.sh' "$skill/profiles/t3-review.md" && echo yes || echo no)"
+record yes "local-review.sh builds its prompt with the script" \
+	"$(grep -q 'review-criteria.sh' "$plugin/scripts/local-review.sh" && echo yes || echo no)"
+record yes "the default profile defines the caller's severity handling" \
+	"$(grep -q 'not changing — nit' "$skill/profiles/default.md" && echo yes || echo no)"
+
+finish
