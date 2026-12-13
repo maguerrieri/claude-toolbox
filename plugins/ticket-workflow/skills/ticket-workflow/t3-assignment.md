@@ -189,7 +189,7 @@ a grant, never supplies one. Reject unknown or conflicting assignments and any l
 in authority. A planner has no implementation delivery target.
 For orchestration read S/t3-dispatch.md whole. Its separate checks are
 mandatory for file, check epic, check correction and check epic scope.
-Require the verified epic binding even for inspection. For a coordinator
+A coordinator requires its verified epic binding even for inspection. For a coordinator
 apply independent launch checks with coordinator as immediate origin
 and the original owner mandate to this actor for each child. The same
 limits apply to receipt, follow-up and recovery.

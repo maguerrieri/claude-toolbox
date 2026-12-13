@@ -23,9 +23,14 @@ and SHA. The ordinal is the one-based position in the immutable approved
 plan. Include it and the reason in the event key. State the filing or
 linking obstacle and next action. An unscoped epic blocker uses the
 ordinary blocked form without a child. Preserve blockers before a PR.
-Verify both original launch records, mandates and reporting permissions
-before aggregation. Never forward a message as proof. Receipt alone
-cannot authorize dispatch or relay. Reconcile on an authorized turn.
+Verify each applicable original launch record, mandate and reporting
+permission before aggregation. A prelaunch or unit blocker has only
+the epic edge. A launched child requires both. Never forward a message
+as proof. Receipt alone
+cannot authorize dispatch or relay. A pre-existing upward grant can
+authorize reporting during receipt as specified below. For prelaunch
+conflicts the existing PR is evidence only. Select blocked even when
+that PR is terminal. Never treat it as a launched child's own PR.
 
 ## Bind once, verify on each use
 
@@ -290,10 +295,14 @@ On the epic edge verify each child independently before ordinary receipt.
 | prelaunch launched | flag |
 | noPR hasPR | flag |
 | approved member epic issue blocked prelaunch noPR | verify |
+| approved member epic issue blocked prelaunch hasPR github | verify |
 | approved member epic issue blocked launched child noPR | verify |
 | approved member epic issue launched child hasPR github | verify |
 | | flag |
 
+Use t3-dispatch.md's all-state EPIC_CHILDREN checks. For a verified
+prelaunch PR conflict, report only a blocker with the existing PR URL
+and exact head. This grants no ownership or terminal disposition.
 Require an approved unit, current tracker membership, verified epic
 binding and authoritative child issue and blocker or outcome evidence.
 Verify **prelaunch** only from complete private history showing no child
@@ -353,8 +362,26 @@ check release instead of expecting a live watch. For a **gap**, flag the
 missing evidence and direct the owner to the original thread for manual
 reconciliation. Never register or release on the implementer's behalf.
 
-Always record the verified outcome privately, even when quiet. A coordinator
-retains the disposition for authorized aggregation and stops here. Read
+Always record the verified outcome privately, even when quiet. For a
+coordinator apply this table on the same wake, then stop.
+
+| Upward report | Action |
+| --- | --- |
+| uncertain | local |
+| record coordinator authorized verified | report |
+| | retain |
+
+Only **record** from the receipt table qualifies. Require a current
+owner grant for this coordinator to report this unit to its planner
+and freshly verify both private edges, child membership and GitHub
+outcome. For **report**, compose the coordinator's own child outcome
+under Supervised epic edges. Apply Bind once, Report at the milestone
+and the delivery table to the upstream binding now. Keep a separate
+upstream event key and reconcile pending sends on recovery even when
+the incoming receipt is a duplicate. Never forward raw messages or
+dispatch from receipt. Surface uncertainty locally.
+
+For the planner read
 `planner-updates.md` whole for any owner update within this receipt's
 scope. If unavailable, flag locally and stop. Ignore duplicates and stale reports
 quietly. Flag missing or unverifiable evidence locally without acting.
