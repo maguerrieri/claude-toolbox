@@ -27,6 +27,7 @@ def cli_family: {claude:"claude",codex:"gpt",agy:"gemini"}[.reviewer];
 
 # Canonical IDs establish family. Raw IDs remain the launch and audit keys.
 def present: type == "string" and test("\\S");
+def valid_t3_id: present and . != "unknown" and (test("\\s|[[:cntrl:]]") | not);
 def canonical: if has("canonicalModel") then .canonicalModel else .model end;
 def valid_options:
   type == "object" and all(to_entries[];
@@ -37,8 +38,7 @@ def select_route($slot):
    | select(type == "object" and .allowed == true)
    | select(.provider | present)
    | select(if .reviewer == "t3" then
-       .provider != "unknown" and (.model | present and . != "unknown" and
-         (test("\\s|[[:cntrl:]]") | not)) and
+       .provider != "unknown" and (.model | valid_t3_id) and
        (keys - ["reviewer","provider","model","canonicalModel","options","allowed"] | length == 0)
      else (.model | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._:/-]*\\z")) end)
    | select(.reviewer == "t3" or .reviewer == "codex" or .reviewer == "agy" or .reviewer == "claude")
@@ -65,6 +65,7 @@ def resolve($slot; $run):
     elif .reviewer != "t3" then
       if $id == .model or $run.substitutionAllowed == true then {actual:$id}
       else {reason:"model mismatch"} end
+    elif ($id | valid_t3_id | not) then {reason:"invalid executed model"}
     elif ([$run.taskId,$run.runId] | all(present) | not)
     then {reason:"missing launch identity"}
     elif $run.effectiveOptions != (.options // {}) then {reason:"unverified effective options"}

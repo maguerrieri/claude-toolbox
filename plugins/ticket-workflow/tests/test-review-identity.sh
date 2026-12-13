@@ -41,7 +41,8 @@ review "missing execution" 'del(.run.executedModel)' '"missing executed model"' 
 review "blank execution" '.run.executedModel=" "' '"missing executed model"' . '.report[1].reason'
 review "task model mismatch" '.task.model="other"' '"unmatched completed run"' . '.report[1].reason'
 # Exercise the standalone adapter even where the selector would skip the launch.
-for change in '.provider=""' '.model="unknown"' '.base=null' '.head="bad"' '.base=.head' \
+for change in '.=null' '.=[]' '.canonicalModel="bad id"' '.provider="unknown"' '.model="bad id"' '.model="bad\nid"' \
+ '.provider=""' '.model="unknown"' '.base=null' '.head="bad"' '.base=.head' \
  '.options={bad:null}' '.options={bad:{}}' '.options={"":1}'; do
  record 'invalid launch fields' "invalid launch $change" "$(echo "$fixture" | jq -c --argjson p "$plan" '
    .launch=($p.routes[1]+{base:$p.base,head:$p.head} | del(.allowed) | '"$change"') |
@@ -86,6 +87,7 @@ review "unknown sentinel" '.run.executedModel="unknown" | .mappings[0].executedM
 review "unknown raw ID" '.run.executedModel="unknown" | .mappings=[]' '[false,"unknown executed model"]' . '.report[1] | [.credit,.reason]'
 review "unrecognized canonical family" '.mappings[0].canonicalModel="opaque"' '"conflicting execution identity"' . '.report[1].reason'
 review "suffix plus grant alone" '.mappings=[]' false '.runs[1].substitutionAllowed=true'
+review "unknown selector ID" . '[false,"unknown executed model"]' '.runs[1].executedModel="unknown"' '.report[1] | [.credit,.reason]'
 review "unknown variant reason" '.mappings=[]' '"unverified execution identity"' . '.report[1].reason'
 # Unrelated provider, opaque requested and executed IDs, typed options.
 plan=$(echo "$plan" | jq -c '.routes[1] |= . + {provider:"lab",model:"slot/42",canonicalModel:"gemini-test",options:{depth:3,fast:false}}')
@@ -96,6 +98,33 @@ fixture=$(echo "$fixture" | jq -c '
  .mappings=[{provider:"lab",model:"slot/42",options:{depth:3,fast:false},
              executedModel:"urn:engine/09",canonicalModel:"gemini-test"}]')
 review opaque . true
+review "opaque exact" '.run.executedModel=.run.model | .mappings=[]' \
+ '[true,"slot/42","gemini-test","gemini"]' . '.report[1] | [.credit,.executedModel,.resolvedModel,.family]'
+review "opaque exact conflicting proof" '
+ .run.executedModel=.run.model | .mappings[0] |= (.executedModel=.model | .canonicalModel="gemini-other")' \
+ '[false,"conflicting execution identity"]' '.runs[1].substitutionAllowed=true' '.report[1] | [.credit,.reason]'
+record '["first"]' "opaque route needs a known family" "$(echo "$plan" |
+ jq -c '.routes[1].canonicalModel="opaque"' | jq -cf "$selector" | jq -c '[.launch[].provider]')"
+
+# Exercise both boundaries independently. A repeated malformed ID is still invalid.
+for bad in '"Gemini 4 Neon (High)"' '"unknown "' '"urn:engine/09\n"' '"bad\u0001id"' '"bad\u00a0id"'; do
+ review "malformed execution $bad" ".run.executedModel=$bad | .mappings[0].executedModel=.run.executedModel" \
+  '[false,"invalid executed model"]' . '.report[1] | [.credit,.outcome]'
+ review "malformed proof $bad" . '[false,"invalid executed model"]' \
+  ".runs[1].executedModel=$bad | .runs[1].identity.executedModel=.runs[1].executedModel | .runs[1].substitutionAllowed=true" \
+  '.report[1] | [.credit,.reason]'
+done
+for field in model executedModel canonicalModel; do
+ review "invalid mapping $field" ".mappings += [.mappings[0] | .$field=\"bad id\"]" \
+  '"invalid mapping inventory"' . '.report[1].outcome'
+done
+for bad in '[]' '"failed"' 'false' '42'; do
+ for field in task run receipt; do
+  expected='"unmatched completed run"'
+  if [ "$field" = receipt ]; then expected='"unverified launch or reviewed range"'; fi
+  review "malformed $field $bad" ".$field=$bad" "$expected" . '.report[1].outcome'
+ done
+done
 review "stale options" . true '.runs+=[.runs[1]+{options:{depth:4}}]'
 review "stale canonical" . true '.runs+=[.runs[1]+{canonicalModel:"claude-other"}]'
 review "resolved substitute" '.mappings[0].canonicalModel="gemini-other"' '"gemini-other"' '.runs[1].substitutionAllowed=true' '.report[1].resolvedModel'

@@ -1,18 +1,19 @@
 # Join trusted T3 observations to ONE saved launch. The caller verifies the
 # account, mapping sources, answer and reviewed range first (t3-review.md).
 def present: type == "string" and test("\\S");
+def valid_t3_id: present and . != "unknown" and (test("\\s|[[:cntrl:]]") | not);
 def valid_options:
   type == "object" and all(to_entries[];
     (.key | present) and (.value | type == "string" or type == "boolean" or type == "number"));
 def valid_launch:
-  ([.provider,.model] | all(present and . != "unknown")) and
-  (.model | test("\\s|[[:cntrl:]]") | not) and
+  (.provider | present and . != "unknown") and (.model | valid_t3_id) and
   ([.base,.head] | all(type == "string" and test("^[0-9a-f]{40}\\z"))) and .base != .head and
   ((has("options") | not) or (.options | valid_options)) and
-  ((has("canonicalModel") | not) or (.canonicalModel | present and . != "unknown"));
+  ((has("canonicalModel") | not) or (.canonicalModel | valid_t3_id));
 def valid_mapping:
   type == "object" and keys == ["canonicalModel","executedModel","model","options","provider"] and
-  ([.provider,.model,.executedModel,.canonicalModel] | all(present and . != "unknown")) and
+  (.provider | present and . != "unknown") and
+  ([.model,.executedModel,.canonicalModel] | all(valid_t3_id)) and
   (.options | valid_options);
 def effective_options:
   if type == "array" and all(.[]; type == "object" and (.id | present) and has("value"))
@@ -25,7 +26,10 @@ def effective_options:
 | ($saved | if type != "object" then {} else {reviewer,provider,model,base,head}
    + (if has("options") then {options} else {} end)
    + (if has("canonicalModel") then {canonicalModel} else {} end) end) as $l
-| .receipt as $receipt | .task as $t | .run as $r | .mappings as $maps
+| (.receipt | objects // {}) as $receipt
+| (.task | objects // {}) as $t
+| (.run | objects // {}) as $r
+| .mappings as $maps
 | ($l.options // {}) as $approved
 | ($t.options | effective_options) as $effective
 | $l + {taskId:$t.taskId, runId:$r.runId, executedModel:$r.executedModel,
@@ -41,6 +45,8 @@ def effective_options:
        $receipt.launch != $l or $receipt.reviewed != true
   then .outcome = "unverified launch or reviewed range"
   elif ($r.executedModel | present | not) then .outcome = "missing executed model"
+  elif $r.executedModel == "unknown" then .outcome = "unknown executed model"
+  elif ($r.executedModel | valid_t3_id | not) then .outcome = "invalid executed model"
   elif $approved != $effective then .outcome = "unverified effective options"
   elif ($maps | type) != "array" then .outcome = "missing mapping inventory"
   elif ($maps | any(valid_mapping | not)) then .outcome = "invalid mapping inventory"

@@ -120,8 +120,12 @@ need no mapping. For a different ID, the same canonical model establishes
 a variant. A different canonical model is a substitution. Only after
 separately checking the grant for that actual model and options may the
 caller add `substitutionAllowed:true` to the resulting run. The flag
-cannot identify a model. Do not treat a separate catalog entry as a
-variant, even when it adds only a suffix. Keep all conflicting records and withhold credit.
+cannot identify a model. A distinct model in the T3 catalog is a
+substitution even if its ID differs only by a suffix. A provider catalog
+can instead list an option of the requested T3 model under a separate
+execution ID. Verify that relationship explicitly. Keep all conflicting
+records and withhold credit. Reject whitespace and control characters in
+requested, executed and mapped model IDs without trimming the raw values.
 
 For example, on the approved Antigravity account, verify the driver
 and T3 model label Gemini 4 Neon, the offered `thought_level` and the
