@@ -41,7 +41,8 @@ class Defaults(unittest.TestCase):
                                     umask=0o002, text=True, capture_output=True,
                                     input=json.dumps(dict(self.request, **extra)))
         if fail:
-            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.returncode, 1)
+            self.assertTrue(result.stderr.startswith("Review defaults unavailable."), result.stderr)
             self.assertNotIn("personal", result.stderr)
             return
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -94,10 +95,14 @@ class Defaults(unittest.TestCase):
     def test_controls(self):
         self.save()
         for policy in ("off", "claude (claude-test)", "bad"):
-            self.assertFalse(self.call(policy=policy)["routes"])
+            result = self.call(policy=policy)
+            self.assertFalse(result["routes"])
+            self.assertEqual(result["excludeLegacyFamilies"], [])
+        self.assertEqual(len(self.call(policy="always")["routes"]), 2)
         allow = dict(reviewer="t3", provider="second", model="gemini-test", allowed=True)
         self.assertEqual(len(self.call(restrictions=[allow])["routes"]), 1)
-        for limits in ([], [dict(allow, allowed=False)], [allow, allow]):
+        self.call(restrictions=[allow, allow], fail=True)
+        for limits in ([], [dict(allow, allowed=False)]):
             self.assertFalse(self.call(restrictions=limits)["routes"])
         self.inventory[1]["models"][0]["options"][0]["values"] = ["low"]
         self.assertIn(dict(family="claude", reason="options"), self.call()["gaps"])
@@ -161,6 +166,39 @@ class Defaults(unittest.TestCase):
         self.assertEqual(len(self.call(xdg=root)["routes"]), 2)
         folder.symlink_to(folder.rename(root / "backup"))
         self.call(xdg=root, fail=True)
+
+    def test_offline_revocation(self):
+        for scope in ("organization", "repository"):
+            self.save(scope)
+            saved = self.call("inspect")["grants"][-1]
+            change = dict(scope=scope, repository=saved["identity"], routes=[])
+            self.call("preview", fail=True, **dict(change, routes=self.routes))
+            self.call("preview", fail=True, **dict(change, environment="other"))
+            self.call("preview", fail=True, **dict(change, repository=dict(saved["identity"], owner="other")))
+            preview = self.call("preview", providers=[], **change)
+            self.call("apply", confirmation=preview["confirmation"], providers=[], **change)
+            self.assertEqual(self.call()["gaps"], [dict(family=None, reason="revoked")])
+
+    def test_preflight(self):
+        for policy in ("always", "auto", None):
+            for bad in ([{"reviewer": "bogus"}], "invalid"):
+                self.call(fail=True, restrictions=bad, policy=policy)
+        self.save()
+        self.inventory.extend([{}, None])
+        original = self.inventory[1]
+        for change in (dict(models=None), dict(models=[{}, None]), dict(canRunChildTask=None)):
+            self.inventory[1] = dict(original, **change)
+            result = self.call()
+            self.assertEqual([r["provider"] for r in result["routes"]], ["second"])
+            self.assertEqual(result["gaps"][0]["family"], "claude")
+
+    def test_config_checkout_and_loop(self):
+        loop = self.home / "loop"
+        loop.symlink_to(loop)
+        self.call(xdg=loop, fail=True)
+        self.save()
+        (self.file.parent / ".git").mkdir()
+        self.call(fail=True)
 
     def test_identity_changes(self):
         renamed = dict(self.repo, owner="new-name")

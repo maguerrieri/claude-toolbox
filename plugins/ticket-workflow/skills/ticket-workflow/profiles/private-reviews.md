@@ -55,7 +55,9 @@ the fields for an automatic review.
    including empty exceptions. Compare with current trusted inventory and
    resolve the current repository as below. Mark unverifiable entries.
    Inspection and revocation need no working provider. For an unavailable
-   repository use the exact saved identity for revocation only. Outside T3
+   repository or organization, pass the exact saved identity
+   as `repository`, without adding an owner type. This requires matching
+   environment and scope and empty routes for revocation only. Outside T3
    allow private inspection only. Missing file means no private choices.
 2. On an explicit setup request offer only verified choices. Ask for one
    exact provider and model per desired family and supported reasoning
@@ -105,8 +107,9 @@ legacy routes, drop every automatic legacy candidate whose model family
 appears in `excludeLegacyFamilies`. This includes successful and failed
 private choices. An empty grant or changed repository or organization
 identity excludes all automatic legacy families. For automatic policy with
-no matching grant, the exclusion list is empty. Other policies bypass
-private selection and use the original policy, including fixed CLI pins.
+no matching grant, the exclusion list is empty. For any other policy skip the resolver entirely. If called, it
+returns empty routes and exclusions. Pass the original policy and its
+authorized CLI routes to the existing selector. Keep fixed pins unchanged.
 A partial replacement leaves unselected families to independent legacy
 permissions. Explain that effect before saving. Never fall through to
 another account for a failed or revoked choice. Each gap gives a family
@@ -114,7 +117,8 @@ and reason, with null family for a scope-wide result.
 
 Verified absence of a file in trusted storage and unsupported hosts use
 existing profile behavior. Unsafe or unreadable storage cannot establish
-absence, even on first use. On storage or private policy errors withhold
+absence, even on first use. Duplicate restrictions are ambiguous even without a saved grant.
+On storage or private policy errors withhold
 automatic T3 reviews, including legacy fallback, until resolved.
 Off, explicit CLI lists and their pins, unknown authors, eligibility, cost
 limits and all publication and review gates still apply.
