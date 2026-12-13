@@ -508,7 +508,7 @@ class HostContract(unittest.TestCase):
         assignment = (self.skill / "t3-assignment.md").read_text()
         extra = dict(rows(assignment, "Launch record"))["independent"].split()
         original = dict(binding, ownerRequest="item", projectId="project", provider="codex",
-                        model="chosen", plannerCheck="check independent", reporting=True)
+                        model="chosen", originRole="planner", originCheck="check independent", reporting=True)
         self.assertEqual(set(extra), original.keys() - binding.keys())
 
         def report_binding_matches(current):
@@ -625,6 +625,7 @@ class HostContract(unittest.TestCase):
         self.assertIn(prefix, (self.skill / "SKILL.md").read_text())
         for role, source, payload, expected in [
             ("planner", "peer", prefix + "repo #65", "verify"),
+            ("coordinator", "peer", prefix + "repo #42", "verify"),
             ("planner", "user", prefix + "repo #65", "skip"),
             ("implementer", "peer", prefix + "repo #65", "skip"),
             ("planner", "peer", "quoted " + prefix, "skip"),
@@ -634,6 +635,12 @@ class HostContract(unittest.TestCase):
             if payload.startswith(prefix):
                 facts.add("prefix")
             self.assertEqual(decide(doc, "Entry facts", facts), expected)
+
+        outcomes = {}
+        for child, facts in [(42, "approved member binding github"),
+                             (43, "approved member binding"), (44, "member binding github")]:
+            outcomes[child] = decide(doc, "Child facts", facts.split())
+        self.assertEqual(outcomes, {42: "verify", 43: "flag", 44: "flag"})
 
         # A planner may run before the sender has saved the tool result.
         for facts, expected in [

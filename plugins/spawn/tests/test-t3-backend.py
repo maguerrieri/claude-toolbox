@@ -311,10 +311,20 @@ class Independent(unittest.TestCase):
             self.assertEqual(self.decide("Launch facts", required), result)
             for fact in required.split():
                 self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
-            for conflict in ("landing", "unknown", "delegated", "generic free", "unattended"):
+            for conflict in ("landing", "unknown", "delegated", "generic free", "unattended",
+                             "coordinator planner", "epic issue", "missingTool", "conflict"):
                 self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
         self.assertEqual(authorize(dict(source="user", role="planner",
                                         operation="check correction")), "handoff")
+
+        correction = dict(source="user", role="planner", operation="check correction")
+        for override in [dict(role="epic-coordinator"), dict(independent=True),
+                         dict(delegated=True), dict(source="peer")]:
+            self.assertEqual(authorize(dict(correction, **override)), "refused")
+        self.assertEqual(authorize(dict(correction, prompt="/start-ticket 42")), "unsupported")
+        for role, independent in [("epic-coordinator", True), ("planner", False)]:
+            self.assertEqual(authorize(dict(source="user", role=role, independent=independent,
+                                            operation="check epic")), "refused")
 
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
