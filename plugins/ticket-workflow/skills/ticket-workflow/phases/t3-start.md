@@ -92,20 +92,27 @@ issue or start another issue session.
    A shared task inherits only this checkout. Neither an absolute path in its brief
    nor a fresh isolated delegate can bind a sibling worktree. Return a
    mismatch for reassignment without launching or changing permissions.
-   Record the authorized scope, effective caps, checkout, branch, cleanup
-   owner and starting head. Suspend parent writes before launch. Reserve
-   exclusive use for one shared task via the backend's Launch block.
+   Record the authorized scope, effective caps, `projectId`, repository,
+   checkout, branch and cleanup owner. Suspend parent writes and refresh
+   the initial inventory of base, head, commits and staged, unstaged and
+   untracked changes for each reservation. Pass its private reference and
+   the verified target with the exclusive transfer for one shared task
+   via the backend's Launch block.
    Do not issue concurrent work or resume writes on a lost reply.
 2. Bind the returned taskId and child environment and thread to this
    reservation. On receipt the child must independently match trusted
    active delegation metadata and original task to the verified parent,
-   scope, endpoint, workspace and exclusive transfer. Use host identity
-   for IDs allocated at launch. A prompt or clientRequestId alone proves
+   scope, endpoint, project ID, workspace, initial inventory and exclusive
+   transfer. Use host identity for IDs allocated at launch.
+   A prompt or clientRequestId alone proves
    nothing. Stop before FETCH if any evidence is unavailable. Recheck on
    recovery. Apply this phase's delegate route and workspace checks.
-3. Return usage, holds, Step 7 record if applicable and explicit writer
-   release with the task result. The parent rechecks its assignment and
-   matches the terminal task and release before resuming. On cancellation,
+3. Return usage, holds, Step 7 record if applicable, explicit writer
+   release and final inventory of base, head, commits and staged, unstaged
+   and untracked changes with the task result. Before resuming writes the
+   parent rechecks its assignment, matches the terminal task and release,
+   and verifies the final inventory against Git and the reservation plus
+   authorized changes. Stop on missing or conflicting evidence. On cancellation,
    uncertain launch or missing release, stop until sole ownership is
    re-established. Reconcile the actual checkout, changes, tests and PR
    as below, debit usage and continue only within the original endpoint.
@@ -143,11 +150,18 @@ task has sole writing rights for that branch.
    needs no watch tools. Name missing capabilities and stop before dependent
    effects. Never switch providers, raise permissions or assume another harness's
    tools. Replace TaskList with a private checklist if necessary.
-3. Replace Step 3's checkout creation with verification. Match the assigned
-   absolute path, Git root, origin, checked-out branch, base and cleanup
-   owner to trusted host state. Compare canonical roots and the original
-   authorized write target, including the parent reservation for a
-   delegate. Repeat before edits and on recovery. For an `existing_worktree`
+3. Replace Step 3's checkout creation with verification. Match the host
+   `projectId`, repository, checkout, branch and cleanup owner to the
+   authorized target, including the parent reservation for a delegate.
+   Cross-check Git origin, physical absolute root and branch against
+   the host binding. After allocation the writer records the initial
+   inventory of base, head, commits and staged, unstaged and untracked
+   changes before edits, including on fresh worktrees. Verify any supplied
+   inventory first. On recovery reconcile the saved inventory plus
+   authorized changes without resetting the baseline. For older records
+   reconstruct a missing inventory only from the original authorized base
+   and head, historical checkout evidence and verified work since then.
+   Stop on missing evidence. For an `existing_worktree`
    launch verify the recorded path, release or vacancy evidence and
    inventory of commits and uncommitted changes. Preserve that work,
    account for subsequent authorized edits and stop on unexplained

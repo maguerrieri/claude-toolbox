@@ -31,7 +31,7 @@ class Assignment(unittest.TestCase):
             self.assertIn("S/" + charter, self.doc)
             self.assertTrue((skill.parent / charter).is_file())
         self.plan = dict(environmentId="local", threadId="root", harness="claude",
-                         repository="toolbox", checkout="/assigned", branch="main",
+                         projectId="project", repository="toolbox", checkout="/assigned", branch="main",
                          source="foreground", role="planner", scope="design",
                          limits="read only", active=True)
         self.task = dict(self.plan, threadId="child", taskId="task", runId="first",
@@ -113,7 +113,7 @@ class Assignment(unittest.TestCase):
                                launch="independent", originEnvironmentId="local", ownerRequest="request",
                                projectId="project", provider="codex", model="chosen", harness="codex",
                                plannerCheck="check independent", reporting=True)
-            for changes in ({}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
+            for changes in ({}, {"projectId": "other"}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
                             {"repository": "other"}, {"cleanupOwner": None},
                             {"cleanupOwner": "caller"}, {"writerTransfer": None}):
                 with self.subTest(issue=issue, changes=changes):
@@ -137,6 +137,13 @@ class Assignment(unittest.TestCase):
             for historical, expected in (("host", "local"), ("other", "refuse"), (None, "refuse")):
                 recovered = dict(older, cleanupOwner=historical)
                 self.assertEqual(self.decide(recovered, current, "local"), expected)
+
+    def test_writer_inventory(self):
+        handoff, policy = self.phase.split("## Apply the shared START policy", 1)
+        for phrase in ("projectId", "initial inventory", "final inventory",
+                       "commits", "staged", "unstaged", "untracked"):
+            self.assertIn(phrase, handoff)
+        self.assertIn("writer records the initial inventory", " ".join(policy.split()))
 
     def test_existing_launch_contract(self):
         prepare = self.backend.split("### Prepare the checkout and provider", 1)[1]
@@ -208,8 +215,9 @@ class Assignment(unittest.TestCase):
             task = dict(self.task, delivery=delivery, parentDelivery=parent,
                         parentThreadId=owner["threadId"], parentEnvironmentId=owner["environmentId"])
             fields = dict(self.rows("Transfer record"))["sameTarget"].split()
+            self.assertEqual(fields, dict(self.rows("Target record", self.backend))["matched"].split())
             self.assertTrue(all(task[k] == owner[k] for k in fields))
-            for change in ({"checkout": "/trees/991"}, {"branch": "issue-993"},
+            for change in ({"projectId": "other"}, {"checkout": "/trees/991"}, {"branch": "issue-993"},
                            {"repository": "other"}, {"cleanupOwner": "other"}):
                 candidate = dict(task, **change)
                 facts = required.copy()
@@ -220,7 +228,7 @@ class Assignment(unittest.TestCase):
             self.assertEqual(op, endpoint)
             self.assertEqual(self.decide(task, task, "handoff-" + endpoint), "refuse")
             for key in ("parentRole", "parentDelivery", "parentThreadId", "writerTransfer",
-                        "taskId", "branch", "checkout", "issue", "delivery", "repository", "cleanupOwner"):
+                        "taskId", "projectId", "branch", "checkout", "issue", "delivery", "repository", "cleanupOwner"):
                 self.assertEqual(self.decide(task, dict(task, **{key: "changed"}), op), "refuse")
             facts = {"verified", "delegate", op}
             self.assertEqual(select("Assignment facts", facts, self.phase), endpoint)
