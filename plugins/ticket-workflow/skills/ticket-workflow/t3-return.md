@@ -265,18 +265,29 @@ On the epic edge verify each child independently before ordinary receipt.
 
 | Child facts | Action |
 | --- | --- |
-| approved member binding github | verify |
+| uncertain | flag |
+| prelaunch launched | flag |
+| noPR hasPR | flag |
+| approved member epic issue blocked prelaunch noPR | verify |
+| approved member epic issue blocked launched child noPR | verify |
+| approved member epic issue launched child hasPR github | verify |
 | | flag |
 
-Require an approved unit, current tracker membership, both private
-bindings and authoritative GitHub evidence for the child's own issue,
-PR association and reported outcome. Flag malformed, combined or
+Require an approved unit, current tracker membership, verified epic
+binding and authoritative child issue and blocker or outcome evidence.
+Verify **prelaunch** only from complete private history showing no child
+launch or pending attempt. **Launched** requires the actual launch and
+**child** its verified binding. **noPR** requires confirmed absence of a
+PR and unavailable PR fields. Only blockers qualify there. For **hasPR**
+verify the GitHub PR association, state, head and outcome. On incomplete
+or conflicting evidence mark uncertain. Flag malformed, combined or
 unverified child records. Aggregate verified dispositions by child ID.
 One child's readiness never completes another. For an epic-wide blocker
 verify the epic itself and never infer any child disposition.
 
 Re-read GitHub using the bound repository and issue (the verified child
-for a child outcome). Verify PR identity,
+for a child outcome). For a verified noPR blocker use the issue and
+private evidence above instead of PR checks. Otherwise verify PR identity,
 head, state, merge commit when applicable and the reported condition.
 Check private disposition history by event key. Missing required evidence
 (including a failed GitHub read) is **unverified**. Mark conflicting facts

@@ -43,7 +43,11 @@ stops. Ask only about missing effects. Never infer push or reporting.
 Require **check file**, in-scope owner authorization and tracker access.
 Use Step 0's tracker/profile selection and FILE Steps 1–3, replacing
 duplicate handling and skipping Step 4. No spawn dependency for file only.
-Check prior operations, SEARCH by subject and scope, inspect candidates,
+Check prior operations and SEARCH by subject and scope across all states.
+Override the adapter's open-only filter here. For GitHub use `--state all`
+and include state, or REST `-f state=all` excluding PRs. For Jira remove
+`resolution = Unresolved` and inspect status and resolution. Paginate
+beyond adapter limits or mark unknown on truncation. Inspect candidates,
 closed work and links, and recheck before writing. Serialize each unit
 under one verified filer. Do not include private host records in tracker text. Record the intent, scope and result privately.
 If another filer may race or search, history or write outcome is incomplete,
@@ -127,18 +131,21 @@ current host restrictions first. No generic fallback.
 
 | Dispatch | Action |
 | --- | --- |
-| revoked | pause |
-| expired | pause |
+| uncertain | pause |
 | changed | pause |
 | outside | pause |
-| uncertain | pause |
+| helper | pause |
+| stopDenied | pause |
+| delegated independent | pause |
+| current authorized bound delegated active stop cancel | cancel task |
+| current authorized bound independent stop interrupt running | interrupt |
+| delegated stop | inspect |
+| stop | pause |
+| revoked | pause |
+| expired | pause |
 | held | pause |
 | exhausted | pause |
-| helper | pause |
-| current authorized bound delegated active stop cancel | cancel task |
 | delegated | inspect |
-| current authorized bound budget independent stop interrupt running | interrupt |
-| stop | pause |
 | busy | inspect |
 | waiting | inspect |
 | complete | retain |
@@ -150,6 +157,12 @@ current host restrictions first. No generic fallback.
 | current authorized bound budget fresh explicit | launch |
 | current authorized bound budget fresh | ask |
 | | pause |
+
+Evaluate stop authority separately. **stopDenied** includes missing,
+revoked, expired or held permission for the stop itself. Work-only
+revocation, expiry, holds and exhausted implementation budgets cannot
+block a separately authorized stop. **Changed** includes any mismatch
+in the original target binding. Never stop an uncertain target.
 
 **Current** requires verified ownership and reconciled host, tracker,
 PR and checkout state. **Authorized** covers this specific action and

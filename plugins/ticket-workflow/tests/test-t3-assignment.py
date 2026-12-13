@@ -88,9 +88,10 @@ class Assignment(unittest.TestCase):
         for key in ("launch", "delivery", "originCheck", "reporting"):
             invalid = dict(epic, **{key: None})
             self.assertEqual(self.decide(invalid, invalid, "coordinate"), "refuse")
-        for endpoint in ("local", "review", "landing"):
+        for endpoint in (None, "local", "review", "landing"):
             invalid = dict(epic, delivery=endpoint)
             self.assertEqual(self.decide(invalid, invalid, "coordinate"), "refuse")
+            self.assertEqual(self.decide(invalid, epic, "coordinate"), "refuse")
         self.assertEqual(self.decide(epic, epic, "coordinate"), "check epic scope")
         self.assertIn("**Check epic scope**", self.dispatch)
         for actor in (self.plan, epic):
@@ -123,6 +124,8 @@ class Assignment(unittest.TestCase):
         self.assertEqual(route("Request", "question file"), "advise")
         self.assertEqual(route("Request", "draft implement"), "advise")
         self.assertEqual(route("Request", "file"), "file only")
+        for override in ("--state all", "state=all", "resolution = Unresolved"):
+            self.assertIn(override, self.dispatch)
         for facts, result in [("clear absent", "create"), ("clear match", "reuse"),
                               ("clear match evidence allowed", "attach"),
                               ("clear match evidence allowed closed", "stop"),
@@ -147,7 +150,11 @@ class Assignment(unittest.TestCase):
         self.assertEqual(route("Dispatch", grant + "independent resumeRequest running"), "pause")
         self.assertEqual(route("Dispatch", grant + "delegated active stop cancel"), "cancel task")
         self.assertEqual(route("Dispatch", grant + "delegated active stop"), "inspect")
-        self.assertEqual(route("Dispatch", grant + "independent stop interrupt running"), "interrupt")
+        stop = "current authorized bound independent stop interrupt running "
+        for condition in ("held", "expired", "revoked", "exhausted"):
+            self.assertEqual(route("Dispatch", stop + condition), "interrupt")
+        for condition in ("changed", "uncertain", "stopDenied", "delegated"):
+            self.assertEqual(route("Dispatch", stop + condition), "pause")
         self.assertEqual(route("Dispatch", grant + "delegated orchestration stopped outstanding"), "inspect")
         self.assertEqual(route("Dispatch", grant + "fresh"), "ask")
         self.assertEqual(route("Dispatch", grant + "fresh explicit"), "launch")
