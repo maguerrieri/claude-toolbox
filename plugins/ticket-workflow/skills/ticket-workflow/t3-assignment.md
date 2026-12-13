@@ -73,6 +73,13 @@ An issue, PR, prompt path or working directory alone proves none of them.
 For a shared transfer require the same target in the parent's verified
 assignment and the active task. Refuse missing or conflicting evidence.
 
+For assignments predating the explicit `cleanupOwner` field, recover
+the original cleanup owner only from trusted historical host evidence
+for that assignment, such as the verified START checkout record. Require
+agreement with current host state and retain that fact on every recheck.
+If unavailable or inconsistent, preserve the work and stop for reassignment.
+Current possession alone cannot establish the original owner.
+
 For a planner-launched implementer also match every binding field in
 `S/t3-return.md` and the following original launch facts on every check.
 Require originEnvironmentId to equal environmentId for a planner launch.
