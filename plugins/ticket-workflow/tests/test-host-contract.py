@@ -636,6 +636,12 @@ class HostContract(unittest.TestCase):
                 facts.add("prefix")
             self.assertEqual(decide(doc, "Entry facts", facts), expected)
 
+        self.assertIn("unit <ordinal> blocked", doc)
+        pending = "epic approved ordinal pending evidence".split()
+        self.assertEqual(decide(doc, "Unit blocker", pending), "verify")
+        for field in pending:
+            self.assertEqual(decide(doc, "Unit blocker", set(pending) - {field}), "flag")
+        self.assertEqual(decide(doc, "Unit blocker", pending + ["conflicting"]), "flag")
         outcomes = {}
         for child, facts in [(42, "approved member epic issue launched child hasPR github"),
                              (43, "approved member epic issue launched hasPR github"),

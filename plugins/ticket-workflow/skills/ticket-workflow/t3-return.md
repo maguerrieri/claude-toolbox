@@ -17,7 +17,12 @@ send one six-field report per child outcome, even for a batch. Keep
 the epic as the issue field. Use `child #<id> <event>` in the event
 field, the child's PR URL and SHA in their usual fields and include
 the child ID in the event key. Use unavailable for missing PR or SHA.
-An epic-wide blocker uses the ordinary blocked form without a child. Preserve blockers before a PR.
+Before filing or verified membership, use an epic-wide blocked report
+with `unit <ordinal> blocked` in the event field and unavailable PR
+and SHA. The ordinal is the one-based position in the immutable approved
+plan. Include it and the reason in the event key. State the filing or
+linking obstacle and next action. An unscoped epic blocker uses the
+ordinary blocked form without a child. Preserve blockers before a PR.
 Verify both original launch records, mandates and reporting permissions
 before aggregation. Never forward a message as proof. Receipt alone
 cannot authorize dispatch or relay. Reconcile on an authorized turn.
@@ -261,6 +266,22 @@ the call itself is still unavailable during a verified active send
 (**racing**), keep the item pending locally for reconciliation on the
 next authorized turn. Never request a resend. Flag gaps that persist.
 
+For a unit blocker use this check before the child table.
+
+| Unit blocker | Action |
+| --- | --- |
+| conflicting | flag |
+| epic approved ordinal pending evidence | verify |
+| | flag |
+
+Verify the epic binding and tracker state, match
+the ordinal to exactly one approved draft or pending link, and confirm
+the obstacle against private filing history and tracker evidence.
+Flag unknown units, contradictory results or a missing record. Record
+the blocker only against that unit. No issue, child launch, membership
+or PR is implied. For unit and epic-wide blockers skip child and PR
+checks below, retaining ordinary sender, intent and disposition checks.
+
 On the epic edge verify each child independently before ordinary receipt.
 
 | Child facts | Action |
@@ -332,7 +353,8 @@ check release instead of expecting a live watch. For a **gap**, flag the
 missing evidence and direct the owner to the original thread for manual
 reconciliation. Never register or release on the implementer's behalf.
 
-Always record the verified outcome privately, even when quiet. Read
+Always record the verified outcome privately, even when quiet. A coordinator
+retains the disposition for authorized aggregation and stops here. Read
 `planner-updates.md` whole for any owner update within this receipt's
 scope. If unavailable, flag locally and stop. Ignore duplicates and stale reports
 quietly. Flag missing or unverifiable evidence locally without acting.
