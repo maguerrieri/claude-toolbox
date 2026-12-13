@@ -36,7 +36,7 @@ class Assignment(unittest.TestCase):
                          limits="read only", active=True)
         self.task = dict(self.plan, threadId="child", taskId="task", runId="first",
                          parentEnvironmentId="local", parentThreadId="parent", issue=485,
-                         parentRole="implementer", parentDelivery="review",
+                         parentRole="implementer", parentDelivery="review", cleanupOwner="host",
                          writerTransfer="exclusive", delivery="local",
                          source="delegated", role="implementer", branch="feature",
                          scope="tests", limits="one round", harness="codex")
@@ -69,7 +69,7 @@ class Assignment(unittest.TestCase):
         self.fail(facts)
 
     def test_independent_limits(self):
-        work = dict(self.plan, role="implementer", issue=484, delivery="review",
+        work = dict(self.plan, role="implementer", cleanupOwner="host", issue=484, delivery="review",
                     launch="independent", originEnvironmentId="local", ownerRequest="request", projectId="project",
                     provider="codex", model="chosen", plannerCheck="check independent",
                     reporting=True, harness="codex", scope="review delivery")
@@ -102,8 +102,21 @@ class Assignment(unittest.TestCase):
                         changed = dict(resumed, **{key: value})
                         self.assertEqual(self.decide(self.task, changed, op), "refuse")
 
+    def test_existing_checkout_recovery(self):
+        for issue in (991, 993):
+            intended = dict(self.task, repository="writ", issue=issue,
+                            checkout=f"/trees/{issue}", branch=f"issue-{issue}",
+                            cleanupOwner="host")
+            for changes in ({}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
+                            {"repository": "other"}, {"cleanupOwner": None},
+                            {"cleanupOwner": "caller"}, {"writerTransfer": None}):
+                with self.subTest(issue=issue, changes=changes):
+                    actual = dict(intended, runId="resumed", **changes)
+                    self.assertEqual(self.decide(intended, actual, "local"),
+                                     "refuse" if changes else "local")
+
     def test_delivery(self):
-        owner = dict(self.plan, role="implementer", issue=485, delivery="review",
+        owner = dict(self.plan, role="implementer", cleanupOwner="host", issue=485, delivery="review",
                      scope="implement and deliver for review", branch="feature")
         local = dict(owner, delivery="local", scope="stop before push")
         self.assertEqual(self.decide(local, local, "local"), "local")
@@ -139,7 +152,7 @@ class Assignment(unittest.TestCase):
             self.fail(facts)
 
         for parent, endpoint in [("local", "local"), ("review", "local"), ("review", "draftPR")]:
-            owner = dict(self.plan, role="implementer", issue=485, threadId="parent",
+            owner = dict(self.plan, role="implementer", cleanupOwner="host", issue=485, threadId="parent",
                          branch="feature", scope="tests", limits="one round", delivery=parent)
             self.assertEqual(self.decide(owner, owner, "handoff-" + endpoint), "check handoff")
             required = set("foregroundOwner authorized sameIssue bounded exclusive".split())

@@ -64,7 +64,14 @@ Check current usage separately against the limit.
 | --- | --- |
 | both | environmentId threadId harness repository checkout branch source role scope limits |
 | delegated | taskId parentEnvironmentId parentThreadId parentRole parentDelivery writerTransfer |
-| implementer | issue delivery |
+| implementer | issue delivery cleanupOwner |
+
+For every writer compare the authorized target with both the host binding
+and Git on receipt, before edits and on recovery. Match repository,
+canonical absolute checkout root, branch and cleanup owner together.
+An issue, PR, prompt path or working directory alone proves none of them.
+For a shared transfer require the same target in the parent's verified
+assignment and the active task. Refuse missing or conflicting evidence.
 
 For a planner-launched implementer also match every binding field in
 `S/t3-return.md` and the following original launch facts on every check.
@@ -167,7 +174,8 @@ delegation is available.
 
 **check independent** permits only the installed spawn T3 backend's
 independent checks for the owner's explicit supervised issue request in
-this planner thread. Verify scope, budget and reporting permission again
+this planner thread. Apply its *Workspace* check before dispatch or
+reuse, including on recovery. Verify scope, budget and reporting permission again
 for each unit. The planner stays in its assigned checkout and hands off
 to a separate implementer. Before steering, resuming or stopping, require
 the corresponding operation and recheck the original binding and current

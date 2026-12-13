@@ -205,6 +205,32 @@ class Independent(unittest.TestCase):
         self.assertEqual(self.decide("Launch facts", "owner topLevel supervised generic free"),
                          "thread")
 
+    def test_existing_write_target(self):
+        caller = ("writ", "/trees/950", "issue-950")
+        for issue in (991, 993):
+            target = ("writ", f"/trees/{issue}", f"issue-{issue}")
+            for actual, route, expected in [
+                (caller, "shared transfer", "stop"),
+                ((target[0], caller[1], target[2]), "original resume", "stop"),
+                ((target[0], target[1], caller[2]), "independent released", "stop"),
+                (("other", *target[1:]), "shared transfer", "stop"),
+                (target, "isolated", "stop"),
+                (target, "shared transfer", "shared"),
+                (target, "shared", "stop"),
+                (target, "original resume", "reuse"),
+                (target, "original", "stop"),
+                (target, "original independent released", "stop"),
+                (target, "independent released", "existing_worktree"),
+                (target, "independent vacant", "existing_worktree"),
+                (target, "released", "stop"),
+                (target, "independent", "stop"),
+                (target, "independent released conflict", "stop"),
+                (target, "original resume unknown", "stop"),
+            ]:
+                with self.subTest(issue=issue, actual=actual, route=route):
+                    facts = route + (" matched" if actual == target else "")
+                    self.assertEqual(self.decide("Existing write facts", facts), expected)
+
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
                                 ("dependent remote", "local base"),
