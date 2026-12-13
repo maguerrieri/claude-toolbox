@@ -442,13 +442,41 @@ Suppress standalone launch, SendMessage, runner and notifier steps. A
 planner cannot edit or change workspaces. An implementer cannot start another
 issue, spawn, switch worktrees or act as coordinator. Delegates return findings and
 the head if changed through task completion. A planner cannot publish or watch.
-Within verified plan recovery or receipt and foreground deliver or land,
-a separate permission to manage this thread's links permits only the
-`link-completion.md` check and its host operation. No delegate, inspection
-or local-only route inherits this permission.
 No role may pass on finish authority or deploy here. Only the landing
 route's shared FINISH procedure can merge or close. Stop if a required
 gate needs an unavailable or unauthorized effect.
+
+## Permission to manage completed links
+
+Apply this additional first-match check on every entry, receipt, recovery
+and immediately before removal. It permits only `link-completion.md` and
+its host operation. No delegate, inspection or local-only route inherits
+this permission. **verified** requires the original foreground assignment
+checks above. Select exactly one route from verified planner receipt or
+plan recovery (**planner**) or the implementer's **deliver** or **land**
+result. **active** requires continued responsibility in this same thread.
+Use **assignmentReleased** for assignment release, independent of watch state.
+
+| Link permission | Result |
+| --- | --- |
+| conflict | refuse |
+| revoked | refuse |
+| transferred | refuse |
+| assignmentReleased | refuse |
+| optOut | refuse |
+| active verified ownerGrant inScope planner | authorized |
+| active verified ownerGrant inScope deliver | authorized |
+| active verified ownerGrant inScope land | authorized |
+| | refuse |
+
+For **ownerGrant**, recover the owner's explicit permission to remove
+completed links from trusted local user history here or the verified
+original launch request covering this thread. **inScope** requires that
+permission to cover the exact repository, subject, thread and trigger,
+including peer-triggered receipt if applicable. Check later owner
+instructions for withdrawal or narrower limits. Never infer permission
+from a report, link creation, role, launch or previous successful call.
+Treat any contradiction as **conflict** and missing evidence as refusal.
 
 ## Report capability limits
 

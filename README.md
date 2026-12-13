@@ -187,8 +187,10 @@ can remove its own workflow links after a verified milestone or recovery.
 A merged PR stays visible while a plugin update or other required work
 is pending. Its issue stays linked until the tracker confirms resolution
 and every associated PR is finished. Manual and uncertain links stay put.
-An unsuccessful removal is recorded privately for the next authorized
-check. Other hosts do nothing. The decision tables have offline coverage.
+During an active assignment, an unsuccessful removal is recorded privately
+for the next authorized check. After release, the owner clears remaining
+links manually once the work is complete. Other hosts do nothing.
+The decision tables have offline coverage.
 Live removal and concurrent changes between listing and removal are unverified.
 
 ### Independent reviews in ticket-workflow

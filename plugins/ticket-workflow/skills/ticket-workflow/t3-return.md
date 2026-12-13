@@ -380,8 +380,11 @@ only a matching prior disposition is **duplicate**.
 | conflicting | flag |
 | unverified | flag |
 | sender racing | pending |
+| sender intent stale current | flag |
+| sender intent stale pendingLinks | retire |
 | sender intent stale | ignore |
 | sender intent current duplicate pendingLinks | recover |
+| sender intent current duplicate ownerRecovery | recover |
 | sender intent duplicate | ignore |
 | sender intent current unseen | record |
 | | flag |
@@ -456,12 +459,23 @@ or launch work from a report.
 
 ### Planner link recovery
 
+Apply the receipt table on authorized recovery too. For **retire**,
+require verified supersession of the exact recorded event (for example,
+a confirmed reopening). Quietly retire only that obsolete private intent
+under `host.md`'s **Link result**. No host link calls, new disposition
+or announcement. Keep ambiguous evidence pending. A stale event cannot
+authorize removal.
+
+Set **ownerRecovery** only on separately authorized planner recovery
+of a recorded disposition, never from a peer wake. This lets the planner
+recheck a previously kept link after later obligations finish.
 Set **pendingLinks** only for an unfinished link check recorded against
-this exact disposition. After **record**, on **recover**, or on authorized
-planner recovery of a current disposition, reverify the original binding,
+this exact disposition. After **record** or **recover**, reverify
+the original binding,
 sender, intent, current assignment and tracker evidence above.
 Read `link-completion.md` here for the planner's own links only.
 A duplicate receipt may recover an unfinished link check
 under the same verification without recording or announcing the event
-again. Skip stale, conflicting and unverified receipts. Never use a
+again. Never remove links on stale, conflicting or unverified receipts.
+Never use a
 sender's link list as the planner's or act on behalf of the sender.
