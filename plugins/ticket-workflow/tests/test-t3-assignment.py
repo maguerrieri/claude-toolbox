@@ -92,6 +92,12 @@ class Assignment(unittest.TestCase):
             self.assertEqual(self.decide(work, work, op), "refuse")
             self.assertEqual(self.decide(self.task, self.task, op), "refuse")
 
+    def test_planner_project_binding(self):
+        for operation in ("plan", "delegate-bounded", "launch-independent", "resume-independent"):
+            for project in (None, "other"):
+                current = dict(self.plan, projectId=project)
+                self.assertEqual(self.decide(self.plan, current, operation), "refuse")
+
     def test_recovery(self):
         resumed = dict(self.task, runId="next", CLAUDE_CODE_SESSION_ID="inherited")
         for op, result in (("inspect", "context"), ("local", "local")):
@@ -144,6 +150,8 @@ class Assignment(unittest.TestCase):
                        "commits", "staged", "unstaged", "untracked"):
             self.assertIn(phrase, handoff)
         self.assertIn("writer records the initial inventory", " ".join(policy.split()))
+        for document in (self.doc, policy):
+            self.assertIn("allocated path and branch", " ".join(document.split()))
 
     def test_existing_launch_contract(self):
         prepare = self.backend.split("### Prepare the checkout and provider", 1)[1]
