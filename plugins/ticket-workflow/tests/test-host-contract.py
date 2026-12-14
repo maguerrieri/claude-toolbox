@@ -159,6 +159,8 @@ class HostContract(unittest.TestCase):
         reports = (self.skill / "t3-return.md").read_text()
         for facts, expected in [
             ("new supervised review", "monitor"),
+            ("new supervised review coordinator", "monitor"),
+            ("new supervised review coordinator handoff", "handoff"),
             ("new supervised review handoff", "handoff"),
             ("existing review", "retain"), ("delegate review", "handoff"),
             ("new supervised review conflict", "stop"),
@@ -181,6 +183,22 @@ class HostContract(unittest.TestCase):
             self.assertEqual(decide(phase, "Feedback facts", {"verified", "duplicate", event}),
                              "skip")
         self.assertEqual(sweep("requested blocked"), "report")
+        self.assertEqual(sweep("requested"), "report")
+        for extra, covered in [("", "notify"), (" notified", "until: merged")]:
+            self.assertEqual(sweep("requested changes blocked" + extra), "report")
+            self.assertEqual(sweep("requested changes blocked waiting" + extra), covered)
+        for budget, settled in [("restricted", "report"), ("exhausted", "disposition")]:
+            for pending in ("", "blocked waiting"):
+                facts = f"changes {budget} {pending}"
+                for event in ("checks", "review", "held"):
+                    self.assertEqual(sweep(f"{facts} {event}"), "until: merged")
+                self.assertEqual(sweep(facts), settled)
+                self.assertEqual(sweep("requested " + facts), "notify")
+            self.assertEqual(sweep("requested " + budget), "report")
+        final = "monitor landing owner current clean ready gate pinned".split()
+        self.assertEqual(decide(phase, "Final facts", final), "stop")
+        terminal = "monitor landing merged outstanding".split()
+        self.assertEqual(decide(phase, "Terminal facts", terminal), "release")
         self.assertEqual(sweep("requested changes final"), "report")
         self.assertEqual(sweep("requested ready"), "until: merged")
         self.assertEqual(sweep("requested changes approved ready"), "notify")
