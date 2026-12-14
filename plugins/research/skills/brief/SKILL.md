@@ -54,21 +54,24 @@ user-approved preferences. Never infer tiers from names or prices.
 - **capable** means the selected model resolves unambiguously and has the
   required tools. Only when no choice was specified may confirmation of
   the host default suffice. Uncertain capability fails this check.
+- **same-provider** requires confirmation that the worker will use the
+  lead's provider instance, including for a host default. A different or
+  unknown provider fails this check even if the model is capable.
 
 | Conditions | Action |
 | --- | --- |
 | reserved forbidden | blocked |
-| reserved capable | requested model |
+| reserved capable same-provider | requested model |
 | reserved | blocked |
 | unsplit | solo |
 | forbidden | solo |
-| preferred capable | preferred model |
+| preferred capable same-provider | preferred model |
 | preferred | solo |
-| research capable | research model |
+| research capable same-provider | research model |
 | research | solo |
-| economy capable | economy model |
+| economy capable same-provider | economy model |
 | economy | solo |
-| capable | host default |
+| capable same-provider | host default |
 | otherwise | solo |
 
 For host default omit the model override (on T3 inherit the session model).
@@ -101,7 +104,10 @@ Search snippets cost no reads. Reopening a source costs a read, rereading
 text already in context costs none. Prefer relevant sections of long sources.
 Track spent, outstanding allocations and remaining queries and reads separately.
 For opaque tools label estimates and stop new calls if the balance is unclear.
-Never reclaim an unreported allowance from a failed worker.
+If the host confirms a worker never started, release its full allocation.
+If it ran or might have started, keep the full allocation charged until
+completion and reliable usage counts are confirmed. Then release only the
+unused share. A timeout alone never frees budget.
 
 Give each worker a distinct question, scope, source boundaries and its own
 share. Send only necessary context. Pass along the permission, privacy,
@@ -113,8 +119,9 @@ below and a return of this form:
 > findings. For each claim include the source link or local reference, date
 > or version, a short supporting excerpt, its locator and uncertainty.
 
-Reconcile all worker returns. After both initial workers return evidence,
-allow at most one extra worker slot for a material conflict or missing fact.
+Reconcile all worker returns. A run with fewer than two initial workers
+gets no extra worker. Only when two initial workers both return evidence
+may one extra worker investigate a material conflict or missing fact.
 Treat this follow-up as part of the split. Apply the same model and
 permission checks and use only the reserve left after protecting verification.
 No separate writer or voting pass.
