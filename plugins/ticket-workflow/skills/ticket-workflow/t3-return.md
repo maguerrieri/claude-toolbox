@@ -481,7 +481,8 @@ sending. For **report**, compose the coordinator's own child outcome
 under Supervised epic edges and record its intent before sending.
 For **reconcile**, reuse the original intent only. Apply Delivery facts
 to both routes. Retry only a proven safe failure. Never forward raw
-messages or dispatch from receipt. Stop after receipt processing.
+messages or dispatch from receipt, except a cap call `t3-assignment.md`'s
+check cap call allows. Stop after receipt processing.
 
 For the planner read
 `planner-updates.md` whole for any owner update within this receipt's

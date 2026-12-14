@@ -387,7 +387,8 @@ class Assignment(unittest.TestCase):
         implementer = dict(self.plan, role="implementer", issue=543, delivery="feedback",
                            cleanupOwner="host")
         self.assertEqual(self.decide(implementer, implementer, "cap-call"), "refuse")
-        self.assertIn("**check cap call** applies only to an implementer", self.doc)
+        self.assertIn("**check cap call** applies only to an implementer whose verified launch\n"
+                      "record names this actor as its immediate origin", self.doc)
         self.assertEqual(self.decide(epic, epic, "cancel-helper"), "refuse")
         self.assertEqual(self.decide(epic, epic, "launch-coordinator"), "refuse")
         for key in "epic units origin mandate launchRecord".split():
@@ -458,10 +459,13 @@ class Assignment(unittest.TestCase):
             self.assertEqual(route("Dispatch", grant + actor + " independent running"), "pause")
             self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
         self.assertEqual(route("Dispatch", grant + "independent steerRequest running"), "steer")
-        # A cap call's one hint reaches a held or exhausted child, never a lost binding.
+        # A cap call's one hint reaches a live child, even a held, exhausted or busy one,
+        # never a complete one, a second queued send or a lost binding.
         call = "current bound independent capCall"
-        for state in ("", " held", " exhausted", " complete", " waiting", " busy"):
+        for state in ("", " held", " exhausted", " busy"):
             self.assertEqual(route("Dispatch", call + state), "hint")
+        self.assertEqual(route("Dispatch", call + " complete"), "retain")
+        self.assertEqual(route("Dispatch", call + " waiting"), "inspect")
         for loss in ("uncertain", "changed", "outOfScope", "revoked", "expired"):
             self.assertEqual(route("Dispatch", loss + " " + call), "pause")
         for fact in ("current", "bound", "independent"):

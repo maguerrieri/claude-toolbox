@@ -259,6 +259,8 @@ current host restrictions first. No generic fallback.
 | stop | pause |
 | revoked | pause |
 | expired | pause |
+| capCall complete | retain |
+| capCall waiting | inspect |
 | current bound independent capCall | hint |
 | held | pause |
 | exhausted | pause |
@@ -309,11 +311,9 @@ request for that single action on this exact binding, including after
 a launch-only grant. Neither grants the other or ongoing orchestration.
 **capCall** means a cap call of your own on a child you launched, passed
 by t3-assignment.md's check cap call (the profile's `REVIEW_BOT`,
-*A spawner's call*, *On T3*). Its `hint` is that call's one queued send,
-even to a held or exhausted child. It starts no work of yours, and a
-child whose assignment has ended stays ended until a separate `resume`
-route restarts it: after a raise, its raised rounds are outstanding
-work within its original mandate.
+*A spawner's call*, *On T3*). Its `hint` is that call's one queued send
+to a live child, even a held, exhausted or busy one. It starts no work
+of yours. A complete child gets none, and its restart is the owner's.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
