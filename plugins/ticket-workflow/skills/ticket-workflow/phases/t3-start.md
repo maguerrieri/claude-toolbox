@@ -28,16 +28,25 @@ identity, resources and capabilities. Use only trusted assignment facts.
 - **feedback** requires the verified `follow` result. It ends at a separate
   owner decision and never enters FINISH, even on approval.
 - **landing** includes any requirement to stay through merge. **eligible**
-  requires a direct owner assignment to land in this issue thread,
-  never a planner or coordinator launch (**plannerLaunched**), and a verified local
-  harness under `t3-assignment.md`. Read `phases/finish.md` whole from
+  requires a direct owner assignment to land in this issue thread, or for
+  a planner launch the owner's verified landing grant (**granted**,
+  `t3-assignment.md`'s *Grant facts*), never a coordinator launch, and a
+  verified local harness under `t3-assignment.md`. **plannerLaunched**
+  covers planner and coordinator launches. An `owner thread direct`
+  grant after a review handoff resumes this thread on the landing route:
+  sweep, then register a merged-mode watch under *One native wait*.
+  **ungranted** means a planner launch without that verified grant, or
+  any coordinator launch: a planner's or relayed grant is no grant.
+  Read `phases/finish.md` whole from
   the installed skill before accepting it. Check all required capabilities
   including verified GitHub identity, pinned merge, dependency handling
   and cleanup. No unattended launch, second issue, epic, deploy or
   privilege escalation. No other T3 START route may FINISH, merge or close.
 
 Use the first matching row (all named facts required, blank matches anything).
-Keep any earlier stop or narrower permission from the assignment.
+Keep any earlier stop or narrower permission from the assignment, except
+that an owner upgrade is evaluated on `t3-assignment.md`'s *Effective
+record*: a finished review handoff then sets no **reviewHandoff** fact.
 
 | Assignment facts | Route |
 | --- | --- |
@@ -49,7 +58,7 @@ Keep any earlier stop or narrower permission from the assignment.
 | feedback reviewHandoff | stop |
 | verified supervised feedback | follow |
 | feedback | stop |
-| plannerLaunched landing | stop |
+| plannerLaunched ungranted landing | stop |
 | delegate landing | stop |
 | local landing | stop |
 | reviewHandoff landing | stop |

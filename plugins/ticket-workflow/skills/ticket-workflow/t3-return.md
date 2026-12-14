@@ -42,8 +42,8 @@ Keep the installed workflow reference and the instruction to read this
 file only on a host-marked peer wake starting with `T3 issue report v1 | `
 in the planner's private assignment.
 Before launch record the planner's own host environment and thread,
-repository, issue, scope, permission to report and stable launch request
-ID. On an authorized `t3_thread_launch`, use that clientRequestId,
+repository, issue, scope, permission to report, any owner landing grant
+verbatim with its item position, and stable launch request ID. On an authorized `t3_thread_launch`, use that clientRequestId,
 set `delegatedFrom` from the planner's actual host identity, and include
 the instruction to apply this installed file at milestones and on recovery
 in the private assignment. Pair the resulting issue environment and thread
@@ -54,6 +54,15 @@ locally and reconcile on the next authorized turn.
 | Record | Matching facts |
 | --- | --- |
 | binding | originEnvironmentId originThreadId environmentId threadId repository issue launch |
+
+An owner landing grant recorded at launch (`t3-assignment.md`, *Grant
+facts*) is part of `launch` and is recovered with it. It changes only
+the issue thread's delivery: reports still carry no instruction, and a
+planner receiving `merged` learns of a merge, never authorizes one.
+A later `owner thread direct` grant or a withdrawal changes delivery
+only (`t3-assignment.md`, *Effective record*), never the binding. The
+planner verifies a `merged` report from a review launch against the
+issue thread's host history for that owner item, and flags it if absent.
 
 On entry, resume, compaction, wake and before every send or receipt,
 recover the original authorization and both sides of that binding from

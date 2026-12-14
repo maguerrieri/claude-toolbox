@@ -26,6 +26,7 @@ class Assignment(unittest.TestCase):
         self.doc = skill.read_text()
         self.dispatch = (skill.parent / "t3-dispatch.md").read_text()
         self.entry = (skill.parent / "SKILL.md").read_text()
+        self.entry_path = skill.parent / "SKILL.md"
         self.phase = (skill.parent / "phases/t3-start.md").read_text()
         spawn = Path(tmp.name) / "separate spawn"
         shutil.copytree(Path(__file__).resolve().parents[2] / "spawn", spawn)
@@ -50,8 +51,41 @@ class Assignment(unittest.TestCase):
         return [[cell.strip() for cell in line.strip("|").split("|")]
                 for line in table.splitlines()[2:]]
 
+    def grant(self, current):
+        """Classify a claimed landing grant with the published Grant facts table."""
+        claim = current.get("landingGrant")
+        if not claim:
+            return None
+        facts = {current.get("grantAuthor"), claim["via"]}
+        if claim.get("withdrawn"):
+            facts.add("withdrawn")
+        if claim["via"] == "launch" and claim.get("recorded"):
+            facts.add("recorded")
+        if claim["via"] == "thread" and claim.get("direct"):
+            facts.add("direct")
+        for required, result in self.rows("Grant facts"):
+            if set(required.split()) <= facts:
+                return result
+        self.fail(facts)
+
     def decide(self, original, current, operation, reservation=None):
         source = current["source"]
+        granted = self.grant(current)
+        claim = current.get("landingGrant") or {}
+        if claim.get("withdrawn"):
+            # Effective record: a withdrawal returns the launch to its own
+            # delivery (review where it carried the grant), scope and no grant facts.
+            launch_scope = original["scope"].removesuffix("+land")
+            launch_delivery = "review" if original["delivery"] == "landing" else original["delivery"]
+            original = dict(original, delivery=launch_delivery, scope=launch_scope,
+                            landingGrant=None, grantAuthor=None)
+            current = dict(current, landingGrant=None, grantAuthor=None)
+            granted = None
+        elif granted == "granted" and claim["via"] == "thread":
+            # Effective record: the owner's item here sets landing delivery and
+            # adds landing to the launch's scope, and nothing else.
+            original = dict(original, delivery="landing", scope=original["scope"] + "+land",
+                            landingGrant=current["landingGrant"], grantAuthor=current["grantAuthor"])
         matches = all(current.get(key) and current[key] == original.get(key)
                       for applies, fields in self.rows("Applies to")
                       if applies in ("both", source, current["role"]) for key in fields.split())
@@ -66,9 +100,17 @@ class Assignment(unittest.TestCase):
             matches = matches and transfer in self.rows("Correction parent")
         if original.get("launch") or current.get("launch") or current["role"] == "epic-coordinator":
             allowed = dict(self.rows("Launch target")).get(current["role"], "").split()
-            fields = dict(self.rows("Launch record"))["independent"].split()
+            kind = "independent"
+            if current.get("landingGrant"):
+                kind = "granted" if granted == "granted" else None
+            fields = dict(self.rows("Launch record")).get(kind, "").split()
             edge = [current.get("originRole"), current["role"], current.get("originCheck")]
-            matches = matches and edge in self.rows("Origin role")
+            matches = matches and kind is not None and edge in self.rows("Origin role")
+            grant_facts = {current.get("originRole"), current["role"], granted}
+            for required, added in self.rows("Grant edge"):
+                if set(required.split()) <= grant_facts:
+                    allowed += [] if added == "none" else [added]
+                    break
             if current.get("originRole") == "epic-coordinator":
                 allowed = ["local", "review"]
                 fields += dict(self.rows("Upstream"))["epic-coordinator"].split()
@@ -376,6 +418,112 @@ gh() {
             for project in (None, "other"):
                 current = dict(self.plan, projectId=project)
                 self.assertEqual(self.decide(self.plan, current, operation), "refuse")
+
+    def test_landing_grant(self):
+        """#528: a planner-launched implementer lands only on the owner's own grant."""
+        work = dict(self.plan, role="implementer", cleanupOwner="host", issue=528, delivery="review",
+                    launch="independent", originEnvironmentId="local", ownerRequest="request",
+                    projectId="project", provider="claude", model="opus",
+                    originRole="planner", originCheck="check independent", reporting=True,
+                    harness="claude", scope="implement and deliver")
+        owner = dict(via="launch", recorded=True, words="land it on my approval", item=4276)
+        granted = dict(work, delivery="landing", scope=work["scope"] + "+land",
+                       landingGrant=owner, grantAuthor="owner")
+        self.assertEqual(self.decide(granted, granted, "land"), "land")
+        self.assertEqual(self.decide(granted, dict(granted, runId="resumed"), "land"), "land")
+        for op in ("merge", "close", "deploy", "spawn", "delegate-bounded"):
+            self.assertEqual(self.decide(granted, granted, op), "refuse", op)
+        # Without a grant nothing changes: review delivery, no landing.
+        self.assertEqual(self.decide(work, work, "deliver"), "deliver")
+        ungranted = dict(granted, landingGrant=None, grantAuthor=None)
+        self.assertEqual(self.decide(ungranted, ungranted, "land"), "refuse")
+        # A grant the planner wrote, even as a paraphrase, is no grant.
+        planner = dict(granted, grantAuthor="planner")
+        self.assertEqual(self.decide(planner, planner, "land"), "refuse")
+        # A grant added after the launch record (planner-added) doesn't match it.
+        self.assertEqual(self.decide(work, granted, "land"), "refuse")
+        # Relayed merge requests and relayed grants grant nothing.
+        relayed = dict(granted, landingGrant=dict(owner, via="relayed", recorded=False))
+        self.assertEqual(self.decide(work, relayed, "land"), "refuse")
+        self.assertEqual(self.decide(relayed, relayed, "land"), "refuse")
+        self.assertEqual(self.grant(relayed), "refuse")
+        self.assertEqual(self.decide(work, work, "land"), "refuse")
+        # The owner's own words in this issue thread upgrade a review launch.
+        direct = dict(granted, landingGrant=dict(via="thread", direct=True, item=12))
+        self.assertEqual(self.decide(work, direct, "land"), "land")
+        # A withdrawal, even one relayed (narrowing needs no trust), ends
+        # landing and returns the thread to review delivery.
+        for via in ("launch", "relayed", "thread"):
+            gone = dict(granted, delivery="review", scope=work["scope"],
+                        landingGrant=dict(owner, via=via, withdrawn=True))
+            self.assertEqual(self.decide(granted, gone, "land"), "refuse", via)
+            self.assertEqual(self.decide(granted, gone, "deliver"), "deliver", via)
+            still = dict(gone, delivery="landing", scope=granted["scope"])
+            self.assertEqual(self.decide(granted, still, "land"), "refuse", via)
+        # The upgrade may change only delivery, landing in scope and the grant.
+        for key, value in (("projectId", "other"), ("model", "other"), ("issue", 1),
+                           ("scope", work["scope"] + "+deploy+land")):
+            self.assertEqual(self.decide(work, dict(direct, **{key: value}), "land"), "refuse", key)
+        for phrase in ("sets `delivery` to `landing`", "every other fact must",
+                       "Narrowing needs no trust", "returns the record to `independent`",
+                       "An earlier review handoff is no stop"):
+            self.assertIn(phrase, " ".join(self.doc.split()))
+        self.assertIn("register a merged-mode watch", " ".join(self.phase.split()))
+        self.assertIn("a finished review handoff then sets no **reviewHandoff** fact",
+                      " ".join(self.phase.split()))
+        reports = (Path(self.entry_path).parent / "t3-return.md").read_text()
+        self.assertIn("never the binding", " ".join(reports.split()))
+        relayed_thread = dict(direct, grantAuthor="planner")
+        self.assertEqual(self.decide(work, relayed_thread, "land"), "refuse")
+        # Every grant fact is required, and the landing harness rules still hold.
+        for key in ("landingGrant", "grantAuthor"):
+            self.assertEqual(self.decide(granted, dict(granted, **{key: None}), "land"), "refuse")
+        changed = dict(granted, landingGrant=dict(owner, words="other"))
+        self.assertEqual(self.decide(granted, changed, "land"), "refuse")
+        for bad in (dict(granted, harness="agy"), dict(granted, environmentId="remote",
+                                                       originEnvironmentId="remote")):
+            self.assertEqual(self.decide(bad, bad, "land"), "refuse")
+        # A feedback launch upgrades the same way, and a withdrawal returns
+        # it to feedback, not review.
+        fed = dict(work, delivery="feedback", scope="fix owner feedback")
+        fed_direct = dict(fed, delivery="landing", scope=fed["scope"] + "+land",
+                          landingGrant=dict(via="thread", direct=True, item=12), grantAuthor="owner")
+        self.assertEqual(self.decide(fed, fed_direct, "land"), "land")
+        fed_gone = dict(fed, landingGrant=dict(via="thread", withdrawn=True), grantAuthor="owner")
+        self.assertEqual(self.decide(fed, fed_gone, "follow"), "follow")
+        self.assertEqual(self.decide(fed, dict(fed_gone, delivery="review"), "deliver"), "refuse")
+        # A coordinator-origin child takes no grant, even the owner's.
+        child = dict(granted, originRole="epic-coordinator", epic=7, plannerRequest="owner",
+                     coordinatorLaunch="original", plannerCheck="check epic", unit="draft A",
+                     mappedIssue=528, unitMap={"draft A": 528})
+        self.assertEqual(self.decide(child, child, "land"), "refuse")
+        coordinator_direct = dict(child, landingGrant=dict(via="thread", direct=True, item=12))
+        plain_child = dict(coordinator_direct, delivery="review", scope=work["scope"],
+                           landingGrant=None, grantAuthor=None)
+        self.assertEqual(self.decide(plain_child, coordinator_direct, "land"), "refuse")
+        # A delegate never inherits it.
+        task = dict(self.task, delivery="landing", landingGrant=owner, grantAuthor="owner")
+        self.assertEqual(self.decide(task, task, "land"), "refuse")
+
+        def select(heading, facts):
+            for required, result in self.rows(heading, self.phase):
+                if set(required.split()) <= set(facts.split()):
+                    return result
+            self.fail(facts)
+
+        self.assertEqual(select("Assignment facts",
+                                "verified supervised eligible plannerLaunched landing"), "land")
+        self.assertEqual(select("Assignment facts",
+                                "verified supervised plannerLaunched ungranted landing"), "stop")
+        # Approval-driven FINISH still needs the owner's approval of the
+        # current head, with no holds: the grant only lets it be evaluated.
+        full = "landing owner current clean ready gate pinned"
+        self.assertEqual(select("Final facts", full), "finish")
+        for case, facts in [("relayed merge request", full.replace("owner ", "")),
+                            ("approval on a stale head", full.replace("current ", "") + " moved"),
+                            ("undecided held findings", full.replace("clean ", "") + " hold"),
+                            ("held findings, gate failed", full.replace("gate ", "") + " hold")]:
+            self.assertEqual(select("Final facts", facts), "stop", case)
 
     def test_recovery(self):
         resumed = dict(self.task, runId="next", CLAUDE_CODE_SESSION_ID="inherited")

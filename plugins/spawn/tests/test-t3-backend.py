@@ -210,6 +210,21 @@ class Independent(unittest.TestCase):
         for conflict in ("delegated", "implementer", "epic", "unattended", "unknown", "conflict",
                          "missingTool", "landing", "generic free"):
             self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
+        # #528: an issue launch may stay through merge only on the owner's own
+        # grant, a positive fact; any other request to land stops (fails closed).
+        self.assertEqual(self.decide("Launch facts", required + " landing granted"), "issue thread")
+        for fact in required.split():
+            self.assertEqual(self.decide("Launch facts",
+                                         required.replace(fact, "") + " landing granted"), "stop")
+        for generic in ("owner topLevel supervised generic free landing",
+                        "owner topLevel supervised generic free landing granted"):
+            self.assertEqual(self.decide("Launch facts", generic), "stop")
+        for phrase in ("owner launch recorded", "landing delivery with the owner's grant",
+                       "verbatim", "The planner never adds one", "and not withdrawn",
+                       "or FINISH except a granted landing",
+                       "any owner landing grant verbatim",
+                       "No merge or close except FINISH's on a granted landing launch"):
+            self.assertIn(phrase, " ".join(DOC.split()))
         self.assertEqual(self.decide("Launch facts", "owner topLevel supervised generic free"),
                          "thread")
 
