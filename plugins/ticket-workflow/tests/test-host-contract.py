@@ -180,8 +180,9 @@ class HostContract(unittest.TestCase):
         assignment = (self.skill / "t3-assignment.md").read_text()
         reports = (self.skill / "t3-return.md").read_text()
         for facts, expected in [
-            ("new supervised review", "monitor"),
-            ("new supervised review coordinator", "monitor"),
+            ("new supervised review monitorOnly", "monitor"),
+            ("new supervised review coordinator monitorOnly", "monitor"),
+            ("new supervised review", "handoff"),
             ("new supervised review coordinator handoff", "handoff"),
             ("new supervised review handoff", "handoff"),
             ("existing review", "retain"), ("delegate review", "handoff"),
@@ -239,14 +240,15 @@ class HostContract(unittest.TestCase):
     def test_feedback_lifetime(self):
         phase = (self.skill / "phases/t3-start.md").read_text()
         assignment = (self.skill / "t3-assignment.md").read_text()
-        for extra, result in [("", "feedback"), ("handoff", "review"),
+        # Staying through owner review is the default; a stop or watch-only opts out.
+        for extra, result in [("", "feedback"), ("coordinator", "feedback"),
+                              ("handoff", "review"), ("monitorOnly", "review"),
                               ("existing", "retain"), ("conflict", "stop")]:
-            facts = "new supervised reviewAllowed fixes " + extra
+            facts = "new supervised reviewAllowed " + extra
             self.assertEqual(decide(assignment, "Delivery facts", facts.split()), result)
-        self.assertEqual(decide(assignment, "Delivery facts",
-                                "new supervised reviewAllowed".split()), "review")
-        for facts, expected in [("new supervised fixes", "stop"),
-                                ("new reviewAllowed fixes", "stop"),
+        self.assertNotIn("fixes", assignment.split("| Delivery facts |", 1)[1].split("\n\n", 1)[0])
+        for facts, expected in [("new supervised", "stop"),
+                                ("new reviewAllowed", "stop"),
                                 ("existing handoff", "retain")]:
             self.assertEqual(decide(assignment, "Delivery facts", facts.split()), expected)
         for extra in ("", "plannerLaunched", "delegate", "landing", "draftPR",
