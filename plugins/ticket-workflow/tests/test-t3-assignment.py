@@ -88,13 +88,35 @@ class Assignment(unittest.TestCase):
                 return result
         self.fail(facts)
 
+    def test_github_issue_identity(self):
+        skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
+        github = (skill / "trackers/github.md").read_text()
+        rest = (skill / "github-rest.md").read_text()
+        children = github.split("## EPIC_CHILDREN", 1)[1].split("## DEPS", 1)[0]
+        self.assertNotIn("databaseId", children + self.dispatch)
+        self.assertIn("gh api --paginate 'repos/{owner}/{repo}/issues/<n>/sub_issues'", children)
+        fetch = rest.split("**`FETCH`**", 1)[1].split("--jq '", 1)[1].split("'", 1)[0]
+        members = rest.split("/sub_issues' | jq -c '", 1)[1].split("'", 1)[0]
+        issue = dict(repository_url="https://api.github.com/repos/example/test",
+                     number=42, id=4294967297, state="open", labels=[], assignees=[])
+        for query, data in [(fetch, issue), (members, [issue])]:
+            result = subprocess.run(["jq", "-e", query], input=json.dumps(data),
+                                    text=True, capture_output=True, check=True)
+            record = json.loads(result.stdout)
+            for key in ("repository_url", "number", "id", "state"):
+                self.assertEqual(record[key], issue[key])
+        pr = dict(issue, pull_request={"url": "https://api.github.com/repos/example/test/pulls/42"})
+        rejected = subprocess.run(["jq", "-e", fetch], input=json.dumps(pr),
+                                  text=True, capture_output=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertEqual(rejected.stdout, "")
+
     def test_link_adapters(self):
         skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
         for name in ("trackers/github.md", "trackers/jira.md", "github-rest.md"):
             self.assertIn("LINK_CHILD", (skill / name).read_text())
         github = (skill / "trackers/github.md").read_text()
         rest = (skill / "github-rest.md").read_text()
-        self.assertIn("repository{nameWithOwner} databaseId number", github)
         self.assertIn("repository_url, id, number, title, state", rest)
         for doc, commands in [(github, ("gh issue view <n> --json", "gh issue list --search")),
                               (rest, ("{number, title, state, id", "{number, title, state, url"))]:
@@ -117,13 +139,13 @@ gh() {
 }
 """
         issue = dict(repository_url="https://api.github.com/repos/example/test",
-                     number=42, id=9001, state="open")
+                     number=42, id=4294967297, state="open")
         parent = dict(issue, number=7, id=7001)
         for change in ({}, {"id": 123}, {"repository_url": "other"}, {"number": 41},
                        {"state": "closed"}, {"pull_request": {}}, {"id": None}):
             for target in ("parent_json", "child_json"):
                 env = dict(parent_json=json.dumps(parent), child_json=json.dumps(issue),
-                           child_id="9001", PATH=os.environ["PATH"])
+                           child_id=str(issue["id"]), PATH=os.environ["PATH"])
                 env[target] = json.dumps(dict(json.loads(env[target]), **change))
                 result = subprocess.run(["/bin/bash", "-c", stub + command],
                                         env=env, capture_output=True, text=True)
@@ -134,7 +156,7 @@ gh() {
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout.strip(),
                                      "api --method POST repos/example/test/issues/7/sub_issues "
-                                     "-F sub_issue_id=9001 -F replace_parent=false")
+                                     "-F sub_issue_id=4294967297 -F replace_parent=false")
 
         for invalid in ("0", "42x", "null", "", "12\n34"):
             env.update(child_id=invalid, parent_json=json.dumps(parent), child_json=json.dumps(issue))

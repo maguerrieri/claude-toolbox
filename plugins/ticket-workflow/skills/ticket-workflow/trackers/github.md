@@ -109,9 +109,14 @@ under File once before any retry. Never replace a parent.
 
 ## EPIC_CHILDREN(id)  — list an epic's child tickets (EPIC phase)
 GitHub has no native "epic", so an epic is one of these — try in order:
-- **Native sub-issues** (GitHub's sub-issue feature). List via GraphQL — `{owner}`/`{repo}` auto-populate from the current repo (verified on gh 2.88.1), so no manual substitution; replace only `<n>`:
+- **Native sub-issues** (GitHub's sub-issue feature). For supervised T3 use
+  `gh api --paginate 'repos/{owner}/{repo}/issues/<n>/sub_issues'`.
+  Read every page as an array and retain each member's `repository_url`,
+  numeric `id`, number and state for verification. Stop on incomplete
+  pagination or missing identity. The cloud adapter uses its paged REST
+  equivalent. For Claude EPIC list via GraphQL — `{owner}`/`{repo}` auto-populate from the current repo (verified on gh 2.88.1), so no manual substitution; replace only `<n>`:
 ```bash
-gh api graphql --paginate -f query='query($owner:String!,$repo:String!,$num:Int!,$endCursor:String){repository(owner:$owner,name:$repo){issue(number:$num){subIssues(first:100, after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{repository{nameWithOwner} databaseId number title state labels(first:20){nodes{name}}}}}}}' -F owner='{owner}' -F repo='{repo}' -F num=<n>
+gh api graphql --paginate -f query='query($owner:String!,$repo:String!,$num:Int!,$endCursor:String){repository(owner:$owner,name:$repo){issue(number:$num){subIssues(first:100, after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{number title state labels(first:20){nodes{name}}}}}}}' -F owner='{owner}' -F repo='{repo}' -F num=<n>
 ```
   `--paginate` auto-follows pages via the `$endCursor`/`pageInfo` pairing (verified on gh 2.88.1), so an epic with **>100** children isn't silently truncated — keep the `$endCursor` var, the `after:$endCursor` arg, and `pageInfo` intact.
 - **Task-list / tracking issue:** the epic's body has a checklist that references child issues (`- [ ] #123`). Parse `#<n>` refs from the body — use `-q .body` so you get raw text, not a JSON object with escaped newlines: `gh issue view <n> --json body -q .body`. Each ref is text whoever wrote the body chose, and it goes into every command a child's launch runs, so it is a child only once START Step 2's *Values from text* check passes it as a `number`; then take the child's title and labels from `FETCH`, an API read, never from the checklist's text. A ref that fails is no child, and the report says so. (Sub-issues, above, and a label or milestone, below, return numbers as API fields, which need no check.)

@@ -124,8 +124,8 @@ task-list lookup. Never dispatch closed issues.
 
 For all T3 GitHub membership decisions, including receipt, compare the
 resolved issue's REST `repository_url`, `id` and number with the actual
-member. For native sub-issues retain those REST fields or GraphQL
-`repository.nameWithOwner`, `databaseId` and number. Normalize to the
+member. For native sub-issues use the paginated REST sub-issues list
+and compare full decimal IDs without narrowing. Normalize to the
 verified host and owner/repo. For repo-scoped labels, milestones and
 local checklist references, resolve each validated number via REST in
 that repository. Never strip an external qualifier. Reject PRs, missing
