@@ -1,6 +1,5 @@
 """Exercise installed assignment tables offline. These are not runtime guards."""
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
