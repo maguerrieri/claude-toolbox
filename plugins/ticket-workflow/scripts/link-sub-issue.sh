@@ -185,8 +185,8 @@ read_issue() {
 # when they hold the child exactly once (by id, and no other entry with its
 # number), with its number, repository, open state and no pull request, or
 # "absent" when no entry has its id or its number. Returns 1 when the read
-# fails, an entry lacks a numeric id, a number or a repository, or the
-# entries naming the child disagree.
+# fails or an entry lacks a whole id, a whole number or a repository's API
+# URL, and 2 when the entries naming the child disagree.
 members() {
 	LC_ALL=C GH_REST_LIST_GH=$gh_bin bash "$here/gh-rest-list.sh" \
 		"repos/$owner/$repo/issues/$epic/sub_issues" --hostname "$host" </dev/null >"$tmp/list" 2>"$tmp/err" || {
@@ -194,10 +194,10 @@ members() {
 		return 1
 	}
 	jq -er --arg url "$repo_url" --arg epic "$epic_url" --arg number "$child" --arg id "$child_id" '
-		def whole: type == "number" and . > 0 and . == floor;
+		def whole: type == "number" and (tostring | test("\\A[1-9][0-9]*\\z"));
 		if type != "array" or any(.[]; type != "object" or (.id | whole | not) or (.number | whole | not)
 			or ((.repository_url | type) != "string")
-			or (.repository_url | test("\\Ahttps://[^/[:space:][:cntrl:]]+(/api/v3)?/repos/[^/[:space:][:cntrl:]]+/[^/[:space:][:cntrl:]]+\\z") | not)) then "bad"
+			or (.repository_url | test("\\Ahttps://[^/[:space:][:cntrl:]]+(/api/v3)?/repos/[^/[:space:][:cntrl:]]+/[^/[:space:][:cntrl:]]+\\z") | not)) then "malformed"
 		else [.[] | select((.id | tostring) == $id or
 			((.number | tostring) == $number and (.repository_url | ascii_downcase) == $url))]
 			| if length == 0 then "absent"
@@ -212,9 +212,13 @@ members() {
 	}
 	case $(cat "$tmp/members") in
 	listed | absent) cat "$tmp/members" ;;
+	malformed)
+		echo "$me: #$epic's sub-issues hold an entry without a whole id, number or repository URL" >&2
+		return 1
+		;;
 	*)
 		echo "$me: #$epic's sub-issues name #$child (id $child_id) inconsistently" >&2
-		return 1
+		return 2
 		;;
 	esac
 }
@@ -225,9 +229,10 @@ parent=$(read_issue "$child" "$child_id") || exit "$fail"
 case $parent in
 other) die 3 "#$child already has another parent; it is never replaced" ;;
 esac
-# A child that already names the epic may be linked: a failed list read is
-# then uncertain, not proof of no link.
-listing=$(members) || { [ "$parent" = epic ] && exit 4; exit "$fail"; }
+# A list that names the child, or a child that names the epic, may show an
+# earlier link: then a list that can't settle it is uncertain (4), not
+# proof that nothing was linked.
+listing=$(members) || { rc=$?; [ "$rc" = 2 ] || [ "$parent" = epic ] && exit 4; exit "$fail"; }
 case $parent:$listing in
 epic:listed)
 	echo "$me: #$child is already a sub-issue of #$epic" >&2
