@@ -192,7 +192,9 @@ conflicting endpoints or an ambiguous required effect.
 Record the selected endpoint and limits in the original binding and
 any independent launch. The feedback default changes only the stopping
 point within authorized work. Keep SPAWN_CAP's review budget and holds.
-For feedback and monitored review, apply supervised START's release rules.
+For feedback, monitored review, and landing delivery whose grant is verified,
+apply supervised START's release rules, keeping the budget, holds and
+approval requirements.
 
 For the **review** endpoint only, bind monitoring separately at assignment
 time. Before matching rows, apply the narrower stop. An explicit stop
@@ -251,17 +253,19 @@ is part of the launch and is matched on every check like its other facts.
 **Effective record.** Match a planner launch against its launch record
 as changed by later grant items, in order, and by nothing else:
 
-- An `owner thread direct` grant sets `delivery` to `landing`, adds
+- An `owner thread direct` grant on a `review` or `feedback` launch
+  (never `local`) sets `delivery` to `landing`, adds
   landing (approval-driven FINISH on this PR) to `scope`, and supplies
   `landingGrant` and `grantAuthor`. Nothing else in scope may grow, and
   every other fact must match the launch unchanged. An earlier review
   handoff is no stop against it: evaluate the upgraded record afresh.
 - A withdrawal returns the record to `independent` with the launch's
   delivery (`review` where the launch itself carried the grant), its
-  scope and no grant facts. Release or downgrade a
-  merged-mode watch under `phases/t3-start.md`'s *One native wait* and
-  hand back for review. A later `owner thread direct` grant can restore
-  landing.
+  scope and no grant facts. Re-evaluate `phases/t3-start.md` on that
+  restored delivery: `feedback` keeps its merged-mode watch and continues
+  on `follow`, and `review` keeps adequate coverage until ready, then
+  releases the watch and hands back for review. A later `owner thread
+  direct` grant can restore landing.
 A grant is only permission to evaluate approvals for this one issue's PR.
 It supplies no approval, passes to no delegate, planner or later launch,
 and an approval still triggers a merge only under `phases/t3-start.md`.

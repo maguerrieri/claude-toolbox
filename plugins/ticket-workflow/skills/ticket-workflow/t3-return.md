@@ -60,9 +60,14 @@ facts*) is part of `launch` and is recovered with it. It changes only
 the issue thread's delivery: reports still carry no instruction, and a
 planner receiving `merged` learns of a merge, never authorizes one.
 A later `owner thread direct` grant or a withdrawal changes delivery
-only (`t3-assignment.md`, *Effective record*), never the binding. The
-planner verifies a `merged` report from a review launch against the
-issue thread's host history for that owner item, and flags it if absent.
+only (`t3-assignment.md`, *Effective record*), never the binding. When
+a `merged` report says the issue thread merged the PR itself, the
+planner checks that its effective record was `granted` at that moment:
+a grant recorded in the launch, or an `owner thread direct` item in the
+issue thread's host history, with no withdrawal before the merge in
+either thread. Otherwise it flags the report. A merge the thread only
+observed, by the owner or elsewhere, on an authorized resume is ordinary
+terminal reporting.
 
 On entry, resume, compaction, wake and before every send or receipt,
 recover the original authorization and both sides of that binding from
