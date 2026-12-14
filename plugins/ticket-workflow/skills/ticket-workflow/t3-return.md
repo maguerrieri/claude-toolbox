@@ -151,6 +151,9 @@ the bound writer's host history of checkout, head, changed files, test
 results and completed handoff. Confirm issue state and PR absence.
 Missing proof blocks completion. Never infer PR readiness or publication.
 
+A **restack** report names the approved head; a later head supersedes
+it as stale, never conflicting.
+
 For feedback and monitored review, report ready once per head at the owner request and
 say whether monitoring is active or still needs registration. A verified
 approval at final handoff after confirmed release is a distinct **decision**
