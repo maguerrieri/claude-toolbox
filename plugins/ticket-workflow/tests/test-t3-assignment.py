@@ -57,6 +57,8 @@ class Assignment(unittest.TestCase):
         if not claim:
             return None
         author = claim.get("grantAuthor", current.get("grantAuthor"))
+        if claim.get("grantAuthor") and current.get("grantAuthor") not in (None, claim["grantAuthor"]):
+            return "refuse"
         facts = {author, claim["via"], *claim.get("also", ())}
         if claim.get("withdrawn"):
             facts.add("withdrawn")
@@ -75,8 +77,13 @@ class Assignment(unittest.TestCase):
         # an upgrade or a withdrawal never rescues one that lacked it.
         launch_valid = True
         if original.get("launch") == "independent" and original.get("delivery") == "landing":
+            edge = {original.get("originRole"), original.get("role"), "granted"}
+            adds = next(added for required, added in self.rows("Grant edge")
+                        if set(required.split()) <= edge)
             launch_valid = ((original.get("landingGrant") or {}).get("via") == "launch"
-                            and self.grant(original) == "granted")
+                            and self.grant(original) == "granted" and adds == "landing"
+                            and original.get("harness") in ("claude", "codex")
+                            and original.get("environmentId") == "local")
         history = current.get("grantHistory")
         if history is not None:
             # Effective record: fold grant items in their proven order. Only
@@ -85,16 +92,21 @@ class Assignment(unittest.TestCase):
             # refused items change nothing. Any unproven order beside a
             # withdrawal makes the grant withdrawn.
             effective = None
+            relevant = []
             for index, item in enumerate(history):
-                verdict = self.grant(dict(current, landingGrant=item))
+                # Each history item carries its own verified author.
+                verdict = (self.grant(dict(current, landingGrant=item, grantAuthor=item["grantAuthor"]))
+                           if item.get("grantAuthor") else "refuse")
+                if item.get("withdrawn") or verdict == "granted":
+                    relevant.append(item)
                 if item.get("withdrawn"):
                     effective = item
                 elif verdict == "granted" and item["via"] == "thread":
                     effective = item
                 elif verdict == "granted" and item["via"] == "launch" and index == 0:
                     effective = item
-            if (any(item.get("withdrawn") for item in history)
-                    and any(not item.get("ordered", True) for item in history)):
+            if (any(item.get("withdrawn") for item in relevant)
+                    and any(not item.get("ordered", True) for item in relevant)):
                 effective = dict(effective or {"via": "thread"}, withdrawn=True)
             current = {k: v for k, v in current.items() if k != "grantHistory"}
             current["landingGrant"] = effective or original.get("landingGrant")
@@ -116,7 +128,7 @@ class Assignment(unittest.TestCase):
             # adds landing to the launch's scope, and nothing else.
             original = dict(original, delivery="landing",
                             scope=original["scope"].removesuffix("+land") + "+land",
-                            landingGrant=current["landingGrant"], grantAuthor=current["grantAuthor"])
+                            landingGrant=current["landingGrant"], grantAuthor="owner")
         matches = all(current.get(key) and current[key] == original.get(key)
                       for applies, fields in self.rows("Applies to")
                       if applies in ("both", source, current["role"]) for key in fields.split())
@@ -568,13 +580,14 @@ gh() {
                             landingGrant=dict(via="thread", direct=True, item=12), grantAuthor="owner")
         self.assertEqual(self.decide(local, local_direct, "land"), "refuse")
         # Grant items apply in order: the latest proven item decides.
-        withdrawal = dict(via="relayed", withdrawn=True, item=20)
-        restore = dict(via="thread", direct=True, item=30)
-        thread_grant = dict(via="thread", direct=True, item=12)
-        history = dict(granted, grantHistory=[owner, withdrawal, restore])
+        withdrawal = dict(via="relayed", withdrawn=True, item=20, grantAuthor="owner")
+        restore = dict(via="thread", direct=True, item=30, grantAuthor="owner")
+        thread_grant = dict(via="thread", direct=True, item=12, grantAuthor="owner")
+        launch_item = dict(owner, grantAuthor="owner")
+        history = dict(granted, grantHistory=[launch_item, withdrawal, restore])
         self.assertEqual(self.decide(granted, history, "land"), "land")
         gone_again = dict(granted, delivery="review", scope=work["scope"],
-                          grantHistory=[owner, withdrawal, restore, withdrawal])
+                          grantHistory=[launch_item, withdrawal, restore, withdrawal])
         self.assertEqual(self.decide(granted, gone_again, "land"), "refuse")
         self.assertEqual(self.decide(granted, gone_again, "deliver"), "deliver")
         later = dict(direct, grantHistory=[thread_grant, withdrawal])
@@ -590,12 +603,12 @@ gh() {
         # Replaying the launch grant after a withdrawal restores nothing, and
         # a relayed item after a withdrawal leaves it withdrawn.
         replay = dict(granted, delivery="review", scope=work["scope"],
-                      grantHistory=[owner, withdrawal, owner])
+                      grantHistory=[launch_item, withdrawal, launch_item])
         self.assertEqual(self.decide(granted, dict(replay, delivery="landing",
                                                    scope=granted["scope"]), "land"), "refuse")
         self.assertEqual(self.decide(granted, replay, "deliver"), "deliver")
-        relayed_after = dict(replay, grantHistory=[owner, withdrawal,
-                                                   dict(via="relayed", recorded=False)])
+        relayed_after = dict(replay, grantHistory=[launch_item, withdrawal,
+                                                   dict(via="relayed", recorded=False, grantAuthor="owner")])
         self.assertEqual(self.decide(granted, relayed_after, "deliver"), "deliver")
         # Uncertain order on either item beside a withdrawal refuses.
         for hist in ([withdrawal, dict(thread_grant, ordered=False)],
@@ -611,6 +624,24 @@ gh() {
                                                       grantAuthor="owner"), "land"), "refuse")
         self.assertEqual(self.decide(bad_launch, dict(work, landingGrant=dict(via="thread", withdrawn=True),
                                                       grantAuthor="owner"), "deliver"), "refuse")
+        # Round 5: an unattributed item restores nothing; an unordered
+        # refused item beside a proven order changes nothing; a conflicting
+        # author refuses; an invalid landing launch stays refused.
+        unattributed = {k: v for k, v in restore.items() if k != "grantAuthor"}
+        self.assertEqual(self.decide(granted, dict(granted, grantHistory=[launch_item, withdrawal,
+                                                                          unattributed]), "land"), "refuse")
+        noise = dict(via="relayed", recorded=False, ordered=False, grantAuthor="owner")
+        self.assertEqual(self.decide(work, dict(direct, grantHistory=[withdrawal, noise, thread_grant]),
+                                     "land"), "land")
+        self.assertEqual(self.decide(work, dict(direct, landingGrant=thread_grant, grantAuthor="planner"),
+                                     "land"), "refuse")
+        only_item = {k: v for k, v in direct.items() if k != "grantAuthor"}
+        self.assertEqual(self.decide(work, dict(only_item, grantHistory=[thread_grant]), "land"), "refuse")
+        for bad in (dict(granted, harness="agy"), dict(granted, environmentId="remote",
+                                                       originEnvironmentId="remote"), child):
+            gone = dict(bad, delivery="review", scope=work["scope"],
+                        landingGrant=dict(via="thread", withdrawn=True), grantAuthor="owner")
+            self.assertEqual(self.decide(bad, gone, "deliver"), "refuse")
         # A delegate never inherits it.
         task = dict(self.task, delivery="landing", landingGrant=owner, grantAuthor="owner")
         self.assertEqual(self.decide(task, task, "land"), "refuse")
