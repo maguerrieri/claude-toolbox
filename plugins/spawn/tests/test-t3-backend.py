@@ -218,7 +218,7 @@ class Independent(unittest.TestCase):
         # #528: an issue launch may stay through merge only on the owner's own
         # grant, a positive fact; any other request to land stops (fails closed).
         self.assertEqual(self.decide("Launch facts", required + " landing granted"), "issue thread")
-        for conflict in ("handoff", "feedback fixes", "upgrade"):
+        for conflict in ("handoff", "feedback", "monitorOnly", "upgrade"):
             self.assertEqual(self.decide("Launch facts", required + " landing granted " + conflict),
                              "stop", conflict)
         for fact in required.split():
