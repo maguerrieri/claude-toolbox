@@ -201,6 +201,12 @@ class Independent(unittest.TestCase):
         required = "owner topLevel supervised planner issue bound"
         self.assertEqual(self.decide("Launch facts", required), "issue thread")
         self.assertEqual(self.decide("Launch facts", required + " feedback"), "issue thread")
+        # Opting out of the default still launches, just without feedback delivery.
+        for stop in ("handoff", "monitorOnly"):
+            self.assertEqual(self.decide("Launch facts", required + " " + stop), "issue thread")
+        generic = "owner topLevel supervised generic free"
+        self.assertEqual(self.decide("Launch facts", generic), "thread")
+        self.assertEqual(self.decide("Launch facts", generic + " feedback"), "stop")
         for conflict in ("landing", "handoff", "monitorOnly", "upgrade"):
             self.assertEqual(self.decide("Launch facts", required + " feedback " + conflict),
                              "stop")

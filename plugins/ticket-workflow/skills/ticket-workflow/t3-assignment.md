@@ -274,7 +274,9 @@ apply supervised START's release rules, keeping the budget, holds and
 approval requirements.
 On a provider without the watch that feedback or monitoring needs,
 supervised START's capability check stops before edits and names what
-is missing. An explicit stop at the request lets the work proceed there.
+is missing. An explicit stop at the request needs only the watch
+through checks and that request, so it can proceed where that much is
+available.
 
 For the **review** endpoint only, bind monitoring separately at assignment
 time. Before matching rows, apply the narrower stop. An explicit stop
