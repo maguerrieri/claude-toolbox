@@ -205,11 +205,13 @@ the thread one assignment and an explicit stopping point. For example:
   limits in their task and return findings or draft text only. They cannot
   edit, push, open PRs or delegate.
 - For implementation, assign one existing issue to a foreground implementer
-  with `/start-ticket`. Specify whether to stop before push or continue
-  through PR creation, CI and handoff for owner review. The implementer
-  verifies exclusive use of the assigned branch before editing.
+  with `/start-ticket`. Specify whether to stop before push. PR work
+  stays through your review and addresses your feedback unless you stop
+  it at the review request (below). The implementer verifies exclusive
+  use of the assigned branch before editing.
 - Only local and review handoff assignments allow bounded implementation
-  delegation. To hand off part of that same issue, ask the foreground
+  delegation, since feedback keeps one writer. To delegate on PR work,
+  also say to stop when the implementer requests your review. To hand off part of that same issue, ask the foreground
   implementer to delegate a bounded task in its shared checkout and return
   local changes. For a review assignment you may instead explicitly allow
   the delegate to push and open a new draft PR. The parent must pass that
@@ -221,10 +223,10 @@ the thread one assignment and an explicit stopping point. For example:
 
 Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
-facts stop the operation. Only supervised epics qualify. Planner-launched
-issue threads can do local work, hand off at review or address owner
-feedback. Ordinary implementation now includes landing on approval
-(*Three ways to handle owner review*, below).
+facts stop the operation. Only supervised epics qualify. Issue threads
+launched by a planner or an epic coordinator can do local work, hand off
+at review or address owner feedback. They cannot land the PR unless you
+grant landing (*Three ways to handle owner review*, below).
 
 ### Which plugin copy a thread uses
 
@@ -332,11 +334,12 @@ edits them for you.
 
 ### Planner filing and supervised epics
 
-Use ticket-workflow 0.76.0 or later and spawn 0.18.0 or later together
-for this change. Update the marketplace and both plugins in the active provider's
-install, then open a fresh thread. Check the loaded manifest versions,
-the same host contract version in both plugins, t3-assignment.md, t3-dispatch.md, t3-return.md and
-spawn's T3 backend. Check tracker search and write access separately
+Use ticket-workflow 0.89.0 and spawn 0.26.0 or later together, which
+also bring the stay-through-review default below; 0.76.0 and 0.18.0 are
+the minimum for filing. Update the marketplace and both plugins in the
+active provider's install, then open a fresh thread. Check the loaded
+manifest versions, the same host contract version in both plugins,
+t3-assignment.md, t3-dispatch.md, t3-return.md and spawn's T3 backend. Check tracker search and write access separately
 from task, launch, read, send and PR tools. Versions before
 0.76.0 lack supervised planner filing. Report the missing capability and keep
 the plan. Never substitute the project copy. Filing alone needs only
@@ -424,17 +427,27 @@ for launch requirements and recovery rules.
 
 ### Three ways to handle owner review
 
-“Open the PR for review.” For new supervised review assignments the
-implementer reports readiness and keeps watching through your review.
-It flags requests for changes and waits for your decision. Monitoring
-alone permits no edits, pushes, restacks or merge. To end monitoring at
-the request, say “Stop when you request my review.” A final handback
-always releases the watch.
+“Open the PR for review.” New supervised PR work, whether you assign it
+directly or a planner or epic coordinator launches it, stays through
+your review, addresses your feedback and leaves the merge decision to
+you. A limit you set, such as at most one more push, still applies. An
+explicit earlier stop wins. Existing assignments keep their original
+limits.
 
-“Open the PR, request my review and address my feedback. Leave the
-merge decision to me.” This selects feedback through review with a separate merge decision. A planner
-can launch it with those same permissions. An explicit earlier stop
-wins. Existing assignments keep their original limits.
+“Stop when you request my review.” The implementer hands back at the
+request and releases its watch, even if you have already approved.
+
+“Watch through my review and tell me what arrives, but don't change
+anything.” The implementer keeps watching through your review, flags
+requests for changes and waits for your decision. Monitoring alone
+permits no edits, pushes, restacks or merge. A final handback always
+releases the watch.
+
+A provider that can't keep that watch through review stops before
+editing and names what is missing. Ask for a stop at the review request
+to run there.
+
+The stay-through-review default:
 
 The implementer keeps one watch after CI passes. It reads review bodies
 even when there are no inline threads, checks the author and current
