@@ -150,7 +150,7 @@ the bound writer's host history of checkout, head, changed files, test
 results and completed handoff. Confirm issue state and PR absence.
 Missing proof blocks completion. Never infer PR readiness or publication.
 
-A **restack** report names the approved head; a later head supersedes
+A **restack** report names the head it restacks; a later head supersedes
 it as stale, never conflicting.
 
 For feedback and monitored review, report ready once per head at the owner request and
