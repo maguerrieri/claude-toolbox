@@ -210,47 +210,16 @@ class Assignment(unittest.TestCase):
             for command in commands:
                 self.assertIn("state", next(line.split("--json ")[-1] for line in doc.splitlines() if command in line))
         link = github.split("## LINK_CHILD", 1)[1].split("## EPIC_CHILDREN", 1)[0]
-        command = link.split("```bash\n", 1)[1].split("```", 1)[0]
-        stub = """
-repo=example/test
-repository_url=https://api.github.com/repos/example/test
-child=42
-epic=7
-epic_id=7001
-gh() {
-    case "$*" in
-        "api repos/example/test/issues/7") echo "$parent_json" ;;
-        "api repos/example/test/issues/42") echo "$child_json" ;;
-        *) echo "$*" ;;
-    esac
-}
-"""
-        issue = dict(repository_url="https://api.github.com/repos/example/test",
-                     number=42, id=4294967297, state="open")
-        parent = dict(issue, number=7, id=7001)
-        for change in ({}, {"id": 123}, {"repository_url": "other"}, {"number": 41},
-                       {"state": "closed"}, {"pull_request": {}}, {"id": None}):
-            for target in ("parent_json", "child_json"):
-                env = dict(parent_json=json.dumps(parent), child_json=json.dumps(issue),
-                           child_id=str(issue["id"]), PATH=os.environ["PATH"])
-                env[target] = json.dumps(dict(json.loads(env[target]), **change))
-                result = subprocess.run(["/bin/bash", "-c", stub + command],
-                                        env=env, capture_output=True, text=True)
-                if change:
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertEqual(result.stdout, "")
-                else:
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(result.stdout.strip(),
-                                     "api --method POST repos/example/test/issues/7/sub_issues "
-                                     "-F sub_issue_id=4294967297 -F replace_parent=false")
-
-        for invalid in ("0", "42x", "null", "", "12\n34"):
-            env.update(child_id=invalid, parent_json=json.dumps(parent), child_json=json.dumps(issue))
-            result = subprocess.run(["/bin/bash", "-c", stub + command],
-                                    env=env, capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertEqual(result.stdout, "")
+        command = link.split("```bash\n", 1)[1].split("```", 1)[0].strip()
+        # One simple line a harness can allow by path; tests/test-link-sub-issue.sh
+        # runs it against a stubbed gh.
+        self.assertEqual(command, "bash <P>/scripts/link-sub-issue.sh -R <host>/<owner>/<repo> "
+                                  "<epic> <epic_id> <child> <child_id>")
+        for rule in ("never its number", "never replaces a parent", "--check", "File once"):
+            self.assertIn(rule, " ".join(link.split()))
+        script = Path(__file__).resolve().parents[1] / "scripts/link-sub-issue.sh"
+        self.assertIn("replace_parent=false", script.read_text())
+        self.assertIn("LINK_CHILD procedure", rest)
 
     def test_description_limit(self):
         description = self.entry.split("description: >-\n", 1)[1].split("\n---", 1)[0]

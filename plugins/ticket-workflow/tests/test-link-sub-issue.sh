@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+# Tests for scripts/link-sub-issue.sh, trackers/github.md's LINK_CHILD as one
+# command: the checks before the write, the write's exact arguments, the
+# read-back, --check, the exit codes, and the invocation the docs show. gh is
+# a stub that serves fixture issues and counts POSTs. Needs jq. Run it under
+# macOS's /bin/bash 3.2 too, with a PATH of /bin:/usr/bin plus jq's directory.
+#
+#   bash plugins/ticket-workflow/tests/test-link-sub-issue.sh
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+plugin=$(cd "$here/.." && pwd)
+script="$plugin/scripts/link-sub-issue.sh"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+. "$here/lib.sh"
+
+# The stub logs each call to $S/calls. A POST appends to $S/posted, prints
+# $S/post.err to stderr and fails when that file exists. An issue read serves
+# $S/issue-<n>.json, or $S/issue-<n>.after.json once a POST was made, and
+# fails when $S/fail-<n> exists. A list read (-X GET …/sub_issues) serves
+# $S/list.json 100 items a page.
+cat >"$tmp/gh" <<'STUB_EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$S/calls"
+case " $* " in
+*" --method POST "*)
+	echo post >>"$S/posted"
+	[ -f "$S/post.err" ] && { cat "$S/post.err" >&2; exit 1; }
+	echo '{}'
+	exit 0
+	;;
+*" -X GET "*/sub_issues" "*)
+	page=1
+	for a in "$@"; do case $a in page=*) page=${a#page=} ;; esac; done
+	jq -c --argjson p "$page" '.[(($p - 1) * 100):($p * 100)]' "$S/list.json"
+	exit 0
+	;;
+esac
+last=
+for a in "$@"; do last=$a; done
+n=${last##*/}
+[ -f "$S/fail-$n" ] && { echo 'HTTP 502: Bad Gateway' >&2; exit 1; }
+if [ -f "$S/posted" ] && [ -f "$S/issue-$n.after.json" ]; then
+	cat "$S/issue-$n.after.json"
+else
+	cat "$S/issue-$n.json"
+fi
+STUB_EOF
+chmod +x "$tmp/gh"
+export LINK_SUB_ISSUE_GH="$tmp/gh"
+unset PR_NOTIFIER_AGY_TURN
+
+url=https://api.github.com/repos/example/test
+big=9007199254740993
+
+issue() { # issue <number> <id> [jq edits]: one issue object
+	jq -cn --arg url "$url" --argjson n "$1" --argjson id "$2" \
+		"{repository_url: \$url, number: \$n, id: \$id, state: \"open\", parent_issue_url: null} | ${3:-.}"
+}
+
+reset() { # a fresh fixture: open epic #7 (id 7001), open child #42 (id $big), no parent, empty list
+	S=$tmp/s
+	rm -rf "$S"
+	mkdir "$S"
+	export S
+	: >"$S/calls"
+	issue 7 7001 >"$S/issue-7.json"
+	issue 42 "$big" >"$S/issue-42.json"
+	echo '[]' >"$S/list.json"
+}
+
+linked_child() { issue 42 "$big" ".parent_issue_url = \"$url/issues/7\""; }
+
+run() { # run [script args...]: prints "<exit>|<POSTs>"
+	bash "$script" "$@" 2>"$tmp/err" >/dev/null
+	local rc=$?
+	printf '%s|%s' "$rc" "$( [ -f "$S/posted" ] && wc -l <"$S/posted" | tr -d ' ' || echo 0)"
+}
+link() { run -R github.com/example/test 7 7001 42 "$big"; }
+
+# A link that takes: one POST with the database id, then the read-back.
+reset
+linked_child >"$S/issue-42.after.json"
+issue 42 "$big" ".parent_issue_url = \"$url/issues/7\"" | jq -cs . >"$S/list.json"
+record '0|1' 'links and reads back' "$(link)"
+record "api --hostname github.com --method POST repos/example/test/issues/7/sub_issues -F sub_issue_id=$big -F replace_parent=false" \
+	'the POST sends the database id, never replace_parent' "$(grep -- '--method POST' "$S/calls")"
+record '0' 'every call names the host' "$(grep -vc -- '--hostname github.com' "$S/calls")"
+
+# Already linked: no write, but the list is still read.
+reset
+linked_child >"$S/issue-42.json"
+linked_child | jq -cs . >"$S/list.json"
+record '0|0' 'already linked writes nothing' "$(link)"
+record '1' 'already linked still reads the list' "$(grep -c sub_issues "$S/calls")"
+echo '[]' >"$S/list.json"
+record '4|0' 'already linked, list disagrees' "$(link)"
+
+# Another parent: never replaced.
+reset
+issue 42 "$big" ".parent_issue_url = \"$url/issues/9\"" >"$S/issue-42.json"
+record '3|0' 'another parent' "$(link)"
+issue 42 "$big" '.parent_issue_url = "https://api.github.com/repos/other/repo/issues/7"' >"$S/issue-42.json"
+record '3|0' 'a parent in another repository' "$(link)"
+
+# Each check, on each issue: exit 1 and no POST.
+check_both() { # check_both <label> <jq edit>
+	reset
+	issue 7 7001 "$2" >"$S/issue-7.json"
+	record '1|0' "epic: $1" "$(link)"
+	reset
+	issue 42 "$big" "$2" >"$S/issue-42.json"
+	record '1|0' "child: $1" "$(link)"
+}
+check_both 'another repository' '.repository_url = "https://api.github.com/repos/example/other"'
+check_both 'another host' '.repository_url = "https://ghe.example.com/api/v3/repos/example/test"'
+check_both 'another number' '.number += 1'
+check_both 'closed' '.state = "closed"'
+check_both 'a pull request' '.pull_request = {url: "x"}'
+check_both 'a string id' '.id |= tostring'
+check_both 'no id' 'del(.id)'
+check_both 'no repository_url' 'del(.repository_url)'
+check_both 'a non-string parent' '.parent_issue_url = 7'
+check_both 'no parent_issue_url key' 'del(.parent_issue_url)'
+check_both 'an array, not an issue' '[.]'
+
+# Database ids compare as strings: one off, either way, at 2^53.
+reset
+issue 42 9007199254740992 >"$S/issue-42.json"
+record '1|0' 'child id one below a large id' "$(link)"
+reset
+record '1|0' 'child id one above a large id' "$(run -R github.com/example/test 7 7001 42 9007199254740992)"
+reset
+issue 7 9007199254740993 >"$S/issue-7.json"
+record '1|0' 'epic id one above' "$(run -R github.com/example/test 7 9007199254740992 42 "$big")"
+
+# Two objects in one read, not JSON, a failed read.
+reset
+{ issue 42 "$big"; issue 42 "$big"; } >"$S/issue-42.json"
+record '1|0' 'two objects in one read' "$(link)"
+reset
+echo 'not json' >"$S/issue-42.json"
+record '1|0' 'a read that is not JSON' "$(link)"
+reset
+touch "$S/fail-7"
+record '1|0' 'a failed read' "$(link)"
+
+# The write fails or doesn't show.
+reset
+echo 'gh: Validation Failed (HTTP 422)' >"$S/post.err"
+record '1|1' 'a refused write, read back unlinked' "$(link)"
+echo 'gh: Too Many Requests (HTTP 429)' >"$S/post.err"
+rm -f "$S/posted"
+record '4|1' 'a rate-limited write is uncertain' "$(link)"
+reset
+echo 'HTTP 502: Bad Gateway' >"$S/post.err"
+record '4|1' 'a failed write, read back unlinked' "$(link)"
+linked_child >"$S/issue-42.after.json"
+linked_child | jq -cs . >"$S/list.json"
+rm -f "$S/posted"
+record '0|1' 'a failed write that took' "$(link)"
+reset
+record '4|1' 'a write the read-back does not show' "$(link)"
+reset
+linked_child >"$S/issue-42.after.json"
+record '4|1' 'the parent shows, the list does not' "$(link)"
+reset
+issue 42 "$big" ".parent_issue_url = \"$url/issues/9\"" >"$S/issue-42.after.json"
+record '3|1' 'another parent after the write' "$(link)"
+
+# The list read follows every page and wants the child once.
+reset
+linked_child >"$S/issue-42.after.json"
+jq -cn --arg url "$url" --argjson big "$big" \
+	'[range(1; 150) | {repository_url: $url, number: (. + 100), id: (. + 1000), state: "open"}]
+	 + [{repository_url: $url, number: 42, id: $big, state: "open"}]' >"$S/list.json"
+record '0|1' 'the child on page 2 of the list' "$(link)"
+jq -c '. + [.[-1]]' "$S/list.json" >"$S/list2" && mv "$S/list2" "$S/list.json"
+rm -f "$S/posted"
+record '4|1' 'the child listed twice' "$(link)"
+reset
+linked_child >"$S/issue-42.after.json"
+jq -cn --arg url "$url" '[{repository_url: $url, number: 42, id: 9007199254740992, state: "open"}]' >"$S/list.json"
+record '4|1' 'the list holds an id one off' "$(link)"
+
+# --check never writes.
+reset
+record '6|0' '--check, not linked' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+linked_child >"$S/issue-42.json"
+linked_child | jq -cs . >"$S/list.json"
+record '0|0' '--check, linked' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+issue 42 "$big" ".parent_issue_url = \"$url/issues/9\"" >"$S/issue-42.json"
+record '3|0' '--check, another parent' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+record '0' '--check makes no POST call' "$(grep -c -- '--method POST' "$S/calls")"
+
+# Hosts and case.
+reset
+url=https://GHE.example.com/api/v3/repos/Example/Test
+issue 7 7001 >"$S/issue-7.json"
+issue 42 "$big" >"$S/issue-42.json"
+record '6|0' 'a GHES host, case-blind' "$(run --check -R ghe.example.com/example/test 7 7001 42 "$big")"
+record '0' 'GHES calls name the host' "$(grep -vc -- '--hostname ghe.example.com' "$S/calls")"
+reset
+url=https://api.acme.ghe.com/repos/example/test
+issue 7 7001 >"$S/issue-7.json"
+issue 42 "$big" >"$S/issue-42.json"
+record '6|0' 'a *.ghe.com host' "$(run --check -R acme.ghe.com/example/test 7 7001 42 "$big")"
+url=https://api.github.com/repos/example/test
+
+# Usage: exit 2, and gh is never called.
+usage_case() { # usage_case <label> <args...>
+	local label=$1
+	shift
+	reset
+	record '2|0|0' "usage: $label" "$(run "$@")|$(wc -l <"$S/calls" | tr -d ' ')"
+}
+usage_case 'no -R' 7 7001 42 "$big"
+usage_case 'three numbers' -R github.com/example/test 7 7001 42
+usage_case 'a leading zero' -R github.com/example/test 07 7001 42 "$big"
+usage_case 'a sign' -R github.com/example/test 7 7001 42 "-$big"
+usage_case 'a 17-digit number' -R github.com/example/test 7 7001 12345678901234567 "$big"
+usage_case 'a 20-digit id' -R github.com/example/test 7 7001 42 12345678901234567890
+usage_case 'shell syntax' -R github.com/example/test '7;id' 7001 42 "$big"
+usage_case 'a newline' -R github.com/example/test 7 7001 "$(printf '42\n43')" "$big"
+usage_case 'the same issue' -R github.com/example/test 42 "$big" 42 "$big"
+usage_case 'the same id' -R github.com/example/test 7 "$big" 42 "$big"
+usage_case 'a 40-character owner' -R "github.com/$(printf 'a%.0s' $(seq 40))/test" 7 7001 42 "$big"
+usage_case 'repo ..' -R github.com/example/.. 7 7001 42 "$big"
+usage_case 'no repo' -R github.com/example 7 7001 42 "$big"
+usage_case 'an unknown flag' --force -R github.com/example/test 7 7001 42 "$big"
+
+# Inside an Antigravity turn it refuses before any call.
+reset
+record '5|0|0' 'refused inside an Antigravity turn' \
+	"$(PR_NOTIFIER_AGY_TURN=h1 run -R github.com/example/test 7 7001 42 "$big")|$(wc -l <"$S/calls" | tr -d ' ')"
+
+# The invocation trackers/github.md shows, with its placeholders filled in.
+doc="$plugin/skills/ticket-workflow/trackers/github.md"
+shown=$(extract_block "$doc" 'link-sub-issue.sh' | grep 'link-sub-issue.sh')
+record '1' 'the docs show one invocation' "$(printf '%s\n' "$shown" | grep -c .)"
+filled=$(printf '%s\n' "$shown" | sed -e "s#<P>#$plugin#" -e 's#<host>/<owner>/<repo>#github.com/example/test#' \
+	-e 's#<epic>#7#' -e 's#<epic_id>#7001#' -e "s#<child_id>#$big#" -e 's#<child>#42#')
+reset
+linked_child >"$S/issue-42.after.json"
+linked_child | jq -cs . >"$S/list.json"
+bash -c "$filled" 2>"$tmp/err" >/dev/null
+record '0|1' 'the documented invocation links' "$?|$(wc -l <"$S/posted" | tr -d ' ')"
+
+finish

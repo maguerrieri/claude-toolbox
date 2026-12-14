@@ -76,8 +76,9 @@ unused. The `login` form reads only REST, so it runs here as written wherever a 
 PR's author (SPAWN Step 1's tip walk, say).
 
 **`LINK_CHILD`** — for supervised T3 only, use trackers/github.md's
-LINK_CHILD procedure unchanged. It uses REST for lookup and write.
-Verify membership through this adapter's EPIC_CHILDREN.
+LINK_CHILD procedure unchanged. Its script reads and writes through
+REST and reads the epic's sub-issues through gh-rest-list.sh, so its
+exit 0 also confirms membership here.
 
 **`SEARCH`** — for supervised T3 replace `-f state=open` with `-f state=all`. Otherwise keep the open filter. For both, lowercase the 2–4 terms; every term must appear in the title or body. If nothing
 matches, drop the least distinctive term and run it once more.

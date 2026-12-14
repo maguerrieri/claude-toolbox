@@ -538,6 +538,28 @@ where it can't read an issue's editors: cloud sessions and Projects threads,
 whose proxy refuses GraphQL (#419), and Jira, whose adapter has no such check.
 Its tests: `bash plugins/ticket-workflow/tests/test-trusted-author.sh`.
 
+## Sub-issue links: `scripts/link-sub-issue.sh`
+
+trackers/github.md's supervised-T3 `LINK_CHILD` is one command,
+`scripts/link-sub-issue.sh -R <host>/<owner>/<repo> <epic> <epic_id> <child>
+<child_id>` (#547). It carries every check the step had as a multi-line
+snippet, writes with the child's database id and `replace_parent=false`, and
+reads the child and every page of the epic's sub-issues back; `--check`
+makes the reads alone, for reconciling an uncertain write (exit 4). All its
+values are digits or names, so a harness that approves by rule can allow it
+by path. In a supervised run on Antigravity under T3 that snippet and the filing
+heredoc stopped on approval prompts. Filing on T3 uses the host's
+`create_issue` tool for the same reason. Where such a rule would live for an
+Antigravity provider under T3 is the instance's
+`antigravity-acp/settings.json` (`permissions.allow`): a `command(bash
+<path>)` rule there was honored by `agy -p` with `--settings` on agy 1.5.30,
+but T3's ACP path wasn't tested, since that meant editing the owner's live
+config. pr-notifier's runner grants every script here to a foreign child
+unreviewed, so this one, which writes, refuses while `PR_NOTIFIER_AGY_TURN`
+is set (exit 5). Its tests: `bash
+plugins/ticket-workflow/tests/test-link-sub-issue.sh`, which also run the
+invocation the tracker shows.
+
 ## Waits on a PR: `scripts/pr-wait.sh`, parked or in-turn
 
 A skill step that waits on a PR (its CI, a review bot's review, GitHub's
