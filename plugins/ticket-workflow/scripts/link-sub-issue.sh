@@ -27,12 +27,14 @@
 #
 # Exit:
 #   0  linked: the read-back shows the link (also when it already existed)
-#   1  not linked, and nothing was accepted: before the write a read failed
-#      or an issue failed a check, or GitHub refused the write outright (HTTP
-#      4xx, read back as unlinked). Never under --check, where 4 stands in
+#   1  this run wrote nothing that took: before the write a read failed or
+#      an issue failed a check (which says nothing of a link made earlier),
+#      or GitHub refused the write outright (HTTP 4xx, read back as
+#      unlinked). Never under --check, where 4 stands in
 #   2  usage error, including a malformed value
-#   3  the child has another parent, which this script never replaces:
-#      before the write (nothing written), or in the read-back after it
+#   3  the child has another parent, which this script never replaces
+#      (before the write, nothing written, or in the read-back after it), or
+#      the epic is a sub-issue of the child
 #   4  the write's outcome is uncertain (it failed without a refusal, or its
 #      read-back didn't confirm it), the child's parent and the epic's list
 #      disagree, or, under --check, a read can't settle it. Reconcile with
@@ -139,16 +141,16 @@ trap 'rm -rf "$tmp"' EXIT
 	die "$fail" "this jq rounds large numbers, so database ids can't be compared; use jq 1.7 or later"
 
 # read_issue <number> <id>: fetches the issue and prints its parent: "none"
-# for null, "epic" for <epic>, "other" for any other URL. Returns 1, with
-# the reason on stderr, when the read fails or a check does, including a
-# parent_issue_url that is missing, not a string, or holds a control
-# character.
+# for null, "epic" for <epic>, "child" for <child>, "other" for any other
+# issue. Returns 1, with the reason on stderr, when the read fails or a
+# check does, including a parent_issue_url that is missing or isn't an
+# issue's API URL.
 read_issue() {
 	"$gh_bin" api --hostname "$host" "repos/$owner/$repo/issues/$1" </dev/null >"$tmp/issue" 2>"$tmp/err" || {
 		echo "$me: reading issue #$1 failed: $(head -n 1 "$tmp/err")" >&2
 		return 1
 	}
-	jq -esr --arg url "$repo_url" --arg epic "$epic_url" --arg number "$1" --arg id "$2" '
+	jq -esr --arg url "$repo_url" --arg epic "$epic_url" --arg child "$repo_url/issues/$child" --arg number "$1" --arg id "$2" '
 		if length != 1 then "bad one JSON object expected"
 		else .[0] |
 			if type != "object" then "bad not an issue object"
@@ -159,8 +161,11 @@ read_issue() {
 			elif (has("pull_request") and .pull_request != null) then "bad it is a pull request"
 			elif has("parent_issue_url") | not then "bad the read has no parent_issue_url"
 			elif .parent_issue_url == null then "none"
-			elif (.parent_issue_url | type) != "string" or (.parent_issue_url | test("[[:cntrl:]]|^$")) then "bad its parent_issue_url isn'"'"'t a URL"
+			elif (.parent_issue_url | type) != "string" or
+				(.parent_issue_url | test("\\Ahttps://[^/[:space:][:cntrl:]]+(/api/v3)?/repos/[^/[:space:][:cntrl:]]+/[^/[:space:][:cntrl:]]+/issues/[1-9][0-9]*\\z") | not)
+				then "bad its parent_issue_url isn'"'"'t an issue URL"
 			elif (.parent_issue_url | ascii_downcase) == $epic then "epic"
+			elif (.parent_issue_url | ascii_downcase) == $child then "child"
 			else "other"
 			end
 		end' "$tmp/issue" >"$tmp/verdict" 2>/dev/null || {
@@ -168,7 +173,7 @@ read_issue() {
 		return 1
 	}
 	case $(cat "$tmp/verdict") in
-	none | epic | other) cat "$tmp/verdict" ;;
+	none | epic | child | other) cat "$tmp/verdict" ;;
 	*)
 		echo "$me: issue #$1: $(sed 's/^bad //' "$tmp/verdict")" >&2
 		return 1
@@ -188,16 +193,17 @@ members() {
 		echo "$me: reading #$epic's sub-issues failed: $(head -n 1 "$tmp/err")" >&2
 		return 1
 	}
-	jq -er --arg url "$repo_url" --arg number "$child" --arg id "$child_id" '
+	jq -er --arg url "$repo_url" --arg epic "$epic_url" --arg number "$child" --arg id "$child_id" '
 		def whole: type == "number" and . > 0 and . == floor;
 		if type != "array" or any(.[]; type != "object" or (.id | whole | not) or (.number | whole | not)
 			or ((.repository_url | type) != "string")
-			or (.repository_url | test("^https://[^/[:space:][:cntrl:]]+(/api/v3)?/repos/[^/[:space:][:cntrl:]]+/[^/[:space:][:cntrl:]]+$") | not)) then "bad"
+			or (.repository_url | test("\\Ahttps://[^/[:space:][:cntrl:]]+(/api/v3)?/repos/[^/[:space:][:cntrl:]]+/[^/[:space:][:cntrl:]]+\\z") | not)) then "bad"
 		else [.[] | select((.id | tostring) == $id or
 			((.number | tostring) == $number and (.repository_url | ascii_downcase) == $url))]
 			| if length == 0 then "absent"
 			elif length == 1 and (.[0] | (.id | tostring) == $id and (.number | tostring) == $number and
-				(.repository_url | ascii_downcase) == $url and .state == "open" and .pull_request == null) then "listed"
+				(.repository_url | ascii_downcase) == $url and .state == "open" and .pull_request == null and
+				((has("parent_issue_url") | not) or ((.parent_issue_url | type) == "string" and (.parent_issue_url | ascii_downcase) == $epic))) then "listed"
 			else "bad"
 			end
 		end' "$tmp/list" >"$tmp/members" 2>/dev/null || {
@@ -213,7 +219,8 @@ members() {
 	esac
 }
 
-read_issue "$epic" "$epic_id" >/dev/null || exit "$fail"
+epic_parent=$(read_issue "$epic" "$epic_id") || exit "$fail"
+[ "$epic_parent" = child ] && die 3 "#$epic is itself a sub-issue of #$child; linking them would make a cycle"
 parent=$(read_issue "$child" "$child_id") || exit "$fail"
 case $parent in
 other) die 3 "#$child already has another parent; it is never replaced" ;;
@@ -240,7 +247,11 @@ if [ "$status" -ne 0 ]; then
 	sed -n 1p "$tmp/post" >&2
 	# A refusal only when gh names exactly one status, a 4xx other than 408,
 	# 429 or 499; anything else stays uncertain.
+	# gh ends a refused call with one line "gh: <message> (HTTP <status>)";
+	# without it, or with another status mentioned (a proxy's, a quoted
+	# body's), the outcome stays uncertain.
 	codes=$(grep -Eo 'HTTP [0-9]{3}' "$tmp/post" | sort -u)
+	grep -Eq '^gh: .*\(HTTP [0-9]{3}\)$' "$tmp/post" || codes=
 	case $codes in
 	'HTTP 408' | 'HTTP 429' | 'HTTP 499') ;;
 	'HTTP 4'[0-9][0-9]) refused=true ;;

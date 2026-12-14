@@ -220,6 +220,12 @@ class Assignment(unittest.TestCase):
         script = Path(__file__).resolve().parents[1] / "scripts/link-sub-issue.sh"
         self.assertIn("replace_parent=false", script.read_text())
         self.assertIn("LINK_CHILD procedure", rest)
+        create = " ".join(github.split("## CREATE", 1)[1].split("## START", 1)[0].split())
+        for rule in ("**Supervised T3:** file with the host's `create_issue` tool",
+                     "Use the command above only when the host has no `create_issue` tool",
+                     "reconcile it under t3-dispatch.md's File once, never by filing again"):
+            self.assertIn(rule, create)
+        self.assertIn("for supervised T3, file with the host's `create_issue` tool", rest)
 
     def test_description_limit(self):
         description = self.entry.split("description: >-\n", 1)[1].split("\n---", 1)[0]

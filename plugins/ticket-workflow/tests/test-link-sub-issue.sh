@@ -236,6 +236,16 @@ record '1|0' 'a failed list read before the write' "$(link)"
 
 # Before the write, the parent and the list must agree.
 reset
+issue 7 7001 ".parent_issue_url = \"$url/issues/42\"" >"$S/issue-7.json"
+record '3|0' 'the epic is a sub-issue of the child' "$(link)"
+reset
+linked_child >"$S/issue-42.json"
+linked_child | jq -c ".parent_issue_url = \"$url/issues/9\"" | jq -cs . >"$S/list.json"
+record '4|0' 'the list names another parent for the child' "$(link)"
+reset
+echo 'gh: connection lost while handling upstream HTTP 404' >"$S/post.err"
+record '4|1' 'a 4xx mentioned without gh'"'"'s status line is uncertain' "$(link)"
+reset
 linked_child >"$S/issue-42.json"
 touch "$S/fail-list"
 record '4|0' 'already parented, but the list read fails' "$(link)"
@@ -277,7 +287,7 @@ record '1|0' 'a list entry with a fractional id' "$(link)"
 for p in none NONE; do
 	reset
 	issue 42 "$big" ".parent_issue_url = \"$p\"" >"$S/issue-42.json"
-	record '3|0' "a parent string '$p'" "$(link)"
+	record '1|0' "a parent string '$p'" "$(link)"
 done
 reset
 issue 42 "$big" ".parent_issue_url = \"$url/issues/7\\n\"" >"$S/issue-42.json"
