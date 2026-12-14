@@ -395,6 +395,15 @@ after a builtin you call in its body (`max`, `min`, `length`, `keys`,
 `lib/wake.jq`, where `capped_to($cap; $max)` stopped cutting long texts
 (#392); its parameter is `$most` now.
 
+## jq: `$` in a regex matches before a trailing newline
+
+jq's `test` uses Oniguruma, whose `^` and `$` are line anchors: `"a\n" |
+test("^a$")` is `true` (jq 1.7.1). So a check that a value from an API is
+exactly one shape passes a value with a trailing newline, which a later
+`$(…)` then drops. Anchor such a pattern with `\A` and `\z` (written
+`"\\A…\\z"` in a jq string), which match only at the string's ends. Found
+in `link-sub-issue.sh`'s `parent_issue_url` check (#547).
+
 ## Cross-session messages: `from-name`, not `from`
 
 A SendMessage delivery arrives wrapped as `<cross-session-message
