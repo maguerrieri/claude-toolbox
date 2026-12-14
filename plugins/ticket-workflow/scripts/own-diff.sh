@@ -29,8 +29,8 @@
 # diff of the two listings on stdout ("-" the approved change, "+" the new)
 # so the caller can say what changed. Exits 2 on a usage error, a commit
 # missing from this checkout or no shared history. Reads only this checkout,
-# so fetch first. A changed file whose path git quotes (a quote, backslash or
-# control character in it) always reads as changed.
+# so fetch first. A content change to a file whose path git quotes (a quote,
+# backslash or control character in it) always reads as changed.
 #
 # For ticket-workflow's supervised T3 START (phases/t3-start.md, *Restack*).
 # Standalone (git only), and written for macOS's /bin/bash 3.2.
