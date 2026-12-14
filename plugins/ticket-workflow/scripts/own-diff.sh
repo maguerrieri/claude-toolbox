@@ -60,8 +60,10 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		exit 2
 	}
 	git -c core.quotepath=off -c diff.suppressBlankEmpty=false diff --binary \
-		--no-color --no-ext-diff --no-textconv --no-relative --no-renames --ignore-submodules=none --submodule=short \
-		--full-index --src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" -- >"$3.raw" 2>/dev/null || {
+		--no-color --no-ext-diff --no-textconv --no-relative --no-renames \
+		--ignore-submodules=none --submodule=short --diff-algorithm=myers \
+		--inter-hunk-context=0 --full-index --src-prefix=a/ --dst-prefix=b/ \
+		-U3 "$fork" "$2" -- >"$3.raw" 2>/dev/null || {
 		echo "own-diff.sh: can't diff $fork..$2" >&2
 		exit 2
 	}
