@@ -2,7 +2,8 @@
 
 On T3 only the verified mandate in t3-assignment.md and t3-dispatch.md
 applies. File and dispatch approved children only within that epic.
-Never implement, launch another coordinator, watch, raise caps or merge.
+Never implement, launch another coordinator, watch or merge. Cap calls
+on your children are yours (*A spawner's call*, *On T3*).
 Skip Claude EPIC, marker, COORD, polling and clearance instructions.
 
 You own **one epic**: its child issues, their dependency order, and the
