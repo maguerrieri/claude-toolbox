@@ -1,13 +1,23 @@
 # Join trusted T3 observations to ONE saved launch. The caller verifies the
-# account, mapping sources, answer and reviewed range first (t3-review.md).
+# account, mapping sources, answer and reviewed range or document first (t3-review.md).
 def present: type == "string" and test("\\S");
+def hex40: type == "string" and test("^[0-9a-f]{40}\\z");
+# The two subject forms, as review-families.jq defines them.
+def pinned:
+  if has("subject")
+  then (has("base") | not) and (.head | hex40) and
+       (.subject | type == "object" and keys == ["id","kind"] and .kind == "document" and (.id | hex40))
+  else ([.base,.head] | all(hex40)) and .base != .head end;
+def scope:
+  if has("subject") and has("base") then null
+  elif has("subject") then {subject,head} else {base,head} end;
 def valid_t3_id: present and . != "unknown" and (test("\\s|[[:cntrl:]]") | not);
 def valid_options:
   type == "object" and all(to_entries[];
     (.key | present) and (.value | type == "string" or type == "boolean" or type == "number"));
 def valid_launch:
   (.provider | present and . != "unknown") and (.model | valid_t3_id) and
-  ([.base,.head] | all(type == "string" and test("^[0-9a-f]{40}\\z"))) and .base != .head and
+  pinned and
   ((has("options") | not) or (.options | valid_options)) and
   ((has("canonicalModel") | not) or (.canonicalModel | valid_t3_id));
 def valid_mapping:
@@ -23,7 +33,7 @@ def effective_options:
 # Project only selector launch fields, even on error. A saved result must
 # never supply an identity or substitution grant for another assessment.
 .launch as $saved
-| ($saved | if type != "object" then {} else {reviewer,provider,model,base,head}
+| ($saved | if type != "object" then {} else {reviewer,provider,model} + scope
    + (if has("options") then {options} else {} end)
    + (if has("canonicalModel") then {canonicalModel} else {} end) end) as $l
 | (.receipt | objects // {}) as $receipt
@@ -55,5 +65,5 @@ def effective_options:
                       .options == $approved and .executedModel == $r.executedModel)] as $matches
     | if ($matches | length) > 1 then .outcome = "ambiguous execution identity"
       elif $matches == [] then .
-      else .identity = ($matches[0] + {taskId,runId,base,head}) end
+      else .identity = ($matches[0] + {taskId,runId} + scope) end
   end

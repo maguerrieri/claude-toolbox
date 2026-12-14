@@ -1014,6 +1014,31 @@ hand until a short page).
     and conflict resolutions. State the behavior to recheck without quoting
     earlier verdicts. Skip identical clean restacks and re-signings, keeping
     the original reviewed head. A skipped or failed attempt covers no change.
+  - **Subjects.** What a review takes is a change, as above and below, or a
+    document the session wrote, such as a plan, with optional context files.
+    The selector's and identity record's shapes for a document drop `base`
+    and carry `"subject":{"kind":"document","id":"<40-hex id>"}` with the
+    pinned `head` the context is read at, which may equal the base its work
+    will start from. The id is the git blob id of the exact bytes the
+    reviewers get: `(cd / && git hash-object --no-filters --stdin) <
+    <file>`. A document review differs from a change's in four ways:
+    - Eligibility is the caller's: `substantive` carries whether its step
+      asks for a review (`true`, or omitted, runs under `auto`; `false`
+      skips there, while `always`, explicit lists and `off` still apply).
+      The author is the writing session's family; *Privacy before launch*
+      applies unchanged.
+    - It is never a review round and never enters `## Self-review`, *Publish*
+      or *Iterate to convergence*. Its step says where its findings go.
+    - `reviewed` means a successful answer, the document read whole at the
+      pinned head, and its id matched. Missing requirements are the
+      review's limit to report, not a clean pass.
+    - The local CLI call takes `--document <file>` in place of `--base` and
+      `--file`, a file the session wrote outside the checkout (`-` would
+      take stdin from the focus), and the focus on stdin carries what the
+      document is for (for a plan, the issue's text). It answers `subject: document <id>`, matched to the plan as
+      `range:` is, and no `record:` line.
+    *One range*'s independence holds for both: identical frozen inputs,
+    fresh contexts, no shared verdicts, reconciliation after all return.
   - **Selection and reporting.** Run `jq -f <installed skill directory>/profiles/review-families.jq`
     on one JSON object via a quoted, uniquely suffixed stdin heredoc. Example
     input (replace the sample IDs with full commit IDs and eligible routes):
