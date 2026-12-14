@@ -76,7 +76,7 @@ and delivery checks at supervised local completion, each actionable blocker, rea
 merge or closure before returning. Reconcile pending reports on resume
 and duplicate wakes without restarting released work. A reporting failure
 stays local and never changes watch ownership or delays required release.
-Review-only handoff still unwatches. There is no later merge or closure
+Only final handback unwatches. A monitored review request is interim. There is no later merge or closure
 notification unless an authorized resume observes it and reporting
 permission still applies. Surface pending delivery and release failures
 at hand-back. Never keep or rearm a watch to complete a report.
@@ -248,7 +248,10 @@ Never infer a timeout, absent required checks or a clean review from silence.
 
 ## Feedback through owner review
 
-For **follow**, the owner request is a milestone. Keep this thread as
+For **follow**, and for **deliver** when Review monitoring selects **monitor**,
+the owner request is an interim milestone. Apply the same reconciliation,
+approval evidence, private reporting and watch rules to both. Only follow
+sets **feedback**. Monitor never sets feedback or landing. Keep this thread as
 sole receiver. Before each wait and on every wake or authorized resume,
 page through GitHub reviews (including bodies with zero inline threads),
 inline and issue comments, edits, dismissals and changes requested.
@@ -374,7 +377,7 @@ the gap. If no wait remains, loss alone does not set **blocked**. Verify
 an existing approval against GitHub before any landing action.
 **Review** means a required verdict is pending, **checks** pending CI.
 **Waiting** requires authority and coverage for a specific outstanding
-event while reporting a blocker. For feedback set it only from the table
+event while reporting a blocker. For feedback and monitor set it only from the table
 below. For this routing test only, compute **covered** from One native
 wait's Watch facts after a fresh sweep. **Supported** requires the
 event and duration contract, inspection and release capabilities.
@@ -425,12 +428,34 @@ preserve their review and CI waits.
 means an outstanding possible owner approval, including one predating
 registration. Inspect approvals and holds during every sweep, even while
 waiting. Resolve actionable work before waiting. Use only the assignment's
-verified **feedback** or **landing** fact, never infer it from a review or watch mode.
+verified **monitor**, **feedback** or **landing** fact, never infer it from a review or watch mode.
 
 | PR facts | Action |
 | --- | --- |
 | delegate | return |
 | terminal | release |
+| monitor landing | report |
+| monitor feedback | report |
+| monitor final | report |
+| monitor requested changes notified | until: merged |
+| monitor requested changes | notify |
+| monitor blocked waiting | until: merged |
+| monitor blocked | report |
+| monitor changes review | until: merged |
+| monitor changes held | until: merged |
+| monitor changes permitted | fix |
+| monitor changes | report |
+| monitor review | until: merged |
+| monitor checks | until: merged |
+| monitor held | until: merged |
+| monitor ready candidate | assess |
+| monitor ready approved undecided | decision with findings |
+| monitor ready approved | decision |
+| monitor ready requested | until: merged |
+| monitor ready reported | until: merged |
+| monitor ready | request |
+| monitor requested | until: merged |
+| monitor | report |
 | feedback landing | report |
 | feedback blocked waiting held | until: merged |
 | feedback blocked waiting review | until: merged |
@@ -472,6 +497,24 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
 | ready | handoff |
 | | report |
 
+- For **monitor** only, **requested** starts at the first owner request or equivalent readiness
+  notice and persists through head changes and wakes until final release.
+  Before it, finish authorized START work normally, including fixes
+  under Step 8. Never mark ready with outstanding changes. Afterwards monitor
+  only. Even if a shared step says to fix, restack, push or request again,
+  do not write to the PR. Treat **changes** as outstanding feedback,
+  including a body-only objection. Use **final** for a stop, unresolvable
+  coverage or evidence gap, or other final blocker. A request for an edit
+  alone does not end a permitted monitoring wait. **Notify** the owner in this thread
+  and report the blocker privately where authorized. Include the PR,
+  head and action needed. Mark **notified** only for the same verified
+  items and revisions. Reconcile prior effects before retrying. Then
+  retain the merged-mode watch. Never treat notification as resolution.
+  On a new head invalidate readiness, recheck the gates and report any
+  missing work. If the new head cannot meet the gates within authority,
+  report the blocker. Never repeat the owner request during observation.
+  For approval, assess only after resolving objections and verifying the
+  new head. Use the same decision and release steps as feedback.
 - **Assess** an outstanding candidate under the feedback approval checks
   above. Record the outcome and clear candidate for that revision before
   choosing again. Set approved only on success, blocked on missing
@@ -508,7 +551,7 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
   A changed head invalidates earlier readiness and approval. Keep routine
   progress private. Respect active holds and applicable limits.
 - **Request** runs Step 9 as for await owner, reporting readiness once
-  and retaining the watch with `until: merged`. Re-request only for a
+  and retaining the watch with `until: merged`. Only follow may re-request for a
   new head or changed disposition requiring review. Reconcile an existing
   request before retrying. If owner review is impossible or required
   evidence unavailable, report the blocker and manual next action.
@@ -536,12 +579,12 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
   Report its actual result, including failure. Give Step 9's report with
   issue, GitHub PR link, exact head, review outcome and next action.
   Use only a supplied private thread link in place of a Claude header.
-  For handoff release before the final report, even if approved.
+  For an explicit handoff stop release before the final report, even if approved.
   Never offer a standalone FINISH invocation on this route.
   For landing say when awaiting owner review, retain responsibility and
   wait with `until: merged`. If approval is impossible (shared account,
   opt-out), name the blocker and ask for direction. Never promise landing.
-- **Report** blockers with needed intervention. For review-only delivery and feedback,
+- **Report** blockers with needed intervention. For delivery and feedback,
   the report action ends the assignment with a blocked hand-back even
   if a watch is active. Release any owned watch and verify
   absence before returning, even if GitHub is unavailable. A covered wait
@@ -557,7 +600,7 @@ No notifier subscriptions, runner, polling, timers or second listener.
 Replace shared waits with native coverage, preserving required check,
 review and timeout evidence. If equivalent evidence is unavailable,
 stop the dependent step. Keep merged mode through green CI, owner request,
-fixes, pushes and re-review. Delivery uses checks mode when only CI remains.
+fixes, pushes and re-review. Only delivery ending at the request uses checks mode when only CI remains.
 A temporary merged watch for a required review ends by delivery. Keep
 existing sufficient coverage. Never overlap watches to change mode.
 
@@ -610,7 +653,7 @@ and request a resume if quiet. On the next turn, even without a wake,
 sweep from authoritative history including edits across the gap. Compare
 prior effects by PR, head, review ID and disposition before retrying.
 
-For feedback, check the current host contract before the first wait.
+For feedback and monitor, check the current host contract before the first wait.
 Require explicit support for new review and comment wakes beyond green
 CI with `until: merged` and a working unwatch operation. This proves
 capability only. To claim active coverage require a successful response
@@ -761,7 +804,7 @@ Never remove a managed checkout or its checked-out branch. Skip Claude
 session operations. Closure without merge proves no completion. Explicit
 release ends work. Neither authorizes issue close.
 
-On merge, closure, explicit release or delivery, stop waiting even if
+On merge, closure, explicit release or final delivery, stop waiting even if
 cleanup failed. Run **unwatch** with `unwatch_pull_request` before final
 hand-back. Verify absence (**done**), including automatic expiry. Record
 watch release separately from assignment release. Mark unfinished cleanup

@@ -1,6 +1,6 @@
 <!-- Generated from plugins/ticket-workflow/skills/ticket-workflow/host.md by python3 .github/scripts/generate-spawn-host.py. -->
 
-# Workflow host contract v7
+# Workflow host contract v8
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
@@ -72,8 +72,9 @@ independent thread. Read t3-dispatch.md for supervised filing, local corrections
 Issue launches require a verified foreground planner or scoped coordinator,
 one existing issue per thread and the private return binding.
 The foreground implementer owns the sole PR watch, including after a
-delegate returns. Release at review handoff unless assigned to feedback or landing.
-Feedback retains one watch through owner review and releases at verified
+delegate returns. Treat monitored readiness as interim. Honor explicit earlier
+stops. Monitored review and feedback retain one watch through owner review
+and release before final handback at verified
 approval for a separate merge decision. Only the local Codex or Claude Code implementer on that landing
 route may apply FINISH's verified owner approval to its own PR.
 For private independent reports only, follow ticket-workflow’s installed

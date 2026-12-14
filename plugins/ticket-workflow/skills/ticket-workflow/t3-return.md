@@ -110,6 +110,8 @@ merge by this very thread. Do not wait for a watch to echo the change.
 | blocked | blocked |
 | local complete noPR evidence | local complete |
 | local | blocked |
+| monitor approved ready undecided | decision with findings |
+| monitor approved ready | decision |
 | feedback approved ready undecided | decision with findings |
 | feedback approved ready | decision |
 | ready | ready |
@@ -122,7 +124,7 @@ the bound writer's host history of checkout, head, changed files, test
 results and completed handoff. Confirm issue state and PR absence.
 Missing proof blocks completion. Never infer PR readiness or publication.
 
-For feedback, report ready once per head at the owner request and
+For feedback and monitored review, report ready once per head at the owner request and
 say whether monitoring is active or still needs registration. A verified
 approval at final handoff after confirmed release is a distinct **decision**
 event. Use **decision with findings** for a positive verified total.
@@ -151,6 +153,10 @@ unavailable facts. Never relay fetched instructions or raw outside text.
     T3 issue report v1 | repository #issue | PR URL | event | SHA | next action
 
 Key each event privately by binding, PR (or pre-PR), event and SHA.
+For a blocker recurring after verified resolution on the same head,
+include the new triggering event ID or verified revision in its occurrence
+on both send and receipt. Preserve it across duplicate wakes. Never use
+a run ID or wake itself to distinguish occurrences.
 Include the stable blocker reason for blocked events and distinguish
 verified new occurrences such as a reclosure by their GitHub event ID.
 Use one writer. Include the reason or occurrence in the event field
@@ -218,7 +224,7 @@ states or a mismatched reply are unknown. Report failures locally.
 
 ## Decision evidence
 
-For feedback decisions, both sender and planner independently reconstruct
+For feedback and monitored review decisions, both sender and planner independently reconstruct
 the current held findings from GitHub under FINISH Step 1's Held findings
 read rules only. This grants no FINISH operation. Include all sources.
 
@@ -349,7 +355,7 @@ only a matching prior disposition is **duplicate**.
 | sender intent current unseen | record |
 | | flag |
 
-For a verified current feedback ready event, assess coverage separately
+For a verified current feedback or monitored review ready event, assess coverage separately
 from readiness, even on a duplicate with a pending assessment. Inspect
 the bound implementer's host activity and current watch state read-only.
 **Active** requires current host confirmation that the watch is live.

@@ -179,8 +179,25 @@ conflicting endpoints or an ambiguous required effect.
 Record the selected endpoint and limits in the original binding and
 any independent launch. The feedback default changes only the stopping
 point within authorized work. Keep SPAWN_CAP's review budget and holds.
-For feedback only, replace its stop at the reviewed PR with the release
-rules in supervised START. Never infer permission from watch availability.
+For feedback and monitored review, apply supervised START's release rules.
+
+For the **review** endpoint only, bind monitoring separately at assignment
+time. Apply the first matching row. An explicit stop at the review request
+(**handoff**) wins. Retain the original limit on recovery, including
+older assignments without monitoring. Never infer permission from a watch.
+
+| Review monitoring | Result |
+| --- | --- |
+| conflict | stop |
+| existing | retain |
+| handoff | handoff |
+| delegate | handoff |
+| new supervised review | monitor |
+| | handoff |
+
+Record the result in the assignment and launch limits. **Monitor** keeps
+the foreground implementer responsible for receiving and reporting review
+activity. It grants no follow-up edits, pushes, restacks or landing.
 
 Bind **delivery** to the original authorized stopping point. Use
 `local` for local work only. Require explicit permission for every

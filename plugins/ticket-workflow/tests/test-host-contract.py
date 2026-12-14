@@ -153,6 +153,49 @@ class HostContract(unittest.TestCase):
         self.assertTrue({"workflow", "spawn", "marker", "charter", "messaging", "backend",
                          "tracker", "profile", "assignment", "supervised START"} <= resources.keys())
 
+    def test_review_monitoring(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        reports = (self.skill / "t3-return.md").read_text()
+        for facts, expected in [
+            ("new supervised review", "monitor"),
+            ("new supervised review handoff", "handoff"),
+            ("existing review", "retain"), ("delegate review", "handoff"),
+            ("new supervised review conflict", "stop"),
+        ]:
+            self.assertEqual(decide(assignment, "Review monitoring", facts.split()), expected)
+
+        def sweep(facts):
+            return decide(phase, "PR facts", ("monitor " + facts).split())
+
+        self.assertEqual(sweep("checks"), "until: merged")
+        self.assertEqual(sweep("ready"), "request")
+        self.assertEqual(sweep("ready reported"), "until: merged")
+        # A body-only change request has a vote but no inline items.
+        self.assertEqual(decide(phase, "Vote facts", {"verified", "blocking", "actionable"}),
+                         "classify")
+        self.assertEqual(sweep("changes permitted"), "fix")
+        self.assertEqual(sweep("requested changes permitted"), "notify")
+        self.assertEqual(sweep("requested changes notified"), "until: merged")
+        for event in ("inline", "comment", "body"):
+            self.assertEqual(decide(phase, "Feedback facts", {"verified", "duplicate", event}),
+                             "skip")
+        self.assertEqual(sweep("requested blocked"), "report")
+        self.assertEqual(sweep("requested changes final"), "report")
+        self.assertEqual(sweep("requested ready"), "until: merged")
+        self.assertEqual(sweep("requested changes approved ready"), "notify")
+        self.assertEqual(sweep("ready candidate"), "assess")
+        for extra, outcome in [("", "decision"), ("undecided", "decision with findings")]:
+            facts = "ready approved " + extra
+            self.assertEqual(sweep(facts), outcome)
+            self.assertEqual(decide(reports, "PR facts", ("monitor " + facts).split()), outcome)
+        for extra in ("changes", "ready", "approved", "blocked"):
+            self.assertEqual(sweep("terminal " + extra), "release")
+        self.assertEqual(sweep("landing ready candidate"), "report")
+        self.assertEqual(sweep("feedback changes permitted"), "report")
+        self.assertEqual(decide(phase, "Watch facts", {"owner", "swept", "lost"}), "register")
+        self.assertEqual(decide(phase, "Watch facts", {"owner", "release", "active"}), "unwatch")
+
     def test_feedback_lifetime(self):
         phase = (self.skill / "phases/t3-start.md").read_text()
         assignment = (self.skill / "t3-assignment.md").read_text()
