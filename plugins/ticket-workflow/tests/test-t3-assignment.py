@@ -1,4 +1,6 @@
 """Exercise installed assignment tables offline. These are not runtime guards."""
+import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -48,7 +50,7 @@ class Assignment(unittest.TestCase):
         return [[cell.strip() for cell in line.strip("|").split("|")]
                 for line in table.splitlines()[2:]]
 
-    def decide(self, original, current, operation):
+    def decide(self, original, current, operation, reservation=None):
         source = current["source"]
         matches = all(current.get(key) and current[key] == original.get(key)
                       for applies, fields in self.rows("Applies to")
@@ -56,6 +58,11 @@ class Assignment(unittest.TestCase):
         if source == "delegated" and current.get("parentRole") == "planner":
             transfer = [current.get(key) for key in
                         ("parentRole", "parentDelivery", "writerTransfer", "delivery")]
+            reservation = reservation or {}
+            matches = (matches and reservation.get("threadId") == current.get("parentThreadId")
+                       and reservation.get("endpoint") == current.get("parentDelivery")
+                       and all(reservation.get(k) and reservation[k] == current.get(k)
+                               for k in ("projectId", "repository", "checkout", "branch", "cleanupOwner", "issue")))
             matches = matches and transfer in self.rows("Correction parent")
         if original.get("launch") or current.get("launch") or current["role"] == "epic-coordinator":
             allowed = dict(self.rows("Launch target")).get(current["role"], "").split()
@@ -66,7 +73,7 @@ class Assignment(unittest.TestCase):
                 allowed = ["local", "review"]
                 fields += dict(self.rows("Upstream"))["epic-coordinator"].split()
                 matches = (matches and current.get("plannerCheck") == "check epic"
-                           and current.get("unitMap", {}).get(current.get("unit")) == current.get("issue"))
+                           and current.get("unitMap", {}).get(current.get("unit")) == current.get("mappedIssue") == current.get("issue"))
             matches = (matches and original.get("launch") == current.get("launch") == "independent"
                        and current.get("originEnvironmentId") == current["environmentId"]
                        and current.get("delivery") in allowed and all(
@@ -97,27 +104,44 @@ class Assignment(unittest.TestCase):
         command = link.split("```bash\n", 1)[1].split("```", 1)[0]
         stub = """
 repo=example/test
+repository_url=https://api.github.com/repos/example/test
 child=42
 epic=7
+epic_id=7001
 gh() {
-    if [ "$*" = "api repos/example/test/issues/42 --jq .id" ]; then
-        printf '%s\\n' "$lookup"
-        return 0
-    fi
-    printf '%s\\n' "$*"
+    case "$*" in
+        "api repos/example/test/issues/7") echo "$parent_json" ;;
+        "api repos/example/test/issues/42") echo "$child_json" ;;
+        *) echo "$*" ;;
+    esac
 }
 """
-        for lookup in ("9001", "0", "42x", "null", "", "12\n34"):
+        issue = dict(repository_url="https://api.github.com/repos/example/test",
+                     number=42, id=9001, state="open")
+        parent = dict(issue, number=7, id=7001)
+        for change in ({}, {"id": 123}, {"repository_url": "other"}, {"number": 41},
+                       {"state": "closed"}, {"pull_request": {}}, {"id": None}):
+            for target in ("parent_json", "child_json"):
+                env = dict(parent_json=json.dumps(parent), child_json=json.dumps(issue),
+                           child_id="9001", PATH=os.environ["PATH"])
+                env[target] = json.dumps(dict(json.loads(env[target]), **change))
+                result = subprocess.run(["/bin/bash", "-c", stub + command],
+                                        env=env, capture_output=True, text=True)
+                if change:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.strip(),
+                                     "api --method POST repos/example/test/issues/7/sub_issues "
+                                     "-F sub_issue_id=9001 -F replace_parent=false")
+
+        for invalid in ("0", "42x", "null", "", "12\n34"):
+            env.update(child_id=invalid, parent_json=json.dumps(parent), child_json=json.dumps(issue))
             result = subprocess.run(["/bin/bash", "-c", stub + command],
-                                    env={"lookup": lookup}, capture_output=True, text=True)
-            if lookup == "9001":
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.strip(),
-                                 "api --method POST repos/example/test/issues/7/sub_issues "
-                                 "-F sub_issue_id=9001 -F replace_parent=false")
-            else:
-                self.assertNotEqual(result.returncode, 0)
-                self.assertEqual(result.stdout, "")
+                                    env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
 
     def test_description_limit(self):
         description = self.entry.split("description: >-\n", 1)[1].split("\n---", 1)[0]
@@ -150,6 +174,7 @@ gh() {
             for action in ("edit", "deliver", "land", "watch"):
                 self.assertEqual(self.decide(actor, actor, action), "refuse")
         self.assertEqual(self.decide(self.plan, self.plan, "launch-coordinator"), "check epic")
+        self.assertEqual(self.decide(epic, epic, "cancel-helper"), "refuse")
         self.assertEqual(self.decide(epic, epic, "launch-coordinator"), "refuse")
         for key in "epic units origin mandate launchRecord".split():
             self.assertEqual(self.decide(epic, dict(epic, **{key: "other"}), "file"), "refuse")
@@ -158,12 +183,17 @@ gh() {
         self.assertEqual(self.decide(self.plan, self.plan, "correct-local"), "check correction")
         self.assertEqual(self.decide(self.plan, self.plan, "cancel-correction"), "check cancellation")
         self.assertEqual(self.decide(self.task, self.task, "cancel-correction"), "refuse")
-        task = dict(self.task, parentRole="planner", parentDelivery="local")
-        self.assertEqual(self.decide(task, task, "local"), "local")
+        reservation = dict(self.plan, branch="feature", endpoint="local", issue=485,
+                           cleanupOwner="host", limits="exclusive local correction")
+        task = dict(self.task, parentRole="planner", parentThreadId=self.plan["threadId"],
+                    parentDelivery="local")
+        self.assertEqual(self.decide(task, task, "local", reservation), "local")
+        for field in ("cleanupOwner", "branch", "issue", "endpoint", "threadId", "checkout"):
+            self.assertEqual(self.decide(task, task, "local", dict(reservation, **{field: None})), "refuse")
         for invalid in (dict(task, parentDelivery="review"), dict(task, parentDelivery="draftPR"),
                         dict(task, delivery="draftPR"), dict(task, writerTransfer=None),
                         dict(task, writerTransfer="shared")):
-            self.assertEqual(self.decide(invalid, invalid, invalid["delivery"]), "refuse")
+            self.assertEqual(self.decide(invalid, invalid, invalid["delivery"], reservation), "refuse")
 
     def test_dispatch_replay(self):
         def route(table, facts):
@@ -286,10 +316,12 @@ gh() {
         unbound = dict(work, originRole="epic-coordinator")
         self.assertEqual(self.decide(unbound, unbound, "deliver"), "refuse")
         child = dict(unbound, epic=7, plannerRequest="owner", coordinatorLaunch="original",
-                     plannerCheck="check epic", unit="draft A", unitMap={"draft A": 484})
+                     plannerCheck="check epic", unit="draft A", mappedIssue=484, unitMap={"draft A": 484})
         for key in dict(self.rows("Upstream"))["epic-coordinator"].split():
             incomplete = {k: v for k, v in child.items() if k != key}
             self.assertEqual(self.decide(incomplete, incomplete, "deliver"), "refuse")
+        expanded = dict(child, unitMap={"draft A": 484, "draft B": 485})
+        self.assertEqual(self.decide(child, expanded, "deliver"), "deliver")
         remapped = dict(child, unitMap={"draft A": 485})
         self.assertEqual(self.decide(remapped, remapped, "deliver"), "refuse")
         self.assertEqual(self.decide(child, child, "deliver"), "deliver")

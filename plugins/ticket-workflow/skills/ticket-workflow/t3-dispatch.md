@@ -139,8 +139,8 @@ Apply this step only under an explicit mandate to file children of this
 epic. Keep the confirmed create or reuse result privately before linking.
 Verify the target and parent with FETCH and the epic's complete
 EPIC_CHILDREN list. Use the same membership mechanism throughout.
-An existing member needs no write. Require authority for the specific
-relationship, including for a reused match. Ordinary filing or evidence
+Retaining an approved existing member is read-only. Require separate
+authority only for writing a relationship, including for a reused match. Ordinary filing or evidence
 attachment grants no such change.
 
 | Membership | Action |
@@ -179,7 +179,10 @@ for verified prerequisites and a supported base. Reserve each share of
 the common cap before dispatch and debit usage once across recovery.
 Route each eligible unit separately through the checks below. Keep the
 two reporting edges private and distinct. Aggregate verified outcomes
-and gaps for the planner. A report cannot trigger another launch.
+and gaps for the planner. On authorized recovery or a new reporting
+grant, run t3-return.md's Upward report check for saved receipts using
+the original host evidence, without waiting for another child message.
+A report cannot trigger another launch.
 
 ## Dispatch and continue
 
@@ -283,6 +286,12 @@ with **check correction** may reserve its already assigned feature
 checkout for one local correction task only. Require verified release
 by any previous writer, no active PR owner, no publication requirement,
 host permission for bounded delegation and an explicit exclusive interval.
+Before dispatch bind the owner's correction grant to the planner's
+original project, repository, checkout and branch. Record host cleanupOwner,
+issue, task scope, exclusive interval and local endpoint in that private
+reservation. Match it to the active task and host on receipt and recovery.
+The child's parentDelivery names this reservation's endpoint. The planner
+gains no implementation authority.
 Use supervised START's workspace checks and Bounded handoff steps 1–3
 with planner as parent, local delivery only and the matching backend
 block. The delegate verifies the planner operation and original correction

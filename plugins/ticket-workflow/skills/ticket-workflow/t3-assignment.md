@@ -41,6 +41,8 @@ operation. For `/role`, return the inspection and stop before doing work.
      the responsible foreground implementer's authorized handoff below or
      the foreground planner's local-only check correction in S/t3-dispatch.md.
      In the latter case require parentRole planner and parentDelivery local.
+     Match the planner's verified correction reservation in t3-dispatch.md
+     as the parent assignment for this transfer only.
      A helper or a peer cannot assume that assignment. The parent retains
      its responsibilities. A planner owns no PR.
 3. Bind that source, role, scope, parent, task, workspace and limits to
@@ -129,13 +131,15 @@ coordinator, also match the upstream facts below before any operation.
 
 | Upstream | Matching facts |
 | --- | --- |
-| epic-coordinator | epic plannerRequest coordinatorLaunch plannerCheck unit unitMap |
+| epic-coordinator | epic plannerRequest coordinatorLaunch plannerCheck unit mappedIssue |
 
 Recover the complete planner-to-coordinator assignment from the original
 planner request and coordinator launch. Apply these same binding checks
 to that record, requiring plannerCheck **check epic**, the same environment,
 project and epic, and the coordinator as this child's immediate origin.
-Match the approved unit and its verified mapping to this issue. The
+Bind **mappedIssue** to the approved unit's single verified issue ID.
+On recovery require unitMap[unit] == mappedIssue == issue. Appending
+other approved units leaves this binding unchanged. The
 child may verify an explicit request in that upstream planner history
 only when the host accepts it for this actor and unit under t3-dispatch.md.
 Otherwise verify the owner's local request in the coordinator thread.
@@ -216,7 +220,6 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | correct-local | check correction |
 | foreground | planner | verified | * | cancel-correction | check cancellation |
 | foreground | planner | verified | * | cancel-helper | check cancellation |
-| foreground | epic-coordinator | verified | coordination | cancel-helper | check cancellation |
 | foreground | epic-coordinator | verified | coordination | inspect | context |
 | foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
 | foreground | epic-coordinator | verified | coordination | file | check file |

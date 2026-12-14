@@ -79,7 +79,7 @@ PR's author (SPAWN Step 1's tip walk, say).
 LINK_CHILD procedure unchanged. It uses REST for lookup and write.
 Verify membership through this adapter's EPIC_CHILDREN.
 
-**`SEARCH`** — lowercase the 2–4 terms; every term must appear in the title or body. If nothing
+**`SEARCH`** — for supervised T3 replace `-f state=open` with `-f state=all`. Otherwise keep the open filter. For both, lowercase the 2–4 terms; every term must appear in the title or body. If nothing
 matches, drop the least distinctive term and run it once more.
 ```bash
 bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{repo}/issues' -f state=open | jq -c '.[] | select(.pull_request | not)
@@ -119,7 +119,7 @@ gh api 'repos/{owner}/{repo}/issues/<n>/comments' -f body="Resolved by #<pr> (me
 gh api -X PATCH 'repos/{owner}/{repo}/issues/<n>' -f state=closed -f state_reason=completed
 ```
 
-**`EPIC_CHILDREN`** — sub-issues, then the task-list body (also `DEPS`' body read), then a label:
+**`EPIC_CHILDREN`** — for supervised T3 use `-f state=all` instead of `-f state=open` for labels and milestones. Check sub-issues, then the task-list body (also `DEPS`' body read), then a label:
 ```bash
 bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{repo}/issues/<n>/sub_issues' | jq -c '.[] | {repository_url, id, number, title, state, labels: [.labels[].name]}'
 gh api 'repos/{owner}/{repo}/issues/<n>' --jq .body
