@@ -269,7 +269,7 @@ record 3 "both owner exclusions and fix-commit counting include local reviews" \
 # cap gets the same outcomes as anywhere: a converging review is raised, one
 # that isn't gets a Cap call: and no raise, and a finding below the floor or a
 # raise past the ceiling is the owner's (the parts checked above).
-on_t3=$(awk '/^  - \*\*On T3\.\*\* / { on = 1 } on && /^- \*\*/ { exit } on { print }' "$profile" |
+on_t3=$(awk '/^  - \*\*On T3\.\*\* / { on = 1; print; next } on && /^ {0,2}- \*\*/ { exit } on { print }' "$profile" |
 	tr '\n' ' ' | sed -E 's/ +/ /g')
 record 1 "A spawner's call has an On T3 part, inside the bullet" \
 	"$(awk '/^- \*\*A spawner.s call: /{on=1; next} on && /^- \*\*/{exit} on' "$profile" | grep -c '^  - \*\*On T3\.\*\* ')"
@@ -285,21 +285,29 @@ for part in '**When and the ceiling.**' '**A raise buys rounds, not reviewers.**
 done
 record 1 "a raise with no review route in force is no raise" \
 	"$(printf '%s' "$on_t3" | grep -cF 'With none, make no raise: say which route is missing')"
-record 1 "a released child's spawner may resume it under its own resume authority" \
-	"$(printf '%s' "$on_t3" | grep -cF 'resumes it as a separate resume (`t3-dispatch.md`')"
-record 1 "without that authority a released child's resume stays the owner's" \
-	"$(printf '%s' "$on_t3" | grep -cF "that authority, the resume is the owner's to ask for")"
+record 1 "a T3 raise may lean on any review route in force, a bot's included" \
+	"$(printf '%s' "$on_t3" | grep -cF 'an engaged review bot, or a local reviewer the *Local reviewer* authorizes for it')"
+record 1 "only a live child gets the send, judged by its assignment, not its watch" \
+	"$(printf '%s' "$on_t3" | grep -cF "Send it only while the child's verified assignment is still live, whatever its watch shows")"
+record 1 "a released child's restart is a fresh assignment from the owner" \
+	"$(printf '%s' "$on_t3" | grep -cF 'restarting it is a fresh assignment from the owner')"
+record 1 "a T3 stop is reported blocked, not ready" \
+	"$(printf '%s' "$on_t3" | grep -cF 'A stop, or a finding left to the owner, is a blocked report naming it instead')"
+record 1 "the too-fiddly look on T3 skips a review-clean ready report" \
+	"$(printf '%s' "$on_t3" | grep -cF 'the too-fiddly look runs only on a blocked report that arrives before the cap')"
+record 1 "a T3 report's receipt may carry the cap call" \
+	"$(joined "$skill/SKILL.md" | grep -cF "and a cap call \`t3-assignment.md\`'s *check cap call* allows on that report, then stop")"
+record 1 "Who raises names the T3 spawner" "$(grep -cF "on T3 as *A spawner's call*'s *On T3* says" "$profile")"
 record 1 "a T3 spawner passes no merge authority after its call" \
 	"$(printf '%s' "$on_t3" | grep -cF "sends no \`finish:\` clearance or \`approval:\` hint")"
 for f in roles/planner.md roles/epic-coordinator.md; do
 	record 0 "$f no longer forbids raising caps on T3" "$(sed -n 1,8p "$skill/$f" | grep -c 'raise caps')"
 	record 1 "$f points to the T3 cap call" "$(sed -n 1,8p "$skill/$f" | tr '\n' ' ' | grep -cF "(*A spawner's call*, *On T3*)")"
 done
-record 1 "t3-dispatch routes the cap call's one hint" \
-	"$(grep -cF '| current bound independent capCall | hint |' "$skill/t3-dispatch.md")"
-record 1 "t3-assignment defines check cap call" "$(grep -cF '**check cap call** applies only to an implementer' "$skill/t3-assignment.md")"
 record 1 "a T3 child reads a raise on its PR line as the cap in force" \
 	"$(joined "$skill/t3-assignment.md" | grep -cF 'a higher `(cap <c>)` on its PR'"'"'s `Review rounds:` line is a recorded raise')"
+record 1 "a raise makes a live T3 child's held findings its changes, not a tighter limit" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget), and the held findings it covers are outstanding permitted work there (**changes**)")"
 record 1 "On T3 tells the child of a plain raise too" \
 	"$(printf '%s' "$on_t3" | grep -cF 'the `raise:` hint of *Raising the cap* or the `cap call:` line above')"
 
