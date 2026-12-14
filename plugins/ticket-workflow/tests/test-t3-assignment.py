@@ -457,6 +457,7 @@ gh() {
             gone = dict(granted, delivery="review", scope=work["scope"],
                         landingGrant=dict(owner, via=via, withdrawn=True))
             self.assertEqual(self.decide(granted, gone, "land"), "refuse", via)
+            self.assertEqual(self.grant(dict(gone, grantAuthor="owner")), "refuse", via)
             self.assertEqual(self.decide(granted, gone, "deliver"), "deliver", via)
             still = dict(gone, delivery="landing", scope=granted["scope"])
             self.assertEqual(self.decide(granted, still, "land"), "refuse", via)
@@ -501,6 +502,14 @@ gh() {
         plain_child = dict(coordinator_direct, delivery="review", scope=work["scope"],
                            landingGrant=None, grantAuthor=None)
         self.assertEqual(self.decide(plain_child, coordinator_direct, "land"), "refuse")
+        def edge(facts):
+            for required, added in self.rows("Grant edge"):
+                if set(required.split()) <= set(facts.split()):
+                    return added
+        self.assertEqual(edge("planner implementer granted"), "landing")
+        for facts in ("epic-coordinator implementer granted", "planner implementer refuse",
+                      "planner epic-coordinator granted"):
+            self.assertEqual(edge(facts), "none", facts)
         # A delegate never inherits it.
         task = dict(self.task, delivery="landing", landingGrant=owner, grantAuthor="owner")
         self.assertEqual(self.decide(task, task, "land"), "refuse")
