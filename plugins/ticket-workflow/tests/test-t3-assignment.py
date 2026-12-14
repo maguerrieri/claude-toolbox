@@ -56,7 +56,8 @@ class Assignment(unittest.TestCase):
         claim = current.get("landingGrant")
         if not claim:
             return None
-        facts = {current.get("grantAuthor"), claim["via"], *claim.get("also", ())}
+        author = claim.get("grantAuthor", current.get("grantAuthor"))
+        facts = {author, claim["via"], *claim.get("also", ())}
         if claim.get("withdrawn"):
             facts.add("withdrawn")
         if claim["via"] == "launch" and claim.get("recorded"):
@@ -70,15 +71,33 @@ class Assignment(unittest.TestCase):
 
     def decide(self, original, current, operation, reservation=None):
         source = current["source"]
+        # A landing launch is valid only with its own recorded owner grant;
+        # an upgrade or a withdrawal never rescues one that lacked it.
+        launch_valid = True
+        if original.get("launch") == "independent" and original.get("delivery") == "landing":
+            launch_valid = ((original.get("landingGrant") or {}).get("via") == "launch"
+                            and self.grant(original) == "granted")
         history = current.get("grantHistory")
         if history is not None:
-            # Effective record: grant items apply in proven order, so the
-            # latest wins; an unproven order makes the grant withdrawn.
-            effective = history[-1] if history else original.get("landingGrant")
-            if any(item.get("withdrawn") and not item.get("ordered", True) for item in history):
+            # Effective record: fold grant items in their proven order. Only
+            # the launch's own recorded grant (first) or a later owner thread
+            # direct grant gives landing; a withdrawal takes it away; other
+            # refused items change nothing. Any unproven order beside a
+            # withdrawal makes the grant withdrawn.
+            effective = None
+            for index, item in enumerate(history):
+                verdict = self.grant(dict(current, landingGrant=item))
+                if item.get("withdrawn"):
+                    effective = item
+                elif verdict == "granted" and item["via"] == "thread":
+                    effective = item
+                elif verdict == "granted" and item["via"] == "launch" and index == 0:
+                    effective = item
+            if (any(item.get("withdrawn") for item in history)
+                    and any(not item.get("ordered", True) for item in history)):
                 effective = dict(effective or {"via": "thread"}, withdrawn=True)
             current = {k: v for k, v in current.items() if k != "grantHistory"}
-            current["landingGrant"] = effective
+            current["landingGrant"] = effective or original.get("landingGrant")
         granted = self.grant(current)
         claim = current.get("landingGrant") or {}
         if claim.get("withdrawn") and granted == "refuse":
@@ -134,7 +153,7 @@ class Assignment(unittest.TestCase):
                            current.get(k) and current[k] == original.get(k) for k in fields))
         if current.get("delivery") == "landing":
             matches = matches and current["harness"] in ("claude", "codex") and current["environmentId"] == "local"
-        binding = "verified" if matches and current["active"] else "lost"
+        binding = "verified" if matches and launch_valid and current["active"] else "lost"
         facts = [source, current["role"], binding, current.get("delivery"), operation]
         for *conditions, result in self.rows("Source"):
             self.assertEqual(len(conditions), len(facts))
@@ -495,10 +514,10 @@ gh() {
             self.assertIn(phrase, " ".join(self.doc.split()))
         for phrase in ("authorized `landing` at that moment", "local harness and environment checks",
                        "and the merge cannot be proved, it flags the report",
-                       "keeps responsibility instead of releasing"):
+                       "never enters the Feedback registration failure rule"):
             self.assertIn(phrase, " ".join(reports.split()))
         for phrase in ("whenever that decision calls for a wait",
-                       "report the missing coverage as blocked through that route"):
+                       "report the missing coverage as blocked through that route", "never the feedback release-only stop"):
             self.assertIn(phrase, " ".join(self.phase.split()))
         relayed_thread = dict(direct, grantAuthor="planner")
         self.assertEqual(self.decide(work, relayed_thread, "land"), "refuse")
@@ -568,6 +587,30 @@ gh() {
         self.assertEqual(self.decide(work, unproven, "land"), "refuse")
         self.assertEqual(self.decide(work, dict(direct, grantHistory=[withdrawal, thread_grant]),
                                      "land"), "land")
+        # Replaying the launch grant after a withdrawal restores nothing, and
+        # a relayed item after a withdrawal leaves it withdrawn.
+        replay = dict(granted, delivery="review", scope=work["scope"],
+                      grantHistory=[owner, withdrawal, owner])
+        self.assertEqual(self.decide(granted, dict(replay, delivery="landing",
+                                                   scope=granted["scope"]), "land"), "refuse")
+        self.assertEqual(self.decide(granted, replay, "deliver"), "deliver")
+        relayed_after = dict(replay, grantHistory=[owner, withdrawal,
+                                                   dict(via="relayed", recorded=False)])
+        self.assertEqual(self.decide(granted, relayed_after, "deliver"), "deliver")
+        # Uncertain order on either item beside a withdrawal refuses.
+        for hist in ([withdrawal, dict(thread_grant, ordered=False)],
+                     [thread_grant, dict(withdrawal, ordered=False)]):
+            self.assertEqual(self.decide(work, dict(direct, grantHistory=hist), "land"), "refuse")
+        # Per-item authors: a planner-written thread item grants nothing.
+        planner_item = dict(thread_grant, grantAuthor="planner")
+        self.assertEqual(self.decide(work, dict(direct, grantHistory=[planner_item]), "land"),
+                         "refuse")
+        # An ungranted landing launch is invalid; no upgrade or withdrawal rescues it.
+        bad_launch = dict(work, delivery="landing", scope=work["scope"] + "+land")
+        self.assertEqual(self.decide(bad_launch, dict(bad_launch, landingGrant=thread_grant,
+                                                      grantAuthor="owner"), "land"), "refuse")
+        self.assertEqual(self.decide(bad_launch, dict(work, landingGrant=dict(via="thread", withdrawn=True),
+                                                      grantAuthor="owner"), "deliver"), "refuse")
         # A delegate never inherits it.
         task = dict(self.task, delivery="landing", landingGrant=owner, grantAuthor="owner")
         self.assertEqual(self.decide(task, task, "land"), "refuse")

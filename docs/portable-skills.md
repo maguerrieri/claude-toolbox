@@ -386,8 +386,8 @@ For an independently authorized launch, the planner and issue thread can
 arrange [private milestone reports](../plugins/ticket-workflow/skills/ticket-workflow/t3-return.md)
 at launch. Both must recover the original host records before use. The
 issue thread reports blockers and review readiness. Monitored review, feedback and landing
-assignments keep their watch through approval. A landing assignment,
-direct or granted by you at launch or in the issue thread, also reports
+assignments keep their watch through approval. A planner-launched landing
+assignment, granted by you at launch or in the issue thread, also reports
 its own merge. For a monitored review or feedback decision
 the planner checks the current held findings against the implementer's
 count and references, including local reviews and the PR body's self-review.

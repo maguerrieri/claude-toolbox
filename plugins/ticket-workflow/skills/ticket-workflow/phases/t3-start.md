@@ -671,9 +671,11 @@ Never claim coverage on an attempt. Before registering or reusing a wait,
 finish any branch update and push, process existing activity and send
 required reports. For reuse leave the live watch in place and end the turn. For register
 confirm success and **end the turn after registration**. For failed
-or uncertain feedback registration apply the recovery rule below. For a
-granted landing launch with a return binding, report the missing
-coverage as blocked through that route and keep responsibility.
+or uncertain feedback registration apply the recovery rule below. For
+landing delivery whose grant is verified, with a return binding, report
+the missing coverage as blocked through that route and keep
+responsibility, never the feedback release-only stop. On an immediate
+turn end keep that report pending for the next authorized turn.
 For other routes report failure locally. Never add a duplicate on a wake. If checks coverage must extend
 to reviews, verify release of the old mode and sweep again before replacing.
 
