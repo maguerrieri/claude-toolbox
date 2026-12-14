@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Tests for scripts/own-diff.sh, which decides whether a restack changed a
+# PR's own change: what the base brought in and the manifest's version line
+# never count, and a changed, moved or re-contexted line always does.
+#
+#   bash plugins/ticket-workflow/tests/test-own-diff.sh
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+plugin=$(cd "$here/.." && pwd)
+script="$plugin/scripts/own-diff.sh"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+. "$here/lib.sh"
+
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+
+repo=$tmp/repo
+git init -q -b main "$repo"
+g() { git -C "$repo" "$@"; }
+g config user.email a@x
+g config user.name A
+w() { mkdir -p "$(dirname "$repo/$1")"; printf "$2" >"$repo/$1"; g add "$1"; }
+manifest() { w p/.claude-plugin/plugin.json "{\n  \"name\": \"p\",\n  \"version\": \"$1\"\n}\n"; }
+check() { # check <old-base> <approved> <new-base> <new-head>: the script's exit code
+	(cd "$repo" && bash "$script" "$@" >/dev/null 2>&1)
+	echo $?
+}
+doc() { # doc <top line> <rule line>: ten lines, the rule after line eight
+	w doc.md "$1\n2\n3\n4\n5\n6\n7\n8\n${2}9\n10\n"
+}
+
+# The approved PR: one rule in a doc and a version bump, on main.
+doc 1 ''
+manifest 1.0.0
+g commit -q -m base
+g tag t-old
+g switch -q -c pr
+doc 1 'RULE\n'
+manifest 1.1.0
+g commit -q -m "pr: add a rule"
+g tag t-approved
+
+# Meanwhile main takes the version and edits the doc far above the rule.
+g switch -q main
+doc ONE ''
+manifest 1.1.0
+g commit -q -m "main moves"
+g tag t-base
+
+# A restack that resolves only the version: unchanged.
+g switch -q -c same t-base
+doc ONE 'RULE\n'
+manifest 1.2.0
+g commit -q -m "pr: add a rule, restacked"
+record 0 "base lines and the version bump don't count" "$(check main t-approved t-base same)"
+record 0 "the approved head itself reads unchanged" "$(check t-old t-approved t-old t-approved)"
+
+# A resolution that rewrites the rule: changed, and named.
+g switch -q -c changed t-base
+doc ONE 'RULE2\n'
+manifest 1.2.0
+g commit -q -m "pr: reworded"
+record 1 "a reworded line counts" "$(check t-old t-approved t-base changed)"
+out=$(cd "$repo" && bash "$script" t-old t-approved t-base changed 2>/dev/null)
+case $out in *"-+RULE"*"++RULE2"*) named=yes ;; *) named=no ;; esac
+record yes "the output names the old and new line" "$named"
+
+# The same line moved elsewhere in the file counts.
+g switch -q -c moved t-base
+w doc.md 'ONE\n2\nRULE\n3\n4\n5\n6\n7\n8\n9\n10\n'
+manifest 1.2.0
+g commit -q -m "pr: rule moved"
+record 1 "a moved line counts" "$(check t-old t-approved t-base moved)"
+
+# A base edit next to the rule changes what the owner saw around it: fail closed.
+g switch -q -c near t-old
+w doc.md '1\n2\n3\n4\n5\n6\n7\nEIGHT\n9\n10\n'
+g commit -q -m "main edits beside the rule"
+g tag t-near
+g switch -q -c near-pr t-near
+w doc.md '1\n2\n3\n4\n5\n6\n7\nEIGHT\nRULE\n9\n10\n'
+manifest 1.1.0
+g commit -q -m "pr: restacked beside an edit"
+record 1 "a base edit in the rule's context counts" "$(check t-old t-approved t-near near-pr)"
+
+# A version line outside the manifest's top level counts.
+g switch -q -c fixture t-base
+doc ONE 'RULE\n'
+manifest 1.2.0
+w tests/fixtures/plugin.json '{\n  "version": "9.9.9"\n}\n'
+g commit -q -m "pr: and a fixture"
+record 1 "a version line in another plugin.json counts" "$(check t-old t-approved t-base fixture)"
+
+# A stacked child whose parent was rebase-merged: compared from the parent's
+# last head, the child's own change is unchanged.
+g switch -q -c parent t-old
+w parent.txt 'parent\n'
+g commit -q -m parent
+g tag t-parent
+g switch -q -c child
+w child.txt 'child\n'
+g commit -q -m child
+g tag t-child
+g switch -q -c landed t-old
+w parent.txt 'parent\n'
+g commit -q -m "parent, rebase-merged"
+g tag t-landed
+g switch -q -c child2 t-landed
+w child.txt 'child\n'
+g commit -q -m "child, restacked"
+record 0 "a stacked child compared from its parent's last head" "$(check t-parent t-child t-landed child2)"
+record 1 "the same child compared from the merged-into branch counts the parent" "$(check t-old t-child t-landed child2)"
+
+record 2 "a missing commit is an error" "$(check t-old t-approved t-base 0123456789abcdef0123456789abcdef01234567)"
+record 2 "three arguments is a usage error" "$(check t-old t-approved t-base)"
+
+finish
