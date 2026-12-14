@@ -368,7 +368,8 @@ a planner. Unknown totals or references block the decision. Verified
 held findings require disclosure and remain separate from active holds
 and unresolved requests.
 Approval does not decide them or satisfy any FINISH gate.
-A replay, comment, wake or missing evidence cannot qualify. Recheck just
+Beyond that carry, a replay, comment, wake or missing evidence cannot
+qualify. Recheck just
 before release. No approval here authorizes merge, close or FINISH.
 
 Before selecting a fix, determine whether it fits the remaining budget.
@@ -556,12 +557,15 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   Diverged alone is no failure for blocked. The approval is the permission,
   with no owner prompt. Once per head, say so in this thread and report
   `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
-  request* onto the PR's current base, above the base's version, and
-  retest. Compare with `bash P/scripts/own-diff.sh <old base> <approved
-  head> origin/<base> HEAD`: the commit the owner approved, and the base
-  it saw (a merged parent's last head for a stacked PR). Exit 2: fetch and
-  run it once more, then report blocked. Otherwise push. Exit 0: the
-  approval carries (**Approved**); say so, unless the push dismissed it.
+  request* onto the PR's current base (`<base>` checked per Step 2's
+  *Branch names*), above the base's version, and retest. Compare with
+  `bash P/scripts/own-diff.sh <old base> <approved head> origin/<base>
+  HEAD`: the commit the owner approved, and the base it saw (for a stacked
+  PR whose parent since merged or was rewritten, the parent's head at the
+  approval). On exit 2, fetch those commits and run it again; a second
+  exit 2 reports blocked. Otherwise push. Exit 0: the approval carries
+  (**Approved**) for this report only, not FINISH's replay rule; say so,
+  unless the push dismissed it.
   Exit 1: name what its output shows changed, ask once for a fresh
   approval and treat the PR as unapproved. A conflict that can't be
   resolved without rewriting what the base brought in, or tests that fail

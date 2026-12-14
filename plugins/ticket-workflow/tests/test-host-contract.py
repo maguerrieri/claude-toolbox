@@ -436,8 +436,9 @@ class HostContract(unittest.TestCase):
         self.assertEqual(sweep("ready"), "request")
         text = " ".join(phase.split())
         for phrase in ("bash P/scripts/own-diff.sh <old base> <approved head> origin/<base> HEAD",
-                       "Exit 2: fetch and run it once more, then report blocked",
-                       "Exit 0: the approval carries (**Approved**)",
+                       "Beyond that carry, a replay",
+                       "a second exit 2 reports blocked",
+                       "Exit 0: the approval carries (**Approved**) for this report only",
                        "unless the push dismissed it",
                        "ask once for a fresh approval",
                        "push nothing, keep the approved head and report blocked",

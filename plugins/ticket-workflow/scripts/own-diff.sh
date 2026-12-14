@@ -49,7 +49,8 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		echo "own-diff.sh: $1 and $2 share no history" >&2
 		exit 2
 	}
-	git diff --binary --no-color --no-ext-diff --no-renames -U3 "$fork" "$2" 2>/dev/null | awk '
+	git -c core.quotepath=off diff --binary --no-color --no-ext-diff --no-textconv \
+		--no-relative --no-renames --src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" 2>/dev/null | awk '
 		/^diff --git / { manifest = ($0 ~ /(^| b\/|\/)\.claude-plugin\/plugin\.json$/); print; next }
 		/^index / { next }
 		/^@@ / { print "@@"; next }
