@@ -33,8 +33,11 @@ identity, resources and capabilities. Use only trusted assignment facts.
   `t3-assignment.md`'s *Grant facts*), never a coordinator launch, and a
   verified local harness under `t3-assignment.md`. **plannerLaunched**
   covers planner and coordinator launches. An `owner thread direct`
-  grant after a review handoff resumes this thread on the landing route:
-  sweep, then register a merged-mode watch under *One native wait*.
+  grant on a review or feedback launch resumes this thread on the landing
+  route: sweep and decide under *Decide after every sweep*, so an approval
+  already on the current head is verified at once, and register a
+  merged-mode watch under *One native wait* only while it still awaits
+  approval (or reuse an active one).
   **ungranted** means a planner launch without that verified grant, or
   any coordinator launch: a planner's or relayed grant is no grant.
   Read `phases/finish.md` whole from
@@ -46,7 +49,8 @@ identity, resources and capabilities. Use only trusted assignment facts.
 Use the first matching row (all named facts required, blank matches anything).
 Keep any earlier stop or narrower permission from the assignment, except
 that an owner upgrade is evaluated on `t3-assignment.md`'s *Effective
-record*: a finished review handoff then sets no **reviewHandoff** fact.
+record*: a finished review handoff then sets no **reviewHandoff** fact,
+and an upgraded feedback launch sets no **feedback** fact.
 
 | Assignment facts | Route |
 | --- | --- |
@@ -58,11 +62,13 @@ record*: a finished review handoff then sets no **reviewHandoff** fact.
 | feedback reviewHandoff | stop |
 | verified supervised feedback | follow |
 | feedback | stop |
-| plannerLaunched ungranted landing | stop |
 | delegate landing | stop |
 | local landing | stop |
 | reviewHandoff landing | stop |
 | draftPR landing | stop |
+| plannerLaunched ungranted landing | stop |
+| verified supervised eligible plannerLaunched granted landing | land |
+| plannerLaunched landing | stop |
 | verified supervised eligible landing | land |
 | landing | stop |
 | local draftPR | stop |

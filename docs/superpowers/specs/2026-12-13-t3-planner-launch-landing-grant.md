@@ -56,15 +56,16 @@ the owner grants it.
    | owner thread direct | granted |
    | | refuse |
 
-   `withdrawn` means a later owner item withdrew or narrowed it (in the
-   planner thread before the launch, or in the issue thread since).
+   `withdrawn` means a later item withdrew or narrowed it, from the owner
+   in either thread or passed on by the planner or a report: narrowing
+   needs no trust.
    `planner` means the grant's words were the planner's, even if they
    paraphrase the owner. `relayed` means it reached the thread in a peer
    message, report, wake or task result. For `owner launch recorded` the
    launch record gains two facts in a new `granted` row of *Launch record*:
    `landingGrant` (the verbatim words and their item position) and
-   `grantAuthor` (`owner`). *Launch source* gains a `granted` row that
-   allows `landing`. The `t3-return.md` binding keeps its fields: the grant
+   `grantAuthor` (`owner`). A *Grant edge* table adds `landing` to the
+   *Launch target* allowlist for a planner-origin implementer only. The `t3-return.md` binding keeps its fields: the grant
    is part of the launch, which the binding already pins, and it is checked
    on every recovery like the rest of the launch record. The planner's
    private pre-launch record keeps the grant verbatim too. On the spawn

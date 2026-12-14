@@ -413,7 +413,12 @@ class HostContract(unittest.TestCase):
         doc = (self.skill / "phases/t3-start.md").read_text()
         for facts, expected in [
             ("verified supervised eligible landing", "land"),
-            ("verified supervised eligible plannerLaunched landing", "land"),
+            ("verified supervised eligible plannerLaunched granted landing", "land"),
+            # A planner launch needs the positive grant fact, not just eligible.
+            ("verified supervised eligible plannerLaunched landing", "stop"),
+            ("verified supervised eligible plannerLaunched granted ungranted landing", "stop"),
+            ("verified supervised eligible plannerLaunched granted landing reviewHandoff", "stop"),
+            ("verified supervised eligible plannerLaunched granted landing feedback", "stop"),
             ("verified supervised plannerLaunched ungranted landing", "stop"),
             ("verified supervised eligible plannerLaunched ungranted landing", "stop"),
             ("verified supervised plannerLaunched landing", "stop"),
