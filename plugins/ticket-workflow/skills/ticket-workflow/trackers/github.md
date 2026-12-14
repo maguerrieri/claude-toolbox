@@ -86,34 +86,34 @@ from a fresh FETCH, never from text. Then run this one command, with
 those reads:
 
 ```bash
-bash <P>/scripts/link-sub-issue.sh -R <host>/<owner>/<repo> <epic> <epic_id> <child> <child_id>
+bash "<P>/scripts/link-sub-issue.sh" -R <host>/<owner>/<repo> <epic> <epic_id> <child> <child_id>
 ```
 
 It makes every check this step needs, through the
 [GitHub REST operation](https://docs.github.com/en/rest/issues/sub-issues#add-sub-issue).
-It reads both issues and writes only when each is in that repository,
-matches its number and id, is open and is no pull request, and the child
-has no parent. It sends the child's database id, never its number, as
-`sub_issue_id`, and never replaces a parent. Then it reads the child and
-every page of the epic's sub-issues back. Every value is digits or a
-name, so the command is one line with nothing to quote. A harness that
+It reads both issues and the epic's sub-issues, and writes only when
+each issue is in that repository, matches its number and id, is open and
+is no pull request, and the child has no parent and isn't listed. It sends the child's database id, never its number, as
+`sub_issue_id`, and never replaces a parent. Then it makes all three reads
+again. Every value but the quoted root is digits or a name, so the
+command is one line. A harness that
 approves commands by rule can allow the script's path. Its exits:
 
 | Exit | Meaning | Action |
 | --- | --- | --- |
 | 0 | linked, read back (or already linked) | membership confirmed |
-| 1 | not linked, nothing accepted: a read or check failed, or GitHub refused the write | stop, report the reason |
+| 1 | not linked, nothing accepted: a read or check failed before the write, or GitHub refused it | stop, report the reason |
 | 2 | usage, or a value isn't digits or a name | stop: a value didn't come from the reads |
 | 3 | the child has another parent | stop: never replace it |
-| 4 | outcome uncertain | reconcile with `--check` |
+| 4 | outcome uncertain, or the reads disagree | reconcile with `--check` |
 | 5 | refused inside an Antigravity turn | stop |
 
 Exit 0 stands in for t3-dispatch.md's FETCH and EPIC_CHILDREN reads
 after linking. After exit 4 run the same command with `--check` before
 `-R`, never the write again: it makes the same reads and writes nothing.
-It exits 0 when linked, 6 when the child still has no parent, and as
-above otherwise. Treat 6 as an unaccepted write,
-retried only as File once allows. Never replace a parent.
+It exits 0 when linked, 6 when the child has no parent and the list
+doesn't hold it, 4 when a read can't settle it, and as above otherwise.
+Treat 6 as an unaccepted write, retried only as File once allows. Never replace a parent.
 
 ## EPIC_CHILDREN(id)  — list an epic's child tickets (EPIC phase)
 GitHub has no native "epic", so an epic is one of these — try in order:

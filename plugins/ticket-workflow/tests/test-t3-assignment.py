@@ -213,8 +213,8 @@ class Assignment(unittest.TestCase):
         command = link.split("```bash\n", 1)[1].split("```", 1)[0].strip()
         # One simple line a harness can allow by path; tests/test-link-sub-issue.sh
         # runs it against a stubbed gh.
-        self.assertEqual(command, "bash <P>/scripts/link-sub-issue.sh -R <host>/<owner>/<repo> "
-                                  "<epic> <epic_id> <child> <child_id>")
+        self.assertEqual(command, 'bash "<P>/scripts/link-sub-issue.sh" -R <host>/<owner>/<repo> '
+                                  '<epic> <epic_id> <child> <child_id>')
         for rule in ("never its number", "never replaces a parent", "--check", "File once"):
             self.assertIn(rule, " ".join(link.split()))
         script = Path(__file__).resolve().parents[1] / "scripts/link-sub-issue.sh"
