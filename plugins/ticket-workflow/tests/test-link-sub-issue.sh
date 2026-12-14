@@ -78,7 +78,7 @@ reset() { # a fresh fixture: open epic #7 (id 7001), open child #42 (id $big), n
 linked_child() { issue 42 "$big" ".parent_issue_url = \"$url/issues/7\""; }
 
 run() { # run [script args...]: prints "<exit>|<POSTs>"
-	bash "$script" "$@" 2>"$tmp/err" >/dev/null
+	bash "$script" ${1+"$@"} 2>"$tmp/err" >/dev/null
 	local rc=$?
 	printf '%s|%s' "$rc" "$( [ -f "$S/posted" ] && wc -l <"$S/posted" | tr -d ' ' || echo 0)"
 }
@@ -174,6 +174,28 @@ reset
 issue 42 "$big" ".parent_issue_url = \"$url/issues/9\"" >"$S/issue-42.after.json"
 record '3|1' 'another parent after the write' "$(link)"
 
+# A refusal or failure still reads back, and each read-back failure is uncertain.
+took() { linked_child >"$S/issue-42.after.json"; linked_child | jq -cs . >"$S/list.after.json"; }
+reset; took
+echo 'gh: Validation Failed (HTTP 422)' >"$S/post.err"
+record '0|1' 'a refused write that had already taken' "$(link)"
+reset
+issue 42 "$big" ".parent_issue_url = \"$url/issues/9\"" >"$S/issue-42.after.json"
+echo 'gh: Validation Failed (HTTP 422)' >"$S/post.err"
+record '3|1' 'a refused write, another parent read back' "$(link)"
+reset
+echo 'gh: Request Timeout (HTTP 408)' >"$S/post.err"
+record '4|1' 'a timed-out write is uncertain' "$(link)"
+reset; took
+cat >"$S/issue-42.after.json" <<'JSON_EOF'
+not json
+JSON_EOF
+record '4|1' 'a child read-back that fails' "$(link)"
+reset; took
+echo 'HTTP 502: Bad Gateway' >"$S/post.err"
+printf '%s\n' 'oops' >"$S/list.after.json"
+record '4|1' 'a list read-back that fails' "$(link)"
+
 # The list read follows every page and wants the child once.
 reset
 linked_child >"$S/issue-42.after.json"
@@ -247,6 +269,18 @@ record '0' '--check makes no POST call' "$(grep -c -- '--method POST' "$S/calls"
 
 # Hosts and case.
 reset
+url=https://API.GitHub.com/repos/EXAMPLE/test
+linked_child >"$S/issue-42.json"
+linked_child | jq -cs . >"$S/list.json"
+issue 7 7001 >"$S/issue-7.json"
+record '0|0' 'linked, with mixed-case URLs' "$(run --check -R github.com/example/TEST 7 7001 42 "$big")"
+reset
+url=https://ghe.example.com:8443/api/v3/repos/example/test
+issue 7 7001 >"$S/issue-7.json"
+issue 42 "$big" >"$S/issue-42.json"
+record '6|0' 'a host with a port' "$(run --check -R ghe.example.com:8443/example/test 7 7001 42 "$big")"
+url=https://api.github.com/repos/example/test
+reset
 url=https://GHE.example.com/api/v3/repos/Example/Test
 issue 7 7001 >"$S/issue-7.json"
 issue 42 "$big" >"$S/issue-42.json"
@@ -267,6 +301,9 @@ usage_case() { # usage_case <label> <args...>
 	record '2|0|0' "usage: $label" "$(run "$@")|$(wc -l <"$S/calls" | tr -d ' ')"
 }
 usage_case 'no -R' 7 7001 42 "$big"
+usage_case 'no arguments'
+usage_case 'five numbers' -R github.com/example/test 7 7001 42 "$big" 9
+usage_case 'a trailing -R' 7 7001 42 "$big" -R
 usage_case 'three numbers' -R github.com/example/test 7 7001 42
 usage_case 'a leading zero' -R github.com/example/test 07 7001 42 "$big"
 usage_case 'a sign' -R github.com/example/test 7 7001 42 "-$big"
