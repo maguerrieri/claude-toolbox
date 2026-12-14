@@ -381,7 +381,8 @@ call*, *On T3*, allows the call. It permits only that call's effects on
 that child's PR: the cap on its `Review rounds:` line, the held lines it
 decides, one `Cap call:` comment and t3-dispatch.md's one `hint` send.
 A deferral's follow-up issue takes check file. These edits publish no PR
-and grant no watch, review, push, resume or merge.
+and grant no watch, review, push, resume or merge. Resuming the child
+after a raise is its own resume-independent.
 
 For an implementer the bound budget is the launch cap, not a ceiling:
 a higher `(cap <c>)` on its PR's `Review rounds:` line is a recorded

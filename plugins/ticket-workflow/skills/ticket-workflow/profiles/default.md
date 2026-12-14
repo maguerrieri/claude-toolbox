@@ -890,8 +890,10 @@ hand until a short page).
       SendMessage. The call authorizes that one send (`t3-dispatch.md`'s `hint`) and nothing more.
       It may start the child's turn: a child whose assignment is still live (its watch on) resumes
       its own loop from what its PR shows, as anywhere. One whose assignment ended at its hand-back
-      (no watch left) can't: the raise stays on its PR line, and the resume is the owner's to ask
-      for.
+      (no watch left) isn't restarted by the send: the raise stays on its PR line, and the spawner
+      resumes it as a separate resume (`t3-dispatch.md`'s `resume`, `resume-independent`) when its
+      own resume authority covers that child. The raised rounds are its unfinished work. Without
+      that authority, the resume is the owner's to ask for.
     - **What follows** is the report `ready; needs the owner` (`planner-updates.md`, or the
       coordinator's report upward), and a need in the ledger is that report. A T3 spawner sends
       no `finish:` clearance or `approval:` hint: merge authority there stays the owner's.

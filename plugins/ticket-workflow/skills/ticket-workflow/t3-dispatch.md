@@ -311,7 +311,9 @@ a launch-only grant. Neither grants the other or ongoing orchestration.
 by t3-assignment.md's check cap call (the profile's `REVIEW_BOT`,
 *A spawner's call*, *On T3*). Its `hint` is that call's one queued send,
 even to a held or exhausted child. It starts no work of yours, and a
-child whose assignment has ended stays ended.
+child whose assignment has ended stays ended until a separate `resume`
+route restarts it: after a raise, its raised rounds are outstanding
+work within its original mandate.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
