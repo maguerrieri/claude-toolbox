@@ -437,24 +437,36 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 | monitor landing | report |
 | monitor feedback | report |
 | monitor final | report |
+| monitor requested blocked waiting changes notified | until: merged |
+| monitor requested blocked waiting changes | notify |
+| monitor requested blocked waiting | until: merged |
+| monitor requested blocked | report |
 | monitor requested changes notified | until: merged |
 | monitor requested changes | notify |
+| monitor blocked waiting held | until: merged |
+| monitor blocked waiting review | until: merged |
+| monitor blocked waiting checks | until: merged |
+| monitor blocked waiting restricted | report |
+| monitor blocked waiting exhausted | disposition |
 | monitor blocked waiting | until: merged |
 | monitor blocked | report |
-| monitor changes review | until: merged |
-| monitor changes held | until: merged |
+| monitor review | until: merged |
+| monitor held | until: merged |
+| monitor restricted checks | until: merged |
+| monitor exhausted checks | until: merged |
+| monitor requested restricted | report |
+| monitor requested exhausted | report |
+| monitor restricted | report |
+| monitor exhausted | disposition |
 | monitor changes permitted | fix |
 | monitor changes | report |
-| monitor review | until: merged |
 | monitor checks | until: merged |
-| monitor held | until: merged |
 | monitor ready candidate | assess |
 | monitor ready approved undecided | decision with findings |
 | monitor ready approved | decision |
 | monitor ready requested | until: merged |
 | monitor ready reported | until: merged |
 | monitor ready | request |
-| monitor requested | until: merged |
 | monitor | report |
 | feedback landing | report |
 | feedback blocked waiting held | until: merged |
@@ -748,6 +760,7 @@ Any doubt is **unknown**. A changed head or base is **moved**.
 | parent | stop |
 | failed | stop |
 | feedback | stop |
+| monitor | stop |
 | landing owner current clean ready gate pinned | finish |
 | | stop |
 
@@ -792,6 +805,7 @@ and authorized cleanup, including after a manual merge.
 | unknown | report |
 | closedUnmerged | release |
 | feedback | release |
+| monitor | release |
 | landing merged outstanding | complete |
 | | release |
 
