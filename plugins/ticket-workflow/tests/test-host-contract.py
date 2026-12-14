@@ -409,6 +409,43 @@ class HostContract(unittest.TestCase):
             self.assertEqual(decide(reports, "Decision evidence", evidence), "verified")
             self.assertEqual(decide(reports, "Decision evidence", evidence - {fields}), "unverified")
 
+    def test_feedback_restack_on_approval(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        reports = (self.skill / "t3-return.md").read_text()
+
+        def sweep(facts):
+            return decide(phase, "PR facts", ("feedback " + facts).split())
+
+        # An approval on a head the base left behind restacks, with no owner prompt.
+        self.assertEqual(sweep("ready approved diverged"), "restack")
+        self.assertEqual(sweep("ready approved diverged undecided"), "restack")
+        self.assertEqual(sweep("ready approved diverged checks"), "restack")
+        self.assertEqual(decide(reports, "PR facts",
+                                "feedback approved diverged ready".split()), "restack")
+        # A hold, owner changes or a blocker still come first; no approval, no restack.
+        self.assertEqual(sweep("ready approved diverged held"), "until: merged")
+        self.assertEqual(sweep("ready approved diverged changes"), "fix")
+        self.assertEqual(sweep("approved diverged blocked"), "report")
+        self.assertEqual(decide(reports, "PR facts",
+                                "feedback approved diverged blocked".split()), "blocked")
+        self.assertEqual(sweep("ready diverged"), "request")
+        self.assertEqual(sweep("terminal approved diverged"), "release")
+        self.assertTrue((self.plugin / "scripts/own-diff.sh").is_file())
+        # Unchanged: the approval carries and the decision follows. Changed: re-request.
+        self.assertEqual(sweep("ready approved"), "decision")
+        self.assertEqual(sweep("ready"), "request")
+        text = " ".join(phase.split())
+        for phrase in ("bash P/scripts/own-diff.sh <old base> <approved head> origin/<base> HEAD",
+                       "Exit 2: fetch and run it once more, then report blocked",
+                       "Exit 0: the approval carries (**Approved**)",
+                       "unless the push dismissed it",
+                       "ask once for a fresh approval",
+                       "push nothing, keep the approved head and report blocked",
+                       "A verified owner request to restack without an approval",
+                       "Diverged alone is no failure for blocked",
+                       "landing keeps FINISH's replay rule"):
+            self.assertIn(phrase, text)
+
     def test_t3_lifetime(self):
         doc = (self.skill / "phases/t3-start.md").read_text()
         for facts, expected in [

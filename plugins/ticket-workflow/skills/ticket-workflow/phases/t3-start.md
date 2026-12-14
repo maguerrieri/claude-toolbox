@@ -356,7 +356,9 @@ items below too. A recorded body cannot cancel a vote or its block.
   treat the vote as approval or override a hold.
 
 **Approved** requires a fresh, undismissed APPROVED review by the verified
-distinct owner on this exact head. Use `owner-approval.sh` for evidence
+distinct owner on this exact head, or on the head the owner approved
+when **Restack**'s `own-diff.sh` exits 0 from it to this one (landing keeps
+FINISH's replay rule). Use `owner-approval.sh` for evidence
 only, additionally require the exact review commit and check body, inline
 and subsequent activity for objections, edits, holds and unresolved work.
 For this decision only, **undecided** includes every held finding in
@@ -505,6 +507,7 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 | feedback restricted | report |
 | feedback exhausted | disposition |
 | feedback changes | fix |
+| feedback approved diverged | restack |
 | feedback checks | until: merged |
 | feedback ready candidate | assess |
 | feedback ready approved undecided | decision with findings |
@@ -547,6 +550,24 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   above. Record the outcome and clear candidate for that revision before
   choosing again. Set approved only on success, blocked on missing
   evidence. Never enter landing verification.
+- **Restack** an approved head its base has left behind (**diverged**:
+  GitHub reads it conflicting or behind a base that requires up-to-date
+  branches, or a required check fails only on a version the base took).
+  Diverged alone is no failure for blocked. The approval is the permission,
+  with no owner prompt. Once per head, say so in this thread and report
+  `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
+  request* onto the PR's current base, above the base's version, and
+  retest. Compare with `bash P/scripts/own-diff.sh <old base> <approved
+  head> origin/<base> HEAD`: the commit the owner approved, and the base
+  it saw (a merged parent's last head for a stacked PR). Exit 2: fetch and
+  run it once more, then report blocked. Otherwise push. Exit 0: the
+  approval carries (**Approved**); say so, unless the push dismissed it.
+  Exit 1: name what its output shows changed, ask once for a fresh
+  approval and treat the PR as unapproved. A conflict that can't be
+  resolved without rewriting what the base brought in, or tests that fail
+  beyond this issue, aborts the rebase: push nothing, keep the approved
+  head and report blocked. A verified owner request to restack without an
+  approval takes the same steps, with nothing to carry. Never merge.
 - **Restricted** forbids the proposed fix. While permitted, finish
   pending checks and required reviews and respect active holds. Then
   report the restriction and release even if a clarification remains
