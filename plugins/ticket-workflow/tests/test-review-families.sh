@@ -78,6 +78,8 @@ check "document at its base, before any commit" "$doc | .head=(\"a\"*40) | .runs
 check "document launch" "$doc" '[["head","model","provider","reviewer","subject"],false]' '[(.launch[0]|keys),has("base")]'
 check "document run for another draft" "$doc | .runs[0].subject.id=(\"d\"*40)" '["gemini"]'
 check "document run with a base" "$doc | .runs[0].base=(\"a\"*40)" '["gemini"]'
+check "a document's unmatched run names the document" "$doc | .runs[0].subject.id=(\"d\"*40)" '"no matching launch and document"' '.report[0].reason'
+check "a change's unmatched run names the range" '.runs[0].head=("a"*40)' '"no matching launch and range"' '.report[0].reason'
 check "change run for a document" "$doc | .runs[0]|=(del(.subject)+{base:(\"a\"*40)})" '["gemini"]'
 check "document skipped by the caller" "$doc | .substantive=false" '[]' '.launch'
 check "document under always" "$doc | .substantive=false | .policy=\"always\"" '["claude","gemini"]'
