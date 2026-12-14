@@ -558,8 +558,8 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   GitHub reads it conflicting or behind a base that requires up-to-date
   branches, or a required check fails only on a version the base took).
   Diverged alone is no failure for blocked. The approval is the permission,
-  with no owner prompt. Once per head, set **restacking**, say so in this
-  thread and report `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
+  with no owner prompt. Once per head, set **restacking** for one report,
+  say so in this thread and report `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
   request* onto the PR's current base (`<base>` checked per Step 2's
   *Branch names*), above the base's version, and retest. Compare with
   `bash P/scripts/own-diff.sh <old base> <approved head> origin/<base>
@@ -568,7 +568,7 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   approval). On exit 2, fetch those commits and run it again; a second
   exit 2 reports blocked. Otherwise push. Exit 0: the approval carries
   (**Approved**) for this report only, not FINISH's replay rule; say so,
-  unless the push dismissed it.
+  unless the push dismissed it, which leaves **request** to the sweep.
   Exit 1: the PR is unapproved; continue as **Fix** after its push, and
   name what the output shows changed in the next owner request. A conflict
   that can't be resolved without rewriting what the base brought in, or

@@ -439,7 +439,7 @@ class HostContract(unittest.TestCase):
         self.assertTrue((self.plugin / "scripts/own-diff.sh").is_file())
         text = " ".join(phase.split())
         for phrase in ("bash P/scripts/own-diff.sh <old base> <approved head> origin/<base> HEAD",
-                       "set **restacking**",
+                       "set **restacking** for one report",
                        "Exit 0: the approval carries (**Approved**) for this report only",
                        "push nothing, keep the approved head and report blocked",
                        "continue as **Fix** after its push",
