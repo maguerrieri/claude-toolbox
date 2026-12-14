@@ -285,8 +285,10 @@ for part in '**When and the ceiling.**' '**A raise buys rounds, not reviewers.**
 done
 record 1 "a raise with no review route in force is no raise" \
 	"$(printf '%s' "$on_t3" | grep -cF 'With none, make no raise: say which route is missing')"
-record 1 "a released child's resume stays the owner's" \
-	"$(printf '%s' "$on_t3" | grep -cF "the resume is the owner's to ask for")"
+record 1 "a released child's spawner may resume it under its own resume authority" \
+	"$(printf '%s' "$on_t3" | grep -cF 'resumes it as a separate resume (`t3-dispatch.md`')"
+record 1 "without that authority a released child's resume stays the owner's" \
+	"$(printf '%s' "$on_t3" | grep -cF "that authority, the resume is the owner's to ask for")"
 record 1 "a T3 spawner passes no merge authority after its call" \
 	"$(printf '%s' "$on_t3" | grep -cF "sends no \`finish:\` clearance or \`approval:\` hint")"
 for f in roles/planner.md roles/epic-coordinator.md; do
