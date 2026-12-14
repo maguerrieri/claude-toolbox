@@ -77,7 +77,7 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		{ print }
 	' "$3.raw" >"$3" || exit 2
 	# A mode change approves the file's content as it was: keep its blob ids.
-	git -c core.quotepath=off diff --raw --full-index --no-renames \
+	git -c core.quotepath=off diff --raw --no-abbrev --no-renames \
 		--no-relative --ignore-submodules=none "$fork" "$2" -- 2>/dev/null |
 		awk '$1 != ":000000" && $2 != "000000" && substr($1, 2) != $2 { print "mode change " $0 }' >>"$3" || exit 2
 	# A hunk is placed only by its context, so one whose old lines occur more
