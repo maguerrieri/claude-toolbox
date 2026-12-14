@@ -117,15 +117,18 @@ first matching rule, in this order:
 
 | Type | Paths |
 | --- | --- |
-| `design` | prose (`*.md`, `*.txt`, `*.rst`, `*.adoc`) under `specs/`, `adr/`, `rfcs/` or `plans/`, or named `*-design.*`, outside a test directory |
-| `policy` | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`; `*.md` under `skills/`; `.claude/` rules, agents and commands; `plugins/<name>/commands/` and `agents/` |
 | `code` | anything under `test/`, `tests/` or `__tests__/` |
-| none | other prose, license and changelog files, images |
+| `design` | prose (`*.md`, `*.txt`, `*.rst`, `*.adoc`) under `specs/`, `adr/`, `rfcs/` or `plans/`, or named `*-design.*` |
+| `code` and `release` | a package manifest (`package.json`, `pyproject.toml`, `requirements*.txt`, `Cargo.toml`, `go.mod`, `pom.xml`, `Gemfile`, …) |
 | `release` | a lockfile |
-| `code` and `release` | a package or plugin manifest (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pom.xml`, `Gemfile`, `.claude-plugin/*.json`, …) |
+| none | license and changelog files, images |
+| `policy` | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, Copilot's, Cursor's and Windsurf's instruction files; rules, agents, commands and skills under `.claude/`, rules under `.agents/` or `.cursor/`; `*.md` under a `skills/`, `commands/` or `agents/` directory, except under `docs/` |
+| `code` and `release` | a plugin manifest (`.claude-plugin/`, `.antigravity-plugin/`) |
+| none | other prose |
 | `code` | everything else |
 
-A path that adds no type (a README, say) leaves the rules' default order.
+Names are matched on the file's own name, so `src/LICENSEValidator.ts` is
+still code. A path that adds no type (a README, say) leaves the rules' default order.
 
 ## The six questions
 
@@ -158,16 +161,16 @@ A path that adds no type (a README, say) leaves the rules' default order.
    - A finding is in the change when the change introduces or exposes it,
      even through a line it didn't edit (a new caller of an old bug).
    - `critical` and `important` findings in the change are fixed, or held
-     at the cap as today. A held `critical` one is below the floor of
-     *Decide the held findings*: fixed or the owner's, never declined.
+     at the cap as today. A held `critical` one is below the floor, which
+     FINISH Step 1's *The floor* now names: fixed or the owner's.
    - An `important` finding outside the change is filed as a follow-up in
      the tracker and recorded as `not changing — follow-up <ref>`. A
      `critical` one there is filed the same way and named in the hand-back
      for the owner, since it is already live on the base branch.
-   - A `nit` is fixed in the same push or recorded as `not changing — nit`.
-     It is recorded rather than pushed wherever the push would start
+   - A `nit` is fixed in a push made anyway or recorded as `not changing —
+     nit`. Nothing is pushed for nits alone where that push would start
      another review (a local one under *Eligibility*, or a bot round at the
-     cap), and always at the cap. It never earns a round of its own and is
+     cap), and at the cap it is always recorded. It never earns a round of its own and is
      never held.
    - A round whose verified findings are all nits (or that has none) ends
      the loop.
