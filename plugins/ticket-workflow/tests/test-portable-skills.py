@@ -71,6 +71,38 @@ def check_t3_start(skill, portable):
         assert select("PR facts", facts) == expected, facts
 
 
+def check_plan(skills):
+    """The plan step is defined once, in plan.md, and every START route points to it."""
+    skill = skills / "ticket-workflow"
+    plan = " ".join((skill / "plan.md").read_text().split())
+    for rule in ("before the first implementation edit", "never a category of change",
+                 "Skip only when the issue itself fixes both what to change and how",
+                 "A briefing never makes an issue skippable", "document subject",
+                 "It is not a review round", "at most twice", "Wait only when you asked a question",
+                 "`blocked:`", "Each is judged on its own", "Never stop for want of a review",
+                 "never runs this step", "comes first", "not in the PR body"):
+        assert rule in plan, rule
+    workflow = (skill / "SKILL.md").read_text()
+    step5 = workflow.split("### Step 5", 1)[1].split("### Step 6", 1)[0]
+    assert "read `plan.md` now" in step5
+    assert step5.index("plan.md") < step5.index("Then implement")
+    criteria = workflow.split("### Completion criteria", 1)[1].split("### ", 1)[0]
+    assert "Plan step run, or its skip stated" in criteria
+    projects = workflow.split("### Projects mode", 1)[1].split("\n### ", 1)[0]
+    assert "plan step" in projects
+    assert workflow.count("`plan.md`, `messaging.md`") == 2  # both read-on-demand lists
+    t3 = (skill / "phases/t3-start.md").read_text()
+    assert "`plan.md`" in t3.split("4. Run Steps 5–6", 1)[1].split("5. Run Step 7", 1)[0]
+    handoff = t3.split("## Bounded handoff within START", 1)[1].split("\n1. ", 1)[0]
+    assert "the delegate\nnever runs the step" in handoff
+    foreign = (skills / "foreign-implementer/SKILL.md").read_text()
+    files = foreign.split("Read each file below whole", 1)[1].split("Those files write", 1)[0]
+    assert "skills/ticket-workflow/plan.md" in files
+    steps = foreign.split("- **Steps 5 and 6:**", 1)[1].split("- **Step 7:**", 1)[0]
+    assert "plan step" in steps and "`blocked` ping" in steps
+    assert "plan" in (skill / "roles/implementer.md").read_text().split("\n\n", 2)[1]
+
+
 def check_files(roots):
     for plugin, names in SKILLS.items():
         for name in names:
@@ -94,6 +126,7 @@ def check_files(roots):
     assert "--check" in portable and "../foreign-implementer/SKILL.md" in portable
     assert "Never start a second issue or merge" in portable
     check_t3_start(sibling.parent, portable)
+    check_plan(skills)
     for resource, title in (("trackers/github.md", "# Tracker adapter: GitHub Issues"),
                             ("profiles/default.md", "# Profile: default")):
         assert resource in portable
