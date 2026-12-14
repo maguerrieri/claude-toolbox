@@ -1038,7 +1038,10 @@ hand until a short page).
     Add a type the paths miss, and only that, with `--criteria` on the CLI
     or `--type` on T3: for example `design` for a proposal the path rules
     don't recognize, or `policy` for any other file that sets rules an
-    agent follows. Give every reviewer of the range the same types.
+    agent follows. Give every reviewer of the range the same types. A CLI
+    reviewer sees only its bundle, so where the criteria lean on the
+    repository's own rules (the platforms it supports, how it releases),
+    pass the files that state them with `--context`.
     Never share another verdict or the PR record, even when sequential.
     Wait for all results before editing or reconciling. If the head moves,
     preserve findings under their original range and reassess the new diff.
@@ -1180,18 +1183,25 @@ hand until a short page).
   - **Severity is yours.** The reviewer's label is its claim. Rate each
     verified finding by the charter's severity block (`roles/reviewer.md`),
     put that level in its disposition's `(<severity>: <title>)`, and handle
-    it by level:
+    it by level. A finding is in the change when the change introduces or
+    exposes it, even through a line it didn't edit (a new caller of an old
+    bug); only a defect the change leaves as it found it is outside.
     - `critical` or `important` in the change: fix it, or at the cap hold
-      it as *At the cap* says. Who decides a held finding doesn't change.
-    - `important` about code the change didn't touch: file a follow-up in
-      the tracker (FILE, plain `/make-ticket`) and record `not changing —
-      follow-up <ref>` with its reference.
-    - `critical` about code the change didn't touch: file a follow-up the
-      same way, and name it in the hand-back as needing the owner's
-      attention, since it is live on the base branch already.
-    - `nit`: fix it in the same push, or record `not changing — nit`. At
-      the cap, where nothing is pushed, always record it. A nit never earns
-      a local round of its own and is never held at the cap.
+      it as *At the cap* says. A held `critical` finding is below the floor
+      of *Decide the held findings*: fixed or the owner's, never declined
+      or deferred.
+    - `important` outside the change: file a follow-up in the tracker
+      (FILE, plain `/make-ticket`) and record `not changing — follow-up
+      <ref>` with its reference.
+    - `critical` outside the change: file a follow-up the same way, and
+      name it in the hand-back as needing the owner's attention, since it
+      is live on the base branch already.
+    - `nit`: fix it in the same push, or record `not changing — nit`.
+      Record it rather than push it wherever the push would start another
+      review: a local one (*Eligibility*: a behavior change, or `always` or
+      an explicit list) or a bot round at the cap. At the cap, where
+      nothing is pushed, always record it. A nit never earns a review
+      round of its own and is never held at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
@@ -1210,12 +1220,9 @@ hand until a short page).
     across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
     fixes are needed, reporting missing coverage separately. A round whose
-    verified findings are all nits, or that has none, has converged. Push
-    its nit fixes, which the default policy sends to no further local
-    review (*Eligibility*), and let the final self-review cover them. With
-    Copilot on, that push still costs a bot round (*Count the rounds*), so
-    record the nits `not changing — nit` instead where that round would
-    reach the cap. An exhausted
+    verified findings are all nits, or that has none, has converged: push
+    or record its nits as *Severity is yours* says, and let the final
+    self-review cover what you push. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*

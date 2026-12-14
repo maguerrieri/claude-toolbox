@@ -14,19 +14,25 @@
 #              types are a floor the caller can add to but never remove from
 # --types-only print only the selected types, one per line
 #
-# Types, in the order they print: policy, code, design, release. A path
-# takes the first rule below that matches it, checked in this order:
-#   code     a program file (*.sh, *.py, *.jq, *.js, *.ts, …), wherever it is
-#   design   */specs/*, */adr/*, */plans/*, *-design.md
-#   policy   *.md under skills/, commands/ or agents/; AGENTS.md, CLAUDE.md,
-#            GEMINI.md; .claude/rules/*
-#   code     anything under scripts/, bin/, tools/, hooks/ or tests/;
-#            .github/workflows/*;
-#            hooks.json, .mcp.json and Claude Code's settings files
-#   release  a plugin manifest (.claude-plugin/, .antigravity-plugin/),
-#            marketplace.json, package.json, pyproject.toml
-# A path that matches none (a README, say) adds nothing. Callers list paths
-# with `git diff --name-only --no-renames`, so a rename gives both names.
+# Types, in the order they print: policy, code, design, release. Every file
+# is code unless a rule below says otherwise, so a language or a kind of
+# file no rule names still gets the code criteria. A path takes the first
+# rule that matches it, checked in this order:
+#   design   prose (*.md, *.txt, *.rst, *.adoc) under specs/, adr/, rfcs/ or
+#            plans/, or named *-design.*, outside a test directory
+#   policy   agent instructions: AGENTS.md, CLAUDE.md, GEMINI.md, SKILL.md;
+#            *.md under a skills/ directory; under .claude/, the rules,
+#            agents and commands; a plugin's commands/ and agents/
+#            (plugins/<name>/commands/*.md, plugins/<name>/agents/*.md)
+#   code     anything under a test directory (test/, tests/, __tests__/)
+#   nothing  other prose, license and changelog files, and images
+#   release  a lockfile
+#   code + release  a package or plugin manifest (package.json,
+#            pyproject.toml, Cargo.toml, go.mod, pom.xml, Gemfile, …,
+#            .claude-plugin/*.json, .antigravity-plugin/*.json)
+#   code     everything else
+# Callers list paths with `git diff --name-only --no-renames`, so a rename
+# gives both names.
 #
 # Exit 0 with the text on stdout; 2 for a usage error, no path on stdin, or a
 # charter missing a block or holding an empty one, with nothing on stdout.
@@ -64,19 +70,37 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
-classify() { # classify <path>: the path's type, or nothing
+classify() { # classify <path>: the path's types, or nothing
 	case $1 in
-	*.sh | *.bash | *.zsh | *.py | *.jq | *.js | *.mjs | *.cjs | *.ts | *.rb | *.go | *.rs | *.lua) echo code ;;
-	*/specs/* | specs/* | */adr/* | adr/* | */plans/* | plans/* | *-design.md) echo design ;;
-	skills/*.md | */skills/*.md | commands/*.md | */commands/*.md | agents/*.md | */agents/*.md | \
-		AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md | GEMINI.md | */GEMINI.md | \
-		.claude/rules/* | */.claude/rules/*) echo policy ;;
-	scripts/* | */scripts/* | bin/* | */bin/* | tools/* | */tools/* | \
-		hooks/* | */hooks/* | tests/* | */tests/* | .github/workflows/* | \
-		hooks.json | */hooks.json | .mcp.json | */.mcp.json | \
-		.claude/settings*.json | */.claude/settings*.json) echo code ;;
-	*/.claude-plugin/*.json | .claude-plugin/*.json | */.antigravity-plugin/*.json | .antigravity-plugin/*.json | \
-		package.json | */package.json | pyproject.toml | */pyproject.toml) echo release ;;
+	*.md | *.markdown | *.txt | *.rst | *.adoc)
+		case /$1 in
+		*/test/* | */tests/* | */__tests__/*) ;;
+		*/specs/* | */adr/* | */rfcs/* | */plans/* | *-design.*)
+			echo design
+			return
+			;;
+		esac
+		;;
+	esac
+	case $1 in
+	AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md | GEMINI.md | */GEMINI.md | SKILL.md | */SKILL.md | \
+		skills/*.md | */skills/*.md | .claude/rules/* | */.claude/rules/* | \
+		.claude/agents/*.md | */.claude/agents/*.md | .claude/commands/*.md | */.claude/commands/*.md | \
+		plugins/*/commands/*.md | */plugins/*/commands/*.md | plugins/*/agents/*.md | */plugins/*/agents/*.md)
+		echo policy ;;
+	test/* | */test/* | tests/* | */tests/* | __tests__/* | */__tests__/*) echo code ;;
+	*.md | *.markdown | *.txt | *.rst | *.adoc | \
+		LICENSE* | */LICENSE* | COPYING* | */COPYING* | NOTICE* | */NOTICE* | CHANGELOG* | */CHANGELOG* | \
+		*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) ;;
+	*.lock | */package-lock.json | package-lock.json | *pnpm-lock.yaml | */go.sum | go.sum | \
+		*/npm-shrinkwrap.json | npm-shrinkwrap.json) echo release ;;
+	package.json | */package.json | pyproject.toml | */pyproject.toml | setup.py | */setup.py | \
+		Cargo.toml | */Cargo.toml | go.mod | */go.mod | pom.xml | */pom.xml | build.gradle* | */build.gradle* | \
+		Gemfile | */Gemfile | *.gemspec | *.csproj | Package.swift | */Package.swift | composer.json | */composer.json | \
+		mix.exs | */mix.exs | Chart.yaml | */Chart.yaml | marketplace.json | */marketplace.json | \
+		.claude-plugin/*.json | */.claude-plugin/*.json | .antigravity-plugin/*.json | */.antigravity-plugin/*.json)
+		echo code release ;;
+	*) echo code ;;
 	esac
 }
 

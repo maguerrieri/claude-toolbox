@@ -62,7 +62,7 @@ contains() { # contains <haystack> <needle>: yes or no (a function, since 3.2 ca
 }
 record yes "the severity text is the charter's" "$(contains "$out" "$(block review-criteria:severity "$charter")")"
 record 1 "a path that matches nothing says so" "$(printf '%s\n' "$out" | grep -c '^No criteria list matches this change')"
-record 0 "and adds no type block" "$(printf '%s\n' "$out" | grep -c '^\*\*Workflow policy\|^\*\*Scripts\|^\*\*Design\|^\*\*Versions')"
+record 0 "and adds no type block" "$(printf '%s\n' "$out" | grep -c '^\*\*Agent instructions\|^\*\*Code\|^\*\*Design\|^\*\*Versions')"
 record "" "and no type" "$(printf 'README.md\n' | types)"
 
 # Path rules.
@@ -83,16 +83,38 @@ record code "a tool under tools/ is code" "$(pick plugins/gm/tools/datasworn-imp
 record code "a hooks.json is code" "$(pick plugins/ticket-workflow/hooks/hooks.json)"
 record code "a workflow is code" "$(pick .github/workflows/ci.yml)"
 record code "a test is code" "$(pick plugins/x/tests/fixture.txt)"
-record release "a plugin manifest is release" "$(pick plugins/x/.claude-plugin/plugin.json)"
-record release "the marketplace is release" "$(pick .claude-plugin/marketplace.json)"
+record "code release" "a plugin manifest is code and release" "$(pick plugins/x/.claude-plugin/plugin.json)"
+record "code release" "the marketplace is code and release" "$(pick .claude-plugin/marketplace.json)"
 record "" "a README is nothing" "$(pick plugins/x/README.md)"
 record design "a spec under skills/ is design first" "$(pick skills/x/specs/y.md)"
 record design "a plan is design" "$(pick docs/superpowers/plans/x.md)"
 record code "a program file under specs/ is still code" "$(pick tests/specs/run.sh)"
+# Every file is code unless a rule says otherwise, in any language or kind.
+for f in src/App.tsx src/Main.java src/main.cpp lib/x.kt app/page.vue migrations/001.sql infra/main.tf \
+	Dockerfile Makefile api/schema.proto .gitlab-ci.yml config/app.yaml specs/api.yaml specs/Login.spec.tsx; do
+	record code "$f is code" "$(pick "$f")"
+done
+record code "a test under test/ is code" "$(pick test/foo.c)"
+record code "a fixture under __tests__/ is code" "$(pick src/__tests__/data.json)"
+record code "prose under a test directory is a fixture, not design" "$(pick tests/specs/notes.md)"
+record design "an RFC is design" "$(pick docs/rfcs/0001-x.md)"
+record "" "docs about commands aren't agent instructions" "$(pick docs/commands/deploy.md)"
+record "" "docs about agents aren't agent instructions" "$(pick docs/agents/overview.md)"
+record policy "a Claude command is policy" "$(pick .claude/commands/x.md)"
+record policy "a nested SKILL.md is policy" "$(pick tools/skills/y/SKILL.md)"
+record "" "a license is nothing" "$(pick LICENSE)"
+record "" "a changelog is nothing" "$(pick CHANGELOG.md)"
+record "" "an image is nothing" "$(pick docs/logo.png)"
+record "code release" "package.json is code and release" "$(pick web/package.json)"
+record "code release" "Cargo.toml is code and release" "$(pick Cargo.toml)"
+record "code release" "a root marketplace.json is code and release" "$(pick marketplace.json)"
+record release "a lockfile is release" "$(pick Cargo.lock)"
+record release "package-lock.json is release" "$(pick web/package-lock.json)"
+record release "go.sum is release" "$(pick go.sum)"
 record code "a root hooks.json is code" "$(pick plugins/ticket-workflow/hooks.json)"
 record code "Claude Code's settings are code" "$(pick .claude/settings.json)"
 record code "an MCP config is code" "$(pick .mcp.json)"
-record release "an Antigravity manifest is release" "$(pick plugins/x/.antigravity-plugin/plugin.json)"
+record "code release" "an Antigravity manifest is code and release" "$(pick plugins/x/.antigravity-plugin/plugin.json)"
 record "policy code release" "several paths give several types, in a fixed order" \
 	"$(printf 'x/.claude-plugin/plugin.json\nscripts/a.sh\nAGENTS.md\nscripts/b.sh\n' | types | tr '\n' ' ' | sed 's/ $//')"
 record "policy code" "-z reads NUL-separated paths" "$(printf 'AGENTS.md\0a b/c.sh\0' | types -z | tr '\n' ' ' | sed 's/ $//')"
@@ -109,10 +131,10 @@ record "design" "--type adds a type to a change with none" "$(printf 'README.md\
 record "policy code" "--type adds to the floor" "$(printf 'AGENTS.md\n' | types --type code | tr '\n' ' ' | sed 's/ $//')"
 record "policy" "a repeated type is listed once" "$(printf 'AGENTS.md\n' | types --type policy)"
 out=$(printf 'AGENTS.md\n' | crit --type design)
-record 1 "an added type's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Design specs\*\*')"
-record 1 "the floor's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Workflow policy and prompts\*\*')"
+record 1 "an added type's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Design documents\*\*')"
+record 1 "the floor's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Agent instructions\*\*')"
 record 1 "the output names the selected types" "$(printf '%s\n' "$out" | grep -cx 'This change touches: policy, design.')"
-record 0 "a block not selected is left out" "$(printf '%s\n' "$out" | grep -c '^\*\*Scripts, hooks and tests\*\*')"
+record 0 "a block not selected is left out" "$(printf '%s\n' "$out" | grep -c '^\*\*Code, configuration and tests\*\*')"
 
 # Usage errors.
 printf 'AGENTS.md\n' | crit --type nope >/dev/null

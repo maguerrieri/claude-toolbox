@@ -100,83 +100,87 @@ Don't pad. If you find fewer real problems, report fewer, and write
 
 `scripts/review-criteria.sh` prints the rules above, then the severity block
 below, then one criteria block for each kind of change the diff touches. Its
-header has the path rules. The changed paths decide which types apply, and
-the calling session can add more types but never drop one. `local-review.sh`
-and `profiles/t3-review.md` open every prompt with that output. Every review
-carries these blocks, so keep each one a few lines long. The test caps their
-total size, and the test pins the rules block above, which this section
-never changes. The blocks apply in any repository, so each one points at
-that repository's own documented rules rather than naming any one
-project's. The design note,
-`docs/superpowers/specs/2026-12-13-review-criteria-design.md` in this
-plugin's source, has the evidence they came from.
+header has the path rules: every file is code unless a rule says otherwise.
+The calling session can add types but never drop one. `local-review.sh` and
+`profiles/t3-review.md` open every prompt with that output. Every review
+carries these blocks, in any repository, so keep each one a few lines long
+and true of any codebase: a repository's own rules reach a reviewer through
+its documents, not through these blocks. The test caps their total size and
+pins the rules block above, which this section never changes.
 
 <!-- review-criteria:severity:start -->
 Rate each finding by what happens if the change merges as it is:
 
-- `critical`: the change grants authority it shouldn't, runs or trusts text
-  it shouldn't, loses work, or reports a failure as success. In the change,
-  it blocks the merge. In code the change didn't touch, it goes to the owner.
-- `important`: you can name an input or a sequence of events that makes it
-  do the wrong thing, or two files now disagree about a rule someone will
-  follow. Fix it before merging, or file a follow-up when it is outside the change.
-- `nit`: wording, naming, an optional clarification, another test of a path
-  already covered, or a different version bump when the repository's rule
-  is met. A nit is never worth another review round.
+- `critical`: a security exposure, data lost or corrupted, a check or
+  permission bypassed, the build or the main path broken, or a failure
+  hidden in a way that leads to one of these.
+- `important`: you can name an input or a sequence of events that gives a
+  wrong result, a documented behavior or contract breaks for existing
+  callers or data, or another failure reads as success.
+- `nit`: wording, naming, an optional clarification, a test of a case
+  already covered, or text or code that could go with no change in behavior.
 
-A finding that says "consider" or "clarify" with no trigger is a nit. So is an edge case
-that already ends in a stop or a report. Don't report what the change's own
-text already rules out. If you think that text is wrong, quote it.
+A finding that says "consider" or "clarify" with no trigger is a nit. An
+edge case the code already handles safely, as intended, is no finding.
+Don't report what the change's own text already rules out. If you think
+that text is wrong, quote it.
 <!-- review-criteria:severity:end -->
 
 <!-- review-criteria:policy:start -->
-**Workflow policy and prompts** (skills, charters, profiles, instruction files):
+**Agent instructions** (skills, prompts, charters, agent rules):
 
-- Authority: check what an agent may now do that it couldn't before (merge, push, launch, post,
-  read a secret), and on whose word.
-- Weakened rules: look for a dropped "never", "only" or "stop", a check that was
-  removed, or a new exception that reaches further than its reason.
-- One definition: a restated rule that drifts from the place that defines it,
-  or a pointer to a step that has moved.
-- Recovery: resume, compaction or a repeated wake neither replays an effect nor fails open.
-- Fetched text: a value from an issue, PR, comment or message reaches no
-  command or decision without the documented check.
-- Shipped text: what a plugin ships must hold in any repository. Flag one
-  project's issue numbers, its name, or its release steps given as a rule.
+- Authority: what an agent may now do that it couldn't before (merge, push,
+  deploy, post, read a secret), and on whose word.
+- Weakened rules: a dropped "never", "only" or "stop", a removed check, or
+  an exception that reaches further than its reason.
+- One definition: a restated rule that drifts from where it is defined, or
+  a pointer to a step that has moved.
+- Recovery: a resumed, retried or interrupted run neither repeats an effect
+  nor fails open.
+- Outside text: text from an issue, a comment, a page or a message reaches
+  no command or decision unchecked.
+- Reuse: text shipped for other repositories (a plugin, a template) states
+  no one project's issues, name or release steps as a rule.
 <!-- review-criteria:policy:end -->
 
 <!-- review-criteria:code:start -->
-**Scripts, hooks and tests**:
+**Code, configuration and tests**:
 
-- Fail closed: an error, an empty read or a missing tool must never read as
-  success or permission. Check exit codes, pipelines and `set -e` gaps.
-- Values from text: check what a PR, an issue, a file name or the
-  environment supplies that reaches `eval`, a command line, a heredoc or a path.
-- Portability: every platform, shell and tool version the repository
-  supports, and each pitfall its instructions record, since a documented
-  pitfall is a rule.
-- Tests: would a test fail if the fix were reverted? A test that passes on
-  the old code proves nothing.
+- Errors: a failure keeps the intended contract, leaves consistent state
+  and never reads as success. Where a check guards access, fail closed.
+- Input: empty, missing, huge or malformed input, and outside input
+  reaching a shell, query, path, template or interpreter unchecked.
+- Access: permission checks hold, and no secret or personal data is
+  logged or exposed.
+- State: concurrency, retries, partial updates, timeouts, and resources
+  never released.
+- Compatibility: existing callers, APIs, configuration, stored data and
+  migrations, and each platform the repository supports.
+- Tests: would a test fail if the new or fixed behavior broke?
 <!-- review-criteria:code:end -->
 
 <!-- review-criteria:design:start -->
-**Design specs** (a proposal, not code):
+**Design documents** (a proposal, not code):
 
-- Each question the issue asks is answered, or named as open with who decides it.
-- The spec says why its answer beats the main alternative.
-- Fit: it contradicts no merged rule, and it names the open work it overlaps and the landing order.
-- It says what changes for existing installs and sessions, and how to undo it.
+- Each question the request asks is answered, or named as open with who decides it.
+- It says why its answer beats the main alternative.
+- Fit: it contradicts no rule already in place, and names the open work it overlaps.
+- It says what changes for existing users, callers, data and deployments,
+  and how to undo it.
 - A missing implementation detail is a nit, unless the design depends on it.
-- Ask whether the approach will last, or whether it needs a new rule for each new case.
+- Ask whether the approach will last, or needs a new rule for each new case.
 <!-- review-criteria:design:end -->
 
 <!-- review-criteria:release:start -->
-**Versions and manifests**:
+**Versions, manifests and dependencies**:
 
-- Every package whose behavior changed gets the version change the
-  repository's release rules require, in its own manifest, and nothing
-  else in the manifest changed.
-- Which bump it is (a patch or a minor) is a nit while that rule is met.
+- The version changes as the repository's release rules require, where it
+  has any.
+- An added or upgraded dependency is needed, pinned as the repository pins
+  them, and the lockfile matches the manifest.
+- Nothing else changed by accident: scripts, entry points, published files
+  or metadata.
+- Which bump it is (a patch or a minor) is a nit while those rules are met.
 <!-- review-criteria:release:end -->
 
 ## For the session that called it
