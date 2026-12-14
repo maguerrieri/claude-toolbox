@@ -359,7 +359,8 @@ items below too. A recorded body cannot cancel a vote or its block.
 distinct owner on this exact head, or on the head the owner approved
 when **Restack**'s `own-diff.sh` exits 0 from it to this one (landing keeps
 FINISH's replay rule). Use `owner-approval.sh` for evidence
-only (on a carried head its replay-based no grant doesn't block),
+only (on a carried head it stops at replay, before its edit and
+dismissal checks, so make those directly),
 additionally require the exact review commit (the approved head, when
 carried) and check body, inline
 and subsequent activity for objections, edits, holds and unresolved work.
@@ -557,7 +558,7 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 - **Restack** an approved head its base has left behind (**diverged**:
   GitHub reads it conflicting or behind a base that requires up-to-date
   branches, or a required check fails only on a version the base took).
-  Diverged alone is no failure for blocked. The approval is the permission,
+  On an approved head, diverged alone is no failure for blocked. The approval is the permission,
   with no owner prompt. Once per head, set **restacking** for one report,
   say so in this thread and report `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
   request* onto the PR's current base (`<base>` checked per Step 2's
