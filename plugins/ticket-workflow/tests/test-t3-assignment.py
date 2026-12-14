@@ -466,7 +466,9 @@ class Assignment(unittest.TestCase):
         for state in ("", " held", " exhausted", " busy"):
             self.assertEqual(route("Dispatch", call + state), "hint")
             self.assertEqual(route("Dispatch", call.replace(" fixable", "") + state), "report")
-        self.assertEqual(route("Dispatch", call + " complete"), "retain")
+        for child in (call, call.replace(" fixable", "")):
+            # An ended child gets no send, and its call goes to the owner.
+            self.assertEqual(route("Dispatch", child + " complete"), "report")
         self.assertEqual(route("Dispatch", call + " waiting"), "inspect")
         for loss in ("uncertain", "changed", "outOfScope", "revoked", "expired"):
             self.assertEqual(route("Dispatch", loss + " " + call), "pause")

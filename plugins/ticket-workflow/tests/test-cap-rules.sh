@@ -277,18 +277,14 @@ record 1 "a T3 spawner makes the call as written" \
 	"$(printf '%s' "$on_t3" | grep -cF 'makes this call there too, as written, on each implementer whose verified launch record names it as the origin')"
 record 1 "a thread the owner assigned directly isn't a T3 spawner's call" \
 	"$(printf '%s' "$on_t3" | grep -cF "A thread the owner assigned directly, or one another session launched, isn't its call")"
-record 4 "On T3 names exactly four parts that read differently" \
-	"$(printf '%s' "$on_t3" | grep -oE ' - \*\*[^*]+\*\*' | grep -cvF 'On T3')"
-for part in '**When and the ceiling.**' '**A raise buys rounds, not reviewers.**' \
-	'**Telling the child**' '**What follows**'; do
-	record 1 "On T3 has its part $part" "$(printf '%s' "$on_t3" | grep -cF -- "$part")"
-done
+record 1 "a saved private grant is a review route for raised rounds" \
+	"$(printf '%s' "$on_t3" | grep -cF 'a saved grant in `profiles/private-reviews.md`')"
 record 1 "a raise with no review route in force is no raise" \
 	"$(printf '%s' "$on_t3" | grep -cF 'With none, make no raise: say which route is missing')"
 record 1 "a T3 raise may lean on any review route in force, a bot's included" \
 	"$(printf '%s' "$on_t3" | grep -cF 'an engaged review bot, or a local reviewer the *Local reviewer* authorizes for it')"
-record 1 "only a live child that may still fix gets the send, judged by its assignment" \
-	"$(printf '%s' "$on_t3" | grep -cF "Send it only while the child's verified assignment is live, whatever its watch shows, and still permits fixes")"
+record 1 "only a live child with a fix route gets the send; landing and late monitored review don't" \
+	"$(printf '%s' "$on_t3" | grep -cF "its sweep still has a fix route (\`phases/t3-start.md\`'s PR facts: feedback, or a monitored review before its owner request). Any other child (landing, a monitored review after its owner request")"
 record 1 "a monitored or released child gets no send, and the call is reported" \
 	"$(printf '%s' "$on_t3" | grep -cF 'gets no send, and the call is reported instead')"
 record 1 "the child checks the PR, not the sender" \
@@ -297,8 +293,8 @@ record 1 "a T3 spawner reports ready only once every gate holds" \
 	"$(printf '%s' "$on_t3" | grep -cF 'only once every held finding is decided and every other gate holds')"
 record 1 "a call no child was sent is reported blocked, with what the owner must do" \
 	"$(printf '%s' "$on_t3" | grep -cF 'a call no child was sent and what the owner must do to continue it')"
-record 1 "a T3 call waits for the child's run to end before touching its PR" \
-	"$(printf '%s' "$on_t3" | grep -cF 'While that run is still going, the call waits for the next wake that finds it ended')"
+record 1 "the call can't race the child's PR writes, since its report follows them" \
+	"$(printf '%s' "$on_t3" | grep -cF 'A child sends that report only after its PR writes for the head')"
 record 1 "an owner limit or shared reservation bounds a T3 raise" \
 	"$(printf '%s' "$on_t3" | grep -cF "an owner's explicit round limit or a coordinator's shared reservation")"
 record 1 "a T3 spawner signs records with its role, never a thread ID" \
@@ -317,7 +313,7 @@ done
 record 1 "a T3 child reads a raise on its PR line as the cap in force" \
 	"$(joined "$skill/t3-assignment.md" | grep -cF 'a higher `(cap <c>)` on its PR'"'"'s `Review rounds:` line is a recorded raise')"
 record 1 "a raise, rewrite, split or lift makes a live T3 child's work its changes, not a tighter limit" \
-	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget). Where the assignment permits fixes, the held findings a raise covers, and a standing \`Cap call:\` rewrite, split or lift from the tree's login, are outstanding permitted work")"
+	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget). Where the assignment permits fixes, the held findings a raise covers, and a standing \`Cap call:\` rewrite or split, or a lift while rounds remain, from the tree's login, are outstanding permitted work")"
 record 1 "t3-return lets the cap call run before the receipt's report" \
 	"$(joined "$skill/t3-return.md" | grep -cF "check cap call allows, which runs before this report, and whose outcome it reports")"
 record 1 "On T3 tells the child of a plain raise too" \
