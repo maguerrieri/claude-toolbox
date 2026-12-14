@@ -86,6 +86,9 @@ w doc.md '1\n2\n3\n4\n5\n6\n7\nEIGHT\nRULE\n9\n10\n'
 manifest 1.1.0
 g commit -q -m "pr: restacked beside an edit"
 record 1 "a base edit in the rule's context counts" "$(check t-old t-approved t-near near-pr)"
+record 1 "GIT_DIFF_OPTS can't drop the context" "$(GIT_DIFF_OPTS=-u0 check t-old t-approved t-near near-pr)"
+g tag docs t-approved; mkdir -p "$repo/docs"; : >"$repo/docs/x"
+record 0 "a ref named like a path" "$(check main docs t-base same)"
 
 # A version line outside the manifest's top level counts.
 g switch -q -c fixture t-base

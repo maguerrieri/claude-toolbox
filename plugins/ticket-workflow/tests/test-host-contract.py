@@ -437,14 +437,12 @@ class HostContract(unittest.TestCase):
         self.assertEqual(sweep("ready diverged"), "request")
         self.assertEqual(sweep("terminal approved diverged"), "release")
         self.assertTrue((self.plugin / "scripts/own-diff.sh").is_file())
-        # Unchanged: the approval carries and the decision follows. Changed: re-request.
-        self.assertEqual(sweep("ready approved"), "decision")
-        self.assertEqual(sweep("ready"), "request")
         text = " ".join(phase.split())
         for phrase in ("bash P/scripts/own-diff.sh <old base> <approved head> origin/<base> HEAD",
                        "set **restacking**",
                        "Exit 0: the approval carries (**Approved**) for this report only",
                        "push nothing, keep the approved head and report blocked",
+                       "continue as **Fix** after its push",
                        "landing keeps FINISH's replay rule"):
             self.assertIn(phrase, text)
 

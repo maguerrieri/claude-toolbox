@@ -359,7 +359,9 @@ items below too. A recorded body cannot cancel a vote or its block.
 distinct owner on this exact head, or on the head the owner approved
 when **Restack**'s `own-diff.sh` exits 0 from it to this one (landing keeps
 FINISH's replay rule). Use `owner-approval.sh` for evidence
-only, additionally require the exact review commit and check body, inline
+only (on a carried head its replay-based no grant doesn't block),
+additionally require the exact review commit (the approved head, when
+carried) and check body, inline
 and subsequent activity for objections, edits, holds and unresolved work.
 For this decision only, **undecided** includes every held finding in
 the newest verified disposition and Self-review, even on a local-only
@@ -567,12 +569,13 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   exit 2 reports blocked. Otherwise push. Exit 0: the approval carries
   (**Approved**) for this report only, not FINISH's replay rule; say so,
   unless the push dismissed it.
-  Exit 1: name what its output shows changed, ask once for a fresh
-  approval and treat the PR as unapproved. A conflict that can't be
-  resolved without rewriting what the base brought in, or tests that fail
-  beyond this issue, aborts the rebase: push nothing, keep the approved
-  head and report blocked. A verified owner request to restack without an
-  approval takes the same steps, with nothing to carry. Never merge.
+  Exit 1: the PR is unapproved; continue as **Fix** after its push, and
+  name what the output shows changed in the next owner request. A conflict
+  that can't be resolved without rewriting what the base brought in, or
+  tests that fail beyond this issue, aborts the rebase: push nothing, keep
+  the approved head and report blocked. A verified owner request to
+  restack without an approval is **changes** work: **Fix** restacks the
+  same way, with the same abort. Never merge.
 - **Restricted** forbids the proposed fix. While permitted, finish
   pending checks and required reviews and respect active holds. Then
   report the restriction and release even if a clarification remains
