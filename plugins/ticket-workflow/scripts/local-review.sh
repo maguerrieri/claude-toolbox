@@ -413,7 +413,15 @@ grace=${LOCAL_REVIEW_GRACE:-10}
 for r in "$head" "$base"; do
 	case $r in -*) die "a rev can't start with '-' ('$r')" ;; esac
 done
-[ "$focus" != - ] || exec 4<&0 </dev/null
+# A change reads --focus - here, as it always has; a document's waits on
+# descriptor 4 until the --out checks pass (below).
+focus_held=''
+if [ "$focus" = - ] && [ -n "$document" ]; then
+	exec 4<&0 </dev/null
+	focus_held=yes
+elif [ "$focus" = - ]; then
+	focus=$(cat) || die "can't read --focus from stdin"
+fi
 
 # The repository under review, found first: nothing the reviewer runs with may
 # come from inside it (below).
@@ -1105,6 +1113,10 @@ EOF
 # is a private one in the user's cache, which that terminal can't reach, and
 # an --out in a shared temporary directory (shared_tmp, above) is refused.
 made=''
+# Checked as given, and again once resolved: a name ending in a newline would
+# lose it to $(…) below and name another directory, which the cleanup paths
+# would then remove.
+case $out in *[[:cntrl:]]*) die "--out's path holds a control character" ;; esac
 if [ -z "$out" ]; then
 	cache=${XDG_CACHE_HOME:-$home/.cache}/local-review
 	(umask 077 && mkdir -p "$cache") || refuse "can't make $cache"
@@ -1119,7 +1131,13 @@ else
 		made=yes
 	fi
 fi
-out=$(cd "$out" && pwd -P) || die "can't enter '$out'"
+out=$(cd -- "$out" && pwd -P && echo x) || die "can't enter '$out'"
+out=${out%"${nl}x"}
+case $out in *[[:cntrl:]]*)
+	[ -z "$made" ] || rmdir -- "$out" 2>/dev/null
+	die "--out resolves to a path holding a control character; give another --out"
+	;;
+esac
 # The reviewer works in this directory, so a repository around it would hand
 # it that repository's instructions and, where it's trusted, its config.
 if [ "$(git -C "$out" rev-parse --is-inside-work-tree 2>/dev/null)" = true ] ||
@@ -1153,8 +1171,8 @@ for e in $rpath; do
 done
 set +f
 IFS=$old_ifs
-# The last usage check has passed, so --focus - is read now.
-if [ "$focus" = - ]; then
+# The last usage check has passed, so a document's --focus - is read now.
+if [ -n "$focus_held" ]; then
 	focus=$(cat <&4) || {
 		[ -z "$made" ] || rmdir "$out" 2>/dev/null
 		die "can't read --focus from stdin"

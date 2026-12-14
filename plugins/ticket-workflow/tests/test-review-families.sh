@@ -5,16 +5,24 @@ here=$(cd "$(dirname "$0")" && pwd)
 profile="$here/../skills/ticket-workflow/profiles/review-families.jq"
 base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 head=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-check() {
-	local result
-	result=$(jq -nc --arg base "$base" --arg head "$head" '
+selector_input() { # selector_input <filter>: the fixture's input, with <filter> applied
+	jq -nc --arg base "$base" --arg head "$head" '
 		{base:$base,head:$head,authors:["gpt"],substantive:true,
 		 routes:[{reviewer:"claude",provider:"seat-a",model:"claude-opus-5",allowed:true},
 		         {reviewer:"codex",provider:"seat-b",model:"gpt-6",allowed:true},
 		         {reviewer:"t3",provider:"seat-c",model:"gemini-4",allowed:true}]}
 		| .runs=[.routes[] | . + {base:$base,head:$head,executedModel:.model,outcome:"reviewed",taskId:.provider,runId:.model,effectiveOptions:{}}]
-		| '"$2" | jq -cf "$profile" | jq -c "${4:-.covered}")
+		| '"$1"
+}
+check() {
+	local result
+	result=$(selector_input "$2" | jq -cf "$profile" | jq -c "${4:-.covered}")
 	record "$3" "$1" "$result"
+}
+rejects() { # rejects <label> <filter> <message>: the selector fails, saying <message>
+	local err
+	if err=$(selector_input "$2" | jq -cf "$profile" 2>&1 >/dev/null); then err=accepted; fi
+	record yes "$1" "$(printf '%s' "$err" | grep -qF "$3" && echo yes || printf '%s' "$err")"
 }
 check "CLI options" '.routes[0].options={}' '["gemini"]'
 check "CLI canonical" '.routes[0].model="opaque" | .routes[0].canonicalModel="claude-opus-5"' '["t3"]' '[.launch[].reviewer]'
@@ -84,9 +92,9 @@ check "change run for a document" "$doc | .runs[0]|=(del(.subject)+{base:(\"a\"*
 check "document skipped by the caller" "$doc | .substantive=false" '[]' '.launch'
 check "document under always" "$doc | .substantive=false | .policy=\"always\"" '["claude","gemini"]'
 for bad in '.subject=null' '.subject.kind="change"' '.subject.id="C"' '.subject+={extra:1}' '.base=.head' 'del(.head)'; do
-	check "invalid document $bad" "$doc | $bad" '' '.covered'
+	rejects "invalid document $bad" "$doc | $bad" 'expected a document subject and a pinned head, without a base'
 done
-check "change with base equal to head" '.base=.head' '' '.covered'
+rejects "change with base equal to head" '.base=.head' 'expected distinct pinned commit ids'
 # Exercise the adapter and selector together, including the actual launch projection.
 bash "$here/test-review-identity.sh" || exit 1
 # Exercise the documented Antigravity launch fields, independent of the seat.
