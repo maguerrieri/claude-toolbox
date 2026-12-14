@@ -246,6 +246,12 @@ reset
 echo 'gh: connection lost while handling upstream HTTP 404' >"$S/post.err"
 record '4|1' 'a 4xx mentioned without gh'"'"'s status line is uncertain' "$(link)"
 reset
+printf '%s\n' 'gh: Validation Failed (HTTP 422)' 'connection reset by peer' >"$S/post.err"
+record '4|1' 'a status line that does not end stderr is uncertain' "$(link)"
+reset; took
+issue 7 7001 ".parent_issue_url = \"$url/issues/42\"" >"$S/issue-7.after.json"
+record '3|1' 'the epic became the child'"'"'s sub-issue during the write' "$(link)"
+reset
 linked_child >"$S/issue-42.json"
 touch "$S/fail-list"
 record '4|0' 'already parented, but the list read fails' "$(link)"

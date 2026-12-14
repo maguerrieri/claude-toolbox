@@ -13,7 +13,7 @@ Use the `gh` CLI. In a cloud session, use the REST spellings in `github-rest.md`
 ```bash
 gh issue view <n> --json number,title,body,labels,assignees,url,state
 ```
-For T3 membership, also read `gh api "repos/$repo/issues/$number"`.
+For T3 membership and supervised CREATE, also read `gh api "repos/$repo/issues/$number"`.
 Pin repository_url against the verified repository API URL, number,
 numeric database id and state. Exclude pull requests. Use this REST
 identity for both epic and child, including after linking.
