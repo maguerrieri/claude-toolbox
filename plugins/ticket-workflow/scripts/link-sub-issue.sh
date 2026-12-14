@@ -247,11 +247,12 @@ if [ "$status" -ne 0 ]; then
 	sed -n 1p "$tmp/post" >&2
 	# A refusal only when gh names exactly one status, a 4xx other than 408,
 	# 429 or 499; anything else stays uncertain.
-	# gh ends a refused call with one line "gh: <message> (HTTP <status>)";
-	# without it, or with another status mentioned (a proxy's, a quoted
-	# body's), the outcome stays uncertain.
+	# gh ends a refused call with the line "gh: <message> (HTTP <status>)";
+	# when stderr doesn't end with it, or mentions another status (a
+	# proxy's, a quoted body's), the outcome stays uncertain.
 	codes=$(grep -Eo 'HTTP [0-9]{3}' "$tmp/post" | sort -u)
-	grep -Eq '^gh: .*\(HTTP [0-9]{3}\)$' "$tmp/post" || codes=
+	last=$(grep -v '^[[:space:]]*$' "$tmp/post" | tail -n 1)
+	[[ $last =~ ^gh:\ .*\(HTTP\ [0-9]{3}\)$ ]] || codes=
 	case $codes in
 	'HTTP 408' | 'HTTP 429' | 'HTTP 499') ;;
 	'HTTP 4'[0-9][0-9]) refused=true ;;
@@ -262,7 +263,8 @@ fi
 # earlier write that took, and a success must show in fresh reads of the
 # epic, the child and the list.
 unknown="the write's outcome is unknown: reconcile with --check, don't write again"
-read_issue "$epic" "$epic_id" >/dev/null || die 4 "$unknown"
+epic_parent=$(read_issue "$epic" "$epic_id") || die 4 "$unknown"
+[ "$epic_parent" = child ] && die 3 "#$epic is now a sub-issue of #$child"
 parent=$(read_issue "$child" "$child_id") || die 4 "$unknown"
 [ "$parent" = other ] && die 3 "#$child now has another parent"
 listing=$(members) || die 4 "$unknown"
