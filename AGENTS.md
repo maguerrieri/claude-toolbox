@@ -422,9 +422,10 @@ plugin command answers only to `/<plugin>:<name>` (an interactive session
 says `Unknown command: /<name>`). A mod's registered command is bare too
 and needs its own name. Before adding, renaming or verifying a registration,
 read [Plugin registrations](docs/plugin-commands.md). The headless `init`
-event lists user-invocable plugin commands and skills by qualified name and
-omits skills with `user-invocable: false`. Those skills can still appear in
-the model's skill list. Test bare names directly in isolation.
+event shows qualified names for user-invocable entries from `commands/`
+and `skills/`, and bare names for mod commands. It omits skills with
+`user-invocable: false` even when the model can see them in its skill list.
+Test bare names directly in isolation.
 
 ## SKILL.md size — when to split phases into their own files
 

@@ -822,7 +822,7 @@ LAUNCH_PROMPT_EOF_<suffix>
 The briefing is text a session didn't wholly write, so it goes on stdin through a quoted
 heredoc whose delimiter carries a suffix the caller picks, never on a command line or in a
 command substitution, and a name that can carry an issue's title goes in through a variable
-read the same way (ticket-workflow's `AGENTS.md`, *Names from text in commands*, #415).
+read the same way (see [Command inputs](../../docs/command-inputs.md), #415).
 
 - **Launch** issues the session's handle, `agy-<8 hex>`, before the first turn, since
   `agy` reveals its conversation id only once that turn is under way, writes its launch
