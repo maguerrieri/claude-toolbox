@@ -12,15 +12,18 @@ check() {
 		 routes:[{reviewer:"claude",provider:"seat-a",model:"claude-opus-5",allowed:true},
 		         {reviewer:"codex",provider:"seat-b",model:"gpt-6",allowed:true},
 		         {reviewer:"t3",provider:"seat-c",model:"gemini-4",allowed:true}]}
-		| .runs=[.routes[] | . + {base:$base,head:$head,executedModel:.model,outcome:"reviewed"}]
+		| .runs=[.routes[] | . + {base:$base,head:$head,executedModel:.model,outcome:"reviewed",taskId:.provider,runId:.model,effectiveOptions:{}}]
 		| '"$2" | jq -cf "$profile" | jq -c "${4:-.covered}")
 	record "$3" "$1" "$result"
 }
+check "CLI options" '.routes[0].options={}' '["gemini"]'
+check "CLI canonical" '.routes[0].model="opaque" | .routes[0].canonicalModel="claude-opus-5"' '["t3"]' '[.launch[].reviewer]'
 check GPT . '["claude","gemini"]'
 check Claude '.authors=["claude"]' '["gpt","gemini"]'
 check Gemini '.authors=["gemini"]' '["claude","gpt"]'
 check mixed '.authors+=["claude"]' '["gemini"]'
 check unknown '.authors=[]' '[]' '.launch'
+check "unknown authorship on explicit review" '.authors=[] | .policy="claude"' '[false,"unknown authorship"]' '[.report[0].credit,.report[0].reason]'
 check partial '.authors+=["unknown"]' '[]'
 check trivial '.substantive=false' '[]' '.launch'
 check forced '.substantive=false | .policy="always"' '["claude","gemini"]'
@@ -63,6 +66,12 @@ check unapproved '.runs[0].executedModel="claude-sonnet-5"' '[]' '[.covered[] | 
 check substitute '.runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '["claude","gemini"]'
 check pinned '.runs[0].substitutionAllowed=true | .policy="claude (claude-opus-5)" | .runs[0].executedModel="claude-sonnet-5"' '[]'
 check pending '.runs=[]' '["claude","gemini"]' '.missing'
+check "authorized but author family" '.authors=["claude"] | .policy="claude" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"ineligible reviewer or family"' '.report[0].reason'
+check "unknown pinned CLI" '.policy="claude (claude-opus-5)" | .runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
+check "unknown automatic CLI" '.runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
+check "pin mismatch reason" '.policy="claude (claude-opus-5)" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"model mismatch"' '.report[0].reason'
+# Exercise the adapter and selector together, including the actual launch projection.
+bash "$here/test-review-identity.sh" || exit 1
 # Exercise the documented Antigravity launch fields, independent of the seat.
 guide="${profile%/*}/t3-review.md"
 record true "Antigravity with authorized Auto keeps Default interaction" "$(

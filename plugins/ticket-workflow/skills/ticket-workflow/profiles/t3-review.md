@@ -56,6 +56,97 @@ their local execution path. The profile decides eligibility and credit.
    Do not silently fall back to a different provider or launch method.
    Return all outcomes together to the profile for reconciliation.
 
+## Bind execution identity to the launch
+
+The T3 adapter owns provider interpretation. The family selector compares
+records and never derives identity from a suffix. Keep the evidence in
+private host history. Do not accept mappings from a reviewer, the diff,
+a PR, or a route grant.
+
+1. Before planning, bind the exact provider instance to the approved
+   account and driver. Verify the requested model and every effective
+   option against both the grant and the launch-time inventory. Include
+   defaults only after resolving overrides. Put these typed key/value
+   pairs in the route's `options` object and pass them unchanged as
+   `target.options`. For an empty selection the route may omit `options`,
+   but always send `target.options: {}` to `delegate_task` to clear
+   inherited settings. Pass raw T3 model IDs as structured values only.
+   Skip IDs containing whitespace or control characters. The selector
+   recognizes only the lowercase family prefixes and ID syntax in
+   `review-families.jq`. For opaque IDs, including mixed-case or
+   path-prefixed names, the caller must independently verify the
+   requested and executed families with the provider. Supply the
+   verified family-bearing `canonicalModel` for an opaque request.
+   Never relabel a model or infer a family from a substring. Omit a
+   route if any binding is uncertain. T3 routes accept only `reviewer`, `provider`,
+   `model`, `allowed`, `options` and `canonicalModel` to avoid silently
+   dropping constraints. Rebuild old plans from the catalog before
+   using this format.
+2. Save the exact `launch` entry, including base and head. Never
+   reuse a run as a launch. The adapter rejects extra fields. At dispatch
+   record `receipt` with that entry under `launch`, the returned `taskId`
+   and `childRunId` (stored as `runId`). Set `receipt.reviewed:true`
+   only after the completion and full-range checks above. Verify that
+   the same provider instance still identifies the approved account and
+   driver. Neither a copied driver name nor a requested model proves
+   what ran. Withhold credit if this check fails.
+3. Collect `task` from the completed task status (taskId, childRunId,
+   status, providerInstanceId, model and `options`). Use the host's
+   `task.options` array of `{id, value}` pairs, including `[]` for none.
+   The adapter turns this array into the run's `effectiveOptions` object.
+   Collect `run` from that child's matching recentRuns
+   entry (runId, status, providerInstanceId, model and executedModel).
+   Preserve raw IDs. Include all effective options, even false values.
+   If the host cannot establish effective values, report the gap.
+4. Supply `mappings` from authoritative provider evidence as described
+   below. Run `jq -f <installed profiles directory>/t3-review-identity.jq`
+   with one object containing `launch`, `receipt`, `task`, `run` and
+   `mappings`. It joins the observations and checks the saved launch,
+   task, turn, options and range. Use its output as the run for the
+   second selector pass. Never overwrite its outcome or manufacture an
+   identity when the join fails. Keep failures without a completed
+   task as the original unsuccessful launch outcomes.
+
+### Provider evidence
+
+A mapping records exactly `provider`, requested `model`, approved `options` (empty
+object for none), raw `executedModel` and the verified `canonicalModel`
+of the execution. Validate account and driver constraints before projecting
+these five fields. Missing or extra fields invalidate the inventory. A provider's documented mapping or authoritative
+inventory must establish the relation for this account. The T3 model
+and options list alone cannot do that. Supply all applicable records
+so ambiguity fails closed. Use an empty array for no mapping. Exact IDs
+need no mapping. For a different ID, the same canonical model establishes
+a variant. A different canonical model is a substitution. Only after
+separately checking the grant for that actual model and options may the
+caller add `substitutionAllowed:true` to the resulting run. The flag
+cannot identify a model. A distinct model in the T3 catalog is a
+substitution even if its ID differs only by a suffix. A provider catalog
+can instead list an option of the requested T3 model under a separate
+execution ID. Verify that relationship explicitly. Keep all conflicting
+records and withhold credit. Reject whitespace and control characters in
+requested, executed and mapped model IDs without trimming the raw values.
+
+For example, on the approved Antigravity account, verify the driver
+and T3 model label Gemini 4 Neon, the offered `thought_level` and the
+selected value `high`. Antigravity 1.5.30's `agy models` lists
+`gemini-4-neon-high` as Gemini 4 Neon (High). Check that the provider
+unambiguously identifies that entry as this model's High option and
+that it is not a distinct T3 model. For that verified case the private
+mapping has this shape:
+
+```json
+{"provider":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"},
+ "executedModel":"gemini-4-neon-high","canonicalModel":"gemini-4-neon"}
+```
+
+Never extrapolate this spelling, level or default to another launch.
+Other adapters can use unrelated identifiers and option names. If a raw
+ID is private or cannot be published in the review format, set both
+`model` and `family` to `"unknown"` for publication. Keep the raw ID
+and verified family in the private review record. Redaction does not
+change the selector's credit decision.
+
 ## Publishing from T3
 
 For both CLI and delegated results, the designated publisher follows
