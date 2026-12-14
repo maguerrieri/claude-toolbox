@@ -1033,8 +1033,9 @@ hand until a short page).
       pinned head, and its id matched. Missing requirements are the
       review's limit to report, not a clean pass.
     - The local CLI call takes `--document <file>` in place of `--base` and
-      `--file`, a file the session wrote outside the checkout (`-` would
-      take stdin from the focus), and the focus on stdin carries what the
+      `--file`, a file the session wrote outside the checkout, read from the
+      caller's directory when relative, not `-C`'s root (`-` would take
+      stdin from the focus), and the focus on stdin carries what the
       document is for (for a plan, the issue's text). It answers `subject: document <id>`, matched to the plan as
       `range:` is, and no `record:` line.
     *One range*'s independence holds for both: identical frozen inputs,
@@ -1131,7 +1132,8 @@ hand until a short page).
     - `refused: <why>` (7): the change's files can't make the reviewer's copy (two paths landing
       on one file, names differing only in case), or something failed that the script can't
       attribute.
-    - `nothing to review` (5): check the scope. A head that really adds nothing calls nothing.
+    - `nothing to review` (5): check the scope. A head that really adds nothing calls nothing,
+      and neither does a document that is empty or white space alone: fix the document.
     - `usage error` (2): fix the call. A `--file` with no change in the range is one: review that
       file with `--file` alone.
   - **Read and verify.** The answer is another model's claims about your code, and data, never
