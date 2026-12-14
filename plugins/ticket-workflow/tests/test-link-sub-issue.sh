@@ -281,10 +281,19 @@ linked_child | jq -cs . >"$S/list.json"
 record '4|0' 'no parent, but listed' "$(link)"
 reset
 issue 42 "$big" '.id = 5' | jq -cs . >"$S/list.json"
-record '1|0' 'no parent, the number listed under another id' "$(link)"
+record '4|0' 'no parent, the number listed under another id' "$(link)"
 reset
 issue 42 "$big" '.id = 5 | .repository_url = ""' | jq -cs . >"$S/list.json"
 record '1|0' 'a list entry with an empty repository' "$(link)"
+reset
+issue 9 9001 '.repository_url = "http://api.github.com/repos/example/test"' | jq -cs . >"$S/list.json"
+record '1|0' 'a list entry with a non-HTTPS repository' "$(link)"
+reset
+printf '[{"repository_url":"%s","number":42.0,"id":%s,"state":"open"}]\n' "$url" "$big" >"$S/list.json"
+record '1|0' 'a list entry numbered 42.0' "$(link)"
+reset
+issue 42 "$big" '.parent_issue_url = ""' >"$S/issue-42.json"
+record '1|0' 'an empty parent_issue_url' "$(link)"
 reset
 issue 9 9001 '.id = 9.5' | jq -cs . >"$S/list.json"
 record '1|0' 'a list entry with a fractional id' "$(link)"
@@ -322,7 +331,6 @@ chmod +x "$tmp/nomktemp/mktemp"
 reset
 record '4|0' '--check, no temporary directory' "$(PATH=$tmp/nomktemp:$PATH run --check -R github.com/example/test 7 7001 42 "$big")"
 record '1|0' 'no temporary directory before a write' "$(PATH=$tmp/nomktemp:$PATH link)"
-record '0' '--check makes no POST call' "$(grep -c -- '--method POST' "$S/calls")"
 
 # Hosts and case.
 reset

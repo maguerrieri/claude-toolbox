@@ -44,7 +44,7 @@ ISSUE_BODY_EOF_<suffix>
 - Replace `<suffix>` with a few letters and digits you pick as you write the command, the same in both places, as START Step 2's *Values from text* says for any heredoc that can carry text this session didn't write: a body line that is exactly the delimiter would end the heredoc early and run every line after it, and a body that quotes an issue, a comment or a finding could carry one planted on purpose.
 - Don't also pipe into the command: under zsh, which runs these commands, a pipe and a heredoc on one command both feed stdin and are concatenated (`multios`).
 - `--label` is best-effort: it errors if the label doesn't exist in the repo (`gh` doesn't create labels on the fly) — retry without it rather than failing the CREATE.
-- **Supervised T3:** file with the host's `create_issue` tool instead, which takes the title, body and labels as values, with no command line. Pass the verified repository as its `scope` and the verified project, and only labels a fresh read shows exist. Check that the returned issue is in that repository, then pin its number and id through `FETCH`. Use the command above only when the host has no `create_issue` tool, deferred tools included, or it can't file in that repository. A `create_issue` call that fails or returns no issue is an uncertain write: reconcile it under t3-dispatch.md's File once, never by filing again. On that fallback a harness that approves commands by rule may prompt for the heredoc.
+- **Supervised T3:** file with the host's `create_issue` tool instead, which takes the title, body and labels as values, with no command line. Pass the verified repository as its `scope` and the verified project, and only labels a fresh read shows exist. Check that the returned issue is in that repository, then pin its number and id through `FETCH`. Use the command above only when the host has no `create_issue` tool, deferred tools included, or it can't file in that repository. A `create_issue` call that fails or returns no issue is an uncertain write: reconcile it under t3-dispatch.md's File once, never by filing again. The fallback follows the same rules: only labels that exist, the same checks and `FETCH`, and a failed create reconciled, never retried without its label. On that fallback a harness that approves commands by rule may prompt for the heredoc.
 - On success `gh issue create` prints the new issue's URL; the trailing path segment is the number (`…/issues/57` → `57`). Return that number — it's the `<n>` every other op consumes.
 
 ## START(id)  — mark in-progress (optional, light)
@@ -111,7 +111,8 @@ Exit 0 stands in for t3-dispatch.md's FETCH and EPIC_CHILDREN reads
 after linking. After exit 4 run the same command with `--check` before
 `-R`, never the write again: it makes the same reads and writes nothing.
 It exits 0 when linked, 6 when the child has no parent and the list
-doesn't hold it, 4 when a read can't settle it, and as above otherwise.
+doesn't hold it, 4 when a read or check can't settle it (never 1), and
+2, 3 or 5 as above.
 Exit 6 shows only that the link is absent now, not that the write was
 refused: retry only once File once's reconciliation shows it wasn't
 accepted.
