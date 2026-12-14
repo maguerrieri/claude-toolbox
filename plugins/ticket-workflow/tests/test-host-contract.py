@@ -636,14 +636,20 @@ class HostContract(unittest.TestCase):
                 facts.add("prefix")
             self.assertEqual(decide(doc, "Entry facts", facts), expected)
 
-        upward = "record coordinator authorized verified".split()
-        self.assertEqual(decide(doc, "Upward report", upward), "report")
-        self.assertEqual(decide(doc, "Upward report", upward + ["uncertain"]), "local")
-        for action, facts in [("report", upward), ("reconcile", upward[1:] + ["duplicate", "pending"])]:
-            self.assertEqual(decide(doc, "Upward report", facts), action)
-            for missing in facts:
-                expected = "local" if missing in ("authorized", "verified") else "retain"
-                self.assertEqual(decide(doc, "Upward report", set(facts) - {missing}), expected)
+        saved = "record coordinator authorized verified".split()
+        for state, expected in [("unsent", "report"), ("pending", "reconcile"),
+                                ("uncertain", "local"), ("unsent pending", "local")]:
+            facts = saved + state.split()
+            self.assertEqual(decide(doc, "Upward report", facts), expected)
+            for missing in ("authorized", "verified"):
+                self.assertEqual(decide(doc, "Upward report", set(facts) - {missing}), "local")
+        self.assertEqual(decide(doc, "Upward report", saved[1:] + ["unsent"]), "retain")
+        local = "approved member epic issue launched child noPR local evidence localComplete".split()
+        self.assertEqual(decide(doc, "Child facts", local), "verify")
+        for missing in local:
+            self.assertEqual(decide(doc, "Child facts", set(local) - {missing}), "flag")
+        self.assertEqual(decide(doc, "PR facts", "local complete noPR evidence".split()), "local complete")
+        self.assertEqual(decide(doc, "PR facts", "local complete noPR ready".split()), "blocked")
         self.assertIn("unit <ordinal> blocked", doc)
         pending = "epic approved ordinal pending evidence".split()
         self.assertEqual(decide(doc, "Unit blocker", pending), "verify")

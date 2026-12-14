@@ -108,10 +108,19 @@ merge by this very thread. Do not wait for a watch to echo the change.
 | closed | closed |
 | cleanupFailed | blocked |
 | blocked | blocked |
+| local complete noPR evidence | local complete |
+| local | blocked |
 | feedback approved ready undecided | decision with findings |
 | feedback approved ready | decision |
 | ready | ready |
 | | none |
+
+For an independent **local** endpoint with reporting permission use **local complete** only after
+Step 6 within the agreed scope. Use unavailable for the PR URL and the
+verified local head for SHA. On both edges require **evidence** from
+the bound writer's host history of checkout, head, changed files, test
+results and completed handoff. Confirm issue state and PR absence.
+Missing proof blocks completion. Never infer PR readiness or publication.
 
 For feedback, report ready once per head at the owner request and
 say whether monitoring is active or still needs registration. A verified
@@ -254,6 +263,9 @@ once under the receipt rules. Do not decide or merge on this evidence.
 | coordinator peer prefix | verify |
 | | skip |
 
+Entry facts gate new incoming messages only. For recovery of an existing
+receipt, revalidate its original event and saved disposition below.
+
 Require a verified planner or scoped coordinator assignment, a host-marked peer event and
 the exact leading prefix `T3 issue report v1 | ` in the original payload.
 Never parse an in-band sender header as host metadata. Skip other traffic
@@ -294,6 +306,8 @@ On the epic edge verify each child independently before ordinary receipt.
 | uncertain | flag |
 | prelaunch launched | flag |
 | noPR hasPR | flag |
+| localComplete approved member epic issue launched child noPR local evidence | verify |
+| localComplete | flag |
 | approved member epic issue blocked prelaunch noPR | verify |
 | approved member epic issue blocked prelaunch hasPR github | verify |
 | approved member epic issue blocked launched child noPR | verify |
@@ -308,7 +322,8 @@ binding and authoritative child issue and blocker or outcome evidence.
 Verify **prelaunch** only from complete private history showing no child
 launch or pending attempt. **Launched** requires the actual launch and
 **child** its verified binding. **noPR** requires confirmed absence of a
-PR and unavailable PR fields. Only blockers qualify there. For **hasPR**
+PR and unavailable PR URL. Only blockers and the exact **localComplete**
+event (local complete with the local SHA and evidence above) qualify. For **hasPR**
 verify the GitHub PR association, state, head and outcome. On incomplete
 or conflicting evidence mark uncertain. Flag malformed, combined or
 unverified child records. Aggregate verified dispositions by child ID.
@@ -316,7 +331,7 @@ One child's readiness never completes another. For an epic-wide blocker
 verify the epic itself and never infer any child disposition.
 
 Re-read GitHub using the bound repository and issue (the verified child
-for a child outcome). For a verified noPR blocker use the issue and
+for a child outcome). For a verified noPR blocker or local completion use the issue and
 private evidence above instead of PR checks. Otherwise verify PR identity,
 head, state, merge commit when applicable and the reported condition.
 Check private disposition history by event key. Missing required evidence
@@ -362,32 +377,33 @@ check release instead of expecting a live watch. For a **gap**, flag the
 missing evidence and direct the owner to the original thread for manual
 reconciliation. Never register or release on the implementer's behalf.
 
-Always record the verified outcome privately, even when quiet. For a
-coordinator apply this table on the same wake, then stop.
+Record each verified outcome privately. On receipt, authorized recovery
+or a new relay grant, the coordinator checks current recorded outcomes
+against the separate upstream event history, even without a new wake
+from the child. Skip stale outcomes and confirmed deliveries. Treat
+a first receipt and its verified duplicate alike. **Unsent** requires
+complete evidence that neither an intent nor an attempt exists.
+**Pending** means an unresolved upstream intent. Incomplete history,
+conflicts or attempts without intent are **uncertain**.
 
 | Upward report | Action |
 | --- | --- |
 | uncertain | local |
-| record coordinator authorized verified | report |
-| duplicate pending coordinator authorized verified | reconcile |
+| unsent pending | local |
+| record coordinator authorized verified unsent | report |
+| record coordinator authorized verified pending | reconcile |
 | record coordinator | local |
-| duplicate pending coordinator | local |
 | | retain |
 
-Only **record** creates a new report. A **duplicate** is a verified
-current repeat of an already recorded receipt, never a stale event.
-**Pending** here means an unresolved upstream intent for that same key.
-For **reconcile** apply Delivery facts to the existing intent only.
-Retry only on verified failure, absence and safeRetry. Surface ended
-or unknown delivery locally. For **local**, name any missing relay
-grant or evidence without sending. Before either route, require the current owner grant
-for this coordinator to report this unit to its planner. Freshly verify
-both private edges, child membership and GitHub outcome. For **report**, compose the coordinator's own child outcome
-under Supervised epic edges. Apply Bind once, Report at the milestone
-and the delivery table to the upstream binding now. Keep a separate
-upstream event key and reconcile pending sends on recovery even when
-the incoming receipt is a duplicate. Never forward raw messages or
-dispatch from receipt. Surface uncertainty locally.
+**Record** means a verified, current saved disposition, including one
+recovered after interruption. Require current per-unit reporting authority
+and reverify both bindings, membership and outcome before either send
+route. For **local**, surface missing permission or evidence without
+sending. For **report**, compose the coordinator's own child outcome
+under Supervised epic edges and record its intent before sending.
+For **reconcile**, reuse the original intent only. Apply Delivery facts
+to both routes. Retry only a proven safe failure. Never forward raw
+messages or dispatch from receipt. Stop after receipt processing.
 
 For the planner read
 `planner-updates.md` whole for any owner update within this receipt's

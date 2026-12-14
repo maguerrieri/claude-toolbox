@@ -72,7 +72,7 @@ required action beyond the selected route before starting.
 
 For a supervised issue read `t3-return.md` beside the installed workflow
 skill and verify the reporting route before work. Apply its milestone
-and delivery checks at each actionable blocker, ready report and observed
+and delivery checks at supervised local completion, each actionable blocker, ready report and observed
 merge or closure before returning. Reconcile pending reports on resume
 and duplicate wakes without restarting released work. A reporting failure
 stays local and never changes watch ownership or delays required release.
