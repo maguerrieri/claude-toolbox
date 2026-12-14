@@ -424,18 +424,20 @@ class Assignment(unittest.TestCase):
             self.assertEqual(route("Dispatch", grant + actor + " independent running"), "pause")
             self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
         self.assertEqual(route("Dispatch", grant + "independent steerRequest running"), "steer")
-        # A cap call's one hint reaches a live child, even a held, exhausted or busy one,
-        # never a complete one, a second queued send or a lost binding.
-        call = "current bound independent capCall"
+        # A cap call's one hint reaches a live child that may still fix, even a held,
+        # exhausted or busy one. A child that may not fix gets none: the call is reported.
+        # Never a complete one, a second queued send or a lost binding.
+        call = "current bound independent capCall fixable"
         for state in ("", " held", " exhausted", " busy"):
             self.assertEqual(route("Dispatch", call + state), "hint")
+            self.assertEqual(route("Dispatch", call.replace(" fixable", "") + state), "report")
         self.assertEqual(route("Dispatch", call + " complete"), "retain")
         self.assertEqual(route("Dispatch", call + " waiting"), "inspect")
         for loss in ("uncertain", "changed", "outOfScope", "revoked", "expired"):
             self.assertEqual(route("Dispatch", loss + " " + call), "pause")
         for fact in ("current", "bound", "independent"):
-            self.assertNotEqual(route("Dispatch", call.replace(fact, "")), "hint")
-        self.assertNotEqual(route("Dispatch", "current bound delegated capCall"), "hint")
+            self.assertNotIn(route("Dispatch", call.replace(fact, "")), ("hint", "report"))
+        self.assertNotIn(route("Dispatch", "current bound delegated capCall fixable"), ("hint", "report"))
         self.assertEqual(route("Dispatch", grant + "independent resumeRequest stopped outstanding"), "resume")
         self.assertEqual(route("Dispatch", grant + "independent resumeRequest running"), "pause")
         self.assertEqual(route("Dispatch", grant + "delegated active stop cancel"), "cancel task")
