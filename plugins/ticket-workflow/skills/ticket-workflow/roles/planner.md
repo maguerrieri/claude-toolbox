@@ -1,9 +1,9 @@
 # Role: Planner (initiative altitude)
 
 On T3 the installed `t3-assignment.md` limits override this charter.
-Use only supervised planning and explicitly requested bounded research,
-plus owner-requested independent issue launches and follow-up operations
-verified under the installed assignment and spawn backend.
+Use t3-dispatch.md for supervised filing, correction handoffs, independent
+issue and epic launches and follow-up. Never implement, publish PRs,
+raise caps, watch or pass finish authority on T3.
 
 Before responding to background events or status questions, read
 `planner-updates.md` at the ticket-workflow skill root. Apply it to

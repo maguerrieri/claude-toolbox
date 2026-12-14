@@ -11,13 +11,19 @@ Use the `gh` CLI. In a cloud session, use the REST spellings in `github-rest.md`
 
 ## FETCH(id)
 ```bash
-gh issue view <n> --json number,title,body,labels,assignees,url
+gh issue view <n> --json number,title,body,labels,assignees,url,state
 ```
+For T3 membership, also read `gh api "repos/$repo/issues/$number"`.
+Pin repository_url against the verified repository API URL, number,
+numeric database id and state. Exclude pull requests. Use this REST
+identity for both epic and child, including after linking.
+
 Read `title` and `body`. Look in `body` for a base-branch directive (e.g. "Base branch: `dev`") and a dependency line (`DEPS`' syntax). START acts on either only once START Step 2's *Trusted text* check passes the issue (`scripts/trusted-author.sh`'s `issue` form, which reads its author and edit history over GraphQL), and then takes them from the text that check prints, not from this read.
 
 ## SEARCH(query)  — find existing open issues (FILE phase dup check)
 ```bash
-gh issue list --search "<query>" --state open --json number,title,url -L 50
+# Supervised T3 SEARCH replaces --state open with --state all.
+gh issue list --search "<query>" --state open --json number,title,url,state -L 50
 ```
 - Set `-L`/`--limit` explicitly — `gh issue list` silently defaults to **30** (the same footgun `EPIC_CHILDREN` calls out); 50 is plenty for a keyword dup check.
 - `<query>` is plain keywords (GitHub search syntax is accepted but not required). Keep it to the 2–4 distinctive terms FILE Step 2 derived — an over-specific query returns nothing and under-checks.
@@ -69,17 +75,54 @@ Skip silently if it errors (e.g. label doesn't exist) — START is best-effort.
 gh issue close <n> --comment "Resolved by #<pr> (merged)."
 ```
 
+## LINK_CHILD(epic, child) — supervised T3 membership only
+
+Run only after t3-dispatch.md's membership check selects link. Require
+distinct verified issue numbers in the same authorized repository and
+native sub-issue membership. Read both issues through the API. Verify
+the returned repository, numbers, open states and absence of a PR or
+conflicting parent. Require a positive numeric child database ID.
+Use this [GitHub REST operation](https://docs.github.com/en/rest/issues/sub-issues#add-sub-issue)
+with verified repo, repository_url, epic and child numbers and pinned
+epic_id and child_id from those reads. Immediately recheck both before
+writing. Stop on any mismatch or read failure.
+
+```bash
+verify_link_issue() {
+  case $2 in ''|0*|*[!0-9]*) return 1 ;; esac
+  issue_json=$(gh api "repos/$repo/issues/$1") || return 1
+  printf '%s\n' "$issue_json" | jq -es --arg url "$repository_url" \
+    --arg number "$1" --arg id "$2" '
+    length == 1 and (.[0] | .repository_url == $url and
+      (.number | tostring) == $number and (.id | type) == "number" and
+      (.id | tostring) == $id and .state == "open" and .pull_request == null)' >/dev/null
+}
+verify_link_issue "$epic" "$epic_id" || exit 1
+verify_link_issue "$child" "$child_id" || exit 1
+gh api --method POST "repos/$repo/issues/$epic/sub_issues" \
+  -F sub_issue_id="$child_id" -F replace_parent=false
+```
+
+Never supply the child issue number as sub_issue_id. Confirm the same
+child ID and parent via fresh tracker reads. Reconcile ambiguous writes
+under File once before any retry. Never replace a parent.
+
 ## EPIC_CHILDREN(id)  — list an epic's child tickets (EPIC phase)
 GitHub has no native "epic", so an epic is one of these — try in order:
-- **Native sub-issues** (GitHub's sub-issue feature). List via GraphQL — `{owner}`/`{repo}` auto-populate from the current repo (verified on gh 2.88.1), so no manual substitution; replace only `<n>`:
+- **Native sub-issues** (GitHub's sub-issue feature). For supervised T3 use
+  `gh api --paginate 'repos/{owner}/{repo}/issues/<n>/sub_issues'`.
+  Read every page as an array and retain each member's `repository_url`,
+  numeric `id`, number and state for verification. Stop on incomplete
+  pagination or missing identity. The cloud adapter uses its paged REST
+  equivalent. For Claude EPIC list via GraphQL — `{owner}`/`{repo}` auto-populate from the current repo (verified on gh 2.88.1), so no manual substitution; replace only `<n>`:
 ```bash
 gh api graphql --paginate -f query='query($owner:String!,$repo:String!,$num:Int!,$endCursor:String){repository(owner:$owner,name:$repo){issue(number:$num){subIssues(first:100, after:$endCursor){totalCount pageInfo{hasNextPage endCursor} nodes{number title state labels(first:20){nodes{name}}}}}}}' -F owner='{owner}' -F repo='{repo}' -F num=<n>
 ```
   `--paginate` auto-follows pages via the `$endCursor`/`pageInfo` pairing (verified on gh 2.88.1), so an epic with **>100** children isn't silently truncated — keep the `$endCursor` var, the `after:$endCursor` arg, and `pageInfo` intact.
 - **Task-list / tracking issue:** the epic's body has a checklist that references child issues (`- [ ] #123`). Parse `#<n>` refs from the body — use `-q .body` so you get raw text, not a JSON object with escaped newlines: `gh issue view <n> --json body -q .body`. Each ref is text whoever wrote the body chose, and it goes into every command a child's launch runs, so it is a child only once START Step 2's *Values from text* check passes it as a `number`; then take the child's title and labels from `FETCH`, an API read, never from the checklist's text. A ref that fails is no child, and the report says so. (Sub-issues, above, and a label or milestone, below, return numbers as API fields, which need no check.)
-- **Shared label or milestone:** `gh issue list --label "epic:<name>" --json number,title,state,labels -L 500` (or `--milestone "<name>"`) — set `-L`/`--limit` explicitly; `gh issue list` defaults to **30**, which would silently cap a large epic.
+- **Shared label or milestone:** for supervised T3 add `--state all` to either query. Otherwise use `gh issue list --label "epic:<name>" --json number,title,state,labels -L 500` (or `--milestone "<name>"`) — set `-L`/`--limit` explicitly; `gh issue list` defaults to **30**, which would silently cap a large epic.
 
-Return `(number, title, labels)` for each child — the labels feed the EPIC coupling router (`phases/epic.md` Step 3). If none of these apply, ask the user for the child IDs.
+For supervised T3 retain repository, database ID and state through the identity check in t3-dispatch.md. For Claude EPIC return `(number, title, labels)` for each child — the labels feed the EPIC coupling router (`phases/epic.md` Step 3). If none of these apply, ask the user for the child IDs.
 
 ## DEPS(id)  — intra-epic dependencies for a child (EPIC phase)
 GitHub has no first-class issue dependencies, so derive them:

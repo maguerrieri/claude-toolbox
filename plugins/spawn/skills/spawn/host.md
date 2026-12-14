@@ -1,6 +1,6 @@
 <!-- Generated from plugins/ticket-workflow/skills/ticket-workflow/host.md by python3 .github/scripts/generate-spawn-host.py. -->
 
-# Workflow host contract v6
+# Workflow host contract v7
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
@@ -51,8 +51,11 @@ check and direct standalone FILE where the entry offers them. On T3
 it also allows supervised role inspection and bounded delegation through
 the installed spawn backend. Only an independent user request or a generic
 helper's verified original parent task grant can authorize delegation.
-For one existing issue use only supervised START, including its explicit
-same-issue writer handoff. Only the foreground implementer owns review.
+For one existing issue use supervised START, including the implementer's
+same-issue writer handoff or the planner's local-only correction under
+t3-dispatch.md. The owner's specific correction request can authorize
+that bounded task where the host permits. Only the foreground implementer
+owns PR review.
 
 On T3 entry and recovery (resume, compaction, wake or follow-up), before
 any effect, check trusted thread and task history for applicable assignments.
@@ -65,7 +68,8 @@ generic spawn or FILE to bypass a restriction. Unassigned generic spawn
 needs no workflow install.
 
 Only the installed spawn backend may launch an explicitly owner-requested
-independent thread. Issue launches require a verified foreground planner,
+independent thread. Read t3-dispatch.md for supervised filing, local corrections and epic orchestration.
+Issue launches require a verified foreground planner or scoped coordinator,
 one existing issue per thread and the private return binding.
 The foreground implementer owns the sole PR watch, including after a
 delegate returns. Release at review handoff unless assigned to feedback or landing.
@@ -95,6 +99,7 @@ operation that needs it.
 | Resource | Required path |
 | --- | --- |
 | workflow | {S}/SKILL.md |
+| dispatch | {S}/t3-dispatch.md |
 | assignment | {S}/t3-assignment.md |
 | supervised START | {S}/phases/t3-start.md |
 | spawn | {B}/SKILL.md |

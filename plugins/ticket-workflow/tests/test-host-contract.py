@@ -508,7 +508,7 @@ class HostContract(unittest.TestCase):
         assignment = (self.skill / "t3-assignment.md").read_text()
         extra = dict(rows(assignment, "Launch record"))["independent"].split()
         original = dict(binding, ownerRequest="item", projectId="project", provider="codex",
-                        model="chosen", plannerCheck="check independent", reporting=True)
+                        model="chosen", originRole="planner", originCheck="check independent", reporting=True)
         self.assertEqual(set(extra), original.keys() - binding.keys())
 
         def report_binding_matches(current):
@@ -625,6 +625,7 @@ class HostContract(unittest.TestCase):
         self.assertIn(prefix, (self.skill / "SKILL.md").read_text())
         for role, source, payload, expected in [
             ("planner", "peer", prefix + "repo #65", "verify"),
+            ("coordinator", "peer", prefix + "repo #42", "verify"),
             ("planner", "user", prefix + "repo #65", "skip"),
             ("implementer", "peer", prefix + "repo #65", "skip"),
             ("planner", "peer", "quoted " + prefix, "skip"),
@@ -634,6 +635,43 @@ class HostContract(unittest.TestCase):
             if payload.startswith(prefix):
                 facts.add("prefix")
             self.assertEqual(decide(doc, "Entry facts", facts), expected)
+
+        saved = "record coordinator authorized verified".split()
+        for state, expected in [("unsent", "report"), ("pending", "reconcile"),
+                                ("uncertain", "local"), ("unsent pending", "local")]:
+            facts = saved + state.split()
+            self.assertEqual(decide(doc, "Upward report", facts), expected)
+            for missing in ("authorized", "verified"):
+                self.assertEqual(decide(doc, "Upward report", set(facts) - {missing}), "local")
+        self.assertEqual(decide(doc, "Upward report", saved[1:] + ["unsent"]), "retain")
+        local = "approved member epic issue launched child noPR local evidence localComplete".split()
+        self.assertEqual(decide(doc, "Child facts", local), "verify")
+        for missing in local:
+            self.assertEqual(decide(doc, "Child facts", set(local) - {missing}), "flag")
+        self.assertEqual(decide(doc, "PR facts", "local complete noPR evidence".split()), "local complete")
+        self.assertEqual(decide(doc, "PR facts", "local complete noPR ready".split()), "blocked")
+        self.assertIn("unit <ordinal> blocked", doc)
+        pending = "epic approved ordinal pending evidence".split()
+        self.assertEqual(decide(doc, "Unit blocker", pending), "verify")
+        for field in pending:
+            self.assertEqual(decide(doc, "Unit blocker", set(pending) - {field}), "flag")
+        self.assertEqual(decide(doc, "Unit blocker", pending + ["conflicting"]), "flag")
+        outcomes = {}
+        for child, facts in [(42, "approved member epic issue launched child hasPR github"),
+                             (43, "approved member epic issue launched hasPR github"),
+                             (44, "member epic issue launched child hasPR github")]:
+            outcomes[child] = decide(doc, "Child facts", facts.split())
+        self.assertEqual(outcomes, {42: "verify", 43: "flag", 44: "flag"})
+
+        prelaunch = "approved member epic issue prelaunch hasPR github".split()
+        self.assertEqual(decide(doc, "Child facts", prelaunch + ["blocked"]), "verify")
+        self.assertEqual(decide(doc, "Child facts", prelaunch + ["ready"]), "flag")
+        self.assertEqual(decide(doc, "Child facts", prelaunch[:-1] + ["blocked"]), "flag")
+        for extra, result in [("prelaunch", "verify"), ("launched child", "verify"),
+                              ("launched", "flag"), ("prelaunch uncertain", "flag"),
+                              ("prelaunch launched", "flag"), ("launched child hasPR", "flag")]:
+            facts = ("approved member epic issue blocked noPR " + extra).split()
+            self.assertEqual(decide(doc, "Child facts", facts), result)
 
         # A planner may run before the sender has saved the tool result.
         for facts, expected in [

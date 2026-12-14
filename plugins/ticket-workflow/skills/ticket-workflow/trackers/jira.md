@@ -50,6 +50,22 @@ own work config, not here.
 - Transition the issue to its resolved/done state via the Jira MCP/CLI. Add fix version / resolution per the project's conventions if required.
 - If a Jira automation already closes on merge, just verify the state.
 
+## LINK_CHILD(epic, child) — supervised T3 membership only
+
+Use only after t3-dispatch.md's link decision. Require verified distinct
+keys in the assigned project, an epic parent, an eligible child with
+no conflicting parent and authority to edit that relationship. Inspect
+the site's [edit metadata](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-editmeta-get).
+Require an authorized Jira adapter that can preserve concurrent changes
+and prevent reparenting. Otherwise report a unit blocker for manual linking.
+
+Use the adapter's edit issue operation on the child with only
+`{"fields":{"parent":{"key":"<epic-key>"}}}` where parent is supported.
+For a legacy Epic Link field use its verified editable custom field ID
+and the epic key as the string value. Never guess a field ID or send
+both. Re-read the child and EPIC_CHILDREN before mapping. Reconcile
+any uncertain write under File once before retrying.
+
 ## EPIC_CHILDREN(id)  — list an epic's child tickets (EPIC phase)
 Jira epics are first-class. `<EPIC-ID>` is the **key** (e.g. `ABC-40`), not a numeric id.
 - Via the Jira MCP/CLI, list issues whose Epic Link / parent is `<EPIC-ID>`:

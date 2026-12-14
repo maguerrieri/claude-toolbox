@@ -1,6 +1,9 @@
 """Exercise installed assignment tables offline. These are not runtime guards."""
+import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -21,12 +24,13 @@ class Assignment(unittest.TestCase):
         skill = (entry.parent / ref).resolve(strict=True)
         self.assertEqual(skill.parent, plugin / "skills/ticket-workflow")
         self.doc = skill.read_text()
+        self.dispatch = (skill.parent / "t3-dispatch.md").read_text()
         self.entry = (skill.parent / "SKILL.md").read_text()
         self.phase = (skill.parent / "phases/t3-start.md").read_text()
         spawn = Path(tmp.name) / "separate spawn"
         shutil.copytree(Path(__file__).resolve().parents[2] / "spawn", spawn)
         self.backend = (spawn / "skills/spawn/backends/t3.md").read_text()
-        for role in ("planner", "implementer"):
+        for role in ("planner", "epic-coordinator", "implementer"):
             charter = f"roles/{role}.md"
             self.assertIn("S/" + charter, self.doc)
             self.assertTrue((skill.parent / charter).is_file())
@@ -46,14 +50,30 @@ class Assignment(unittest.TestCase):
         return [[cell.strip() for cell in line.strip("|").split("|")]
                 for line in table.splitlines()[2:]]
 
-    def decide(self, original, current, operation):
+    def decide(self, original, current, operation, reservation=None):
         source = current["source"]
         matches = all(current.get(key) and current[key] == original.get(key)
                       for applies, fields in self.rows("Applies to")
                       if applies in ("both", source, current["role"]) for key in fields.split())
-        if original.get("launch") or current.get("launch"):
-            allowed = dict(self.rows("Launch source"))["independent"].split()
+        if source == "delegated" and current.get("parentRole") == "planner":
+            transfer = [current.get(key) for key in
+                        ("parentRole", "parentDelivery", "writerTransfer", "delivery")]
+            reservation = reservation or {}
+            matches = (matches and reservation.get("threadId") == current.get("parentThreadId")
+                       and reservation.get("endpoint") == current.get("parentDelivery")
+                       and all(reservation.get(k) and reservation[k] == current.get(k)
+                               for k in ("projectId", "repository", "checkout", "branch", "cleanupOwner", "issue")))
+            matches = matches and transfer in self.rows("Correction parent")
+        if original.get("launch") or current.get("launch") or current["role"] == "epic-coordinator":
+            allowed = dict(self.rows("Launch target")).get(current["role"], "").split()
             fields = dict(self.rows("Launch record"))["independent"].split()
+            edge = [current.get("originRole"), current["role"], current.get("originCheck")]
+            matches = matches and edge in self.rows("Origin role")
+            if current.get("originRole") == "epic-coordinator":
+                allowed = ["local", "review"]
+                fields += dict(self.rows("Upstream"))["epic-coordinator"].split()
+                matches = (matches and current.get("plannerCheck") == "check epic"
+                           and current.get("unitMap", {}).get(current.get("unit")) == current.get("mappedIssue") == current.get("issue"))
             matches = (matches and original.get("launch") == current.get("launch") == "independent"
                        and current.get("originEnvironmentId") == current["environmentId"]
                        and current.get("delivery") in allowed and all(
@@ -68,10 +88,235 @@ class Assignment(unittest.TestCase):
                 return result
         self.fail(facts)
 
+    def test_github_issue_identity(self):
+        skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
+        github = (skill / "trackers/github.md").read_text()
+        rest = (skill / "github-rest.md").read_text()
+        children = github.split("## EPIC_CHILDREN", 1)[1].split("## DEPS", 1)[0]
+        self.assertNotIn("databaseId", children + self.dispatch)
+        self.assertIn("gh api --paginate 'repos/{owner}/{repo}/issues/<n>/sub_issues'", children)
+        fetch = rest.split("**`FETCH`**", 1)[1].split("--jq '", 1)[1].split("'", 1)[0]
+        members = rest.split("/sub_issues' | jq -c '", 1)[1].split("'", 1)[0]
+        issue = dict(repository_url="https://api.github.com/repos/example/test",
+                     number=42, id=4294967297, state="open", labels=[], assignees=[])
+        for query, data in [(fetch, issue), (members, [issue])]:
+            result = subprocess.run(["jq", "-e", query], input=json.dumps(data),
+                                    text=True, capture_output=True, check=True)
+            record = json.loads(result.stdout)
+            for key in ("repository_url", "number", "id", "state"):
+                self.assertEqual(record[key], issue[key])
+        pr = dict(issue, pull_request={"url": "https://api.github.com/repos/example/test/pulls/42"})
+        rejected = subprocess.run(["jq", "-e", fetch], input=json.dumps(pr),
+                                  text=True, capture_output=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertEqual(rejected.stdout, "")
+
+    def test_link_adapters(self):
+        skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
+        for name in ("trackers/github.md", "trackers/jira.md", "github-rest.md"):
+            self.assertIn("LINK_CHILD", (skill / name).read_text())
+        github = (skill / "trackers/github.md").read_text()
+        rest = (skill / "github-rest.md").read_text()
+        self.assertIn("repository_url, id, number, title, state", rest)
+        for doc, commands in [(github, ("gh issue view <n> --json", "gh issue list --search")),
+                              (rest, ("{number, title, state, id", "{number, title, state, url"))]:
+            for command in commands:
+                self.assertIn("state", next(line.split("--json ")[-1] for line in doc.splitlines() if command in line))
+        link = github.split("## LINK_CHILD", 1)[1].split("## EPIC_CHILDREN", 1)[0]
+        command = link.split("```bash\n", 1)[1].split("```", 1)[0]
+        stub = """
+repo=example/test
+repository_url=https://api.github.com/repos/example/test
+child=42
+epic=7
+epic_id=7001
+gh() {
+    case "$*" in
+        "api repos/example/test/issues/7") echo "$parent_json" ;;
+        "api repos/example/test/issues/42") echo "$child_json" ;;
+        *) echo "$*" ;;
+    esac
+}
+"""
+        issue = dict(repository_url="https://api.github.com/repos/example/test",
+                     number=42, id=4294967297, state="open")
+        parent = dict(issue, number=7, id=7001)
+        for change in ({}, {"id": 123}, {"repository_url": "other"}, {"number": 41},
+                       {"state": "closed"}, {"pull_request": {}}, {"id": None}):
+            for target in ("parent_json", "child_json"):
+                env = dict(parent_json=json.dumps(parent), child_json=json.dumps(issue),
+                           child_id=str(issue["id"]), PATH=os.environ["PATH"])
+                env[target] = json.dumps(dict(json.loads(env[target]), **change))
+                result = subprocess.run(["/bin/bash", "-c", stub + command],
+                                        env=env, capture_output=True, text=True)
+                if change:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.strip(),
+                                     "api --method POST repos/example/test/issues/7/sub_issues "
+                                     "-F sub_issue_id=4294967297 -F replace_parent=false")
+
+        for invalid in ("0", "42x", "null", "", "12\n34"):
+            env.update(child_id=invalid, parent_json=json.dumps(parent), child_json=json.dumps(issue))
+            result = subprocess.run(["/bin/bash", "-c", stub + command],
+                                    env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
+
+    def test_description_limit(self):
+        description = self.entry.split("description: >-\n", 1)[1].split("\n---", 1)[0]
+        folded = " ".join(line.strip() for line in description.splitlines())
+        self.assertLessEqual(len(folded), 1024)
+        for trigger in ("coordinator sessions", "status", "steer", "resume", "stop", "cancel"):
+            self.assertIn(trigger, folded)
+        self.assertIn("T3 planner or epic coordinator", folded)
+
+    def test_orchestration(self):
+        epic = dict(self.plan, role="epic-coordinator", epic=7, units="42 43",
+                    origin="planner", mandate="owner", launchRecord="launch",
+                    launch="independent", delivery="coordination", originEnvironmentId="local",
+                    ownerRequest="request", projectId="project", provider="claude",
+                    model="chosen", originRole="planner", originCheck="check epic", reporting=True)
+        for key in ("launch", "delivery", "originCheck", "reporting"):
+            invalid = dict(epic, **{key: None})
+            self.assertEqual(self.decide(invalid, invalid, "coordinate"), "refuse")
+        for endpoint in (None, "local", "review", "landing"):
+            invalid = dict(epic, delivery=endpoint)
+            self.assertEqual(self.decide(invalid, invalid, "coordinate"), "refuse")
+            self.assertEqual(self.decide(invalid, epic, "coordinate"), "refuse")
+        self.assertEqual(self.decide(epic, epic, "coordinate"), "check epic scope")
+        self.assertIn("**Check epic scope**", self.dispatch)
+        for actor in (self.plan, epic):
+            self.assertEqual(self.decide(actor, actor, "file"), "check file")
+            for action in ("launch", "steer", "resume", "stop"):
+                self.assertEqual(self.decide(actor, actor, action + "-independent"),
+                                 "check independent")
+            for action in ("edit", "deliver", "land", "watch"):
+                self.assertEqual(self.decide(actor, actor, action), "refuse")
+        self.assertEqual(self.decide(self.plan, self.plan, "launch-coordinator"), "check epic")
+        self.assertEqual(self.decide(epic, epic, "cancel-helper"), "refuse")
+        self.assertEqual(self.decide(epic, epic, "launch-coordinator"), "refuse")
+        for key in "epic units origin mandate launchRecord".split():
+            self.assertEqual(self.decide(epic, dict(epic, **{key: "other"}), "file"), "refuse")
+
+    def test_correction_receipt(self):
+        self.assertEqual(self.decide(self.plan, self.plan, "correct-local"), "check correction")
+        self.assertEqual(self.decide(self.plan, self.plan, "cancel-correction"), "check cancellation")
+        self.assertEqual(self.decide(self.task, self.task, "cancel-correction"), "refuse")
+        reservation = dict(self.plan, branch="feature", endpoint="local", issue=485,
+                           cleanupOwner="host", limits="exclusive local correction")
+        task = dict(self.task, parentRole="planner", parentThreadId=self.plan["threadId"],
+                    parentDelivery="local")
+        self.assertEqual(self.decide(task, task, "local", reservation), "local")
+        for field in ("cleanupOwner", "branch", "issue", "endpoint", "threadId", "checkout"):
+            self.assertEqual(self.decide(task, task, "local", dict(reservation, **{field: None})), "refuse")
+        for invalid in (dict(task, parentDelivery="review"), dict(task, parentDelivery="draftPR"),
+                        dict(task, delivery="draftPR"), dict(task, writerTransfer=None),
+                        dict(task, writerTransfer="shared")):
+            self.assertEqual(self.decide(invalid, invalid, invalid["delivery"], reservation), "refuse")
+
+    def test_dispatch_replay(self):
+        def route(table, facts):
+            return next(result for required, result in self.rows(table, self.dispatch)
+                        if set(required.split()) <= set(facts.split()))
+
+        # A question about six drafts, then a filing-only workflow bug.
+        self.assertEqual(route("Request", "question file"), "advise")
+        self.assertEqual(route("Request", "draft implement"), "advise")
+        self.assertEqual(route("Request", "file"), "file only")
+        for override in ("--state all", "state=all", "resolution = Unresolved"):
+            self.assertIn(override, self.dispatch)
+        for facts, result in [("clear absent", "create"), ("clear match", "reuse"),
+                              ("clear match evidence allowed", "attach"),
+                              ("clear match evidence allowed closed", "stop"),
+                              ("clear match conflicting", "stop"),
+                              ("unknown clear absent", "stop"), ("ambiguous", "stop")]:
+            self.assertEqual(route("Duplicate", facts), result)
+        for facts, action in [("absent authorized supported", "link"),
+                              ("member identity authorized supported", "retain"),
+                              ("member authorized supported", "stop"),
+                              ("member identity absent authorized supported", "stop"),
+                              ("absent supported", "stop"),
+                              ("absent authorized supported unknown", "stop"),
+                              ("member conflicting", "stop")]:
+            self.assertEqual(route("Membership", facts), action)
+        target = ("org/a", 9001, 42)
+        for candidate in (("org/b", 9002, 42), ("org/a", 9002, 42), ("org/a", None, 42), target):
+            facts = "member" + (" identity" if candidate == target else "")
+            self.assertEqual(route("Membership", facts), "retain" if candidate == target else "stop")
+        self.assertEqual(route("Request", "followUp"), "control")
+        self.assertEqual(route("Request", "question followUp"), "advise")
+        membership = self.dispatch.split("**Check epic scope**", 1)[1].split("### Confirm", 1)[0]
+        for option in ("--state all", "state=all"):
+            self.assertIn(option, membership)
+        for request in ("approved concrete", "file implement", "existing fixes",
+                        "existing coordinate", "file coordinate"):
+            self.assertEqual(route("Request", request), "resolve")
+        self.assertEqual(route("Request", "approved"), "advise")
+        grant = "current authorized bound budget "
+        for actor in ("planner", "coordinator"):
+            for state, outcome in [("running", "steer"), ("stopped outstanding", "resume"),
+                                   ("waiting", "inspect"), ("complete", "retain")]:
+                facts = grant + actor + " independent orchestration " + state
+                self.assertEqual(route("Dispatch", facts), outcome)
+                for loss in ("revoked", "expired", "changed", "uncertain", "held", "exhausted"):
+                    self.assertEqual(route("Dispatch", loss + " " + facts), "pause")
+            self.assertEqual(route("Dispatch", grant + actor + " independent running"), "pause")
+            self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
+        self.assertEqual(route("Dispatch", grant + "independent steerRequest running"), "steer")
+        self.assertEqual(route("Dispatch", grant + "independent resumeRequest stopped outstanding"), "resume")
+        self.assertEqual(route("Dispatch", grant + "independent resumeRequest running"), "pause")
+        self.assertEqual(route("Dispatch", grant + "delegated active stop cancel"), "cancel task")
+        self.assertEqual(route("Dispatch", grant + "delegated active stop"), "inspect")
+        stop = "current authorized bound independent stop interrupt running "
+        for condition in ("held", "expired", "revoked", "exhausted"):
+            self.assertEqual(route("Dispatch", stop + condition), "interrupt")
+        for condition in ("changed", "uncertain", "stopDenied", "delegated"):
+            self.assertEqual(route("Dispatch", stop + condition), "pause")
+        self.assertEqual(route("Dispatch", grant + "delegated orchestration stopped outstanding"), "inspect")
+        self.assertEqual(route("Dispatch", "delegated complete"), "retain")
+        for facts in ("fresh explicit", "exclusive bounded", "independent orchestration running",
+                      "independent orchestration stopped outstanding"):
+            self.assertEqual(route("Dispatch", grant + facts + " stopDenied"),
+                             route("Dispatch", grant + facts))
+        for pair in ("independent fresh", "independent bounded", "bounded fresh",
+                     "delegated fresh", "delegated bounded", "delegated independent"):
+            self.assertEqual(route("Dispatch", grant + pair + " explicit exclusive"), "pause")
+        self.assertEqual(route("Dispatch", grant + "fresh"), "ask")
+        self.assertEqual(route("Dispatch", grant + "fresh explicit"), "launch")
+        self.assertEqual(route("Dispatch", grant + "fresh explicit outOfScope"), "pause")
+        self.assertEqual(route("Dispatch", grant + "busy bounded"), "inspect")
+        self.assertEqual(route("Dispatch", grant + "exclusive bounded"), "handoff")
+        self.assertEqual(route("Dispatch", grant + "helper bounded exclusive"), "pause")
+        cancel = "current authorized bound delegated active stop cancel helper"
+        self.assertEqual(route("Dispatch", cancel), "cancel task")
+        for fact in cancel.split()[:-1]:
+            self.assertEqual(route("Dispatch", cancel.replace(fact, "")), "pause")
+        self.assertEqual(self.decide(self.plan, self.plan, "cancel-helper"), "check cancellation")
+        self.assertEqual(self.decide(self.task, self.task, "cancel-helper"), "refuse")
+        # One correction pass, then two fresh independent results on the new head.
+        def delivery(head, reviews):
+            facts = "pr head findings ci owner released"
+            if reviews == {"first": head, "second": head}:
+                facts += " reviews"
+            return route("Review delivery", facts)
+
+        self.assertEqual(delivery("new", {"first": "old", "second": "new"}), "outstanding")
+        self.assertEqual(delivery("new", {"first": "new", "second": "new"}), "ready")
+        ready = "pr head reviews findings ci owner released"
+        self.assertEqual(route("Review delivery", ready + " stale"), "outstanding")
+        self.assertEqual(route("Review delivery", ready + " held"), "outstanding")
+        for missing in ready.split():
+            self.assertEqual(route("Review delivery", ready.replace(missing, "")), "outstanding")
+        self.assertEqual(route("Review delivery", "tests"), "outstanding")
+        self.assertEqual(route("Review delivery", ready), "ready")
+
     def test_independent_limits(self):
         work = dict(self.plan, role="implementer", cleanupOwner="host", issue=484, delivery="review",
                     launch="independent", originEnvironmentId="local", ownerRequest="request", projectId="project",
-                    provider="codex", model="chosen", plannerCheck="check independent",
+                    provider="codex", model="chosen", originRole="planner", originCheck="check independent",
                     reporting=True, harness="codex", scope="review delivery")
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
         feedback = dict(work, delivery="feedback", scope="fix owner feedback")
@@ -90,6 +335,24 @@ class Assignment(unittest.TestCase):
         for op in ("deliver", "local", "land", "handoff-local", "handoff-draftPR"):
             self.assertEqual(self.decide(direct, direct, op), "refuse")
             self.assertEqual(self.decide(feedback, feedback, op), "refuse")
+        unbound = dict(work, originRole="epic-coordinator")
+        self.assertEqual(self.decide(unbound, unbound, "deliver"), "refuse")
+        child = dict(unbound, epic=7, plannerRequest="owner", coordinatorLaunch="original",
+                     plannerCheck="check epic", unit="draft A", mappedIssue=484, unitMap={"draft A": 484})
+        for key in dict(self.rows("Upstream"))["epic-coordinator"].split():
+            incomplete = {k: v for k, v in child.items() if k != key}
+            self.assertEqual(self.decide(incomplete, incomplete, "deliver"), "refuse")
+        expanded = dict(child, unitMap={"draft A": 484, "draft B": 485})
+        self.assertEqual(self.decide(child, expanded, "deliver"), "deliver")
+        remapped = dict(child, unitMap={"draft A": 485})
+        self.assertEqual(self.decide(remapped, remapped, "deliver"), "refuse")
+        self.assertEqual(self.decide(child, child, "deliver"), "deliver")
+        changed = dict(child, delivery="feedback")
+        self.assertEqual(self.decide(changed, changed, "follow"), "refuse")
+        wrong = dict(child, originCheck="check epic")
+        self.assertEqual(self.decide(wrong, wrong, "deliver"), "refuse")
+        remote_child = dict(child, originEnvironmentId="remote")
+        self.assertEqual(self.decide(remote_child, remote_child, "deliver"), "refuse")
         remote = dict(work, originEnvironmentId="remote")
         self.assertEqual(self.decide(remote, remote, "deliver"), "refuse")
         local = dict(work, delivery="local")
@@ -134,7 +397,7 @@ class Assignment(unittest.TestCase):
                                cleanupOwner="host", delivery="review", scope="implementation",
                                launch="independent", originEnvironmentId="local", ownerRequest="request",
                                projectId="project", provider="codex", model="chosen", harness="codex",
-                               plannerCheck="check independent", reporting=True)
+                               originRole="planner", originCheck="check independent", reporting=True)
             for changes in ({}, {"projectId": "other"}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
                             {"repository": "other"}, {"cleanupOwner": None},
                             {"cleanupOwner": "caller"}, {"writerTransfer": None}):
