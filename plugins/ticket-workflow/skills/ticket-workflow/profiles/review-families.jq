@@ -117,7 +117,8 @@ def assess($input; $slot):
           .effectiveOptions = $run.effectiveOptions | .resolvedModel = $result.actual
         else . end
       | if .credit then .
-        elif $run == null then .reason = "no matching launch and range"
+        elif $run == null then .reason = "no matching launch and " +
+          (if $input | has("subject") then "document" else "range" end)
         elif .outcome != "reviewed" then .reason = .outcome
         elif $result.reason then .reason = $result.reason
         elif $actual == "unknown" then .reason = "unknown executed model"

@@ -99,6 +99,7 @@ review "document proof for another draft" . false '.runs[1].identity.subject.id=
 review "document proof with a range" . false '.runs[1].identity.base=("a"*40)'
 review "document run for another draft" . false '.runs[1].subject.id=("d"*40)'
 review "document run with a base" . false '.runs[1].base=("a"*40)'
+review "document malformed receipt" '.receipt=[]' '"unverified launch or reviewed document"' . '.report[1].outcome'
 for change in '.subject=null' '.subject.kind="change"' '.subject.id="short"' '.subject.extra=1' \
  '.base=("a"*40)' '.head="bad"'; do
  record 'invalid launch fields' "invalid document launch $change" "$(echo "$fixture" | jq -c --argjson p "$plan" '

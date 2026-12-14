@@ -385,7 +385,8 @@ if [ -n "$wt" ]; then
 fi
 
 # A document is checked before anything reads stdin, and one read from stdin
-# moves to descriptor 3, so no setup check below can consume any of it.
+# moves to descriptor 3, as --focus - moves to descriptor 4, so no setup check
+# below can consume any of it (each setup probe also runs with both closed).
 if [ "$ndocument" -gt 0 ]; then
 	[ "$ndocument" -eq 1 ] || die "give --document once"
 	[ -n "$document" ] || die "--document needs a path, or - for stdin"
@@ -412,10 +413,7 @@ grace=${LOCAL_REVIEW_GRACE:-10}
 for r in "$head" "$base"; do
 	case $r in -*) die "a rev can't start with '-' ('$r')" ;; esac
 done
-# Read only once every option has passed, so a usage error leaves stdin unread.
-if [ "$focus" = - ]; then
-	focus=$(cat) || die "can't read --focus from stdin"
-fi
+[ "$focus" != - ] || exec 4<&0 </dev/null
 
 # The repository under review, found first: nothing the reviewer runs with may
 # come from inside it (below).
@@ -634,7 +632,7 @@ set +f
 # setup, so it's named here rather than read from a failed run. Its output can
 # name the account, so it isn't shown.
 if [ "$reviewer" = codex ]; then
-	(cd / && env -i "${envs[@]}" "$found" login status) >/dev/null 2>&1 ||
+	(cd / && env -i "${envs[@]}" "$found" login status 3<&- 4<&-) >/dev/null 2>&1 ||
 		unavailable "codex isn't logged in here ('codex login status' failed)"
 fi
 
@@ -807,7 +805,7 @@ agy_plugin_check() { # unavailable unless agy has no plugin, or ticket-workflow 
 	local listing n named name lpath real want top_entries e k keys cmds ver lver clone pdir unlisted self_url top_url differ n_differ
 	# Nothing of the listing is shown but names, versions and sources that are
 	# plain words: a plugin's listing can carry its servers' settings.
-	listing=$(cd / && env -i "${envs[@]}" "$found" plugin list --json 2>/dev/null) ||
+	listing=$(cd / && env -i "${envs[@]}" "$found" plugin list --json 2>/dev/null 3<&- 4<&-) ||
 		unavailable "'agy plugin list --json' failed, so which plugins would run beside the reviewer is unknown"
 	n=$(printf '%s' "$listing" | jq -r 'if type == "array" and all(.[]; type == "object") then length else "x" end' 2>/dev/null)
 	case $n in '' | *[!0-9]*) unavailable "'agy plugin list --json' printed no list of plugins" ;; esac
@@ -1011,10 +1009,10 @@ agy_global_check() { # unavailable while agy's global config holds hooks, rules 
 		unavailable "agy's global config holds $what, which agy loads into every run outside its sandbox, the reviewer's included, with no switch to leave them out of one; it reviews only without them (remove them, or accept that the agy pass is skipped on this machine)"
 }
 if [ "$reviewer" = claude ]; then
-	(cd / && env -i "${envs[@]}" sh -c 'command -v jq') >/dev/null 2>&1 ||
+	(cd / && env -i "${envs[@]}" sh -c 'command -v jq' 3<&- 4<&-) >/dev/null 2>&1 ||
 		unavailable "Claude result decoding needs jq, which is not on PATH"
 	# Check every option the selected invocation needs before sending code.
-	claude_help=$(cd / && env -i "${envs[@]}" "$found" --help </dev/null 2>/dev/null) ||
+	claude_help=$(cd / && env -i "${envs[@]}" "$found" --help </dev/null 2>/dev/null 3<&- 4<&-) ||
 		unavailable "cannot read Claude CLI options"
 	for flag in print safe-mode tools strict-mcp-config disable-slash-commands no-session-persistence output-format effort model; do
 		[ "$flag" != effort ] || [ "$effort" != default ] || continue
@@ -1024,10 +1022,10 @@ if [ "$reviewer" = claude ]; then
 	done
 fi
 if [ "$reviewer" = agy ]; then
-	(cd / && env -i "${envs[@]}" sh -c 'command -v jq') >/dev/null 2>&1 ||
+	(cd / && env -i "${envs[@]}" sh -c 'command -v jq' 3<&- 4<&-) >/dev/null 2>&1 ||
 		unavailable "agy's tool gate needs jq, which isn't on PATH"
 	# Their output isn't shown: a server's listing can hold its credentials.
-	tools=$(cd / && env -i "${envs[@]}" "$found" mcp list 2>&1)
+	tools=$(cd / && env -i "${envs[@]}" "$found" mcp list 2>&1 3<&- 4<&-)
 	[ "$tools" = "No MCP servers configured." ] ||
 		unavailable "agy has MCP servers configured (or 'agy mcp list' failed), whose tools would run outside its sandbox; it reviews only with none"
 	agy_global_check
@@ -1155,9 +1153,18 @@ for e in $rpath; do
 done
 set +f
 IFS=$old_ifs
+# The last usage check has passed, so --focus - is read now.
+if [ "$focus" = - ]; then
+	focus=$(cat <&4) || {
+		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		die "can't read --focus from stdin"
+	}
+	exec 4<&-
+fi
 chmod 700 "$out" 2>/dev/null
 bundle="$out/bundle"
-mkdir -p "$bundle/files" || refuse "can't make $bundle"
+# Made here, never found: the cleanup below removes it whole.
+mkdir "$bundle" && mkdir "$bundle/files" || refuse "can't make $bundle, or it already exists"
 # The document's bytes, copied once and as they are, then its id, both before
 # any reviewer runs, so nothing a reviewer writes in its workspace can change
 # what this call reports it reviewed. Hashed from /, so no .gitattributes
