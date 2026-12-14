@@ -117,17 +117,17 @@ first matching rule, in this order:
 
 | Type | Paths |
 | --- | --- |
+| `policy` | where agent instructions live: `.claude/` rules, agents, commands and skills; rules under `.agents/`, `.cursor/` or `.windsurf/`; `.github/instructions/` and `.github/prompts/`; `*.md` in a `skills/`, `commands/` or `agents/` tree not under `docs/` or `doc/` |
 | `code` | anything under `test/`, `tests/` or `__tests__/` |
-| `design` | prose (`*.md`, `*.txt`, `*.rst`, `*.adoc`) under `specs/`, `adr/`, `rfcs/` or `plans/`, or named `*-design.*` |
 | `code` and `release` | a package manifest (`package.json`, `pyproject.toml`, `requirements*.txt`, `Cargo.toml`, `go.mod`, `pom.xml`, `Gemfile`, …) |
 | `release` | a lockfile |
-| none | license and changelog files, images |
-| `policy` | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, Copilot's, Cursor's and Windsurf's instruction files; rules, agents, commands and skills under `.claude/`, rules under `.agents/` or `.cursor/`; `*.md` under a `skills/`, `commands/` or `agents/` directory, except under `docs/` |
+| `policy` | an instruction file by name: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, their local and override forms, Copilot's, Cursor's and Windsurf's |
+| none | license, copyright and changelog files, images, in any case |
+| `design` | prose (`*.md`, `*.txt`, `*.rst`, `*.adoc`) under `specs/`, `adr/`, `rfcs/` or `plans/`, or named `*-design.*`; other prose adds nothing |
 | `code` and `release` | a plugin manifest (`.claude-plugin/`, `.antigravity-plugin/`) |
-| none | other prose |
 | `code` | everything else |
 
-Names are matched on the file's own name, so `src/LICENSEValidator.ts` is
+File names match on the file's own name, so `src/LICENSEValidator.ts` is
 still code. A path that adds no type (a README, say) leaves the rules' default order.
 
 ## The six questions
@@ -169,8 +169,8 @@ still code. A path that adds no type (a README, say) leaves the rules' default o
      for the owner, since it is already live on the base branch.
    - A `nit` is fixed in a push made anyway or recorded as `not changing —
      nit`. Nothing is pushed for nits alone where that push would start
-     another review (a local one under *Eligibility*, or a bot round at the
-     cap), and at the cap it is always recorded. It never earns a round of its own and is
+     another round (a local one under *Eligibility*, or, with Copilot on, a
+     bot round), and at the cap it is always recorded. It never earns a round of its own and is
      never held.
    - A round whose verified findings are all nits (or that has none) ends
      the loop.

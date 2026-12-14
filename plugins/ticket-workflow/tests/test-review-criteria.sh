@@ -86,7 +86,18 @@ record code "a test is code" "$(pick plugins/x/tests/fixture.txt)"
 record "code release" "a plugin manifest is code and release" "$(pick plugins/x/.claude-plugin/plugin.json)"
 record "code release" "the marketplace is code and release" "$(pick .claude-plugin/marketplace.json)"
 record "" "a README is nothing" "$(pick plugins/x/README.md)"
-record design "a spec under skills/ is design first" "$(pick skills/x/specs/y.md)"
+record policy "a file in a skill tree is policy, whatever its folder" "$(pick skills/x/specs/y.md)"
+for f in .claude/skills/test/SKILL.md plugins/x/skills/tests/SKILL.md .claude/agents/test/runner.md \
+	.claude/skills/adr/SKILL.md .claude/commands/specs/new.md plugins/x/skills/y/docs/ref.md \
+	.github/instructions/py.instructions.md .github/prompts/x.prompt.md .windsurf/rules/x.md \
+	CLAUDE.local.md AGENTS.override.md; do
+	record policy "$f is policy" "$(pick "$f")"
+done
+record "" "prose in a folder named like a design isn't design" "$(pick ui-design.kit/README.md)"
+record "code release" "a requirements file under specs/ is still a manifest" "$(pick specs/requirements.txt)"
+for f in LICENSE-MIT LICENCE COPYRIGHT CHANGES HISTORY.md docs/logo.PNG; do
+	record "" "$f is nothing" "$(pick "$f")"
+done
 record design "a plan is design" "$(pick docs/superpowers/plans/x.md)"
 record code "a program file under specs/ is still code" "$(pick tests/specs/run.sh)"
 # Every file is code unless a rule says otherwise, in any language or kind.

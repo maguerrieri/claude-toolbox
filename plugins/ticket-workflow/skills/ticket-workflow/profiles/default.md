@@ -1197,11 +1197,12 @@ hand until a short page).
       name it in the hand-back as needing the owner's attention, since it
       is live on the base branch already.
     - `nit`: fix it in a push you make anyway, or record
-      `not changing — nit`. Never push for nits alone where that push would start another
-      review: a local one (*Eligibility*: a behavior change, or `always` or
-      an explicit list) or a bot round at the cap. At the cap, where
-      nothing is pushed, always record it. A nit never earns a review
-      round of its own and is never held at the cap.
+      `not changing — nit`. Never push for nits alone where that push
+      would start another review round: a local one (*Eligibility*: a
+      behavior change, or `always` or an explicit list) or, with Copilot
+      on, a bot round. At the cap, where nothing is pushed, always record
+      it. So a nit never earns a review round of its own and is never
+      held at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub

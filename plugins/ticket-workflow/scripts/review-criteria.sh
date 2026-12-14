@@ -17,23 +17,26 @@
 # Types, in the order they print: policy, code, design, release. Every file
 # is code unless a rule below says otherwise, so a language or a kind of
 # file no rule names still gets the code criteria. A path takes the first
-# rule that matches it, checked in this order (names are matched on the
-# file's own name, so src/LICENSEValidator.ts is still code):
+# rule that matches it, checked in this order:
+#   policy   where agent instructions live: rules, agents, commands and
+#            skills under .claude/; rules under .agents/, .cursor/ or
+#            .windsurf/; .github/instructions/ and .github/prompts/; *.md
+#            in a skills/, commands/ or agents/ tree, unless that tree sits
+#            under docs/ or doc/
 #   code     anything under a test directory (test/, tests/, __tests__/)
-#   design   prose (*.md, *.txt, *.rst, *.adoc) under specs/, adr/, rfcs/ or
-#            plans/, or named *-design.*
 #   code + release  a package manifest (package.json, pyproject.toml,
 #            requirements*.txt, Cargo.toml, go.mod, pom.xml, Gemfile, …)
 #   release  a lockfile
-#   nothing  license and changelog files, and images
-#   policy   agent instructions: AGENTS.md, CLAUDE.md, GEMINI.md, SKILL.md,
-#            copilot-instructions.md, .cursorrules, .windsurfrules; the
-#            rules, agents, commands and skills under .claude/, and rules
-#            under .agents/ or .cursor/; *.md under a skills/, commands/ or
-#            agents/ directory, except under docs/ or doc/
+#   policy   an instruction file by name: AGENTS.md, CLAUDE.md, GEMINI.md,
+#            SKILL.md, their local and override forms,
+#            copilot-instructions.md, .cursorrules, .windsurfrules
+#   nothing  license, copyright and changelog files, and images, in any case
+#   design   prose (*.md, *.txt, *.rst, *.adoc) under specs/, adr/, rfcs/ or
+#            plans/, or named *-design.*; other prose adds nothing
 #   code + release  a plugin manifest (.claude-plugin/, .antigravity-plugin/)
-#   nothing  other prose
 #   code     everything else
+# File names are matched on the file's own name, so src/LICENSEValidator.ts
+# is still code.
 # Callers list paths with `git diff --name-only --no-renames`, so a rename
 # gives both names.
 #
@@ -74,19 +77,24 @@ while [ $# -gt 0 ]; do
 done
 
 classify() { # classify <path>: the path's types, or nothing
-	local b=${1##*/}
-	case /$1 in */test/* | */tests/* | */__tests__/*)
-		echo code
+	local b=${1##*/} l
+	l=$(printf '%s' "$b" | tr '[:upper:]' '[:lower:]')
+	# Agent instructions by where they live, wherever the tree sits.
+	case /$1 in
+	*/docs/skills/* | */docs/*/skills/* | */doc/skills/* | */doc/*/skills/* | \
+		*/docs/commands/* | */docs/*/commands/* | */doc/commands/* | */doc/*/commands/* | \
+		*/docs/agents/* | */docs/*/agents/* | */doc/agents/* | */doc/*/agents/*) ;;
+	*/.claude/rules/* | */.claude/agents/* | */.claude/commands/* | */.claude/skills/* | \
+		*/.agents/rules/* | */.cursor/rules/* | */.windsurf/rules/* | \
+		*/.github/instructions/* | */.github/prompts/* | \
+		*/skills/*.md | */commands/*.md | */agents/*.md)
+		echo policy
 		return
 		;;
 	esac
-	case $b in
-	*.md | *.markdown | *.txt | *.rst | *.adoc)
-		case /$1 in */specs/* | */adr/* | */rfcs/* | */plans/* | *-design.*)
-			echo design
-			return
-			;;
-		esac
+	case /$1 in */test/* | */tests/* | */__tests__/*)
+		echo code
+		return
 		;;
 	esac
 	case $b in
@@ -104,29 +112,24 @@ classify() { # classify <path>: the path's types, or nothing
 		echo code
 		return
 		;;
-	LICENSE | LICENSE.* | COPYING | COPYING.* | NOTICE | NOTICE.* | CHANGELOG | CHANGELOG.* | \
-		*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) return ;;
-	AGENTS.md | CLAUDE.md | GEMINI.md | SKILL.md | copilot-instructions.md | .cursorrules | .windsurfrules)
+	AGENTS.md | AGENTS.override.md | CLAUDE.md | CLAUDE.local.md | GEMINI.md | SKILL.md | \
+		copilot-instructions.md | .cursorrules | .windsurfrules)
 		echo policy
+		return
+		;;
+	esac
+	case $l in
+	license | license[.-]* | licence | licence[.-]* | copying | copying.* | copyright | copyright.* | \
+		notice | notice.* | changelog | changelog.* | changes | changes.* | history | history.* | \
+		*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) return ;;
+	*.md | *.markdown | *.txt | *.rst | *.adoc)
+		case /$1 in */specs/* | */adr/* | */rfcs/* | */plans/*) echo design ;; esac
+		case $l in *-design.*) echo design ;; esac
 		return
 		;;
 	esac
 	case /$1 in
-	*/.claude/rules/* | */.claude/agents/* | */.claude/commands/* | */.claude/skills/* | \
-		*/.agents/rules/* | */.cursor/rules/*)
-		echo policy
-		return
-		;;
-	*/docs/* | */doc/*) ;;
-	*/skills/*.md | */commands/*.md | */agents/*.md)
-		echo policy
-		return
-		;;
-	esac
-	case $1 in
-	*/.claude-plugin/*.json | .claude-plugin/*.json | */.antigravity-plugin/*.json | .antigravity-plugin/*.json)
-		echo code release ;;
-	*.md | *.markdown | *.txt | *.rst | *.adoc) ;;
+	*/.claude-plugin/*.json | */.antigravity-plugin/*.json) echo code release ;;
 	*) echo code ;;
 	esac
 }

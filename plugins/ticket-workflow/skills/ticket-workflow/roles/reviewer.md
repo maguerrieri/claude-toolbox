@@ -116,7 +116,8 @@ Rate each finding by what happens if the change merges as it is:
   hidden in a way that leads to one of these.
 - `important`: you can name an input or a sequence of events that gives a
   wrong result, a documented behavior or contract breaks for existing
-  callers or data, or another failure reads as success.
+  callers or data, two places now state one rule differently, or another
+  failure reads as success.
 - `nit`: wording, naming, an optional clarification, a test of a case
   already covered, or text or code that could go with no change in behavior.
 
