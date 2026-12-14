@@ -25,6 +25,7 @@ trap 'rm -rf "$tmp"' EXIT
 cat >"$tmp/gh" <<'STUB_EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$S/calls"
+shopt -s nocasematch
 case " $* " in
 *" --method POST "*)
 	echo post >>"$S/posted"
@@ -32,7 +33,7 @@ case " $* " in
 	echo '{}'
 	exit 0
 	;;
-*" -X GET "*/sub_issues" "*)
+*" -X GET repos/example/test/issues/7/sub_issues "*)
 	[ -f "$S/fail-list" ] && { echo 'HTTP 502: Bad Gateway' >&2; exit 1; }
 	page=1
 	for a in "$@"; do case $a in page=*) page=${a#page=} ;; esac; done
@@ -186,6 +187,9 @@ record '3|1' 'a refused write, another parent read back' "$(link)"
 reset
 echo 'gh: Request Timeout (HTTP 408)' >"$S/post.err"
 record '4|1' 'a timed-out write is uncertain' "$(link)"
+reset
+echo 'gh: upstream said HTTP 404 (HTTP 502)' >"$S/post.err"
+record '4|1' 'two statuses in one failure are uncertain' "$(link)"
 reset; took
 cat >"$S/issue-42.after.json" <<'JSON_EOF'
 not json
@@ -232,11 +236,42 @@ record '1|0' 'a failed list read before the write' "$(link)"
 
 # Before the write, the parent and the list must agree.
 reset
+linked_child >"$S/issue-42.json"
+touch "$S/fail-list"
+record '4|0' 'already parented, but the list read fails' "$(link)"
+reset
+linked_child >"$S/issue-42.json"
+{ linked_child; issue 42 777 '.repository_url = "https://api.github.com/repos/example/other"'; } | jq -cs . >"$S/list.json"
+record '0|0' 'a same-numbered issue of another repository in the list' "$(link)"
+reset
+linked_child >"$S/issue-42.json"
+linked_child | jq -c '.number = 43' | jq -cs . >"$S/list.json"
+record '4|0' 'the child'"'"'s id listed under another number' "$(link)"
+reset
+echo 'gh: Client Closed Request (HTTP 499)' >"$S/post.err"
+record '4|1' 'a 499 is uncertain' "$(link)"
+mkdir -p "$tmp/roundjq"
+cat >"$tmp/roundjq/jq" <<ROUND_EOF
+#!/bin/sh
+[ "\$*" = "-c tostring" ] && { echo '"9007199254740992"'; exit 0; }
+exec $(command -v jq) "\$@"
+ROUND_EOF
+chmod +x "$tmp/roundjq/jq"
+reset
+record '1|0' 'a jq that rounds' "$(PATH=$tmp/roundjq:$PATH link)"
+record '4|0' '--check, a jq that rounds' "$(PATH=$tmp/roundjq:$PATH run --check -R github.com/example/test 7 7001 42 "$big")"
+reset
 linked_child | jq -cs . >"$S/list.json"
 record '4|0' 'no parent, but listed' "$(link)"
 reset
 issue 42 "$big" '.id = 5' | jq -cs . >"$S/list.json"
 record '1|0' 'no parent, the number listed under another id' "$(link)"
+reset
+issue 42 "$big" '.id = 5 | .repository_url = ""' | jq -cs . >"$S/list.json"
+record '1|0' 'a list entry with an empty repository' "$(link)"
+reset
+issue 9 9001 '.id = 9.5' | jq -cs . >"$S/list.json"
+record '1|0' 'a list entry with a fractional id' "$(link)"
 
 # A parent that is a string but not a URL is never read as none.
 for p in none NONE; do
@@ -265,6 +300,12 @@ record '4|0' '--check, a failed read' "$(run --check -R github.com/example/test 
 reset
 issue 42 "$big" '.state = "closed"' >"$S/issue-42.json"
 record '4|0' '--check, a check fails' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+mkdir "$tmp/nomktemp"
+printf '#!/bin/sh\nexit 1\n' >"$tmp/nomktemp/mktemp"
+chmod +x "$tmp/nomktemp/mktemp"
+reset
+record '4|0' '--check, no temporary directory' "$(PATH=$tmp/nomktemp:$PATH run --check -R github.com/example/test 7 7001 42 "$big")"
+record '1|0' 'no temporary directory before a write' "$(PATH=$tmp/nomktemp:$PATH link)"
 record '0' '--check makes no POST call' "$(grep -c -- '--method POST' "$S/calls")"
 
 # Hosts and case.
@@ -312,6 +353,7 @@ usage_case 'a 20-digit id' -R github.com/example/test 7 7001 42 1234567890123456
 usage_case 'shell syntax' -R github.com/example/test '7;id' 7001 42 "$big"
 usage_case 'a newline' -R github.com/example/test 7 7001 "$(printf '42\n43')" "$big"
 usage_case 'the same issue' -R github.com/example/test 42 7001 42 "$big"
+usage_case '-R twice after an empty one' -R '' -R github.com/example/test 7 7001 42 "$big"
 usage_case '-R twice' -R github.com/example/other -R github.com/example/test 7 7001 42 "$big"
 usage_case '-R taking --check' -R --check -R github.com/example/test 7 7001 42 "$big"
 usage_case '--check twice' --check --check -R github.com/example/test 7 7001 42 "$big"

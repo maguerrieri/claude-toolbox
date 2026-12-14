@@ -95,9 +95,8 @@ It reads both issues and the epic's sub-issues, and writes only when
 each issue is in that repository, matches its number and id, is open and
 is no pull request, and the child has no parent and isn't listed. It sends the child's database id, never its number, as
 `sub_issue_id`, and never replaces a parent. Then it makes all three reads
-again. Every value but the quoted root is digits or a name, so the
-command is one line. A harness that
-approves commands by rule can allow the script's path. Its exits:
+again. A harness that approves commands by rule can allow the script's
+path. Its exits:
 
 | Exit | Meaning | Action |
 | --- | --- | --- |
@@ -113,7 +112,9 @@ after linking. After exit 4 run the same command with `--check` before
 `-R`, never the write again: it makes the same reads and writes nothing.
 It exits 0 when linked, 6 when the child has no parent and the list
 doesn't hold it, 4 when a read can't settle it, and as above otherwise.
-Treat 6 as an unaccepted write, retried only as File once allows. Never replace a parent.
+Exit 6 shows only that the link is absent now, not that the write was
+refused: retry only once File once's reconciliation shows it wasn't
+accepted.
 
 ## EPIC_CHILDREN(id)  — list an epic's child tickets (EPIC phase)
 GitHub has no native "epic", so an epic is one of these — try in order:
