@@ -449,8 +449,14 @@ class HostContract(unittest.TestCase):
         self.assertEqual(sweep("ready approved diverged"), "restack")
         self.assertEqual(sweep("ready approved diverged undecided"), "restack")
         self.assertEqual(sweep("ready approved diverged checks"), "restack")
+        # A diverged head's candidate is assessed even while checks wait on the restack.
+        self.assertEqual(sweep("diverged candidate checks"), "assess")
+        self.assertEqual(sweep("diverged candidate held"), "until: merged")
+        # The report follows START's choice, not the facts alone.
         self.assertEqual(decide(reports, "PR facts",
-                                "feedback approved diverged ready".split()), "restack")
+                                "feedback restacking approved diverged ready".split()), "restack")
+        self.assertNotEqual(decide(reports, "PR facts",
+                                   "feedback approved diverged held ready".split()), "restack")
         # A hold, owner changes or a blocker still come first; no approval, no restack.
         self.assertEqual(sweep("ready approved diverged held"), "until: merged")
         self.assertEqual(sweep("ready approved diverged changes"), "fix")
@@ -465,14 +471,9 @@ class HostContract(unittest.TestCase):
         self.assertEqual(sweep("ready"), "request")
         text = " ".join(phase.split())
         for phrase in ("bash P/scripts/own-diff.sh <old base> <approved head> origin/<base> HEAD",
-                       "Beyond that carry, a replay",
-                       "a second exit 2 reports blocked",
+                       "set **restacking**",
                        "Exit 0: the approval carries (**Approved**) for this report only",
-                       "unless the push dismissed it",
-                       "ask once for a fresh approval",
                        "push nothing, keep the approved head and report blocked",
-                       "A verified owner request to restack without an approval",
-                       "Diverged alone is no failure for blocked",
                        "landing keeps FINISH's replay rule"):
             self.assertIn(phrase, text)
 

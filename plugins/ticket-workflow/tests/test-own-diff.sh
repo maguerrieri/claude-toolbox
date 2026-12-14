@@ -127,6 +127,42 @@ g commit -q -m "child, restacked"
 record 0 "a stacked child compared from its parent's last head" "$(check t-parent t-child t-landed child2)"
 record 1 "the same child compared from the merged-into branch counts the parent" "$(check t-old t-child t-landed child2)"
 
+# The version line deleted, rather than replaced, counts.
+g switch -q -c unversioned t-base
+doc ONE 'RULE\n'
+w p/.claude-plugin/plugin.json '{\n  "name": "p",\n}\n'
+g commit -q -m "pr: version dropped"
+record 1 "a deleted version line counts" "$(check t-old t-approved t-base unversioned)"
+# Twin blocks: the approved edit in the first, the restacked one in the second.
+g switch -q -c twins t-old
+w twin.txt 'a\nb\nc\nX\nd\ne\nf\n--\na\nb\nc\nX\nd\ne\nf\n'
+g commit -q -m twins
+g tag t-twins
+g switch -q -c twin-first
+w twin.txt 'a\nb\nc\nY\nd\ne\nf\n--\na\nb\nc\nX\nd\ne\nf\n'
+g commit -q -m "pr: first twin"
+g switch -q -c twin-second t-twins
+w twin.txt 'a\nb\nc\nX\nd\ne\nf\n--\na\nb\nc\nY\nd\ne\nf\n'
+g commit -q -m "pr: second twin"
+record 1 "a change its context can't place counts" "$(check t-twins twin-first t-twins twin-second)"
+# A path with a space restacks clean.
+g switch -q -c spaced t-old
+w 'my doc.md' '1\n2\n3\n4\n5\n6\n7\n8\nRULE\n9\n10\n'
+g commit -q -m "pr: spaced"
+g tag t-spaced
+g switch -q -c spaced2 t-base
+w 'my doc.md' '1\n2\n3\n4\n5\n6\n7\n8\nRULE\n9\n10\n'
+g commit -q -m "pr: spaced, restacked"
+record 0 "a path with a space restacks clean" "$(check t-old t-spaced t-base spaced2)"
+# A submodule pointer change counts even where config hides submodules.
+g switch -q -c linked t-base
+doc ONE 'RULE\n'
+manifest 1.2.0
+g update-index --add --cacheinfo 160000,"$(g rev-parse t-old)",sub
+g commit -q -m "pr: and a submodule"
+g config diff.ignoreSubmodules all
+record 1 "a submodule change counts under diff.ignoreSubmodules" "$(check main t-approved t-base linked)"
+g config --unset diff.ignoreSubmodules
 record 2 "a missing commit is an error" "$(check t-old t-approved t-base 0123456789abcdef0123456789abcdef01234567)"
 record 2 "three arguments is a usage error" "$(check t-old t-approved t-base)"
 
