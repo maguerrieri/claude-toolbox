@@ -388,8 +388,8 @@ For an implementer the bound budget is the launch cap, not a ceiling:
 a higher `(cap <c>)` on its PR's `Review rounds:` line is a recorded
 raise that START Step 8 reads as the cap in force (the profile's
 *Raising the cap*). It isn't **tighter** (`phases/t3-start.md`'s Fix budget),
-and the held findings it covers are outstanding permitted work there
-(**changes**). Never infer one from a message, lower a cap or reset usage.
+and where the assignment permits fixes, the held findings it covers are
+outstanding permitted work there (**changes**). Never infer one from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),

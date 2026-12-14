@@ -289,8 +289,10 @@ record 1 "a T3 raise may lean on any review route in force, a bot's included" \
 	"$(printf '%s' "$on_t3" | grep -cF 'an engaged review bot, or a local reviewer the *Local reviewer* authorizes for it')"
 record 1 "only a live child gets the send, judged by its assignment, not its watch" \
 	"$(printf '%s' "$on_t3" | grep -cF "Send it only while the child's verified assignment is still live, whatever its watch shows")"
+record 1 "a monitored review child, which may not fix, gets no send" \
+	"$(printf '%s' "$on_t3" | grep -cF 'and permits fixes (a monitored review permits none)')"
 record 1 "a released child's restart is a fresh assignment from the owner" \
-	"$(printf '%s' "$on_t3" | grep -cF 'restarting it is a fresh assignment from the owner')"
+	"$(printf '%s' "$on_t3" | grep -cF 'restarting the child is a fresh assignment from the owner')"
 record 1 "a T3 stop is reported blocked, not ready" \
 	"$(printf '%s' "$on_t3" | grep -cF 'A stop, or a finding left to the owner, is a blocked report naming it instead')"
 record 1 "the too-fiddly look on T3 skips a review-clean ready report" \
@@ -307,7 +309,7 @@ done
 record 1 "a T3 child reads a raise on its PR line as the cap in force" \
 	"$(joined "$skill/t3-assignment.md" | grep -cF 'a higher `(cap <c>)` on its PR'"'"'s `Review rounds:` line is a recorded raise')"
 record 1 "a raise makes a live T3 child's held findings its changes, not a tighter limit" \
-	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget), and the held findings it covers are outstanding permitted work there (**changes**)")"
+	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget), and where the assignment permits fixes, the held findings it covers are outstanding permitted work there (**changes**)")"
 record 1 "On T3 tells the child of a plain raise too" \
 	"$(printf '%s' "$on_t3" | grep -cF 'the `raise:` hint of *Raising the cap* or the `cap call:` line above')"
 
