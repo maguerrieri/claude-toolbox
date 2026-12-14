@@ -263,4 +263,37 @@ record 1 "a clean round supersedes the last held comment" "$(has "$profile" 'pos
 record 3 "both owner exclusions and fix-commit counting include local reviews" \
   "$(grep -cF 'a bot, local or self-review finding' "$profile")"
 
+# --- The cap call on T3 (#543) ----------------------------------------------
+# One rule for both hosts: a T3 spawner makes the call as written, and only the
+# four parts *On T3* names read differently. So a planner-launched thread at its
+# cap gets the same outcomes as anywhere: a converging review is raised, one
+# that isn't gets a Cap call: and no raise, and a finding below the floor or a
+# raise past the ceiling is the owner's (the parts checked above).
+on_t3=$(awk '/^  - \*\*On T3\.\*\* / { on = 1 } on && /^- \*\*/ { exit } on { print }' "$profile" |
+	tr '\n' ' ' | sed -E 's/ +/ /g')
+record 1 "A spawner's call has an On T3 part, inside the bullet" \
+	"$(awk '/^- \*\*A spawner.s call: /{on=1; next} on && /^- \*\*/{exit} on' "$profile" | grep -c '^  - \*\*On T3\.\*\* ')"
+record 1 "a T3 spawner makes the call as written" \
+	"$(printf '%s' "$on_t3" | grep -cF 'makes this call there too, as written, on each implementer whose verified launch record names it as the origin')"
+record 1 "a thread the owner assigned directly isn't a T3 spawner's call" \
+	"$(printf '%s' "$on_t3" | grep -cF "A thread the owner assigned directly, or one another session launched, isn't its call")"
+record 4 "On T3 names exactly four parts that read differently" \
+	"$(printf '%s' "$on_t3" | grep -oE ' - \*\*[^*]+\*\*' | grep -cvF 'On T3')"
+for part in '**When and the ceiling.**' '**A raise buys rounds, not reviewers.**' \
+	'**Telling the child**' '**What follows**'; do
+	record 1 "On T3 has its part $part" "$(printf '%s' "$on_t3" | grep -cF -- "$part")"
+done
+record 1 "a raise with no review route in force is no raise" \
+	"$(printf '%s' "$on_t3" | grep -cF 'With none, make no raise: say which route is missing')"
+record 1 "a released child's resume stays the owner's" \
+	"$(printf '%s' "$on_t3" | grep -cF "the resume is the owner's to ask for")"
+record 1 "a T3 spawner passes no merge authority after its call" \
+	"$(printf '%s' "$on_t3" | grep -cF "sends no \`finish:\` clearance or \`approval:\` hint")"
+for f in roles/planner.md roles/epic-coordinator.md; do
+	record 0 "$f no longer forbids raising caps on T3" "$(sed -n 1,8p "$skill/$f" | grep -c 'raise caps')"
+	record 1 "$f points to the T3 cap call" "$(sed -n 1,8p "$skill/$f" | tr '\n' ' ' | grep -cF "(*A spawner's call*, *On T3*)")"
+done
+record 1 "t3-dispatch lets the cap call send its one hint" \
+	"$(joined "$skill/t3-dispatch.md" | grep -cF 'is the one exception: it authorizes the one queued hint that call sends, and no resume.')"
+
 finish
