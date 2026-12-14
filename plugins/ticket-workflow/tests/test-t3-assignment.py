@@ -380,6 +380,14 @@ class Assignment(unittest.TestCase):
             for action in ("edit", "deliver", "land", "watch"):
                 self.assertEqual(self.decide(actor, actor, action), "refuse")
         self.assertEqual(self.decide(self.plan, self.plan, "launch-coordinator"), "check epic")
+        # #543: a T3 planner or coordinator makes the cap call on its own child.
+        for actor in (self.plan, epic):
+            self.assertEqual(self.decide(actor, actor, "cap-call"), "check cap call")
+        self.assertEqual(self.decide(self.task, self.task, "cap-call"), "refuse")
+        implementer = dict(self.plan, role="implementer", issue=543, delivery="feedback",
+                           cleanupOwner="host")
+        self.assertEqual(self.decide(implementer, implementer, "cap-call"), "refuse")
+        self.assertIn("**check cap call** applies only to an implementer", self.doc)
         self.assertEqual(self.decide(epic, epic, "cancel-helper"), "refuse")
         self.assertEqual(self.decide(epic, epic, "launch-coordinator"), "refuse")
         for key in "epic units origin mandate launchRecord".split():
@@ -450,6 +458,15 @@ class Assignment(unittest.TestCase):
             self.assertEqual(route("Dispatch", grant + actor + " independent running"), "pause")
             self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
         self.assertEqual(route("Dispatch", grant + "independent steerRequest running"), "steer")
+        # A cap call's one hint reaches a held or exhausted child, never a lost binding.
+        call = "current bound independent capCall"
+        for state in ("", " held", " exhausted", " complete", " waiting", " busy"):
+            self.assertEqual(route("Dispatch", call + state), "hint")
+        for loss in ("uncertain", "changed", "outOfScope", "revoked", "expired"):
+            self.assertEqual(route("Dispatch", loss + " " + call), "pause")
+        for fact in ("current", "bound", "independent"):
+            self.assertNotEqual(route("Dispatch", call.replace(fact, "")), "hint")
+        self.assertNotEqual(route("Dispatch", "current bound delegated capCall"), "hint")
         self.assertEqual(route("Dispatch", grant + "independent resumeRequest stopped outstanding"), "resume")
         self.assertEqual(route("Dispatch", grant + "independent resumeRequest running"), "pause")
         self.assertEqual(route("Dispatch", grant + "delegated active stop cancel"), "cancel task")

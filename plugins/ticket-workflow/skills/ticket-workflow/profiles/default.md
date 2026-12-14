@@ -872,21 +872,26 @@ hand until a short page).
     (#300, #302, #216). That is why a flag is a prompt to look. A PR that churns through rounds
     with few fix commits is the round cap's to stop, not this trigger's.
   - **On T3.** A planner or epic coordinator makes this call there too, as written, on each
-    implementer whose verified launch record names it as the origin (`t3-assignment.md`). A
-    thread the owner assigned directly, or one another session launched, isn't its call; the
-    owner's words in the child's own thread outrank it. Four parts read differently:
+    implementer whose verified launch record names it as the origin, under `t3-assignment.md`'s
+    *check cap call*. A thread the owner assigned directly, or one another session launched,
+    isn't its call; the owner's words in the child's own thread outrank it. Four parts read
+    differently:
     - **When and the ceiling.** A child has handed back once its ready or blocked report for its
-      current head has arrived (`t3-return.md`) and its thread is idle. The launch cap is the
-      round budget in the brief of the spawner's own launch call, else the profile default.
+      current head has arrived (`t3-return.md`) and its thread is idle. No ping or poll reaches a
+      T3 spawner mid-loop, so the too-fiddly look runs only on a report that arrives before the
+      cap. The launch cap is the round budget in the brief of the spawner's own launch call, else
+      the profile default.
     - **A raise buys rounds, not reviewers.** Raise only when the added rounds have a review route
       still in force for the child: a saved grant (`profiles/private-reviews.md`) or one the owner
       gave its thread for the whole PR. With none, make no raise: say which route is missing, and
       the finding that raise would fix is the owner's.
-    - **Telling the child** is one queued `t3_thread_send` to the child's verified thread with the
-      same line, in place of SendMessage. The call authorizes that one send (`t3-dispatch.md`)
-      and nothing more. The child acts on what its PR shows, as anywhere. A child whose assignment
-      ended at its hand-back (no watch left) can't resume from it: the raise stays on its PR line,
-      and the resume is the owner's to ask for.
+    - **Telling the child** is one queued `t3_thread_send` to the child's verified thread, carrying
+      the `raise:` hint of *Raising the cap* or the `cap call:` line above, in place of
+      SendMessage. The call authorizes that one send (`t3-dispatch.md`'s `hint`) and nothing more.
+      It may start the child's turn: a child whose assignment is still live (its watch on) resumes
+      its own loop from what its PR shows, as anywhere. One whose assignment ended at its hand-back
+      (no watch left) can't: the raise stays on its PR line, and the resume is the owner's to ask
+      for.
     - **What follows** is the report `ready; needs the owner` (`planner-updates.md`, or the
       coordinator's report upward), and a need in the ledger is that report. A T3 spawner sends
       no `finish:` clearance or `approval:` hint: merge authority there stays the owner's.

@@ -293,7 +293,12 @@ for f in roles/planner.md roles/epic-coordinator.md; do
 	record 0 "$f no longer forbids raising caps on T3" "$(sed -n 1,8p "$skill/$f" | grep -c 'raise caps')"
 	record 1 "$f points to the T3 cap call" "$(sed -n 1,8p "$skill/$f" | tr '\n' ' ' | grep -cF "(*A spawner's call*, *On T3*)")"
 done
-record 1 "t3-dispatch lets the cap call send its one hint" \
-	"$(joined "$skill/t3-dispatch.md" | grep -cF 'is the one exception: it authorizes the one queued hint that call sends, and no resume.')"
+record 1 "t3-dispatch routes the cap call's one hint" \
+	"$(grep -cF '| current bound independent capCall | hint |' "$skill/t3-dispatch.md")"
+record 1 "t3-assignment defines check cap call" "$(grep -cF '**check cap call** applies only to an implementer' "$skill/t3-assignment.md")"
+record 1 "a T3 child reads a raise on its PR line as the cap in force" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF 'a higher `(cap <c>)` on its PR'"'"'s `Review rounds:` line is a recorded raise')"
+record 1 "On T3 tells the child of a plain raise too" \
+	"$(printf '%s' "$on_t3" | grep -cF 'the `raise:` hint of *Raising the cap* or the `cap call:` line above')"
 
 finish

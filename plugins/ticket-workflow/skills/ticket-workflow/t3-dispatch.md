@@ -259,6 +259,7 @@ current host restrictions first. No generic fallback.
 | stop | pause |
 | revoked | pause |
 | expired | pause |
+| current bound independent capCall | hint |
 | held | pause |
 | exhausted | pause |
 | complete | retain |
@@ -306,9 +307,11 @@ Never resume an ended ticket task by send.
 **steerRequest** and **resumeRequest** mean a current explicit owner
 request for that single action on this exact binding, including after
 a launch-only grant. Neither grants the other or ongoing orchestration.
-A cap call of your own on a child you launched (the profile's
-`REVIEW_BOT`, *A spawner's call*, *On T3*) is the one exception: it
-authorizes the one queued hint that call sends, and no resume.
+**capCall** means a cap call of your own on a child you launched, passed
+by t3-assignment.md's check cap call (the profile's `REVIEW_BOT`,
+*A spawner's call*, *On T3*). Its `hint` is that call's one queued send,
+even to a held or exhausted child. It starts no work of yours, and a
+child whose assignment has ended stays ended.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
