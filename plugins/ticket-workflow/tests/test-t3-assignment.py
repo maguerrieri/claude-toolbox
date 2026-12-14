@@ -435,6 +435,9 @@ class Assignment(unittest.TestCase):
             # An ended child gets no send, and its call goes to the owner.
             self.assertEqual(route("Dispatch", child + " complete"), "report")
         self.assertEqual(route("Dispatch", call + " waiting"), "inspect")
+        # A child with no fix route is reported even with a queued turn.
+        self.assertEqual(route("Dispatch", call.replace(" fixable", "") + " waiting"), "report")
+        self.assertEqual(route("Dispatch", "bound independent capCall fixable waiting held"), "pause")
         for loss in ("uncertain", "changed", "outOfScope", "revoked", "expired"):
             self.assertEqual(route("Dispatch", loss + " " + call), "pause")
         for fact in ("current", "bound", "independent"):

@@ -880,9 +880,11 @@ hand until a short page).
     - **When and the ceiling.** A child has handed back once its ready or blocked report for its
       current head has arrived (`t3-return.md`), and the call runs on that receipt, before any
       report about it. A child sends that report only after its PR writes for the head
-      (`phases/t3-start.md`, *One native wait*), so the call can't race them. No ping or poll
-      reaches a T3 spawner mid-loop, so
-      the too-fiddly look runs only on a blocked report that arrives before the cap. The launch
+      (`phases/t3-start.md`, *One native wait*), so the call can't race them, unless a newer run
+      of the child is active: then the call waits for it to end. Record the call's intent before
+      its first effect, and finish what's left of it on any later wake or recovery, a duplicate
+      receipt included. No ping or poll reaches a T3 spawner mid-loop, so the too-fiddly look
+      runs only on a blocked report that arrives before the cap. The launch
       cap is the round budget in the brief of the spawner's own launch call, else the profile
       default, and an owner's explicit round limit or a coordinator's shared reservation
       (`t3-dispatch.md`) bounds a raise as the ceiling does.
@@ -891,7 +893,8 @@ hand until a short page).
       or a local reviewer the *Local reviewer* authorizes for it (a trusted `Review routes:` line,
       a saved grant in `profiles/private-reviews.md`, or one the owner gave its thread for the
       whole PR). With none, make no raise: say which route is missing, and the finding that raise
-      would fix is the owner's.
+      would fix is the owner's. A rewrite or split that can't run (no route, or no filing
+      permission for a split) is a `Cap call: stop` naming it, as at the ceiling.
     - **Telling the child** is one queued cap hint (`t3-dispatch.md`'s `hint`), carrying the
       `raise:` hint of *Raising the cap* or the `cap call:` line above, in place of SendMessage.
       The launch the owner approved permits it, and nothing more. The child takes it as a hint
@@ -906,7 +909,8 @@ hand until a short page).
       the ledger is that report. Report `ready; needs the owner` only once every held finding is
       decided and every other gate holds. Otherwise report blocked, naming a stop, a finding left
       to the owner, the child's own blocker, or a call no child was sent and what the owner must
-      do to continue it. A child that was sent one reports for itself. A T3 spawner sends no
+      do to continue it. After a send, the child's own next report is the one that counts. A T3
+      spawner sends no
       `finish:` clearance or `approval:` hint: merge authority there stays the owner's.
 
 - **Pushes the cap never blocks.** A **CI fix**, a **restack** a `restack:` request asks for (rebase

@@ -277,6 +277,12 @@ record 1 "a T3 spawner makes the call as written" \
 	"$(printf '%s' "$on_t3" | grep -cF 'makes this call there too, as written, on each implementer whose verified launch record names it as the origin')"
 record 1 "a thread the owner assigned directly isn't a T3 spawner's call" \
 	"$(printf '%s' "$on_t3" | grep -cF "A thread the owner assigned directly, or one another session launched, isn't its call")"
+record 1 "a T3 call's intent survives an interruption, a duplicate receipt included" \
+	"$(printf '%s' "$on_t3" | grep -cF "finish what's left of it on any later wake or recovery, a duplicate receipt included")"
+record 1 "a T3 rewrite or split that can't run is a stop" \
+	"$(printf '%s' "$on_t3" | grep -cF 'A rewrite or split that can'"'"'t run (no route, or no filing permission for a split) is a `Cap call: stop` naming it')"
+record 1 "a sent call supersedes the receipt's record" \
+	"$(joined "$skill/t3-return.md" | grep -cF "A call sent to the child supersedes this receipt's record")"
 record 1 "a saved private grant is a review route for raised rounds" \
 	"$(printf '%s' "$on_t3" | grep -cF 'a saved grant in `profiles/private-reviews.md`')"
 record 1 "a raise with no review route in force is no raise" \
@@ -286,7 +292,7 @@ record 1 "a T3 raise may lean on any review route in force, a bot's included" \
 record 1 "only a live child with a fix route gets the send; landing and late monitored review don't" \
 	"$(printf '%s' "$on_t3" | grep -cF "its sweep still has a fix route (\`phases/t3-start.md\`'s PR facts: feedback, or a monitored review before its owner request). Any other child (landing, a monitored review after its owner request")"
 record 1 "a monitored or released child gets no send, and the call is reported" \
-	"$(printf '%s' "$on_t3" | grep -cF 'gets no send, and the call is reported instead')"
+	"$(printf '%s' "$on_t3" | grep -cF 'or a released one, which T3 treats as ended) gets no send, and the call is reported instead')"
 record 1 "the child checks the PR, not the sender" \
 	"$(printf '%s' "$on_t3" | grep -cF 'so the PR, not the sender, is what it checks')"
 record 1 "a T3 spawner reports ready only once every gate holds" \
@@ -294,7 +300,7 @@ record 1 "a T3 spawner reports ready only once every gate holds" \
 record 1 "a call no child was sent is reported blocked, with what the owner must do" \
 	"$(printf '%s' "$on_t3" | grep -cF 'a call no child was sent and what the owner must do to continue it')"
 record 1 "the call can't race the child's PR writes, since its report follows them" \
-	"$(printf '%s' "$on_t3" | grep -cF 'A child sends that report only after its PR writes for the head')"
+	"$(printf '%s' "$on_t3" | grep -cF 'A child sends that report only after its PR writes for the head (`phases/t3-start.md`, *One native wait*), so the call can'"'"'t race them, unless a newer run of the child is active: then the call waits for it to end')"
 record 1 "an owner limit or shared reservation bounds a T3 raise" \
 	"$(printf '%s' "$on_t3" | grep -cF "an owner's explicit round limit or a coordinator's shared reservation")"
 record 1 "a T3 spawner signs records with its role, never a thread ID" \
@@ -312,8 +318,8 @@ for f in roles/planner.md roles/epic-coordinator.md; do
 done
 record 1 "a T3 child reads a raise on its PR line as the cap in force" \
 	"$(joined "$skill/t3-assignment.md" | grep -cF 'a higher `(cap <c>)` on its PR'"'"'s `Review rounds:` line is a recorded raise')"
-record 1 "a raise, rewrite, split or lift makes a live T3 child's work its changes, not a tighter limit" \
-	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget). Where the assignment permits fixes, the held findings a raise covers, and a standing \`Cap call:\` rewrite or split, or a lift while rounds remain, from the tree's login, are outstanding permitted work")"
+record 1 "a raise, rewrite, split or lift is a T3 child's changes, not a tighter limit" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget). The held findings a raise covers, and a standing \`Cap call:\` rewrite or split, or a lift while rounds remain, from the tree's login, are **changes** there: fixed where the assignment permits fixes, else handled as its endpoint handles changes")"
 record 1 "t3-return lets the cap call run before the receipt's report" \
 	"$(joined "$skill/t3-return.md" | grep -cF "check cap call allows, which runs before this report, and whose outcome it reports")"
 record 1 "On T3 tells the child of a plain raise too" \
