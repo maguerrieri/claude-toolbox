@@ -220,7 +220,8 @@ Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Only supervised epics qualify. Planner-launched
 issue threads can do local work, hand off at review or address owner
-feedback. They cannot land the PR.
+feedback. They cannot land the PR unless you grant landing
+(*Review delivery and landing*, below).
 
 ### Planner filing and supervised epics
 
@@ -339,6 +340,19 @@ FINISH on this route. Holds, missing evidence or a changed diff prevent
 landing. On merge, closure or explicit release check the actual issue
 state and confirm monitoring stopped.
 
+A planner-launched issue thread gets this route only when you grant it
+(#528). Grant it in your own words, either when asking the planner for
+the thread (“spawn it and let it land on my approval”) or later in the
+issue thread itself. The planner quotes your words verbatim in the
+launch, and the thread checks them against your message in the planner’s
+history. Words the planner wrote, or a merge request relayed by another
+thread, grant nothing. Withdraw a grant the same way, or through the
+planner: the thread drops back to the delivery it was launched with
+(review, where the launch itself carried the grant). The trigger is still
+your approval of the PR’s current head on GitHub. Without a grant the thread stops at owner review,
+as before. The design is in
+[the spec](superpowers/specs/2026-12-13-t3-planner-launch-landing-grant.md).
+
 #### Watch coverage and recovery
 
 T3's `until: merged` keeps one watch through green checks for new
@@ -372,7 +386,9 @@ For an independently authorized launch, the planner and issue thread can
 arrange [private milestone reports](../plugins/ticket-workflow/skills/ticket-workflow/t3-return.md)
 at launch. Both must recover the original host records before use. The
 issue thread reports blockers and review readiness. Monitored review, feedback and landing
-assignments keep their watch through approval. For a monitored review or feedback decision
+assignments keep their watch through approval. A landing assignment,
+direct or granted by you at launch or in the issue thread, also reports
+its own merge. For a monitored review or feedback decision
 the planner checks the current held findings against the implementer's
 count and references, including local reviews and the PR body's self-review.
 Approval leaves those decisions to the owner. After final handoff
