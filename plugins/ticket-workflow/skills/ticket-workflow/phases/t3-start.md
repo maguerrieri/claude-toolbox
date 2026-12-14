@@ -574,9 +574,10 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 - **Restack** an approved head its base has left behind (**diverged**:
   GitHub reads it conflicting or behind a base that requires up-to-date
   branches, or a required check fails only on a version the base took).
-  On an approved head, diverged alone is no failure for blocked. The approval is the permission,
-  with no owner prompt. Once per head, set **restacking** for one report,
-  say so in this thread and report `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
+  On an approved head, diverged alone is no failure for blocked. The
+  approval is the permission, with no owner prompt. Once per head, set
+  **restacking** for one report, say so in this thread and report
+  `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
   request* onto the PR's current base (`<base>` checked per Step 2's
   *Branch names*), above the base's version, and retest. Compare with
   `bash P/scripts/own-diff.sh <old base> <approved head> origin/<base>
