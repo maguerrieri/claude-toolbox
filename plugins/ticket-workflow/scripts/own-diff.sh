@@ -11,9 +11,9 @@
 #
 # Each side is git diff --binary -U3 from its fork point (submodules shown
 # whatever the config says), with three things normalized: index lines
-# cut to the file's mode (their blob ids move with the base), hunk headers cut to "@@"
-# (their line numbers and function names move when a base edits lines above
-# a change), and the value of the top-level "version" line of a
+# cut to the file's mode (their blob ids move with the base), hunk headers
+# cut to "@@" (their line numbers and function names move when a base edits
+# lines above a change), and the value of the top-level "version" line of a
 # .claude-plugin/plugin.json masked (a restack takes a version above the
 # base's; the line itself still counts). The three context lines stay, so a
 # change moved within a file, or one whose neighboring lines the new base
@@ -58,8 +58,8 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		echo "own-diff.sh: $1 and $2 share no history" >&2
 		exit 2
 	}
-	git -c core.quotepath=off -c diff.suppressBlankEmpty=false diff --binary --no-color --no-ext-diff --no-textconv \
-		--no-relative --no-renames --ignore-submodules=none --submodule=short \
+	git -c core.quotepath=off -c diff.suppressBlankEmpty=false diff --binary \
+		--no-color --no-ext-diff --no-textconv --no-relative --no-renames --ignore-submodules=none --submodule=short \
 		--src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" -- >"$3.raw" 2>/dev/null || {
 		echo "own-diff.sh: can't diff $fork..$2" >&2
 		exit 2
