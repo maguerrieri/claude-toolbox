@@ -209,9 +209,10 @@ the thread one assignment and an explicit stopping point. For example:
   stays through your review and addresses your feedback unless you stop
   it at the review request (below). The implementer verifies exclusive
   use of the assigned branch before editing.
-- Only local and review handoff assignments allow bounded implementation
+- Only local and review assignments allow bounded implementation
   delegation, since feedback keeps one writer. To delegate on PR work,
-  also say to stop when the implementer requests your review. To hand off part of that same issue, ask the foreground
+  also say to stop when the implementer requests your review, or to
+  only watch through it. To hand off part of that same issue, ask the foreground
   implementer to delegate a bounded task in its shared checkout and return
   local changes. For a review assignment you may instead explicitly allow
   the delegate to push and open a new draft PR. The parent must pass that
@@ -225,8 +226,9 @@ Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Only supervised epics qualify. Issue threads
 launched by a planner or an epic coordinator can do local work, hand off
-at review or address owner feedback. They cannot land the PR unless you
-grant landing (*Ways to handle owner review*, below).
+at review or address owner feedback. They cannot land the PR, except a
+planner-launched thread you grant landing (*Ways to handle owner
+review*, below).
 
 ### Which plugin copy a thread uses
 
