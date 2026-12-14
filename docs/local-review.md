@@ -1,14 +1,14 @@
 # Local reviews: `scripts/local-review.sh`
 
-For substantive changes the default profile's `REVIEW_BOT` (*Local reviewer*)
-selects the two other model families where authorized (#479). Read its
-eligibility and override rules before dispatch. T3 can use fresh review
-tasks. The local CLI adapter adds tool-free Claude over inline stdin to
-Codex and Antigravity. Completed reviews share one round per head with the engaged bot.
-Repeat after fixes until convergence or the shared cap. The profile's completion
-gate still applies with Copilot on or off. Making local review a gate is #432. It's one
-synchronous call per review, and the reviewer's rules are its charter,
-`roles/reviewer.md`, which the script quotes into every prompt. What the
+Before dispatch, check *Local reviewer* in the [default profile](../plugins/ticket-workflow/skills/ticket-workflow/profiles/default.md)
+for eligibility, overrides and the shared round cap (#479). The profile's
+completion gate applies with Copilot on or off. Making local review a gate
+is #432.
+
+T3 uses fresh asynchronous review tasks. The local CLI adapter
+`scripts/local-review.sh` makes one synchronous call per review. It supports
+Codex, Antigravity and tool-free Claude with inline input on stdin, and quotes
+the reviewer charter (`roles/reviewer.md`) in every prompt. What the
 reviewer may reach was settled by test on 2026-11-30, with codex-cli 0.172.0
 and agy 1.5.20 (see also the [Antigravity plugin checks](antigravity.md)):
 

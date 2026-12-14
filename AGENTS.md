@@ -153,9 +153,10 @@ Read [Antigravity](docs/antigravity.md) before editing `foreign-implementer`,
 runner commands or the paired Claude Code and Antigravity role hooks. Also
 read it before testing with `agy`, installing, reinstalling or removing the
 native plugin, launching or resuming a child, or diagnosing missed wakes.
-Launch the `foreign-implementer` skill by file path through the pr-notifier
-runner. The child handles one issue, communicates through local pings and
-wakes only, and has no merge authority. Never post those messages on GitHub.
+Launch the child through `pr-notifier antigravity launch`. Its prompt must
+tell it to read the entire `foreign-implementer/SKILL.md` by path. The child
+handles one issue and has no merge authority. Use local pings and wakes
+only. Never post those messages on GitHub.
 Never uninstall a Claude Code import to refresh a native install. An imported
 plugin can leave the role hooks ineffective.
 

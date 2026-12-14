@@ -3,6 +3,9 @@ name: ticket-workflow CI
 on:
   push:
     paths:
+      - "AGENTS.md"
+      - "README.md"
+      - "docs/antigravity.md"
       - "plugins/ticket-workflow/hooks/**"
       - "plugins/ticket-workflow/hooks.json"
       - "plugins/ticket-workflow/.antigravity-plugin/**"
@@ -23,6 +26,9 @@ on:
       - ".github/workflows/ticket-workflow-ci.yml"
   pull_request:
     paths:
+      - "AGENTS.md"
+      - "README.md"
+      - "docs/antigravity.md"
       - "plugins/ticket-workflow/hooks/**"
       - "plugins/ticket-workflow/hooks.json"
       - "plugins/ticket-workflow/.antigravity-plugin/**"
