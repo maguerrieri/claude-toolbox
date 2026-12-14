@@ -27,7 +27,8 @@
 # diff of the two listings on stdout ("-" the approved change, "+" the new)
 # so the caller can say what changed. Exits 2 on a usage error, a commit
 # missing from this checkout or no shared history. Reads only this checkout,
-# so fetch first.
+# so fetch first. A changed file whose path git quotes (a quote, backslash or
+# control character in it) always reads as changed.
 #
 # For ticket-workflow's supervised T3 START (phases/t3-start.md, *Restack*).
 # Standalone (git only), and written for macOS's /bin/bash 3.2.
@@ -69,11 +70,11 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		/^@@ / { print "@@"; next }
 		manifest && /^[-+]  "version": "[^"]*",?$/ { sub(/: "[^"]*"/, ": \"*\""); print; next }
 		{ print }
-	' "$3.raw" >"$3"
+	' "$3.raw" >"$3" || exit 2
 	# A hunk is placed only by its context, so one whose old lines occur more
 	# than once in the file it patches could sit in either place: fail closed.
 	awk -v dir="$3.pre" '
-		function flush() { if (lines) { n++; print file > (dir "." n ".path"); close(dir "." n ".path") } lines = 0 }
+		function flush() { if (lines) { n++; close(dir "." n); print file > (dir "." n ".path"); close(dir "." n ".path") } lines = 0 }
 		/^diff --git / { flush(); file = ""; link = 0; body = 0; next }
 		/^@@ / { flush(); body = 1; next }
 		body { if (file != "" && /^[ -]/) { lines++; print substr($0, 2) > (dir "." n + 1) } next }
@@ -82,7 +83,7 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		/^--- "/ { file = "\"quoted"; next }
 		/^--- / { file = ""; next }
 		END { flush() }
-	' "$3.raw"
+	' "$3.raw" || exit 2
 	n=1
 	while [ -f "$3.pre.$n.path" ]; do
 		file_path=$(cat "$3.pre.$n.path")
