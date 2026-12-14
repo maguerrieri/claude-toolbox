@@ -63,6 +63,7 @@ class Assignment(unittest.TestCase):
             edge = [current.get("originRole"), current["role"], current.get("originCheck")]
             matches = matches and edge in self.rows("Origin role")
             if current.get("originRole") == "epic-coordinator":
+                allowed = ["local", "review"]
                 fields += dict(self.rows("Upstream"))["epic-coordinator"].split()
                 matches = (matches and current.get("plannerCheck") == "check epic"
                            and current.get("unitMap", {}).get(current.get("unit")) == current.get("issue"))
@@ -85,6 +86,13 @@ class Assignment(unittest.TestCase):
         for name in ("trackers/github.md", "trackers/jira.md", "github-rest.md"):
             self.assertIn("LINK_CHILD", (skill / name).read_text())
         github = (skill / "trackers/github.md").read_text()
+        rest = (skill / "github-rest.md").read_text()
+        self.assertIn("repository{nameWithOwner} databaseId number", github)
+        self.assertIn("repository_url, id, number, title, state", rest)
+        for doc, commands in [(github, ("gh issue view <n> --json", "gh issue list --search")),
+                              (rest, ("{number, title, state, id", "{number, title, state, url"))]:
+            for command in commands:
+                self.assertIn("state", next(line.split("--json ")[-1] for line in doc.splitlines() if command in line))
         link = github.split("## LINK_CHILD", 1)[1].split("## EPIC_CHILDREN", 1)[0]
         command = link.split("```bash\n", 1)[1].split("```", 1)[0]
         stub = """
@@ -115,6 +123,8 @@ gh() {
         description = self.entry.split("description: >-\n", 1)[1].split("\n---", 1)[0]
         folded = " ".join(line.strip() for line in description.splitlines())
         self.assertLessEqual(len(folded), 1024)
+        for trigger in ("coordinator sessions", "status", "steer", "resume", "stop", "cancel"):
+            self.assertIn(trigger, folded)
         self.assertIn("T3 planner or epic coordinator", folded)
 
     def test_orchestration(self):
@@ -173,11 +183,17 @@ gh() {
                               ("unknown clear absent", "stop"), ("ambiguous", "stop")]:
             self.assertEqual(route("Duplicate", facts), result)
         for facts, action in [("absent authorized supported", "link"),
-                              ("member authorized supported", "retain"),
+                              ("member identity authorized supported", "retain"),
+                              ("member authorized supported", "stop"),
+                              ("member identity absent authorized supported", "stop"),
                               ("absent supported", "stop"),
                               ("absent authorized supported unknown", "stop"),
                               ("member conflicting", "stop")]:
             self.assertEqual(route("Membership", facts), action)
+        target = ("org/a", 9001, 42)
+        for candidate in (("org/b", 9002, 42), ("org/a", 9002, 42), ("org/a", None, 42), target):
+            facts = "member" + (" identity" if candidate == target else "")
+            self.assertEqual(route("Membership", facts), "retain" if candidate == target else "stop")
         self.assertEqual(route("Request", "followUp"), "control")
         self.assertEqual(route("Request", "question followUp"), "advise")
         membership = self.dispatch.split("**Check epic scope**", 1)[1].split("### Confirm", 1)[0]
@@ -222,6 +238,12 @@ gh() {
         self.assertEqual(route("Dispatch", grant + "busy bounded"), "inspect")
         self.assertEqual(route("Dispatch", grant + "exclusive bounded"), "handoff")
         self.assertEqual(route("Dispatch", grant + "helper bounded exclusive"), "pause")
+        cancel = "current authorized bound delegated active stop cancel helper"
+        self.assertEqual(route("Dispatch", cancel), "cancel task")
+        for fact in cancel.split()[:-1]:
+            self.assertEqual(route("Dispatch", cancel.replace(fact, "")), "pause")
+        self.assertEqual(self.decide(self.plan, self.plan, "cancel-helper"), "check cancellation")
+        self.assertEqual(self.decide(self.task, self.task, "cancel-helper"), "refuse")
         # One correction pass, then two fresh independent results on the new head.
         def delivery(head, reviews):
             facts = "pr head findings ci owner released"
@@ -271,6 +293,8 @@ gh() {
         remapped = dict(child, unitMap={"draft A": 485})
         self.assertEqual(self.decide(remapped, remapped, "deliver"), "refuse")
         self.assertEqual(self.decide(child, child, "deliver"), "deliver")
+        changed = dict(child, delivery="feedback")
+        self.assertEqual(self.decide(changed, changed, "follow"), "refuse")
         wrong = dict(child, originCheck="check epic")
         self.assertEqual(self.decide(wrong, wrong, "deliver"), "refuse")
         remote_child = dict(child, originEnvironmentId="remote")

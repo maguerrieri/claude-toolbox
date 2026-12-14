@@ -120,6 +120,10 @@ operations. Neither planner nor coordinator launches qualify for landing.
 | --- | --- |
 | independent | ownerRequest projectId provider model originRole originCheck reporting |
 
+For coordinator-origin children narrow delivery to local or review,
+even on recovery. Feedback is available only on direct or planner-origin
+implementer assignments.
+
 Require the exact edge below. For an implementer launched by a
 coordinator, also match the upstream facts below before any operation.
 
@@ -195,8 +199,8 @@ and the original owner mandate to this actor for each child. The same
 limits apply to receipt, follow-up and recovery.
 
 Use the first matching operation row. **verified** requires all checks
-above, including matching scope and remaining limits. For stop-independent
-and cancel-correction evaluate the separate current stop grant and its
+above, including matching scope and remaining limits. For stop-independent,
+cancel-helper and cancel-correction evaluate the separate current stop grant and its
 limits against the original verified binding. Work-only holds, expiry,
 revocation or exhausted work budget do not consume that grant. **local** covers
 only explicitly assigned work on that one issue in the assigned checkout,
@@ -211,6 +215,8 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | launch-coordinator | check epic |
 | foreground | planner | verified | * | correct-local | check correction |
 | foreground | planner | verified | * | cancel-correction | check cancellation |
+| foreground | planner | verified | * | cancel-helper | check cancellation |
+| foreground | epic-coordinator | verified | coordination | cancel-helper | check cancellation |
 | foreground | epic-coordinator | verified | coordination | inspect | context |
 | foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
 | foreground | epic-coordinator | verified | coordination | file | check file |
@@ -253,7 +259,8 @@ backend is unavailable. Allow only read-only findings or draft text in
 the reply. No edits, workspace changes, push, PR, further delegation or
 independent launch. Inspection alone never launches.
 
-**check cancellation** requires the original verified correction task,
+**check cancellation** requires the caller's original verified task
+(correction for cancel-correction, read-only helper or reviewer for cancel-helper),
 its active binding and separate current owner permission to cancel it.
 Use the delegated cancellation row in t3-dispatch.md. Reconcile partial
 work and require verified writer release before any further transfer.

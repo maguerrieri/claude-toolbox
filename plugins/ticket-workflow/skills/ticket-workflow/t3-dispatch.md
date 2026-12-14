@@ -119,7 +119,17 @@ pass. For every T3 EPIC_CHILDREN check, including recovery and report
 receipt, include closed children. Override GitHub label and milestone
 queries with `--state all` or REST `-f state=all` excluding PRs. Paginate
 all sources beyond any default limit. Treat incomplete evidence as
-unknown. Closed membership alone never authorizes dispatch.
+unknown. Require state on FETCH and SEARCH, including REST and every
+task-list lookup. Never dispatch closed issues.
+
+For all T3 GitHub membership decisions, including receipt, compare the
+resolved issue's REST `repository_url`, `id` and number with the actual
+member. For native sub-issues retain those REST fields or GraphQL
+`repository.nameWithOwner`, `databaseId` and number. Normalize to the
+verified host and owner/repo. For repo-scoped labels, milestones and
+local checklist references, resolve each validated number via REST in
+that repository. Never strip an external qualifier. Reject PRs, missing
+identity, other repositories and ID drift before mapping or acting.
 Return the dependency order and blockers. This operation alone
 permits no tracker writes, launch or follow-up.
 
@@ -137,11 +147,13 @@ attachment grants no such change.
 | --- | --- |
 | unknown | stop |
 | conflicting | stop |
-| member | retain |
+| member absent | stop |
+| member identity | retain |
 | absent authorized supported | link |
 | | stop |
 
-For **link**, use the selected tracker's LINK_CHILD operation once.
+**Identity** requires the matching tracker identity above or the verified
+Jira project and issue ID. For **link**, use the selected tracker's LINK_CHILD operation once.
 **Supported** requires a verified write for the epic's existing membership
 mechanism. Use native sub-issues for a new GitHub epic. If only a task
 list, label or milestone defines membership, report a unit blocker for
@@ -184,7 +196,6 @@ current host restrictions first. No generic fallback.
 | uncertain | pause |
 | changed | pause |
 | outOfScope | pause |
-| helper | pause |
 | stop stopDenied | pause |
 | delegated independent | pause |
 | delegated fresh | pause |
@@ -193,6 +204,7 @@ current host restrictions first. No generic fallback.
 | independent bounded | pause |
 | bounded fresh | pause |
 | current authorized bound delegated active stop cancel | cancel task |
+| helper | pause |
 | current authorized bound independent stop interrupt running | interrupt |
 | delegated stop | inspect |
 | stop | pause |
@@ -236,7 +248,9 @@ uncertain writer into a fresh launch. Inspect queued work without resending.
 
 **Independent** means a verified independent thread. For an existing
 delegated task use only the backend's task lifecycle, including separate
-cancellation permission. **Cancel task** requires check cancellation
+cancellation permission. **Helper** marks a read-only helper or reviewer.
+Only its verified parent may cancel it under cancel-helper. Never upgrade
+it to a writer. For a correction use cancel-correction. Both require check cancellation
 and the verified active taskId. Use `task_cancel` and verify the outcome.
 Never resume an ended ticket task by send.
 
@@ -299,6 +313,10 @@ unit privately to its actual endpoint, even after a blocker.
 | stale | outstanding |
 | pr head reviews findings ci owner released | ready |
 | | outstanding |
+
+Use this table for review handoff. For separately authorized feedback
+delivery follow supervised START's readiness, continued coverage and
+release rules instead. Never treat its initial ready report as release.
 
 Verify the PR URL, exact current head, required independent review results
 and coverage gaps, dispositions of required findings, green CI, START

@@ -369,12 +369,20 @@ coordinator apply this table on the same wake, then stop.
 | --- | --- |
 | uncertain | local |
 | record coordinator authorized verified | report |
+| duplicate pending coordinator authorized verified | reconcile |
+| record coordinator | local |
+| duplicate pending coordinator | local |
 | | retain |
 
-Only **record** from the receipt table qualifies. Require a current
-owner grant for this coordinator to report this unit to its planner
-and freshly verify both private edges, child membership and GitHub
-outcome. For **report**, compose the coordinator's own child outcome
+Only **record** creates a new report. A **duplicate** is a verified
+current repeat of an already recorded receipt, never a stale event.
+**Pending** here means an unresolved upstream intent for that same key.
+For **reconcile** apply Delivery facts to the existing intent only.
+Retry only on verified failure, absence and safeRetry. Surface ended
+or unknown delivery locally. For **local**, name any missing relay
+grant or evidence without sending. Before either route, require the current owner grant
+for this coordinator to report this unit to its planner. Freshly verify
+both private edges, child membership and GitHub outcome. For **report**, compose the coordinator's own child outcome
 under Supervised epic edges. Apply Bind once, Report at the milestone
 and the delivery table to the upstream binding now. Keep a separate
 upstream event key and reconcile pending sends on recovery even when

@@ -639,8 +639,11 @@ class HostContract(unittest.TestCase):
         upward = "record coordinator authorized verified".split()
         self.assertEqual(decide(doc, "Upward report", upward), "report")
         self.assertEqual(decide(doc, "Upward report", upward + ["uncertain"]), "local")
-        for missing in upward:
-            self.assertEqual(decide(doc, "Upward report", set(upward) - {missing}), "retain")
+        for action, facts in [("report", upward), ("reconcile", upward[1:] + ["duplicate", "pending"])]:
+            self.assertEqual(decide(doc, "Upward report", facts), action)
+            for missing in facts:
+                expected = "local" if missing in ("authorized", "verified") else "retain"
+                self.assertEqual(decide(doc, "Upward report", set(facts) - {missing}), expected)
         self.assertIn("unit <ordinal> blocked", doc)
         pending = "epic approved ordinal pending evidence".split()
         self.assertEqual(decide(doc, "Unit blocker", pending), "verify")
