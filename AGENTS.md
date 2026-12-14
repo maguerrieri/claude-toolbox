@@ -795,4 +795,4 @@ without a name and source, fails too, since CI doesn't run `claude plugin valida
 The head is the merge, which carries the base's file when the PR leaves it alone, so a
 base with such a problem (a stacked parent mid-work, say) fails every PR on it until it's
 fixed.
-`provenance` isn't a `defaults` dependency (neither are `gm` and `pr-notifier`).
+`provenance`, `gm`, `research` and `pr-notifier` are outside `defaults`.
