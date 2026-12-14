@@ -260,7 +260,7 @@ current host restrictions first. No generic fallback.
 | revoked | pause |
 | expired | pause |
 | current bound independent capCall complete | report |
-| capCall waiting | inspect |
+| current bound independent capCall fixable waiting | inspect |
 | current bound independent capCall fixable | hint |
 | current bound independent capCall | report |
 | held | pause |

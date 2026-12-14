@@ -477,10 +477,11 @@ For an implementer the bound budget is the launch cap, not a ceiling:
 a higher `(cap <c>)` on its PR's `Review rounds:` line is a recorded
 raise that START Step 8 reads as the cap in force (the profile's
 *Raising the cap*), within any explicit owner limit. It isn't **tighter**
-(`phases/t3-start.md`'s Fix budget). Where the assignment permits fixes,
-the held findings a raise covers, and a standing `Cap call:` rewrite or
-split, or a lift while rounds remain, from the tree's login, are
-outstanding permitted work there (**changes**). Never infer one from a message, lower a cap or reset usage.
+(`phases/t3-start.md`'s Fix budget). The held findings a raise covers,
+and a standing `Cap call:` rewrite or split, or a lift while rounds
+remain, from the tree's login, are **changes** there: fixed where the
+assignment permits fixes, else handled as its endpoint handles changes
+(a monitored review after its owner request notifies). Never infer one from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
