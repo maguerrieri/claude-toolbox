@@ -154,9 +154,12 @@ requires ending immediately after the watch call, flag that limitation
 in the preceding report. Follow supervised START's Feedback registration
 failure rule. On immediate turn end keep the blocker pending for a
 release-only turn. Never assume another wake.
-A landing launch whose grant is verified reports ready, monitoring status
-and missing coverage the same way, but keeps responsibility instead of
-releasing at a decision.
+Landing delivery whose grant is verified, at launch or by an upgrade in
+the issue thread, reports ready, monitoring status and missing coverage
+the same way, but never enters the Feedback registration failure rule or
+releases at a decision: it keeps responsibility, and on an immediate turn
+end keeps the blocked report pending for its next authorized turn, which
+reconciles coverage.
 
 A failed or uncertain watch release or cleanup is **cleanupFailed**.
 Report it as a blocker in place of readiness. For a terminal PR keep
