@@ -11,7 +11,8 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 plugin=$(cd "$here/.." && pwd)
 script="$plugin/scripts/link-sub-issue.sh"
-tmp=$(mktemp -d)
+tmp=$(mktemp -d) || exit 1
+[ -n "$tmp" ] && [ -d "$tmp" ] || exit 1
 trap 'rm -rf "$tmp"' EXIT
 . "$here/lib.sh"
 
@@ -19,7 +20,8 @@ trap 'rm -rf "$tmp"' EXIT
 # $S/post.err to stderr and fails when that file exists. An issue read serves
 # $S/issue-<n>.json, or $S/issue-<n>.after.json once a POST was made, and
 # fails when $S/fail-<n> exists. A list read (-X GET …/sub_issues) serves
-# $S/list.json 100 items a page.
+# $S/list.json, or $S/list.after.json once a POST was made, 100 items a page,
+# and fails when $S/fail-list exists.
 cat >"$tmp/gh" <<'STUB_EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$S/calls"
@@ -31,9 +33,12 @@ case " $* " in
 	exit 0
 	;;
 *" -X GET "*/sub_issues" "*)
+	[ -f "$S/fail-list" ] && { echo 'HTTP 502: Bad Gateway' >&2; exit 1; }
 	page=1
 	for a in "$@"; do case $a in page=*) page=${a#page=} ;; esac; done
-	jq -c --argjson p "$page" '.[(($p - 1) * 100):($p * 100)]' "$S/list.json"
+	list=$S/list.json
+	[ -f "$S/posted" ] && [ -f "$S/list.after.json" ] && list=$S/list.after.json
+	jq -c --argjson p "$page" '.[(($p - 1) * 100):($p * 100)]' "$list"
 	exit 0
 	;;
 esac
@@ -82,7 +87,7 @@ link() { run -R github.com/example/test 7 7001 42 "$big"; }
 # A link that takes: one POST with the database id, then the read-back.
 reset
 linked_child >"$S/issue-42.after.json"
-issue 42 "$big" ".parent_issue_url = \"$url/issues/7\"" | jq -cs . >"$S/list.json"
+linked_child | jq -cs . >"$S/list.after.json"
 record '0|1' 'links and reads back' "$(link)"
 record "api --hostname github.com --method POST repos/example/test/issues/7/sub_issues -F sub_issue_id=$big -F replace_parent=false" \
 	'the POST sends the database id, never replace_parent' "$(grep -- '--method POST' "$S/calls")"
@@ -157,7 +162,7 @@ reset
 echo 'HTTP 502: Bad Gateway' >"$S/post.err"
 record '4|1' 'a failed write, read back unlinked' "$(link)"
 linked_child >"$S/issue-42.after.json"
-linked_child | jq -cs . >"$S/list.json"
+linked_child | jq -cs . >"$S/list.after.json"
 rm -f "$S/posted"
 record '0|1' 'a failed write that took' "$(link)"
 reset
@@ -174,15 +179,52 @@ reset
 linked_child >"$S/issue-42.after.json"
 jq -cn --arg url "$url" --argjson big "$big" \
 	'[range(1; 150) | {repository_url: $url, number: (. + 100), id: (. + 1000), state: "open"}]
-	 + [{repository_url: $url, number: 42, id: $big, state: "open"}]' >"$S/list.json"
+	 + [{repository_url: $url, number: 42, id: $big, state: "open"}]' >"$S/list.after.json"
 record '0|1' 'the child on page 2 of the list' "$(link)"
-jq -c '. + [.[-1]]' "$S/list.json" >"$S/list2" && mv "$S/list2" "$S/list.json"
-rm -f "$S/posted"
-record '4|1' 'the child listed twice' "$(link)"
+after_list() { # after_list <label> <jq edit of the page-2 list>: the write's read-back must refuse it
+	jq -c "$2" "$S/list.after.json" >"$S/list2"
+	cp "$S/list.after.json" "$S/list.keep"
+	mv "$S/list2" "$S/list.after.json"
+	rm -f "$S/posted"
+	record '4|1' "$1" "$(link)"
+	mv "$S/list.keep" "$S/list.after.json"
+}
+after_list 'the child listed twice' '. + [.[-1]]'
+after_list 'another entry with the child'"'"'s number' '. + [.[-1] | .id = 5]'
+after_list 'an entry with no id' '. + [{repository_url: .[0].repository_url, number: 9, state: "open"}]'
+after_list 'an entry with no repository' '. + [{number: 9, id: 9, state: "open"}]'
+after_list 'the child closed in the list' '.[-1].state = "closed"'
+after_list 'the child a pull request in the list' '.[-1].pull_request = {url: "x"}'
+after_list 'the child in another repository' '.[-1].repository_url = "https://api.github.com/repos/example/other"'
+after_list 'the list holds an id one off' '.[-1].id = 9007199254740992'
 reset
 linked_child >"$S/issue-42.after.json"
-jq -cn --arg url "$url" '[{repository_url: $url, number: 42, id: 9007199254740992, state: "open"}]' >"$S/list.json"
-record '4|1' 'the list holds an id one off' "$(link)"
+linked_child | jq -cs . >"$S/list.after.json"
+issue 7 7001 '.state = "closed"' >"$S/issue-7.after.json"
+record '4|1' 'the epic closed after the write' "$(link)"
+reset
+linked_child >"$S/issue-42.after.json"
+linked_child | jq -cs . >"$S/list.after.json"
+touch "$S/fail-list"
+record '1|0' 'a failed list read before the write' "$(link)"
+
+# Before the write, the parent and the list must agree.
+reset
+linked_child | jq -cs . >"$S/list.json"
+record '4|0' 'no parent, but listed' "$(link)"
+reset
+issue 42 "$big" '.id = 5' | jq -cs . >"$S/list.json"
+record '1|0' 'no parent, the number listed under another id' "$(link)"
+
+# A parent that is a string but not a URL is never read as none.
+for p in none NONE; do
+	reset
+	issue 42 "$big" ".parent_issue_url = \"$p\"" >"$S/issue-42.json"
+	record '3|0' "a parent string '$p'" "$(link)"
+done
+reset
+issue 42 "$big" ".parent_issue_url = \"$url/issues/7\\n\"" >"$S/issue-42.json"
+record '1|0' 'a parent URL with a newline' "$(link)"
 
 # --check never writes.
 reset
@@ -192,6 +234,15 @@ linked_child | jq -cs . >"$S/list.json"
 record '0|0' '--check, linked' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
 issue 42 "$big" ".parent_issue_url = \"$url/issues/9\"" >"$S/issue-42.json"
 record '3|0' '--check, another parent' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+reset
+linked_child | jq -cs . >"$S/list.json"
+record '4|0' '--check, no parent but listed' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+reset
+touch "$S/fail-42"
+record '4|0' '--check, a failed read' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+reset
+issue 42 "$big" '.state = "closed"' >"$S/issue-42.json"
+record '4|0' '--check, a check fails' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
 record '0' '--check makes no POST call' "$(grep -c -- '--method POST' "$S/calls")"
 
 # Hosts and case.
@@ -223,7 +274,10 @@ usage_case 'a 17-digit number' -R github.com/example/test 7 7001 123456789012345
 usage_case 'a 20-digit id' -R github.com/example/test 7 7001 42 12345678901234567890
 usage_case 'shell syntax' -R github.com/example/test '7;id' 7001 42 "$big"
 usage_case 'a newline' -R github.com/example/test 7 7001 "$(printf '42\n43')" "$big"
-usage_case 'the same issue' -R github.com/example/test 42 "$big" 42 "$big"
+usage_case 'the same issue' -R github.com/example/test 42 7001 42 "$big"
+usage_case '-R twice' -R github.com/example/other -R github.com/example/test 7 7001 42 "$big"
+usage_case '-R taking --check' -R --check -R github.com/example/test 7 7001 42 "$big"
+usage_case '--check twice' --check --check -R github.com/example/test 7 7001 42 "$big"
 usage_case 'the same id' -R github.com/example/test 7 "$big" 42 "$big"
 usage_case 'a 40-character owner' -R "github.com/$(printf 'a%.0s' $(seq 40))/test" 7 7001 42 "$big"
 usage_case 'repo ..' -R github.com/example/.. 7 7001 42 "$big"
@@ -235,15 +289,18 @@ reset
 record '5|0|0' 'refused inside an Antigravity turn' \
 	"$(PR_NOTIFIER_AGY_TURN=h1 run -R github.com/example/test 7 7001 42 "$big")|$(wc -l <"$S/calls" | tr -d ' ')"
 
-# The invocation trackers/github.md shows, with its placeholders filled in.
+# The invocation trackers/github.md shows, with its placeholders filled in,
+# run from a copy of the plugin whose path holds a space.
+mkdir -p "$tmp/installed plugin"
+cp -R "$plugin/scripts" "$tmp/installed plugin/scripts"
 doc="$plugin/skills/ticket-workflow/trackers/github.md"
 shown=$(extract_block "$doc" 'link-sub-issue.sh' | grep 'link-sub-issue.sh')
 record '1' 'the docs show one invocation' "$(printf '%s\n' "$shown" | grep -c .)"
-filled=$(printf '%s\n' "$shown" | sed -e "s#<P>#$plugin#" -e 's#<host>/<owner>/<repo>#github.com/example/test#' \
+filled=$(printf '%s\n' "$shown" | sed -e "s#<P>#$tmp/installed plugin#" -e 's#<host>/<owner>/<repo>#github.com/example/test#' \
 	-e 's#<epic>#7#' -e 's#<epic_id>#7001#' -e "s#<child_id>#$big#" -e 's#<child>#42#')
 reset
 linked_child >"$S/issue-42.after.json"
-linked_child | jq -cs . >"$S/list.json"
+linked_child | jq -cs . >"$S/list.after.json"
 bash -c "$filled" 2>"$tmp/err" >/dev/null
 record '0|1' 'the documented invocation links' "$?|$(wc -l <"$S/posted" | tr -d ' ')"
 

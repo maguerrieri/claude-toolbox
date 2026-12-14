@@ -15,35 +15,38 @@
 # named repository, has the number and id given, is open and is no pull
 # request, and the two differ. The child's `parent_issue_url` must be present:
 # null means no parent, the epic means already linked (nothing is written),
-# and anything else is a conflicting parent, which it never replaces. The
-# write sends the child's database id, never its number, as `sub_issue_id`,
-# with `replace_parent=false`. Then it reads the child again (the same checks,
-# with the epic as its parent) and every page of the epic's sub-issues
-# (gh-rest-list.sh), which must hold the child exactly once.
+# and anything else is a conflicting parent, which it never replaces. Every
+# page of the epic's sub-issues (gh-rest-list.sh) must agree with the
+# child's parent: list it exactly once when the parent is the epic, and not
+# at all when there is none. The write sends the child's database id, never
+# its number, as `sub_issue_id`, with `replace_parent=false`. Then it makes
+# all three reads again, which must show the link.
 #
 # --check makes the same reads and writes nothing: run it after exit 4,
 # never the write again, to learn whether the write took.
 #
 # Exit:
 #   0  linked: the read-back shows the link (also when it already existed)
-#   1  not linked, and nothing was accepted: a read failed, an issue failed a
-#      check, or GitHub refused the write outright (HTTP 4xx, read back as
-#      unlinked)
+#   1  not linked, and nothing was accepted: before the write a read failed
+#      or an issue failed a check, or GitHub refused the write outright (HTTP
+#      4xx, read back as unlinked). Never under --check, where 4 stands in
 #   2  usage error, including a malformed value
 #   3  the child already has another parent; nothing was written
 #   4  the write's outcome is uncertain (it failed without a refusal, or its
-#      read-back didn't confirm it), or, under --check, the two reads
-#      disagree. Reconcile with --check; don't rerun the write
+#      read-back didn't confirm it), the child's parent and the epic's list
+#      disagree, or, under --check, a read can't settle it. Reconcile with
+#      --check; don't rerun the write
 #   5  refused inside an Antigravity turn (below)
-#   6  (--check only) the checks pass and the child has no parent: not linked
+#   6  (--check only) the checks pass, the child has no parent and the
+#      epic's sub-issues don't list it: not linked
 # One line on stderr says why, for every exit but 0.
 #
 # Every value is checked before use: no control character, numbers of 1 to 16
 # digits and ids of 1 to 19, none starting with 0, an owner of up to 39
 # letters, digits and dashes, a repo name that isn't `.` or `..`. Database
 # ids are compared as decimal strings, never as numbers, so a large id isn't
-# rounded. repository_url and parent_issue_url are compared case-blind,
-# against the host's REST base: https://api.github.com for github.com,
+# rounded, and it refuses a jq that rounds them. repository_url and
+# parent_issue_url are compared case-blind, against the host's REST base: https://api.github.com for github.com,
 # https://api.<host> for a *.ghe.com host, https://<host>/api/v3 otherwise.
 # Every gh call passes --hostname <host>.
 #
@@ -69,13 +72,19 @@ done
 
 [ -z "${PR_NOTIFIER_AGY_TURN:-}" ] || die 5 "refused inside an Antigravity turn: a foreign implementer doesn't link issues"
 
-check=false expected=
+check=false expected= seen_check=false
 nums=()
 while [ $# -gt 0 ]; do
 	case $1 in
-	--check) check=true; shift ;;
+	--check)
+		! $seen_check || die 2 "$usage"
+		check=true seen_check=true
+		shift
+		;;
 	-R)
-		[ $# -ge 2 ] || die 2 "$usage"
+		# Once only: a second -R would replace a first that took an option
+		# (-R --check) as its value.
+		[ $# -ge 2 ] && [ -z "$expected" ] || die 2 "$usage"
 		expected=$2
 		shift 2
 		;;
@@ -114,76 +123,109 @@ epic_url=$repo_url/issues/$epic
 
 here=$(cd "$(dirname "$0")" && pwd)
 gh_bin=${LINK_SUB_ISSUE_GH:-gh}
-tmp=$(mktemp -d)
+tmp=$(mktemp -d) || die 1 "no temporary directory"
+[ -n "$tmp" ] && [ -d "$tmp" ] || die 1 "no temporary directory"
 trap 'rm -rf "$tmp"' EXIT
 
-# read_issue <number> <id>: fetches the issue and prints its parent's URL
-# (lowercased), or "none"; returns 1, with the reason on stderr, when the read
-# fails or a check does.
+# A jq that rounds large numbers to doubles (jq before 1.7) would compare a
+# rounded id: refuse to run on one.
+[ "$(printf '9007199254740993\n' | jq -c tostring 2>/dev/null)" = '"9007199254740993"' ] ||
+	die 1 "this jq rounds large numbers, so database ids can't be compared; use jq 1.7 or later"
+
+# read_issue <number> <id>: fetches the issue and prints its parent: "none"
+# for null, "epic" for <epic>, "other" for any other URL. Returns 1, with
+# the reason on stderr, when the read fails or a check does, including a
+# parent_issue_url that is missing, not a string, or holds a control
+# character.
 read_issue() {
 	"$gh_bin" api --hostname "$host" "repos/$owner/$repo/issues/$1" </dev/null >"$tmp/issue" 2>"$tmp/err" || {
 		echo "$me: reading issue #$1 failed: $(head -n 1 "$tmp/err")" >&2
 		return 1
 	}
-	jq -esr --arg url "$repo_url" --arg number "$1" --arg id "$2" '
-		if length != 1 then "one JSON object expected"
+	jq -esr --arg url "$repo_url" --arg epic "$epic_url" --arg number "$1" --arg id "$2" '
+		if length != 1 then "bad one JSON object expected"
 		else .[0] |
-			if type != "object" then "not an issue object"
-			elif (.repository_url | type) != "string" or (.repository_url | ascii_downcase) != $url then "it isn'"'"'t in the named repository"
-			elif (.number | type) != "number" or (.number | tostring) != $number then "its number differs"
-			elif (.id | type) != "number" or (.id | tostring) != $id then "its database id differs"
-			elif .state != "open" then "it isn'"'"'t open"
-			elif (has("pull_request") and .pull_request != null) then "it is a pull request"
-			elif has("parent_issue_url") | not then "the read has no parent_issue_url"
-			elif .parent_issue_url == null then "parent none"
-			elif (.parent_issue_url | type) != "string" then "its parent_issue_url isn'"'"'t a URL"
-			else "parent " + (.parent_issue_url | ascii_downcase)
+			if type != "object" then "bad not an issue object"
+			elif (.repository_url | type) != "string" or (.repository_url | ascii_downcase) != $url then "bad it isn'"'"'t in the named repository"
+			elif (.number | type) != "number" or (.number | tostring) != $number then "bad its number differs"
+			elif (.id | type) != "number" or (.id | tostring) != $id then "bad its database id differs"
+			elif .state != "open" then "bad it isn'"'"'t open"
+			elif (has("pull_request") and .pull_request != null) then "bad it is a pull request"
+			elif has("parent_issue_url") | not then "bad the read has no parent_issue_url"
+			elif .parent_issue_url == null then "none"
+			elif (.parent_issue_url | type) != "string" or (.parent_issue_url | test("[[:cntrl:]]|^$")) then "bad its parent_issue_url isn'"'"'t a URL"
+			elif (.parent_issue_url | ascii_downcase) == $epic then "epic"
+			else "other"
 			end
 		end' "$tmp/issue" >"$tmp/verdict" 2>/dev/null || {
 		echo "$me: issue #$1: the read isn't one issue object" >&2
 		return 1
 	}
 	case $(cat "$tmp/verdict") in
-	"parent "*) sed 's/^parent //' "$tmp/verdict" ;;
+	none | epic | other) cat "$tmp/verdict" ;;
 	*)
-		echo "$me: issue #$1: $(cat "$tmp/verdict")" >&2
+		echo "$me: issue #$1: $(sed 's/^bad //' "$tmp/verdict")" >&2
 		return 1
 		;;
 	esac
 }
 
-# listed: 0 when every page of the epic's sub-issues holds the child exactly
-# once, with its number, repository, open state and no pull request.
-listed() {
+# members: reads every page of the epic's sub-issues and prints "listed"
+# when they hold the child exactly once (by id, and no other entry with its
+# number), with its number, repository, open state and no pull request, or
+# "absent" when no entry has its id or its number. Returns 1 when the read
+# fails, an entry lacks a numeric id, a number or a repository, or the
+# entries naming the child disagree.
+members() {
 	LC_ALL=C GH_REST_LIST_GH=$gh_bin bash "$here/gh-rest-list.sh" \
 		"repos/$owner/$repo/issues/$epic/sub_issues" --hostname "$host" </dev/null >"$tmp/list" 2>"$tmp/err" || {
 		echo "$me: reading #$epic's sub-issues failed: $(head -n 1 "$tmp/err")" >&2
 		return 1
 	}
-	jq -e --arg url "$repo_url" --arg number "$child" --arg id "$child_id" '
-		[.[] | select((.id | type) == "number" and (.id | tostring) == $id)]
-		| length == 1 and (.[0] |
-			(.repository_url | type) == "string" and (.repository_url | ascii_downcase) == $url and
-			(.number | type) == "number" and (.number | tostring) == $number and
-			.state == "open" and (.pull_request == null))' "$tmp/list" >/dev/null 2>&1 || {
-		echo "$me: #$epic's sub-issues don't list #$child (id $child_id) exactly once" >&2
+	jq -er --arg url "$repo_url" --arg number "$child" --arg id "$child_id" '
+		if type != "array" or any(.[]; type != "object" or (.id | type) != "number"
+			or (.number | type) != "number" or (.repository_url | type) != "string") then "bad"
+		else [.[] | select((.id | tostring) == $id or
+			((.number | tostring) == $number and (.repository_url | ascii_downcase) == $url))]
+			| if length == 0 then "absent"
+			elif length == 1 and (.[0] | (.id | tostring) == $id and (.number | tostring) == $number and
+				(.repository_url | ascii_downcase) == $url and .state == "open" and .pull_request == null) then "listed"
+			else "bad"
+			end
+		end' "$tmp/list" >"$tmp/members" 2>/dev/null || {
+		echo "$me: #$epic's sub-issues aren't a list of issues" >&2
 		return 1
 	}
+	case $(cat "$tmp/members") in
+	listed | absent) cat "$tmp/members" ;;
+	*)
+		echo "$me: #$epic's sub-issues name #$child (id $child_id) inconsistently" >&2
+		return 1
+		;;
+	esac
 }
 
-read_issue "$epic" "$epic_id" >/dev/null || exit 1
-parent=$(read_issue "$child" "$child_id") || exit 1
+# --check reconciles an earlier write, so a read it can't settle is an
+# unknown outcome (4), never proof that nothing was accepted (1).
+fail=1
+$check && fail=4
+
+read_issue "$epic" "$epic_id" >/dev/null || exit "$fail"
+parent=$(read_issue "$child" "$child_id") || exit "$fail"
 case $parent in
-"$epic_url")
-	listed || exit 4
+other) die 3 "#$child already has another parent; it is never replaced" ;;
+esac
+listing=$(members) || exit "$fail"
+case $parent:$listing in
+epic:listed)
 	echo "$me: #$child is already a sub-issue of #$epic" >&2
 	exit 0
 	;;
-none) ;;
-*) die 3 "#$child already has another parent ($parent); it is never replaced" ;;
+none:absent) ;;
+*) die 4 "#$child's parent and #$epic's sub-issues disagree: reconcile with --check" ;;
 esac
 
-$check && die 6 "#$child has no parent: not linked"
+$check && die 6 "#$child has no parent and #$epic's sub-issues don't list it: not linked"
 
 status=0
 "$gh_bin" api --hostname "$host" --method POST "repos/$owner/$repo/issues/$epic/sub_issues" \
@@ -194,13 +236,16 @@ if [ "$status" -ne 0 ]; then
 	grep -Eq 'HTTP 4[0-9][0-9]' "$tmp/post" && ! grep -Eq 'HTTP 4(08|29)' "$tmp/post" && refused=true
 fi
 
-# Read back whatever the write returned: a refusal may follow an earlier
-# write that took, and a success must show in fresh reads.
-parent=$(read_issue "$child" "$child_id") || die 4 "the write's outcome is unknown: reconcile with --check, don't write again"
-if [ "$parent" = "$epic_url" ]; then
-	listed || die 4 "#$child names #$epic as parent but the list disagrees: reconcile with --check"
-	exit 0
-fi
-$refused && [ "$parent" = none ] && die 1 "GitHub refused the write and #$child has no parent"
-[ "$parent" = none ] || die 3 "#$child now has another parent ($parent)"
-die 4 "the read-back shows no parent after the write: reconcile with --check, don't write again"
+# Read everything back whatever the write returned: a refusal may follow an
+# earlier write that took, and a success must show in fresh reads of the
+# epic, the child and the list.
+unknown="the write's outcome is unknown: reconcile with --check, don't write again"
+read_issue "$epic" "$epic_id" >/dev/null || die 4 "$unknown"
+parent=$(read_issue "$child" "$child_id") || die 4 "$unknown"
+[ "$parent" = other ] && die 3 "#$child now has another parent"
+listing=$(members) || die 4 "$unknown"
+case $parent:$listing in
+epic:listed) exit 0 ;;
+none:absent) $refused && die 1 "GitHub refused the write, and #$child has no parent" ;;
+esac
+die 4 "$unknown"
