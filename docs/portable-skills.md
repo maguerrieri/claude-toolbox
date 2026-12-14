@@ -444,8 +444,8 @@ permits no edits, pushes, restacks or merge. A final handback always
 releases the watch.
 
 A provider that can't keep that watch through review stops before
-editing and names what is missing. Ask for a stop at the review request
-to run there.
+editing and names what is missing. If it can still watch checks up to
+the review request, ask for a stop at the request to run there.
 
 The stay-through-review default:
 
