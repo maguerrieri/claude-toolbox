@@ -54,6 +54,9 @@ doc ONE 'RULE\n'
 manifest 1.2.0
 g commit -q -m "pr: add a rule, restacked"
 record 0 "base lines and the version bump don't count" "$(check main t-approved t-base same)"
+g config diff.noprefix true
+record 0 "diff.noprefix doesn't break the manifest match" "$(check main t-approved t-base same)"
+g config --unset diff.noprefix
 record 0 "the approved head itself reads unchanged" "$(check t-old t-approved t-old t-approved)"
 
 # A resolution that rewrites the rule: changed, and named.
@@ -91,6 +94,18 @@ manifest 1.2.0
 w tests/fixtures/plugin.json '{\n  "version": "9.9.9"\n}\n'
 g commit -q -m "pr: and a fixture"
 record 1 "a version line in another plugin.json counts" "$(check t-old t-approved t-base fixture)"
+
+# A nested "version" inside the manifest is not its top-level version.
+g switch -q -c nested t-base
+doc ONE 'RULE\n'
+w p/.claude-plugin/plugin.json '{\n  "name": "p",\n  "version": "1.2.0",\n  "dep": {\n    "version": "3.0.0"\n  }\n}\n'
+g commit -q -m "pr: and a nested version"
+record 1 "a nested version key in the manifest counts" "$(check t-old t-approved t-base nested)"
+
+# Diff config can't narrow what is compared.
+g config diff.relative true; g config diff.noprefix true
+record 1 "diff.noprefix and diff.relative don't hide a change" "$(cd "$repo" && mkdir -p sub && cd sub && bash "$script" t-old t-approved t-base changed >/dev/null 2>&1; echo $?)"
+g config --unset diff.relative; g config --unset diff.noprefix
 
 # A stacked child whose parent was rebase-merged: compared from the parent's
 # last head, the child's own change is unchanged.
