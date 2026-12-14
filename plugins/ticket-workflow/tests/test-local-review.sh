@@ -1331,6 +1331,13 @@ record "document $plan_id" "document: stdin's id" "$(field subject)"
 next_out
 record 0 "document: a reviewer that rewrites it" "$(STUB_REWRITE=1 run codex --document "$plan" --out "$o")"
 record "document $plan_id" "document: the subject is what was read before the run" "$(field subject)"
+# A checkout at the base, before any commit, with the default head.
+g worktree add -q --detach "$tmp/atbase" "$base"
+next_out
+record 0 "document: a checkout at the base" "$(run codex --document "$plan" -C "$tmp/atbase" --context a.sh --out "$o")"
+record "$base" "document: its head is the base" "$(field head)"
+record "echo one" "document: context as the base holds it" "$(cat "$o/bundle/files/a.sh")"
+g worktree remove --force "$tmp/atbase"
 
 # Usage errors, before stdin is read or --out made.
 for bad in "--document $plan --document $plan" "--document $plan --base $base" "--document $plan --file a.sh" \
@@ -1341,6 +1348,24 @@ for bad in "--document $plan --document $plan" "--document $plan --base $base" "
 done
 next_out
 record 2 "document: an empty --document value" "$(run codex --document '' --out "$o")"
+next_out
+record 2 "document: an empty --base is still a --base" "$(run codex --document "$plan" --base '' --out "$o")"
+record no "document: no --out made for an empty --base" "$([ -e "$o" ] && echo yes || echo no)"
+# A path through a link and `..` names the file the link's parent holds, which
+# a logical cd would swap for the one beside the link.
+mkdir -p "$tmp/far/sub" "$tmp/near"
+printf '# Far\n' >"$tmp/far/plan.md"
+printf '# Near\n' >"$tmp/near/plan.md"
+ln -s "$tmp/far/sub" "$tmp/near/link"
+next_out
+record 0 "document: through a link and .." "$(run codex --document "$tmp/near/link/../plan.md" --out "$o")"
+record "# Far" "document: the file the path names" "$(cat "$o/bundle/document.md")"
+# A relative directory whose name starts with -.
+mkdir -p "$repo/-drafts" && printf '# Dash\n' >"$repo/-drafts/plan.md"
+next_out
+record 0 "document: in a directory named with a leading -" "$(run codex --document -drafts/plan.md --out "$o")"
+record "# Dash" "document: that directory's file" "$(cat "$o/bundle/document.md")"
+rm -rf "$repo/-drafts"
 # A name ending in a newline is refused, never resolved to the name without it.
 printf 'other\n' >"$tmp/plan.md
 "
