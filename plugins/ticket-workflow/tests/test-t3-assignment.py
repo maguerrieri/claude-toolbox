@@ -477,6 +477,11 @@ gh() {
                       " ".join(self.phase.split()))
         reports = (Path(self.entry_path).parent / "t3-return.md").read_text()
         self.assertIn("never the binding", " ".join(reports.split()))
+        for phrase in ("never from the report's text", "in order up to the merge",
+                       "or a landing one whose grant is verified"):
+            self.assertIn(phrase, " ".join(reports.split()))
+        self.assertIn("or landing delivery whose grant is verified", " ".join(self.dispatch.split()))
+        self.assertIn("its scope without landing", " ".join(self.doc.split()))
         relayed_thread = dict(direct, grantAuthor="planner")
         self.assertEqual(self.decide(work, relayed_thread, "land"), "refuse")
         # Every grant fact is required, and the landing harness rules still hold.

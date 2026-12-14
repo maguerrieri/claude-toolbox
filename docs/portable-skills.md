@@ -221,7 +221,7 @@ There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Only supervised epics qualify. Planner-launched
 issue threads can do local work, hand off at review or address owner
 feedback. They cannot land the PR unless you grant landing
-(*Review delivery and landing*, below).
+(*Three ways to handle owner review*, below).
 
 ### Planner filing and supervised epics
 

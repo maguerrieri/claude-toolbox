@@ -261,7 +261,7 @@ as changed by later grant items, in order, and by nothing else:
   handoff is no stop against it: evaluate the upgraded record afresh.
 - A withdrawal returns the record to `independent` with the launch's
   delivery (`review` where the launch itself carried the grant), its
-  scope and no grant facts. Re-evaluate `phases/t3-start.md` on that
+  scope without landing and no grant facts. Re-evaluate `phases/t3-start.md` on that
   restored delivery: `feedback` keeps its merged-mode watch and continues
   on `follow`, and `review` keeps adequate coverage until ready, then
   releases the watch and hands back for review. A later `owner thread
