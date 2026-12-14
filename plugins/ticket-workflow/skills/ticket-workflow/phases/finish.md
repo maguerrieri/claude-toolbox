@@ -72,7 +72,7 @@ On that check, any structural defect, inaccurate subject, or marker → **report
      - **Deferred** to a follow-up issue, only for one worth doing later: `<anchor> — not changing — on #<follow-up>, by <who>: <why>`, the issue filed with FILE's plain `/make-ticket`, listing the finding as the PR recorded it and linking the PR.
 
      `<who>` is the owner, the spawner by its session name, or this session.
-  3. **The floor.** A held finding that means the change doesn't do what its issue asks, or is a security or data-loss problem, is **below the floor**. It is fixed, or it goes to the owner: no agent declines it or defers it, only the owner, in their own words. When unsure, it's below the floor.
+  3. **The floor.** A held finding that means the change doesn't do what its issue asks, is a security or data-loss problem, or is rated `critical` (the charter's severity block), is **below the floor**. It is fixed, or it goes to the owner: no agent declines it or defers it, only the owner, in their own words. When unsure, it's below the floor.
 
   With a held finding still undecided, report it and stop, naming it: a child under a clearance pings `blocked:` as item 1 says; the owner's approval gets its `Not merging on <review url>` comment naming them (item 4 there); EPIC Step 7 decides them as the coordinator or halts the layer; and a session the owner cleared up front decides them itself, or asks the owner about one below the floor. A child launched before this check behaves the same way, since a decided line no longer reads as held.
 

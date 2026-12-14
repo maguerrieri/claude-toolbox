@@ -17,19 +17,22 @@
 # Types, in the order they print: policy, code, design, release. Every file
 # is code unless a rule below says otherwise, so a language or a kind of
 # file no rule names still gets the code criteria. A path takes the first
-# rule that matches it, checked in this order:
-#   design   prose (*.md, *.txt, *.rst, *.adoc) under specs/, adr/, rfcs/ or
-#            plans/, or named *-design.*, outside a test directory
-#   policy   agent instructions: AGENTS.md, CLAUDE.md, GEMINI.md, SKILL.md;
-#            *.md under a skills/ directory; under .claude/, the rules,
-#            agents and commands; a plugin's commands/ and agents/
-#            (plugins/<name>/commands/*.md, plugins/<name>/agents/*.md)
+# rule that matches it, checked in this order (names are matched on the
+# file's own name, so src/LICENSEValidator.ts is still code):
 #   code     anything under a test directory (test/, tests/, __tests__/)
-#   nothing  other prose, license and changelog files, and images
+#   design   prose (*.md, *.txt, *.rst, *.adoc) under specs/, adr/, rfcs/ or
+#            plans/, or named *-design.*
+#   code + release  a package manifest (package.json, pyproject.toml,
+#            requirements*.txt, Cargo.toml, go.mod, pom.xml, Gemfile, …)
 #   release  a lockfile
-#   code + release  a package or plugin manifest (package.json,
-#            pyproject.toml, Cargo.toml, go.mod, pom.xml, Gemfile, …,
-#            .claude-plugin/*.json, .antigravity-plugin/*.json)
+#   nothing  license and changelog files, and images
+#   policy   agent instructions: AGENTS.md, CLAUDE.md, GEMINI.md, SKILL.md,
+#            copilot-instructions.md, .cursorrules, .windsurfrules; the
+#            rules, agents, commands and skills under .claude/, and rules
+#            under .agents/ or .cursor/; *.md under a skills/, commands/ or
+#            agents/ directory, except under docs/ or doc/
+#   code + release  a plugin manifest (.claude-plugin/, .antigravity-plugin/)
+#   nothing  other prose
 #   code     everything else
 # Callers list paths with `git diff --name-only --no-renames`, so a rename
 # gives both names.
@@ -71,35 +74,59 @@ while [ $# -gt 0 ]; do
 done
 
 classify() { # classify <path>: the path's types, or nothing
-	case $1 in
+	local b=${1##*/}
+	case /$1 in */test/* | */tests/* | */__tests__/*)
+		echo code
+		return
+		;;
+	esac
+	case $b in
 	*.md | *.markdown | *.txt | *.rst | *.adoc)
-		case /$1 in
-		*/test/* | */tests/* | */__tests__/*) ;;
-		*/specs/* | */adr/* | */rfcs/* | */plans/* | *-design.*)
+		case /$1 in */specs/* | */adr/* | */rfcs/* | */plans/* | *-design.*)
 			echo design
 			return
 			;;
 		esac
 		;;
 	esac
+	case $b in
+	package.json | pyproject.toml | setup.py | setup.cfg | Pipfile | requirements*.txt | constraints*.txt | \
+		Cargo.toml | go.mod | go.work | pom.xml | build.gradle* | settings.gradle* | Gemfile | *.gemspec | \
+		*.csproj | *.fsproj | Package.swift | composer.json | mix.exs | Chart.yaml | marketplace.json)
+		echo code release
+		return
+		;;
+	*.lock | package-lock.json | npm-shrinkwrap.json | pnpm-lock.yaml | go.sum | go.work.sum)
+		echo release
+		return
+		;;
+	CMakeLists.txt)
+		echo code
+		return
+		;;
+	LICENSE | LICENSE.* | COPYING | COPYING.* | NOTICE | NOTICE.* | CHANGELOG | CHANGELOG.* | \
+		*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) return ;;
+	AGENTS.md | CLAUDE.md | GEMINI.md | SKILL.md | copilot-instructions.md | .cursorrules | .windsurfrules)
+		echo policy
+		return
+		;;
+	esac
+	case /$1 in
+	*/.claude/rules/* | */.claude/agents/* | */.claude/commands/* | */.claude/skills/* | \
+		*/.agents/rules/* | */.cursor/rules/*)
+		echo policy
+		return
+		;;
+	*/docs/* | */doc/*) ;;
+	*/skills/*.md | */commands/*.md | */agents/*.md)
+		echo policy
+		return
+		;;
+	esac
 	case $1 in
-	AGENTS.md | */AGENTS.md | CLAUDE.md | */CLAUDE.md | GEMINI.md | */GEMINI.md | SKILL.md | */SKILL.md | \
-		skills/*.md | */skills/*.md | .claude/rules/* | */.claude/rules/* | \
-		.claude/agents/*.md | */.claude/agents/*.md | .claude/commands/*.md | */.claude/commands/*.md | \
-		plugins/*/commands/*.md | */plugins/*/commands/*.md | plugins/*/agents/*.md | */plugins/*/agents/*.md)
-		echo policy ;;
-	test/* | */test/* | tests/* | */tests/* | __tests__/* | */__tests__/*) echo code ;;
-	*.md | *.markdown | *.txt | *.rst | *.adoc | \
-		LICENSE* | */LICENSE* | COPYING* | */COPYING* | NOTICE* | */NOTICE* | CHANGELOG* | */CHANGELOG* | \
-		*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) ;;
-	*.lock | */package-lock.json | package-lock.json | *pnpm-lock.yaml | */go.sum | go.sum | \
-		*/npm-shrinkwrap.json | npm-shrinkwrap.json) echo release ;;
-	package.json | */package.json | pyproject.toml | */pyproject.toml | setup.py | */setup.py | \
-		Cargo.toml | */Cargo.toml | go.mod | */go.mod | pom.xml | */pom.xml | build.gradle* | */build.gradle* | \
-		Gemfile | */Gemfile | *.gemspec | *.csproj | Package.swift | */Package.swift | composer.json | */composer.json | \
-		mix.exs | */mix.exs | Chart.yaml | */Chart.yaml | marketplace.json | */marketplace.json | \
-		.claude-plugin/*.json | */.claude-plugin/*.json | .antigravity-plugin/*.json | */.antigravity-plugin/*.json)
+	*/.claude-plugin/*.json | .claude-plugin/*.json | */.antigravity-plugin/*.json | .antigravity-plugin/*.json)
 		echo code release ;;
+	*.md | *.markdown | *.txt | *.rst | *.adoc) ;;
 	*) echo code ;;
 	esac
 }

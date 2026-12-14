@@ -764,8 +764,9 @@ hand until a short page).
     now, with the review converging (the test below): raise (*Raising the cap*). Not worth
     blocking the merge over, the default for a minor one: decline it. Worth doing later: defer it
     to a follow-up issue (FILE, plain `/make-ticket`). Record each decline or deferral on the PR
-    by rewriting its held line, as that check says. Below that check's floor (the change doesn't
-    do what its issue asks, or is a security or data-loss problem), a finding is fixed or goes to
+    by rewriting its held line, as that check says. Below that check's floor (FINISH Step 1's
+    *The floor*: a change that misses its issue, a security or data-loss problem, or a finding
+    rated `critical`), a finding is fixed or goes to
     the owner: never decline or defer it, and when no raise can fix it, it's the owner's, as a
     need in your ledger. Once every held finding is decided, tell the child: a `finish:`
     clearance when you hold a grant (a coordinator, until #207, lands the layer itself in EPIC
@@ -1188,16 +1189,15 @@ hand until a short page).
     bug); only a defect the change leaves as it found it is outside.
     - `critical` or `important` in the change: fix it, or at the cap hold
       it as *At the cap* says. A held `critical` finding is below the floor
-      of *Decide the held findings*: fixed or the owner's, never declined
-      or deferred.
+      (FINISH Step 1's *The floor*), so only the owner declines or defers it.
     - `important` outside the change: file a follow-up in the tracker
       (FILE, plain `/make-ticket`) and record `not changing — follow-up
       <ref>` with its reference.
     - `critical` outside the change: file a follow-up the same way, and
       name it in the hand-back as needing the owner's attention, since it
       is live on the base branch already.
-    - `nit`: fix it in the same push, or record `not changing — nit`.
-      Record it rather than push it wherever the push would start another
+    - `nit`: fix it in a push you make anyway, or record
+      `not changing — nit`. Never push for nits alone where that push would start another
       review: a local one (*Eligibility*: a behavior change, or `always` or
       an explicit list) or a bot round at the cap. At the cap, where
       nothing is pushed, always record it. A nit never earns a review
