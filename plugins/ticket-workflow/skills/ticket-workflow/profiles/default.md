@@ -672,7 +672,7 @@ hand until a short page).
   round (START Step 8), so a raise needs nothing but that line. This bullet is the raise's one
   definition; START, EPIC, both role charters and `messaging.md` point here.
   - **Who raises:** the owner, or the child's spawner (the session its `Notify:` directive names,
-    or on cloud the session that launched it). A spawner needs no word from the owner: it raises
+    on cloud the session that launched it, on T3 as *A spawner's call*'s *On T3* says). A spawner needs no word from the owner: it raises
     on its own judgment, but only as *A spawner's call* (below) allows: while the review is
     converging (or by the one round a rewrite or split there takes) and no higher than double the
     cap the child was launched with. Past that, the
@@ -877,26 +877,29 @@ hand until a short page).
     isn't its call; the owner's words in the child's own thread outrank it. Four parts read
     differently:
     - **When and the ceiling.** A child has handed back once its ready or blocked report for its
-      current head has arrived (`t3-return.md`) and its thread is idle. No ping or poll reaches a
-      T3 spawner mid-loop, so the too-fiddly look runs only on a report that arrives before the
-      cap. The launch cap is the round budget in the brief of the spawner's own launch call, else
-      the profile default.
-    - **A raise buys rounds, not reviewers.** Raise only when the added rounds have a review route
-      still in force for the child: a saved grant (`profiles/private-reviews.md`) or one the owner
-      gave its thread for the whole PR. With none, make no raise: say which route is missing, and
-      the finding that raise would fix is the owner's.
+      current head has arrived (`t3-return.md`), and the call runs on that report's receipt. No
+      ping or poll reaches a T3 spawner mid-loop, so the too-fiddly look runs only on a blocked
+      report that arrives before the cap. The launch cap is the round budget in the brief of the
+      spawner's own launch call, else the profile default.
+    - **A raise buys rounds, not reviewers.** Raise, or make a rewrite or split that takes a round,
+      only when that round has a review route still in force for the child: an engaged review bot,
+      or a local reviewer the *Local reviewer* authorizes for it (a trusted `Review routes:` line,
+      a saved grant in `profiles/private-reviews.md`, or one the owner gave its thread for the
+      whole PR). With none, make no raise: say which route is missing, and the finding that raise
+      would fix is the owner's.
     - **Telling the child** is one queued `t3_thread_send` to the child's verified thread, carrying
       the `raise:` hint of *Raising the cap* or the `cap call:` line above, in place of
       SendMessage. The call authorizes that one send (`t3-dispatch.md`'s `hint`) and nothing more.
-      It may start the child's turn: a child whose assignment is still live (its watch on) resumes
-      its own loop from what its PR shows, as anywhere. One whose assignment ended at its hand-back
-      (no watch left) isn't restarted by the send: the raise stays on its PR line, and the spawner
-      resumes it as a separate resume (`t3-dispatch.md`'s `resume`, `resume-independent`) when its
-      own resume authority covers that child. The raised rounds are its unfinished work. Without
-      that authority, the resume is the owner's to ask for.
-    - **What follows** is the report `ready; needs the owner` (`planner-updates.md`, or the
-      coordinator's report upward), and a need in the ledger is that report. A T3 spawner sends
-      no `finish:` clearance or `approval:` hint: merge authority there stays the owner's.
+      Send it only while the child's verified assignment is still live, whatever its watch shows:
+      the child resumes its own loop from what its PR shows, as anywhere. T3 treats a released
+      assignment as ended, so a child that reached its endpoint or released after a final blocked
+      report gets no send: the call stays on its PR, and restarting it is a fresh assignment from
+      the owner (`phases/t3-start.md`).
+    - **What follows**, once every held finding is decided, is the report `ready; needs the owner`
+      (`planner-updates.md`, or the coordinator's report upward), and a need in the ledger is that
+      report. A stop, or a finding left to the owner, is a blocked report naming it instead. A T3
+      spawner sends no `finish:` clearance or `approval:` hint: merge authority there stays the
+      owner's.
 
 - **Pushes the cap never blocks.** A **CI fix**, a **restack** a `restack:` request asks for (rebase
   onto a new base; START Step 8's *Restack on request*), and a merge of the base that clears a

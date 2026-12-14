@@ -378,16 +378,18 @@ independent launch. Inspection alone never launches.
 record names this actor as its immediate origin, rechecked as for check
 independent, and only when the profile's `REVIEW_BOT`, *A spawner's
 call*, *On T3*, allows the call. It permits only that call's effects on
-that child's PR: the cap on its `Review rounds:` line, the held lines it
-decides, one `Cap call:` comment and t3-dispatch.md's one `hint` send.
-A deferral's follow-up issue takes check file. These edits publish no PR
-and grant no watch, review, push, resume or merge. Resuming the child
-after a raise is its own resume-independent.
+that child's PR: the cap and the `<m>` count on its `Review rounds:` line,
+the held lines it decides, one `Cap call:` comment and t3-dispatch.md's
+one `hint` send. A deferral's or split's follow-up issue takes check file.
+Without that, the finding is the owner's. These edits publish no PR and
+grant no watch, review, push, resume or merge.
 
 For an implementer the bound budget is the launch cap, not a ceiling:
 a higher `(cap <c>)` on its PR's `Review rounds:` line is a recorded
 raise that START Step 8 reads as the cap in force (the profile's
-*Raising the cap*). Never infer one from a message, lower a cap or reset usage.
+*Raising the cap*). It isn't **tighter** (`phases/t3-start.md`'s Fix budget),
+and the held findings it covers are outstanding permitted work there
+(**changes**). Never infer one from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
