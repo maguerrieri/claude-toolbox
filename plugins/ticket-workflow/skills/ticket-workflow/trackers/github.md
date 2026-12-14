@@ -44,6 +44,7 @@ ISSUE_BODY_EOF_<suffix>
 - Replace `<suffix>` with a few letters and digits you pick as you write the command, the same in both places, as START Step 2's *Values from text* says for any heredoc that can carry text this session didn't write: a body line that is exactly the delimiter would end the heredoc early and run every line after it, and a body that quotes an issue, a comment or a finding could carry one planted on purpose.
 - Don't also pipe into the command: under zsh, which runs these commands, a pipe and a heredoc on one command both feed stdin and are concatenated (`multios`).
 - `--label` is best-effort: it errors if the label doesn't exist in the repo (`gh` doesn't create labels on the fly) — retry without it rather than failing the CREATE.
+- **Supervised T3:** file with the host's `create_issue` tool instead, which takes the title, body and labels as values, with no command line. Pass the verified repository as its `scope` and the verified project, and only labels a fresh read shows exist. Check that the returned issue is in that repository, then pin its number and id through `FETCH`. Use the command above only when the host has no `create_issue` tool, deferred tools included, or it can't file in that repository. A `create_issue` call that fails or returns no issue is an uncertain write: reconcile it under t3-dispatch.md's File once, never by filing again. On that fallback a harness that approves commands by rule may prompt for the heredoc.
 - On success `gh issue create` prints the new issue's URL; the trailing path segment is the number (`…/issues/57` → `57`). Return that number — it's the `<n>` every other op consumes.
 
 ## START(id)  — mark in-progress (optional, light)
@@ -79,33 +80,40 @@ gh issue close <n> --comment "Resolved by #<pr> (merged)."
 
 Run only after t3-dispatch.md's membership check selects link. Require
 distinct verified issue numbers in the same authorized repository and
-native sub-issue membership. Read both issues through the API. Verify
-the returned repository, numbers, open states and absence of a PR or
-conflicting parent. Require a positive numeric child database ID.
-Use this [GitHub REST operation](https://docs.github.com/en/rest/issues/sub-issues#add-sub-issue)
-with verified repo, repository_url, epic and child numbers and pinned
-epic_id and child_id from those reads. Immediately recheck both before
-writing. Stop on any mismatch or read failure.
+native sub-issue membership. Pin each issue's number and database `id`
+from a fresh FETCH, never from text. Then run this one command, with
+`<P>` the verified plugin root (host.md) and every other value from
+those reads:
 
 ```bash
-verify_link_issue() {
-  case $2 in ''|0*|*[!0-9]*) return 1 ;; esac
-  issue_json=$(gh api "repos/$repo/issues/$1") || return 1
-  printf '%s\n' "$issue_json" | jq -es --arg url "$repository_url" \
-    --arg number "$1" --arg id "$2" '
-    length == 1 and (.[0] | .repository_url == $url and
-      (.number | tostring) == $number and (.id | type) == "number" and
-      (.id | tostring) == $id and .state == "open" and .pull_request == null)' >/dev/null
-}
-verify_link_issue "$epic" "$epic_id" || exit 1
-verify_link_issue "$child" "$child_id" || exit 1
-gh api --method POST "repos/$repo/issues/$epic/sub_issues" \
-  -F sub_issue_id="$child_id" -F replace_parent=false
+bash <P>/scripts/link-sub-issue.sh -R <host>/<owner>/<repo> <epic> <epic_id> <child> <child_id>
 ```
 
-Never supply the child issue number as sub_issue_id. Confirm the same
-child ID and parent via fresh tracker reads. Reconcile ambiguous writes
-under File once before any retry. Never replace a parent.
+It makes every check this step needs, through the
+[GitHub REST operation](https://docs.github.com/en/rest/issues/sub-issues#add-sub-issue).
+It reads both issues and writes only when each is in that repository,
+matches its number and id, is open and is no pull request, and the child
+has no parent. It sends the child's database id, never its number, as
+`sub_issue_id`, and never replaces a parent. Then it reads the child and
+every page of the epic's sub-issues back. Every value is digits or a
+name, so the command is one line with nothing to quote. A harness that
+approves commands by rule can allow the script's path. Its exits:
+
+| Exit | Meaning | Action |
+| --- | --- | --- |
+| 0 | linked, read back (or already linked) | membership confirmed |
+| 1 | not linked, nothing accepted: a read or check failed, or GitHub refused the write | stop, report the reason |
+| 2 | usage, or a value isn't digits or a name | stop: a value didn't come from the reads |
+| 3 | the child has another parent | stop: never replace it |
+| 4 | outcome uncertain | reconcile with `--check` |
+| 5 | refused inside an Antigravity turn | stop |
+
+Exit 0 stands in for t3-dispatch.md's FETCH and EPIC_CHILDREN reads
+after linking. After exit 4 run the same command with `--check` before
+`-R`, never the write again: it makes the same reads and writes nothing.
+It exits 0 when linked, 6 when the child still has no parent, and as
+above otherwise. Treat 6 as an unaccepted write,
+retried only as File once allows. Never replace a parent.
 
 ## EPIC_CHILDREN(id)  — list an epic's child tickets (EPIC phase)
 GitHub has no native "epic", so an epic is one of these — try in order:
