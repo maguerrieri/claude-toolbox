@@ -47,7 +47,10 @@ Read from the review bodies and disposition comments on PRs #511, #522 and
 
 `AGENTS.md` already records the matching risks: merge authority, values from
 fetched text in commands, bash 3.2 and zsh traps, jq's `//` and parameter
-shadowing, version bumps, and the description length limit.
+shadowing, version bumps, and the description length limit. The owner's
+review of #535 added one more for workflow policy: text a plugin ships must
+hold in whatever repository its reader works in, so a reviewer flags one
+project's issue numbers, name or release steps given as a general rule.
 
 ## Design
 
@@ -141,8 +144,8 @@ default order still applies to it.
    **For the owner to decide**, since this changes when the loop ends.
 6. **Prompt size.** The severity block plus all four type blocks are capped
    at 3,500 bytes, and the test enforces the cap. They total about
-   3.0 KB now. A policy-only change adds about 1.7 KB (severity plus
-   policy) to the 2.6 KB of rules every prompt already opens with.
+   3.2 KB now. A policy-only change adds about 1.8 KB (severity plus
+   policy) to the 3.0 KB of rules every prompt already opens with.
 
 ## Out of scope
 
