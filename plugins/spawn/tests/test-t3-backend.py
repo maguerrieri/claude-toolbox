@@ -18,6 +18,7 @@ lint the doc and SKILL.md for the route and the rules the tables can't carry:
 
     python3 plugins/spawn/tests/test-t3-backend.py
 """
+from itertools import combinations
 from pathlib import Path
 import re
 import unittest
@@ -197,6 +198,11 @@ class Independent(unittest.TestCase):
             self.assertEqual(authorize(dict(request, role=role, operation=op)), "refused")
         required = "owner topLevel supervised planner issue bound"
         self.assertEqual(self.decide("Launch facts", required), "issue thread")
+        self.assertEqual(self.decide("Launch facts", required + " feedback"), "stop")
+        self.assertEqual(self.decide("Launch facts", required + " feedback fixes"), "issue thread")
+        for conflict in ("landing", "handoff", "upgrade"):
+            self.assertEqual(self.decide("Launch facts", required + " feedback fixes " + conflict),
+                             "stop")
         for fact in required.split():
             self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
         for conflict in ("delegated", "implementer", "epic", "unattended", "unknown", "conflict",
@@ -204,6 +210,94 @@ class Independent(unittest.TestCase):
             self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
         self.assertEqual(self.decide("Launch facts", "owner topLevel supervised generic free"),
                          "thread")
+
+    def test_existing_write_target(self):
+        fields = dict(rows(DOC, "Target record"))["matched"].split()
+        caller = dict(projectId="project", repository="writ", checkout="/trees/950",
+                      branch="issue-950", cleanupOwner="host")
+        for issue in (991, 993):
+            target = dict(caller, checkout=f"/trees/{issue}", branch=f"issue-{issue}")
+            for actual, route, expected in [
+                (caller, "shared transfer", "stop"),
+                (dict(target, checkout=caller["checkout"]), "original resume", "stop"),
+                (dict(target, branch=caller["branch"]), "independent released", "stop"),
+                (dict(target, repository="other"), "shared transfer", "stop"),
+                (dict(target, projectId="other"), "original resume", "stop"),
+                (dict(target, cleanupOwner=None), "independent vacant", "stop"),
+                (target, "isolated", "stop"),
+                (target, "shared transfer", "shared"),
+                (target, "shared", "stop"),
+                (target, "original resume", "reuse"),
+                (target, "original", "stop"),
+                (target, "original independent released", "stop"),
+                (target, "independent released", "existing_worktree"),
+                (target, "independent vacant", "existing_worktree"),
+                (target, "released", "stop"),
+                (target, "independent", "stop"),
+                (target, "independent released conflict", "stop"),
+                (target, "original resume unknown", "stop"),
+            ]:
+                with self.subTest(issue=issue, actual=actual, route=route):
+                    matched = all(actual.get(k) and actual[k] == target[k] for k in fields)
+                    facts = route + (" matched" if matched else "")
+                    self.assertEqual(self.decide("Existing write facts", facts), expected)
+
+    def test_target_evidence(self):
+        sources = {source: fields.split() for source, fields in rows(DOC, "Evidence source")}
+        target = dict(projectId="writ", repository="origin", checkout="/trees/991",
+                      branch="issue-991", cleanupOwner="host")
+        self.assertEqual(set(sources), {"host", "git"})
+        self.assertEqual(set(sources["host"]), set(target))
+        self.assertEqual(set(sources["git"]), {"repository", "checkout", "branch"})
+        observed = {source: {key: target[key] for key in keys} for source, keys in sources.items()}
+
+        def matched():
+            return all(observed[source].get(key) == target[key]
+                       for source, keys in sources.items() for key in keys)
+
+        self.assertTrue(matched())
+        for source, keys in sources.items():
+            for key in keys:
+                observed[source][key] = "different"
+                self.assertFalse(matched(), (source, key))
+                observed[source][key] = target[key]
+
+    def test_checkout_scope(self):
+        checks = dict(rows(DOC, "Verifier"))
+        self.assertEqual(checks["outside launcher"], "host")
+        for verifier in ("shared caller", "writer"):
+            self.assertEqual(set(checks[verifier].split()), {"host", "git"})
+        workspace = " ".join(section(DOC, "Workspace").split())
+        self.assertIn("physical absolute paths", workspace)
+        self.assertIn("dispatch only", workspace)
+        self.assertIn("projectId", section(DOC, "Handles"))
+        steer = " ".join(section(DOC, "Inspect and steer").split())
+        for phrase in ("require `reuse`", "initial and final inventories", "cleanup owner"):
+            self.assertIn(phrase, steer)
+
+    def test_independent_writer_recheck(self):
+        recover = DOC.split("### Inspect, steer and recover", 1)[1]
+        self.assertIn("*Workspace*", recover.split("| Sender facts", 1)[0])
+        launch = DOC.split("### Launch and verify", 1)[1].split("### Inspect, steer and recover", 1)[0]
+        self.assertIn("writer records the initial inventory", " ".join(launch.split()))
+        self.assertIn("bind the allocated `worktreePath` and branch", " ".join(launch.split()))
+        self.assertIn("history contains the requested base", " ".join(DOC.split()))
+        self.assertIn("refresh the initial inventory", " ".join(section(DOC, "Inspect and steer").split()))
+
+    def test_existing_write_conflicts(self):
+        # Only these exact sets may write. Include incomplete and mixed permissions.
+        allowed = {
+            frozenset(("original", "resume")): "reuse",
+            frozenset(("shared", "transfer")): "shared",
+            frozenset(("independent", "released")): "existing_worktree",
+            frozenset(("independent", "vacant")): "existing_worktree",
+        }
+        tokens = sorted(set().union(*allowed))
+        for size in range(len(tokens) + 1):
+            for route in combinations(tokens, size):
+                facts = "matched " + " ".join(route)
+                expected = allowed.get(frozenset(route), "stop")
+                self.assertEqual(self.decide("Existing write facts", facts), expected, facts)
 
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
@@ -306,6 +400,19 @@ class Workspace(unittest.TestCase):
         self.assertIn("Never put two\n  writers on one checkout", rules)
         self.assertIn("one writer per branch", rules)
 
+    def test_existing_writer_recovery(self):
+        rules = " ".join(section(DOC, "Workspace").split())
+        self.assertIn("last verified inventory plus subsequent authorized work", rules)
+        self.assertIn("actual spawner or handoff parent", rules)
+        self.assertIn("without confirmed release, stop", rules)
+        self.assertIn("reconstruct a missing inventory", rules)
+        self.assertIn("initial *Workspace* inventory", section(DOC, "Handles"))
+        self.assertIn("unrestricted read-only generic work", section(DOC, "Launch"))
+        self.assertIn("`t3-assignment.md` **cleanupOwner** recovery", rules)
+        self.assertIn("new reservation", rules)
+        self.assertIn("send the full new assignment to that same child", rules)
+        self.assertIn("Never revive an ended ticket assignment by send", rules)
+
 
 class Launch(unittest.TestCase):
     def test_call_shape(self):
@@ -319,6 +426,7 @@ class Launch(unittest.TestCase):
     def test_return_block_adds_no_limit_and_keeps_watch(self):
         block = section(DOC, "Launch").rsplit("```text\n", 1)[1].split("```", 1)[0]
         self.assertIn("head commit", block)
+        self.assertIn("final inventory", block)
         self.assertIn("delegating thread owns its watch", block)
         self.assertNotRegex(block, r"(?i)read-only|don't push|no more than")
 
@@ -331,7 +439,8 @@ class Launch(unittest.TestCase):
                        "push, PR", "further delegation", "entry and recovery"):
             self.assertIn(phrase, planner)
         for phrase in ("<parent>", "<scope>", "<limits>", "<endpoint and permissions>",
-                       "Exclusive writer transfer", "parent and task binding",
+                       "Exclusive writer transfer", "parent and task binding", "<projectId>",
+                       "initial inventory", "final inventory",
                        "t3-assignment.md", "phases/t3-start.md", "Release writing"):
             self.assertIn(phrase, child)
 

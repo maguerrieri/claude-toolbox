@@ -62,7 +62,7 @@ class HostContract(unittest.TestCase):
             body = entry.read_text()
             if entry.parent in (self.skill, spawn):
                 self.assertIn("`host.md`", body)
-            elif entry.parent.name in ("role", "foreign-implementer", "spawn-epic"):
+            elif entry.parent.name in ("role", "foreign-implementer", "spawn-epic", "review-defaults"):
                 self.assertIn("`../ticket-workflow/host.md`", body)
             else:
                 self.assertIn("../ticket-workflow/SKILL.md", body)
@@ -118,6 +118,7 @@ class HostContract(unittest.TestCase):
 
     def test_resources(self):
         resources = dict(rows(self.contract, "Resource"))
+        self.assertEqual(resources["planner updates"], "{S}/planner-updates.md")
         self.assertEqual(len(resources), len(rows(self.contract, "Resource")))
         roots = dict(P=self.plugin, S=self.skill, B=self.root / "spawn/skills/spawn")
         checks = dict(rows(self.contract, "Check"))
@@ -151,6 +152,201 @@ class HostContract(unittest.TestCase):
             self.assertEqual(resolve(resource, [anchor]), "refused", operation)
         self.assertTrue({"workflow", "spawn", "marker", "charter", "messaging", "backend",
                          "tracker", "profile", "assignment", "supervised START"} <= resources.keys())
+
+    def test_feedback_lifetime(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        for extra, result in [("", "feedback"), ("handoff", "review"),
+                              ("existing", "retain"), ("conflict", "stop")]:
+            facts = "new supervised reviewAllowed fixes " + extra
+            self.assertEqual(decide(assignment, "Delivery facts", facts.split()), result)
+        self.assertEqual(decide(assignment, "Delivery facts",
+                                "new supervised reviewAllowed".split()), "review")
+        for facts, expected in [("new supervised fixes", "stop"),
+                                ("new reviewAllowed fixes", "stop"),
+                                ("existing handoff", "retain")]:
+            self.assertEqual(decide(assignment, "Delivery facts", facts.split()), expected)
+        for extra in ("", "plannerLaunched", "delegate", "landing", "draftPR",
+                      "local", "reviewHandoff"):
+            facts = "verified supervised feedback " + extra
+            self.assertEqual(decide(phase, "Assignment facts", facts.split()),
+                             "follow" if extra in ("", "plannerLaunched") else "stop")
+
+        def sweep(facts):
+            return decide(phase, "PR facts", ("feedback " + facts).split())
+
+        # Green CI, request, body-only changes, duplicate, push, re-request.
+        for facts, expected in [
+            ("checks", "until: merged"), ("ready", "request"),
+            ("ready reported", "until: merged"),
+            ("changes ready approved", "fix"), ("changes held", "until: merged"),
+            ("changes blocked", "report"), ("review", "until: merged"),
+            ("ready candidate", "assess"), ("ready reported candidate", "assess"),
+            ("blocked waiting", "until: merged"), ("changes exhausted", "disposition"),
+            ("changes exhausted checks", "until: merged"),
+            ("changes exhausted waiting", "disposition"),
+            ("changes restricted", "report"),
+            ("changes restricted checks", "until: merged"),
+            ("changes exhausted held", "until: merged"),
+            ("changes review", "until: merged"), ("", "report"),
+            ("ready reported approved", "decision"),
+            ("ready approved held", "until: merged"),
+            ("ready approved blocked", "report"), ("terminal changes", "release"),
+            ("terminal approved", "release"), ("landing ready candidate", "report"),
+        ]:
+            self.assertEqual(sweep(facts), expected, facts)
+        for facts, expected in [
+            ("verified applicable body", "address"), ("verified applicable comment", "address"),
+            ("verified applicable duplicate", "skip"), ("verified stale", "recheck"),
+            ("ordinary", "review"), ("verified unrelated", "record"),
+            ("verified unclear", "block"), ("verified unclear stale", "recheck"),
+            ("verified unclear duplicate", "skip"), ("verified unclear superseded", "record"),
+            ("verified unknown superseded", "block"), ("ordinary unknown", "block"), ("ordinary unclear", "review"),
+            ("verified informational", "record"), ("verified informational unknown", "block"), ("verified applicable unknown", "block"), ("verified", "block"),
+        ]:
+            self.assertEqual(decide(phase, "Feedback facts", facts.split()), expected)
+        for inputs, expected in [
+            ("covered authorized clarification", "until: merged"),
+            ("covered authorized clarification final", "report"),
+            ("covered authorized readFailure", "report"),
+            ("covered authorized readFailure review", "until: merged"),
+            ("authorized clarification", "report"), ("covered clarification", "report"),
+        ]:
+            wait = decide(phase, "Blocked feedback", inputs.split())
+            self.assertEqual(sweep("blocked " + wait), expected, inputs)
+        self.assertEqual(sweep("ready approved undecided"), "decision with findings")
+        self.assertEqual(sweep("ready approved undecided held"), "until: merged")
+        self.assertEqual(decide(phase, "Final facts",
+                                "feedback landing owner current clean ready gate pinned".split()), "stop")
+        reports = (self.skill / "t3-return.md").read_text()
+        for extra, result in [("", "decision"), ("cleanupFailed", "blocked"),
+                              ("blocked", "blocked"), ("merged", "merged"),
+                              ("closed", "closed")]:
+            facts = "feedback approved ready " + extra
+            self.assertEqual(decide(reports, "PR facts", facts.split()), result)
+        for event in ("landing merged outstanding", "closedUnmerged", "revoked"):
+            self.assertEqual(decide(phase, "Terminal facts",
+                                    ("feedback " + event).split()), "release")
+
+    def test_feedback_limits_and_recovery(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        reports = (self.skill / "t3-return.md").read_text()
+        for inputs, expected in [
+            ("spent ownerOnly", "fix"), ("spent mandatory", "fix"),
+            ("spent ownerOnly tighter", "report"), ("spent", "disposition"),
+            ("spent mixed", "disposition"), ("", "fix"),
+        ]:
+            limit = decide(phase, "Fix budget", inputs.split())
+            facts = ["feedback", "changes", limit]
+            self.assertEqual(decide(phase, "PR facts", facts), expected)
+        for inputs, expected in [
+            ("immediate", "defer"), ("immediate uncertain", "defer"),
+            ("uncertain", "reconcile"), ("", "reconcile"),
+        ]:
+            self.assertEqual(decide(phase, "Failed registration", inputs.split()), expected)
+        for inputs, expected in [
+            ("active matching", "confirmed"), ("active", "gap"),
+            ("pending", "in progress"), ("failed pending", "gap"),
+            ("uncertain active matching", "gap"), ("uncertain pending", "gap"), ("", "gap"),
+        ]:
+            self.assertEqual(decide(reports, "Registration evidence", inputs.split()), expected)
+        for evidence, expected in [("uncertain", "gap"), ("unavailable active", "gap"),
+                                   ("active", "unwatch"),
+                                   ("absent", "done")]:
+            facts = ["owner", "release"] + evidence.split()
+            self.assertEqual(decide(phase, "Watch facts", facts), expected)
+
+    def test_feedback_mixed_requests_and_votes(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        for facts, expected in [
+            ("verified blocking", "clarify"),
+            ("verified blocking informational", "clarify"),
+            ("verified blocking answered", "record"),
+            ("verified blocking answered revised", "clarify"),
+            ("verified blocking actionable", "classify"),
+            ("verified blocking unknown", "block"),
+            ("ordinary blocking", "classify"),
+        ]:
+            self.assertEqual(decide(phase, "Vote facts", facts.split()), expected)
+        mixed = "feedback blocked waiting changes independent permitted "
+        for extra, expected in [
+            ("", "fix"), ("held", "until: merged"), ("review", "until: merged"),
+            ("terminal", "release"), ("unsafe", "until: merged"),
+        ]:
+            self.assertEqual(decide(phase, "PR facts", (mixed + extra).split()), expected)
+        self.assertEqual(decide(phase, "PR facts",
+                                "feedback blocked waiting changes permitted".split()), "until: merged")
+
+    def test_clarification_at_limit(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        blocked = "feedback blocked waiting "
+        for limit, expected in [("restricted", "report"), ("exhausted", "disposition")]:
+            for extra in ("checks", "held", "review"):
+                facts = (blocked + limit + " " + extra).split()
+                self.assertEqual(decide(phase, "PR facts", facts), "until: merged")
+            self.assertEqual(decide(phase, "PR facts", (blocked + limit).split()), expected)
+        self.assertEqual(decide(phase, "PR facts", (blocked + "exhausted unsafe").split()),
+                         "disposition")
+        self.assertEqual(decide(phase, "PR facts", (blocked + "restricted unsafe").split()),
+                         "report")
+        # Settle the capped review, then isolate an exempt request on the next sweep.
+        self.assertEqual(decide(phase, "PR facts", (blocked + "exhausted changes").split()),
+                         "disposition")
+        budget = decide(phase, "Fix budget", ["spent", "ownerOnly"])
+        facts = (blocked + "changes independent " + budget).split()
+        self.assertEqual(decide(phase, "PR facts", facts), "fix")
+        self.assertEqual(decide(phase, "PR facts", blocked.split()), "until: merged")
+
+    def test_feedback_missed_approval_after_green(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        reports = (self.skill / "t3-return.md").read_text()
+        def step(table, facts):
+            return decide(phase, table, facts.split())
+
+        for state in ("absent", "lost"):
+            watch = step("Watch facts", "owner swept " + state)
+            self.assertEqual(watch, "register")
+            eligible = step("Wait eligibility", watch + " supported")
+            wait = step("Blocked feedback", eligible + " authorized clarification")
+            self.assertEqual(step("PR facts", "feedback blocked " + wait), "until: merged")
+            self.assertEqual(step("Wait eligibility", "gap supported"), "uncovered")
+            self.assertEqual(step("Wait eligibility", "register"), "uncovered")
+            self.assertEqual(step("PR facts", "feedback checks"), "until: merged")
+            self.assertEqual(step("PR facts", "feedback ready"), "request")
+            # A green head was handed to the owner. The last sweep saw no vote.
+            history = []
+            ready = "feedback ready reported"
+            self.assertEqual(step("PR facts", ready), "until: merged")
+            history.append(("head-A", "APPROVED"))
+            baseline = len(history)
+            self.assertEqual(decide(reports, "Registration evidence", ["matching"]), "gap")
+            self.assertEqual(decide(reports, "Registration evidence",
+                                    ["active", "matching"]), "confirmed")
+            self.assertFalse(history[baseline:])  # no wake
+            # Explicit resume sweeps the full history, including the missed vote.
+            for current, expected in [("head-B", "until: merged"), ("head-A", "decision")]:
+                facts = ready
+                for head, verdict in history:
+                    if verdict == "APPROVED":
+                        self.assertEqual(step("PR facts", facts + " candidate"), "assess")
+                        if current == head:
+                            facts += " approved"
+                self.assertEqual(step("PR facts", facts), expected)
+            self.assertEqual(step("Watch facts", "owner release active"), "unwatch")
+            self.assertEqual(step("Watch facts", "owner release absent"), "done")
+
+    def test_feedback_decision_evidence(self):
+        reports = (self.skill / "t3-return.md").read_text()
+        sources = dict(rows(reports, "Finding source"))
+        self.assertEqual(sources, {"bot": "comment", "local": "comment", "self": "body"})
+        facts = "feedback approved ready undecided"
+        self.assertEqual(decide(reports, "PR facts", facts.split()), "decision with findings")
+        for fault in ("blocked", "cleanupFailed"):
+            self.assertEqual(decide(reports, "PR facts", facts.split() + [fault]), "blocked")
+        for fields in ("count", "references", "sources"):
+            evidence = {"count", "references", "sources"}
+            self.assertEqual(decide(reports, "Decision evidence", evidence), "verified")
+            self.assertEqual(decide(reports, "Decision evidence", evidence - {fields}), "unverified")
 
     def test_t3_lifetime(self):
         doc = (self.skill / "phases/t3-start.md").read_text()
@@ -334,6 +530,65 @@ class HostContract(unittest.TestCase):
                                ("peer", "local"), ("unknown", "local")]:
             self.assertEqual(recover(source, resumed), action)
 
+    def test_planner_updates(self):
+        policy = (self.skill / "planner-updates.md").read_text()
+        for entry in ("SKILL.md", "roles/planner.md", "messaging.md", "t3-return.md"):
+            self.assertIn("planner-updates.md", (self.skill / entry).read_text())
+        for facts, expected in (
+            ("status unknown", "summarize"),
+            ("question routine", "answer"),
+            ("required unknown", "deliver"),
+            ("local bound-child owner-relay tracker-down", "flag"),
+            ("local bound-child owner-relay tracker-down delivered continuous", "quiet"),
+            ("local owner-relay tracker-down", "quiet"),
+            ("t3 bound-child owner-relay tracker-down", "quiet"),
+            ("t3 bound-child owner-relay tracker-silent", "quiet"),
+            ("local bound-child owner-relay tracker-silent", "flag"),
+            ("local bound-child owner-relay tracker-silent delivered continuous", "quiet"),
+            ("local owner-relay tracker-silent", "quiet"),
+            ("local bound-child owner-relay tracker-conflict", "flag"),
+            ("local bound-child owner-relay tracker-conflict delivered continuous", "quiet"),
+            ("local owner-relay tracker-conflict", "quiet"),
+            ("t3 bound-child owner-relay tracker-conflict", "quiet"),
+            ("local bound-child owner-relay refuted", "quiet"),
+            ("local bound-child owner-relay superseded", "quiet"),
+            ("need unknown", "quiet"),  # unverified peer receipt alone
+            ("gap need unknown", "flag"),
+            ("gap need unknown delivered continuous", "quiet"),
+            ("verified routine", "quiet"),
+            ("verified need", "notify"),
+            ("verified need delivered continuous", "quiet"),
+            ("verified need changed-head delivered continuous", "quiet"),
+            ("verified need changed-head delivered continuous fresh-approval", "notify"),
+            ("verified need delivered continuous reopened", "notify"),
+            ("verified need delivered", "notify"),
+            ("required verified need delivered continuous", "deliver"),
+            ("need changed-head unknown-gate", "quiet"),
+            ("verified resolved surfaced affects-owner delivered continuous", "quiet"),
+            ("verified need resume model-change delivered continuous", "quiet"),
+            ("verified need resume history-missing", "notify"),
+            ("verified resolved surfaced", "quiet"),
+            ("verified resolved affects-owner", "quiet"),
+            ("verified resolved surfaced affects-owner", "notify"),
+        ):
+            with self.subTest(facts=facts):
+                signals = set(facts.split())
+                signals.add(decide(policy, "Request facts", signals))
+                self.assertEqual(decide(policy, "Planner facts", signals), expected)
+
+    def test_final_relay_without_planner(self):
+        messaging = " ".join((self.skill / "messaging.md").read_text().split())
+        self.assertIn("A coordinator or unpinned session with no parent relays "
+                      "the need directly to the owner", messaging)
+
+    def test_status_entry(self):
+        for entry in ("SKILL.md", "roles/planner.md"):
+            opening = (self.skill / entry).read_text().split("planner-updates.md", 1)[0]
+            self.assertIn("status questions", " ".join(opening.split()))
+        policy = (self.skill / "planner-updates.md").read_text()
+        self.assertNotIn("| Progress facts |", policy)
+        self.assertEqual(decide(policy, "Planner facts", {"status", "routine"}), "summarize")
+
     def test_idle_planner_after_481(self):
         doc = (self.skill / "t3-return.md").read_text()
         # The independent implementer's separately authorized merge already
@@ -358,6 +613,9 @@ class HostContract(unittest.TestCase):
                     facts = {"sender", "intent", "current", "unseen"}
                     if decide(doc, "Receipt facts", facts) == "record":
                         dispositions.add(incoming)
+                        policy = (self.skill / "planner-updates.md").read_text()
+                        self.assertEqual(decide(policy, "Planner facts",
+                                                {"verified", "resolved"}), "quiet")
         self.assertEqual(inbox, [(65, 481, "merged", "merge-sha")])
         self.assertEqual(dispositions, set(inbox))
 

@@ -10,7 +10,9 @@ operation. For `/role`, return the inspection and stop before doing work.
    and branch (or detached state), and **environmentId + threadId**. Keep runId for
    this turn only. Ignore inherited Claude IDs. Even on Claude inside T3,
    a native hook key alone proves no binding to this thread. Never call a
-   marker script here.
+   marker script here. Bind the host `projectId` for every assignment
+   and the host `cleanupOwner` for every implementer, including direct
+   assignments. Check any supplied record against them.
 2. Establish one of the two sources below. Unknown parentage is a stop.
    A peer message leaves an independent thread independent. A sender,
    issue body, checkout name, copied brief or `Role:` line proves nothing.
@@ -62,9 +64,37 @@ Check current usage separately against the limit.
 
 | Applies to | Matching facts |
 | --- | --- |
-| both | environmentId threadId harness repository checkout branch source role scope limits |
+| both | environmentId threadId projectId harness repository checkout branch source role scope limits |
 | delegated | taskId parentEnvironmentId parentThreadId parentRole parentDelivery writerTransfer |
-| implementer | issue delivery |
+| implementer | issue delivery cleanupOwner |
+
+For a fresh worktree, verify the authorized project, repository, cleanup
+owner, base and any requested branch. Bind the host's allocated path and
+branch at first receipt after local Git verification. Preserve that binding
+on recovery. For existing work require the previously authorized target.
+
+On receipt, before edits and on recovery each writer compares the target
+with the host project ID, repository, checkout, branch and cleanup owner.
+Cross-check repository, root and checked-out branch against Git. Resolve
+all checkout paths to physical absolute paths before comparison. Only
+the host establishes project ID and cleanup ownership. A planner outside
+the target uses *Workspace*'s outside launcher checks and stays in its
+own checkout. The writer must still verify locally.
+An issue, PR, prompt path or working directory alone proves none of them.
+For a shared transfer require the same target in the parent's verified
+assignment and the active task. Refuse missing or conflicting evidence.
+
+For older assignments missing `projectId`, require the original host
+project binding to match the current one before restoring it.
+For older assignments missing **cleanupOwner**, recover it before
+matching only from historical host workspace metadata or original host
+launch results that establish cleanup ownership for that assignment.
+Require agreement with current host state and retain the recovered fact
+on every recheck. The implementer checks directly. For a planner launch
+the planner also checks, and for a delegated task its foreground parent
+also checks. A direct foreground assignment needs no planner. If evidence
+is missing or inconsistent, preserve work and stop for reassignment.
+Neither current possession nor a session's own report proves ownership.
 
 For a planner-launched implementer also match every binding field in
 `S/t3-return.md` and the following original launch facts on every check.
@@ -76,11 +106,36 @@ operations. A planner launch can never qualify for landing.
 
 | Launch source | Allowed delivery |
 | --- | --- |
-| independent | local review |
+| independent | local review feedback |
 
 | Launch record | Matching facts |
 | --- | --- |
 | independent | ownerRequest projectId provider model plannerCheck reporting |
+
+For supervised foreground PR work without landing, choose the first
+matching row at assignment time. Keep local, draft and landing routes
+separate. **Existing** includes every resume, even after a plugin update.
+Retain only the verified original endpoint. **ReviewAllowed** requires
+permission through PR publication, checks and owner request. **Fixes**
+also requires owner permission to continue addressing feedback after
+that request, including further pushes and re-review. **Handoff** is an
+explicit stop at the request. A narrower stop always wins. Reject
+conflicting endpoints or an ambiguous required effect.
+
+| Delivery facts | Endpoint |
+| --- | --- |
+| conflict | stop |
+| existing | retain |
+| new supervised reviewAllowed handoff | review |
+| new supervised reviewAllowed fixes | feedback |
+| new supervised reviewAllowed | review |
+| | stop |
+
+Record the selected endpoint and limits in the original binding and
+any independent launch. The feedback default changes only the stopping
+point within authorized work. Keep SPAWN_CAP's review budget and holds.
+For feedback only, replace its stop at the reviewed PR with the release
+rules in supervised START. Never infer permission from watch availability.
 
 Bind **delivery** to the original authorized stopping point. Use
 `local` for local work only. Require explicit permission for every
@@ -118,6 +173,8 @@ request check every effect separately before acting.
 | foreground | implementer | verified | review | handoff-draftPR | check handoff |
 | foreground | implementer | verified | review | inspect | context |
 | foreground | implementer | verified | review | deliver | deliver |
+| foreground | implementer | verified | feedback | inspect | context |
+| foreground | implementer | verified | feedback | follow | follow |
 | foreground | implementer | verified | landing | inspect | context |
 | foreground | implementer | verified | landing | land | land |
 | delegated | implementer | verified | * | inspect | context |
@@ -125,9 +182,10 @@ request check every effect separately before acting.
 | delegated | implementer | verified | draftPR | draftPR | draftPR |
 | * | * | * | * | * | refuse |
 
-For START use the matching result in `phases/t3-start.md`. Both **deliver**
-and **land** permit shared review and the owner request. Only **land**
-continues monitoring after readiness and checks for approval-driven FINISH.
+For START use the matching result in `phases/t3-start.md`. **Deliver**, **follow**
+and **land** permit shared review and the owner request. **Follow** keeps
+responsibility through feedback and reports approval for a separate
+decision. Only **land** checks for approval-driven FINISH.
 **draftPR** ends with the new draft and task completion. **local**
 ends locally. Reject a requested endpoint without an exact match.
 
@@ -149,9 +207,16 @@ delegation is available.
 | local draftPR | refuse |
 | local push | refuse |
 | local newDraft | refuse |
-| foregroundOwner authorized sameIssue bounded exclusive local | local |
-| foregroundOwner authorized sameIssue bounded exclusive reviewOwner push newDraft draftPR | draftPR |
+| foregroundOwner authorized sameIssue bounded exclusive sameTarget local | local |
+| foregroundOwner authorized sameIssue bounded exclusive sameTarget reviewOwner push newDraft draftPR | draftPR |
 | | refuse |
+
+For **sameTarget** match every field between the parent's actual binding,
+the authorized target and the shared task on dispatch, receipt and recovery.
+
+| Transfer record | Matching facts |
+| --- | --- |
+| sameTarget | projectId repository checkout branch cleanupOwner |
 
 - **foregroundOwner** requires the responsible supervised foreground
   implementer and **authorized** the user's explicit delegation request
@@ -167,7 +232,8 @@ delegation is available.
 
 **check independent** permits only the installed spawn T3 backend's
 independent checks for the owner's explicit supervised issue request in
-this planner thread. Verify scope, budget and reporting permission again
+this planner thread. Apply its *Workspace* check before dispatch or
+reuse, including on recovery. Verify scope, budget and reporting permission again
 for each unit. The planner stays in its assigned checkout and hands off
 to a separate implementer. Before steering, resuming or stopping, require
 the corresponding operation and recheck the original binding and current

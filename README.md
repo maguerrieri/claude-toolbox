@@ -180,6 +180,31 @@ Or user-wide: `claude plugin marketplace add maguerrieri/claude-toolbox && claud
 six default plugins (`gm`, `provenance` and `pr-notifier` aren't `defaults`
 dependencies; install them separately).
 
+### T3 follow-ups in an existing worktree
+
+Prefer the original implementer with current permission to continue.
+A shared delegate inherits its caller's checkout. An isolated delegate
+starts fresh. Neither can select a sibling checkout. A separately authorized
+independent thread can select an existing project worktree when it is
+vacant or after the prior owner confirms release. Check the [workspace rules](plugins/spawn/skills/spawn/backends/t3.md#workspace)
+before dispatch and verify the actual binding again before editing.
+These are agent instructions. T3 still controls permissions and prompts.
+
+If an older assignment omits the cleanup owner, the writer and any
+assigning agent must verify the original owner from trusted host history.
+If that evidence is missing or conflicts with the current assignment,
+preserve the work and stop for reassignment.
+
+To validate #521 offline, run `python3 plugins/spawn/tests/test-t3-backend.py`
+and `python3 plugins/ticket-workflow/tests/test-t3-assignment.py`. The two synthetic
+follow-ups check that the routing table requires an explicit workspace
+match before allowing edits. To measure any effect
+on approvals in a separately authorized trial, use a disposable project,
+keep provider, mode and edit constant, and record the host path, Git root,
+branch and approval events separately. Stop before any mismatched write.
+Compare with prior observations. Passing the routing tests alone says
+nothing about prompt frequency.
+
 ### Independent reviews in ticket-workflow
 
 For substantive changes the default profile asks the two other model
@@ -187,10 +212,20 @@ families to review the same pinned diff. A GPT implementer gets Claude
 and Gemini where the project permits those providers and the host can
 run them independently. Missing coverage appears in the review record.
 Each model provider may receive source code, including deleted lines.
-Authorize specific accounts and models in trusted project memory or the
-landing branch's instructions, for example
-`Review routes: [{"reviewer":"t3","provider":"work-seat","model":"claude-sonnet-5","allowed":true}]`.
-Use the actual provider account ID. The owner can also authorize a route
+On T3 with GitHub.com and Python 3.9+ on POSIX, use
+`/review-defaults inspect` to check private settings, `preferences` to
+preselect models without granting access, `grant` to confirm a repository
+or organization and `revoke` to exclude it. Grants cover repeated reviews
+and possible shared checkout and tool access. Exact repository entries
+override organization grants. Settings live under the user's XDG config
+directory in `ticket-workflow/reviews.json`. See the
+[setup and recovery guide](plugins/ticket-workflow/skills/ticket-workflow/profiles/private-reviews.md).
+
+Existing trusted `Review routes:` settings restrict private choices.
+Unsafe private storage blocks automatic T3 reviews even when no settings
+are visible, since a saved exclusion could be hidden. To migrate, confirm new grants privately and review old grants
+separately before removing them. Keep private account IDs out of committed
+instructions. Other hosts keep their existing behavior. The owner can also authorize a route
 directly for the task. Without authorization no code is sent. Local
 Antigravity CLI reviews are advisory because its text output cannot
 confirm the executed model. T3 can report which Gemini model ran.

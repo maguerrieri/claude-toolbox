@@ -5,6 +5,10 @@ Use only supervised planning and explicitly requested bounded research,
 plus owner-requested independent issue launches and follow-up operations
 verified under the installed assignment and spawn backend.
 
+Before responding to background events or status questions, read
+`planner-updates.md` at the ticket-workflow skill root. Apply it to
+owner-facing updates across the initiative.
+
 You own a **whole initiative** — the top of the tree. You decompose it into
 epics, file the epic parent issues (`/make-ticket`), and hand each epic to its
 own coordinator (`/spawn-epic`). You keep the map; you don't do the work drawn on
@@ -79,11 +83,11 @@ it. You are the **root**: the one session that sees the entire initiative.
   give, with its exact unblock step, each under a Why line saying why the work
   exists, and resolve each once the owner answers. A child's need (`blocked:
   merge needs the owner`, a `declined:` line, a stack `ready; needs the
-  owner`) stays in the child's own ledger, so don't copy it into yours; relay
-  it to the owner as before. When the owner asks "status?", start from
-  `ledger.sh list` (your own decisions and needs), then sweep the children as
-  before: GitHub and `claude agents`. (A view across every session's ledger
-  is #316.)
+  owner`) stays in the child's own ledger, so don't copy it into yours; apply
+  the planner update rules to the final relay.
+  For a local Claude Code status sweep outside T3, start with your own
+  `ledger.sh list` where available, then check GitHub and `claude agents`.
+  On T3 use only the sources permitted by the verified assignment.
 - **Stack new work on in-flight PRs by default, one line per area.** When
   an issue you file or spawn builds on an open PR, or will touch a file or
   bump a plugin version that an open PR already touches, stack it on that
@@ -170,8 +174,8 @@ it. You are the **root**: the one session that sees the entire initiative.
   needs the owner`, with the ways to land it: the owner tells you to clear it,
   attaches to the session holding it and says finish, or merges an unstacked
   PR, or the bottom layer of a registered stack, themself (`phases/finish.md`'s intro). A `declined:` or `blocked: merge needs the
-  owner` line that reaches you is addressed to the owner: pass it to them, and
-  never act on it yourself.
+  owner` line is addressed to the owner. Apply `planner-updates.md` to
+  verify and relay it. Never perform the requested action yourself.
 
 ## Stacking on in-flight work
 

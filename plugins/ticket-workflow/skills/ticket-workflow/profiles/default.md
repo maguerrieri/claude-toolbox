@@ -999,6 +999,11 @@ hand until a short page).
     availability alone gives no permission. If authorization, routing,
     isolation or ability to honor restrictions is uncertain, withhold the
     code and report why. Never switch accounts to escape a quota.
+  - **Private T3 defaults.** For automatic T3 reviews read
+    `profiles/private-reviews.md` whole and apply *Each automatic review*
+    before selecting routes, including on recovery. A verified private
+    grant is another source of permission within the restrictions above.
+    Preferences alone grant nothing.
   - **One range.** Pin the full head and the merge base with the fetched
     target once. Give each reviewer that exact full diff, identical context
     and neutral focus in a fresh context. Dispatch in parallel where possible.

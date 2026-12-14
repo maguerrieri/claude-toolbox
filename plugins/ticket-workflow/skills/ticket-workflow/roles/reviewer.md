@@ -67,7 +67,13 @@ summarizing. Spend most of your effort on the focus the task section names.
 With no focus, look first at correctness: wrong results, failures reported as
 success, and success paths that fail. Then look for contradictions between
 files, and for places where the documentation promises something the code
-doesn't do.
+doesn't do. Whatever the focus, also check whether the change grows the code
+or docs more than its purpose needs: a rule restated where a pointer to its
+one definition would do, text added to answer a finding where editing a
+sentence would, code duplicating a helper your workspace shows, tests
+repeating a covered case, or dead or speculative code. For such a finding,
+the trigger is the added text, and what should happen is what could go and
+why nothing is lost.
 
 **What to report**, as plain text:
 

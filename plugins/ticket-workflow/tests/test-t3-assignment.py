@@ -31,12 +31,12 @@ class Assignment(unittest.TestCase):
             self.assertIn("S/" + charter, self.doc)
             self.assertTrue((skill.parent / charter).is_file())
         self.plan = dict(environmentId="local", threadId="root", harness="claude",
-                         repository="toolbox", checkout="/assigned", branch="main",
+                         projectId="project", repository="toolbox", checkout="/assigned", branch="main",
                          source="foreground", role="planner", scope="design",
                          limits="read only", active=True)
         self.task = dict(self.plan, threadId="child", taskId="task", runId="first",
                          parentEnvironmentId="local", parentThreadId="parent", issue=485,
-                         parentRole="implementer", parentDelivery="review",
+                         parentRole="implementer", parentDelivery="review", cleanupOwner="host",
                          writerTransfer="exclusive", delivery="local",
                          source="delegated", role="implementer", branch="feature",
                          scope="tests", limits="one round", harness="codex")
@@ -69,11 +69,27 @@ class Assignment(unittest.TestCase):
         self.fail(facts)
 
     def test_independent_limits(self):
-        work = dict(self.plan, role="implementer", issue=484, delivery="review",
+        work = dict(self.plan, role="implementer", cleanupOwner="host", issue=484, delivery="review",
                     launch="independent", originEnvironmentId="local", ownerRequest="request", projectId="project",
                     provider="codex", model="chosen", plannerCheck="check independent",
                     reporting=True, harness="codex", scope="review delivery")
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
+        feedback = dict(work, delivery="feedback", scope="fix owner feedback")
+        self.assertIn("Delivery facts", self.backend)
+        self.assertIn("feedback permissions in the binding", self.backend)
+        self.assertEqual(self.decide(feedback, feedback, "follow"), "follow")
+        for key in ("scope", "delivery", "ownerRequest"):
+            self.assertEqual(self.decide(feedback, dict(feedback, **{key: None}), "follow"), "refuse")
+        self.assertEqual(self.decide(work, feedback, "follow"), "refuse")
+        direct = dict(self.plan, role="implementer", issue=520, delivery="feedback",
+                      scope="fix owner feedback", branch="feature", cleanupOwner="host")
+        self.assertEqual(self.decide(direct, direct, "follow"), "follow")
+        self.assertEqual(self.decide(direct, dict(direct, cleanupOwner=None), "follow"), "refuse")
+        delegated = dict(self.task, delivery="feedback")
+        self.assertEqual(self.decide(delegated, delegated, "follow"), "refuse")
+        for op in ("deliver", "local", "land", "handoff-local", "handoff-draftPR"):
+            self.assertEqual(self.decide(direct, direct, op), "refuse")
+            self.assertEqual(self.decide(feedback, feedback, op), "refuse")
         remote = dict(work, originEnvironmentId="remote")
         self.assertEqual(self.decide(remote, remote, "deliver"), "refuse")
         local = dict(work, delivery="local")
@@ -92,6 +108,12 @@ class Assignment(unittest.TestCase):
             self.assertEqual(self.decide(work, work, op), "refuse")
             self.assertEqual(self.decide(self.task, self.task, op), "refuse")
 
+    def test_planner_project_binding(self):
+        for operation in ("plan", "delegate-bounded", "launch-independent", "resume-independent"):
+            for project in (None, "other"):
+                current = dict(self.plan, projectId=project)
+                self.assertEqual(self.decide(self.plan, current, operation), "refuse")
+
     def test_recovery(self):
         resumed = dict(self.task, runId="next", CLAUDE_CODE_SESSION_ID="inherited")
         for op, result in (("inspect", "context"), ("local", "local")):
@@ -102,8 +124,63 @@ class Assignment(unittest.TestCase):
                         changed = dict(resumed, **{key: value})
                         self.assertEqual(self.decide(self.task, changed, op), "refuse")
 
+    def test_existing_checkout_recovery(self):
+        for issue in (991, 993):
+            intended = dict(self.task, repository="writ", issue=issue,
+                            checkout=f"/trees/{issue}", branch=f"issue-{issue}",
+                            cleanupOwner="host")
+            independent = dict(self.plan, repository="writ", issue=issue, role="implementer",
+                               checkout=intended["checkout"], branch=intended["branch"],
+                               cleanupOwner="host", delivery="review", scope="implementation",
+                               launch="independent", originEnvironmentId="local", ownerRequest="request",
+                               projectId="project", provider="codex", model="chosen", harness="codex",
+                               plannerCheck="check independent", reporting=True)
+            for changes in ({}, {"projectId": "other"}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
+                            {"repository": "other"}, {"cleanupOwner": None},
+                            {"cleanupOwner": "caller"}, {"writerTransfer": None}):
+                with self.subTest(issue=issue, changes=changes):
+                    actual = dict(intended, runId="resumed", **changes)
+                    self.assertEqual(self.decide(intended, actual, "local"),
+                                     "refuse" if changes else "local")
+                    if "writerTransfer" not in changes:
+                        resumed = dict(independent, runId="resumed", **changes)
+                        self.assertEqual(self.decide(independent, resumed, "deliver"),
+                                         "refuse" if changes else "deliver")
+
+    def test_older_cleanup_evidence(self):
+        self.assertIn("A direct foreground assignment needs no planner", self.doc)
+        self.assertIn("historical host workspace metadata", self.doc)
+        direct = dict(self.plan, role="implementer", issue=485, branch="feature",
+                      delivery="local", cleanupOwner="host", scope="tests")
+        for current in (direct, self.task):
+            older = current.copy()
+            del older["cleanupOwner"]
+            self.assertEqual(self.decide(older, current, "local"), "refuse")
+            for historical, expected in (("host", "local"), ("other", "refuse"), (None, "refuse")):
+                recovered = dict(older, cleanupOwner=historical)
+                self.assertEqual(self.decide(recovered, current, "local"), expected)
+
+    def test_writer_inventory(self):
+        handoff, policy = self.phase.split("## Apply the shared START policy", 1)
+        for phrase in ("projectId", "initial inventory", "final inventory",
+                       "commits", "staged", "unstaged", "untracked"):
+            self.assertIn(phrase, handoff)
+        self.assertIn("writer records the initial inventory", " ".join(policy.split()))
+        for document in (self.doc, policy):
+            self.assertIn("allocated path and branch", " ".join(document.split()))
+
+    def test_existing_launch_contract(self):
+        prepare = self.backend.split("### Prepare the checkout and provider", 1)[1]
+        self.assertIn("Apply *Workspace* first", prepare.split("| Base facts", 1)[0])
+        launch = prepare.split("### Launch and verify", 1)[1]
+        for field in ("cleanupOwner", "worktreePath", "release", "vacancy", "inventory"):
+            self.assertIn(field, launch.split("Record the returned", 1)[0])
+        self.assertIn("Apply its *Workspace* check", self.doc)
+        self.assertIn("parent reservation", self.phase)
+        self.assertIn("before reserving or dispatching", self.phase)
+
     def test_delivery(self):
-        owner = dict(self.plan, role="implementer", issue=485, delivery="review",
+        owner = dict(self.plan, role="implementer", cleanupOwner="host", issue=485, delivery="review",
                      scope="implement and deliver for review", branch="feature")
         local = dict(owner, delivery="local", scope="stop before push")
         self.assertEqual(self.decide(local, local, "local"), "local")
@@ -139,10 +216,10 @@ class Assignment(unittest.TestCase):
             self.fail(facts)
 
         for parent, endpoint in [("local", "local"), ("review", "local"), ("review", "draftPR")]:
-            owner = dict(self.plan, role="implementer", issue=485, threadId="parent",
+            owner = dict(self.plan, role="implementer", cleanupOwner="host", issue=485, threadId="parent",
                          branch="feature", scope="tests", limits="one round", delivery=parent)
             self.assertEqual(self.decide(owner, owner, "handoff-" + endpoint), "check handoff")
-            required = set("foregroundOwner authorized sameIssue bounded exclusive".split())
+            required = set("foregroundOwner authorized sameIssue bounded exclusive sameTarget".split())
             if endpoint == "draftPR":
                 required.update(("reviewOwner", "push", "newDraft", "draftPR"))
             else:
@@ -161,11 +238,21 @@ class Assignment(unittest.TestCase):
                              else "push and open a new draft PR only")
             task = dict(self.task, delivery=delivery, parentDelivery=parent,
                         parentThreadId=owner["threadId"], parentEnvironmentId=owner["environmentId"])
+            fields = dict(self.rows("Transfer record"))["sameTarget"].split()
+            self.assertEqual(fields, dict(self.rows("Target record", self.backend))["matched"].split())
+            self.assertTrue(all(task[k] == owner[k] for k in fields))
+            for change in ({"projectId": "other"}, {"checkout": "/trees/991"}, {"branch": "issue-993"},
+                           {"repository": "other"}, {"cleanupOwner": "other"}):
+                candidate = dict(task, **change)
+                facts = required.copy()
+                if any(candidate[k] != owner[k] for k in fields):
+                    facts.remove("sameTarget")
+                self.assertEqual(select("Handoff facts", facts, self.doc), "refuse")
             op = self.decide(task, task, delivery)
             self.assertEqual(op, endpoint)
             self.assertEqual(self.decide(task, task, "handoff-" + endpoint), "refuse")
             for key in ("parentRole", "parentDelivery", "parentThreadId", "writerTransfer",
-                        "taskId", "branch", "checkout", "issue", "delivery"):
+                        "taskId", "projectId", "branch", "checkout", "issue", "delivery", "repository", "cleanupOwner"):
                 self.assertEqual(self.decide(task, dict(task, **{key: "changed"}), op), "refuse")
             facts = {"verified", "delegate", op}
             self.assertEqual(select("Assignment facts", facts, self.phase), endpoint)

@@ -1,6 +1,6 @@
 <!-- Generated from plugins/ticket-workflow/skills/ticket-workflow/host.md by python3 .github/scripts/generate-spawn-host.py. -->
 
-# Workflow host contract v5
+# Workflow host contract v6
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
@@ -68,8 +68,9 @@ Only the installed spawn backend may launch an explicitly owner-requested
 independent thread. Issue launches require a verified foreground planner,
 one existing issue per thread and the private return binding.
 The foreground implementer owns the sole PR watch, including after a
-delegate returns. Release at delivery unless explicitly assigned through
-landing. Only the local Codex or Claude Code implementer on that landing
+delegate returns. Release at review handoff unless assigned to feedback or landing.
+Feedback retains one watch through owner review and releases at verified
+approval for a separate merge decision. Only the local Codex or Claude Code implementer on that landing
 route may apply FINISH's verified owner approval to its own PR.
 For private independent reports only, follow ticket-workflow’s installed
 `t3-return.md`. Reporting alone never authorizes launch.
@@ -99,6 +100,7 @@ operation that needs it.
 | spawn | {B}/SKILL.md |
 | charter | {S}/roles/{role}.md |
 | independent reports | {S}/t3-return.md |
+| planner updates | {S}/planner-updates.md |
 | messaging | {S}/messaging.md |
 | marker | {P}/scripts/role-marker.sh |
 | tracker | {S}/trackers/github.md |

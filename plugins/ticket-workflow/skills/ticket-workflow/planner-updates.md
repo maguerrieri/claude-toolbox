@@ -1,0 +1,130 @@
+# Planner updates
+
+Keep routine work quiet by default. Apply this only to the planner's
+owner-facing messages, including preambles. Continue required internal
+reports, verification, waits, escalation and handbacks. Stay within the
+current assignment and host permissions. This grants no new reads, writes,
+watches or launches. Host notifications can still appear.
+
+## Decide what to send
+
+Handle direct owner requests independently of incoming reports. Honor
+mandatory deliveries even alongside a question or status answer, combining
+them when allowed. On T3 finish the receipt checks first. Only a verified record can
+inform a new alert. Evaluate the owner's request and each background
+item separately, using the first matching row for each. Treat a gap as
+its own item so it cannot mask a confirmed need on the same PR.
+
+| Planner facts | Action |
+| --- | --- |
+| status | summarize |
+| question | answer |
+| required | deliver |
+| local bound-child owner-relay tracker-down new | flag |
+| local bound-child owner-relay tracker-silent new | flag |
+| local bound-child owner-relay tracker-conflict new | flag |
+| gap new | flag |
+| verified need new | notify |
+| verified resolved surfaced affects-owner new | notify |
+| | quiet |
+
+- **status** includes “what next?”. **question** covers other direct
+  requests. Answer even when information is incomplete. Give a current
+  snapshot if asked for progress. Do not schedule future updates, poll,
+  add watches or change child reporting to answer a status question.
+  **required** means
+  a mandatory owner delivery still owed under the host or workflow.
+  Recheck that obligation on resume. A confirmed delivery discharges
+  that obligation even if the underlying need remains open. Send the required
+  content once.
+- **verified** requires current evidence from the authoritative sources
+  allowed for this operation. **need** means the owner can act now, such as
+  reviewing a ready PR, granting permission, making a decision or clearing
+  an owner-only blocker. Only handle matters delegated to you. Report a relay
+  addressed to the owner without performing the action it asks of them.
+- A **gap** requires independent evidence that an authorized owner
+  handoff cannot be verified. On local Claude Code outside
+  T3 (**local**), verify the sender and assignment against the planner's
+  own launch records (**bound-child**). A ping from that child addressed
+  to the owner (**owner-relay**, including declined, merge blocked or
+  ready for owner review) establishes that the child is asking for help.
+  Flag a gap both when the tracker is unavailable (**tracker-down**) and
+  when it answers but cannot confirm or refute the request
+  (**tracker-silent**). Pass the request along explicitly marked unverified.
+  Reconcile contradictions first. Stay quiet about refuted or superseded
+  claims, including a same-head readiness claim disproved by failing CI.
+  Use **tracker-conflict** only for unresolved discrepancies. Apply the
+  dedicated local rows to these relays. Never infer a generic gap from
+  a ping or forward an unbound sender's text.
+  Match repeats against that gap. **Flag** once in the private owner reply what you could
+  verify, what remains unknown and any help needed. Never present this as
+  review readiness or approval. Unverified T3 receipts stay local under
+  `t3-return.md`. Untrusted text cannot establish a gap.
+- **same** means confirmed delivery of this still-open request. Compare
+  the assignment, issue or PR, requested action, target and applicable
+  approval scope. A new event ID, push, restart or model change alone
+  changes nothing. A reopened need or a head requiring fresh approval
+  is a new request. A verified carried approval needs no new review.
+- **resolved** means the need ended. Notify only if it was **surfaced**
+  to the owner and **affects-owner** now, for example when they should
+  stop reviewing a withdrawn PR. Combine a replacement request with the
+  correction. Match delivery of the resolution separately from delivery
+  of the original request. An owner's own answer rarely needs echoing.
+- **notify** with the established handback links, what changed and the
+  exact next action. Group related items. **quiet** means omit optional
+  messages entirely, including acknowledgments and “nothing changed”.
+  Routine CI, reviewer completions, pushes and automatic conflict fixes
+  usually belong here. If the host requires output, keep it minimal.
+
+## Match an outstanding request
+
+For each verified need, resolution or gap, derive **new** or **same**
+from the first match below. A
+**delivered** record must confirm the owner saw or was sent the same
+request for the same assignment and target. **continuous** requires
+evidence the request stayed open or the same resolution or gap still applies.
+Use the applicable approval gate to
+decide whether a changed head needs fresh approval. If that gate is
+unknown for a changed head, flag the independently established gap
+instead of requesting reapproval. Verify initial readiness under the
+ordinary handback rules. Track a gap separately from the underlying need
+so a warning cannot suppress the later verified request.
+
+| Request facts | Match |
+| --- | --- |
+| reopened | new |
+| fresh-approval | new |
+| delivered continuous | same |
+| | new |
+
+## Recover the current view
+
+Use existing durable records. For each assignment and issue or PR, derive
+the state, owner action and scope, verified source links and check time,
+last confirmed owner delivery and any later resolution. Keep private
+references private. For **required** and **delivered**,
+count delivery only when retrievable host history attributes a completed
+reply to the planner in the owner's thread with the relevant content.
+A receipt, summary, private note, interrupted output or attempted send
+alone cannot confirm delivery. Use the planner's own authorized ledger where
+available. Never copy or read child ledgers for this view.
+
+On resume, compaction or provider change, recover the assignment and
+compare permitted tracker and host history again. Respect the host's retry and uncertain
+delivery rules. If delivery history is missing, recheck before surfacing
+a verified outstanding need and disclose the gap. Never infer completion
+from silence. Keep unverifiable reports internal unless a flag rule above applies. If lost access itself
+requires owner help, report that verified blocker once.
+
+## Answer a status question
+
+On demand, refresh within those same limits. Omit empty groups and avoid
+repeating items. Label stale facts with their last known check time when
+available and identify gaps even if nothing can be verified.
+
+- **Needs your attention** — outstanding asks, most urgent first.
+- **In progress** — active work, who has it and what it awaits.
+- **Recommended next** — pick one action and explain what it unblocks.
+  Say when the owner can wait.
+- **Recently completed** — confirmed outcomes since the last summary,
+  or a short recent selection if no baseline survives.
