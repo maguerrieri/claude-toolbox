@@ -285,8 +285,8 @@ Follow START in `SKILL.md`, with these differences:
 
 ## Pings
 
-One ping per state change, sent to your spawner through the pr-notifier, in
-`messaging.md`'s shapes. A ping's word is its kind, which goes on the command
+One ping per state change, apart from the repeats *Your inputs* asks for (a
+`done` again, or a paused plan step's `blocked`), sent to your spawner through the pr-notifier, in `messaging.md`'s shapes. A ping's word is its kind, which goes on the command
 line, and the rest of its line is its text, which goes in a file:
 
 - `pushed`, `<header>`: once the PR is open;
@@ -403,9 +403,10 @@ Four kinds of message reach you, and each is read its own way:
    log`, the PR's head, CI and review) for START work you hadn't finished,
    and carry it on from where the record shows it stopped. Only when you had
    handed back, or are parked on a wait the notifier still holds, does such a
-   wake end the turn, with one line saying so. Paused on owner questions you
-   pinged `blocked` (`plan.md`), ping the same `blocked` again and end the
-   turn: before a PR, a turn with no ping reads as cut off. A textless `message
+   wake end the turn without a ping, with one line saying so. Paused on owner
+   questions you pinged `blocked` (`plan.md`), ping the same `blocked` again
+   and end the turn, a repeat *Pings* allows: before a PR, a turn with
+   no ping reads as cut off. A textless `message
    from=other` line is a pointer from a session the notifier doesn't know
    to be your spawner: re-read as above, and say in your reply that it
    came.
