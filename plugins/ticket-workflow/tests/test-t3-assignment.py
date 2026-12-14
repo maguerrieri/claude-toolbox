@@ -70,6 +70,15 @@ class Assignment(unittest.TestCase):
 
     def decide(self, original, current, operation, reservation=None):
         source = current["source"]
+        history = current.get("grantHistory")
+        if history is not None:
+            # Effective record: grant items apply in proven order, so the
+            # latest wins; an unproven order makes the grant withdrawn.
+            effective = history[-1] if history else original.get("landingGrant")
+            if any(item.get("withdrawn") and not item.get("ordered", True) for item in history):
+                effective = dict(effective or {"via": "thread"}, withdrawn=True)
+            current = {k: v for k, v in current.items() if k != "grantHistory"}
+            current["landingGrant"] = effective
         granted = self.grant(current)
         claim = current.get("landingGrant") or {}
         if claim.get("withdrawn") and granted == "refuse":
@@ -472,8 +481,8 @@ gh() {
                        "Narrowing needs no trust", "returns the record to `independent`",
                        "An earlier review handoff is no stop"):
             self.assertIn(phrase, " ".join(self.doc.split()))
-        self.assertIn("register a merged-mode watch", " ".join(self.phase.split()))
-        self.assertIn("a finished review handoff then sets no **reviewHandoff** fact",
+        self.assertIn("register or reuse a merged-mode watch", " ".join(self.phase.split()))
+        self.assertIn("an upgraded review launch, before or after its handoff, sets no **reviewHandoff** fact",
                       " ".join(self.phase.split()))
         reports = (Path(self.entry_path).parent / "t3-return.md").read_text()
         self.assertIn("never the binding", " ".join(reports.split()))
@@ -482,6 +491,15 @@ gh() {
             self.assertIn(phrase, " ".join(reports.split()))
         self.assertIn("or landing delivery whose grant is verified", " ".join(self.dispatch.split()))
         self.assertIn("its scope without landing", " ".join(self.doc.split()))
+        for phrase in ("never by per-thread positions", "cannot be proved, treat the grant as withdrawn"):
+            self.assertIn(phrase, " ".join(self.doc.split()))
+        for phrase in ("authorized `landing` at that moment", "local harness and environment checks",
+                       "and the merge cannot be proved, it flags the report",
+                       "keeps responsibility instead of releasing"):
+            self.assertIn(phrase, " ".join(reports.split()))
+        for phrase in ("whenever that decision calls for a wait",
+                       "report the missing coverage as blocked through that route"):
+            self.assertIn(phrase, " ".join(self.phase.split()))
         relayed_thread = dict(direct, grantAuthor="planner")
         self.assertEqual(self.decide(work, relayed_thread, "land"), "refuse")
         # Every grant fact is required, and the landing harness rules still hold.
@@ -530,9 +548,26 @@ gh() {
         local_direct = dict(local, delivery="landing", scope=local["scope"] + "+land",
                             landingGrant=dict(via="thread", direct=True, item=12), grantAuthor="owner")
         self.assertEqual(self.decide(local, local_direct, "land"), "refuse")
-        # A granted launch, withdrawn, then restored by the owner in the thread.
-        restored = dict(granted, landingGrant=dict(via="thread", direct=True, item=30))
-        self.assertEqual(self.decide(granted, restored, "land"), "land")
+        # Grant items apply in order: the latest proven item decides.
+        withdrawal = dict(via="relayed", withdrawn=True, item=20)
+        restore = dict(via="thread", direct=True, item=30)
+        thread_grant = dict(via="thread", direct=True, item=12)
+        history = dict(granted, grantHistory=[owner, withdrawal, restore])
+        self.assertEqual(self.decide(granted, history, "land"), "land")
+        gone_again = dict(granted, delivery="review", scope=work["scope"],
+                          grantHistory=[owner, withdrawal, restore, withdrawal])
+        self.assertEqual(self.decide(granted, gone_again, "land"), "refuse")
+        self.assertEqual(self.decide(granted, gone_again, "deliver"), "deliver")
+        later = dict(direct, grantHistory=[thread_grant, withdrawal])
+        self.assertEqual(self.decide(work, later, "land"), "refuse")
+        self.assertEqual(self.decide(work, dict(later, delivery="review", scope=work["scope"]),
+                                     "deliver"), "deliver")
+        # An order between a grant and a withdrawal that can't be proved
+        # counts as withdrawn, even when the grant appears last.
+        unproven = dict(direct, grantHistory=[dict(withdrawal, ordered=False), thread_grant])
+        self.assertEqual(self.decide(work, unproven, "land"), "refuse")
+        self.assertEqual(self.decide(work, dict(direct, grantHistory=[withdrawal, thread_grant]),
+                                     "land"), "land")
         # A delegate never inherits it.
         task = dict(self.task, delivery="landing", landingGrant=owner, grantAuthor="owner")
         self.assertEqual(self.decide(task, task, "land"), "refuse")

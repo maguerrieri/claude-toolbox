@@ -65,8 +65,11 @@ only (`t3-assignment.md`, *Effective record*), never the binding. On a
 evidence, never from the report's text: GitHub's merge metadata and the
 bound issue thread's host activity. Unless that evidence shows someone
 else merged the PR, it evaluates `t3-assignment.md`'s *Grant facts*,
-*Grant edge* and *Effective record* in order up to the merge, and flags
-the report unless the record was `granted` at that moment. A merge by
+*Grant edge* and *Effective record* in order up to the merge, with the
+landing delivery's local harness and environment checks, and flags the
+report unless the effective record authorized `landing` at that moment.
+Where the order of a grant, a withdrawal and the merge cannot be proved,
+it flags the report. A merge by
 someone else, observed on an authorized resume, is ordinary terminal
 reporting.
 
@@ -151,6 +154,9 @@ requires ending immediately after the watch call, flag that limitation
 in the preceding report. Follow supervised START's Feedback registration
 failure rule. On immediate turn end keep the blocker pending for a
 release-only turn. Never assume another wake.
+A landing launch whose grant is verified reports ready, monitoring status
+and missing coverage the same way, but keeps responsibility instead of
+releasing at a decision.
 
 A failed or uncertain watch release or cleanup is **cleanupFailed**.
 Report it as a blocker in place of readiness. For a terminal PR keep

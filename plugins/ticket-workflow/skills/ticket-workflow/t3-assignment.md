@@ -266,6 +266,11 @@ as changed by later grant items, in order, and by nothing else:
   on `follow`, and `review` keeps adequate coverage until ready, then
   releases the watch and hands back for review. A later `owner thread
   direct` grant can restore landing.
+
+Order grant and withdrawal items across the planner thread, the issue
+thread and the merge only by authoritative host or GitHub timestamps,
+never by per-thread positions. Where the order of a grant and a
+withdrawal cannot be proved, treat the grant as withdrawn.
 A grant is only permission to evaluate approvals for this one issue's PR.
 It supplies no approval, passes to no delegate, planner or later launch,
 and an approval still triggers a merge only under `phases/t3-start.md`.

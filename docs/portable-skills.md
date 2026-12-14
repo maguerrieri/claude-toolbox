@@ -349,8 +349,8 @@ history. Words the planner wrote, or a merge request relayed by another
 thread, grant nothing. Withdraw a grant the same way, or through the
 planner: the thread drops back to the delivery it was launched with
 (review, where the launch itself carried the grant). The trigger is still
-your approval of the PR’s current head on GitHub. Without a grant the thread stops at owner review,
-as before. The design is in
+your approval of the PR’s current head on GitHub. Without a grant the thread keeps the delivery it was
+launched with and never lands the PR, as before. The design is in
 [the spec](superpowers/specs/2026-12-13-t3-planner-launch-landing-grant.md).
 
 #### Watch coverage and recovery

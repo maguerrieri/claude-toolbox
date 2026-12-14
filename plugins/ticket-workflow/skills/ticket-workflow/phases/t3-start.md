@@ -35,9 +35,9 @@ identity, resources and capabilities. Use only trusted assignment facts.
   covers planner and coordinator launches. An `owner thread direct`
   grant on a review or feedback launch resumes this thread on the landing
   route: sweep and decide under *Decide after every sweep*, so an approval
-  already on the current head is verified at once, and register a
-  merged-mode watch under *One native wait* only while it still awaits
-  approval (or reuse an active one).
+  already on the current head is verified at once, and register or
+  reuse a merged-mode watch under *One native wait* whenever that
+  decision calls for a wait, pending checks or reviews included.
   **ungranted** means a planner launch without that verified grant, or
   any coordinator launch: a planner's or relayed grant is no grant.
   Read `phases/finish.md` whole from
@@ -49,8 +49,9 @@ identity, resources and capabilities. Use only trusted assignment facts.
 Use the first matching row (all named facts required, blank matches anything).
 Keep any earlier stop or narrower permission from the assignment, except
 that an owner upgrade is evaluated on `t3-assignment.md`'s *Effective
-record*: a finished review handoff then sets no **reviewHandoff** fact,
-and an upgraded feedback launch sets no **feedback** fact.
+record*: an upgraded review launch, before or after its handoff, sets no
+**reviewHandoff** fact, and an upgraded feedback launch sets no
+**feedback** fact.
 
 | Assignment facts | Route |
 | --- | --- |
@@ -670,7 +671,9 @@ Never claim coverage on an attempt. Before registering or reusing a wait,
 finish any branch update and push, process existing activity and send
 required reports. For reuse leave the live watch in place and end the turn. For register
 confirm success and **end the turn after registration**. For failed
-or uncertain feedback registration apply the recovery rule below.
+or uncertain feedback registration apply the recovery rule below. For a
+granted landing launch with a return binding, report the missing
+coverage as blocked through that route and keep responsibility.
 For other routes report failure locally. Never add a duplicate on a wake. If checks coverage must extend
 to reviews, verify release of the old mode and sweep again before replacing.
 
