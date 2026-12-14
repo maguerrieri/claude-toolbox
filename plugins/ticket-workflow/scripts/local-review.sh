@@ -322,12 +322,16 @@ esac
 base='' head=HEAD focus='' max=10 model='' effort=high timeout=20m out='' repo=.
 files='' contexts='' # newline-separated paths
 document='' ndocument=0 # --document's value, and how many were given
+based='' # set when --base was given, even empty
 while [ $# -gt 0 ]; do
 	case $1 in
 	--base | --head | --file | --document | --context | --focus | --max | --model | --effort | --timeout | --out | -C)
 		[ $# -ge 2 ] || die "$1 needs a value"
 		case $1 in
-		--base) base=$2 ;;
+		--base)
+			base=$2
+			based=yes
+			;;
 		--head) head=$2 ;;
 		--file)
 			path_ok "$2" || die "--file '$2' is not a path relative to the repository's root"
@@ -385,7 +389,7 @@ fi
 if [ "$ndocument" -gt 0 ]; then
 	[ "$ndocument" -eq 1 ] || die "give --document once"
 	[ -n "$document" ] || die "--document needs a path, or - for stdin"
-	[ -z "$base" ] && [ -z "$files" ] || die "--document is a scope of its own: give it without --base or --file"
+	[ -z "$based" ] && [ -z "$files" ] || die "--document is a scope of its own: give it without --base or --file"
 	if [ "$document" = - ]; then
 		[ "$focus" != - ] || die "--document - and --focus - can't both read stdin: pass the document as a path"
 		exec 3<&0 </dev/null
@@ -393,8 +397,10 @@ if [ "$ndocument" -gt 0 ]; then
 		# Checked as given: $(…) below would drop a trailing newline.
 		case $document in *[[:cntrl:]]*) die "--document's path holds a control character" ;; esac
 		[ -f "$document" ] && [ -r "$document" ] || die "--document '$document' is not a readable file"
-		doc_dir=$(cd "$(dirname -- "$document")" && pwd -P) || die "can't find --document's directory"
-		document=$doc_dir/$(basename -- "$document")
+		# -P: a logical cd would fold `link/..` before following the link, and
+		# so reach another directory than the one the check above saw.
+		doc_dir=$(cd -P -- "$(dirname -- "$document")" && pwd -P) || die "can't find --document's directory"
+		document=${doc_dir%/}/$(basename -- "$document")
 	fi
 fi
 if [ "$focus" = - ]; then
@@ -1169,7 +1175,10 @@ if [ -n "$document" ]; then
 	}
 	doc_id=$(cd / && git hash-object --no-filters -- "$bundle/document.md") ||
 		refuse "can't compute the document's id"
-	if ! LC_ALL=C grep -q '[^[:space:]]' "$bundle/document.md"; then
+	LC_ALL=C grep -q '[^[:space:]]' "$bundle/document.md"
+	case $? in
+	0) ;;
+	1)
 		rm -rf "$bundle"
 		[ -z "$made" ] || rmdir "$out" 2>/dev/null
 		echo "reviewer: $reviewer"
@@ -1177,7 +1186,9 @@ if [ -n "$document" ]; then
 		echo "subject: document $doc_id"
 		echo "local-review: nothing to review"
 		exit 5
-	fi
+		;;
+	*) refuse "can't read the document's copy" ;;
+	esac
 fi
 # These paths go into Codex's TOML config and Antigravity's hooks.json as
 # quoted strings.

@@ -83,8 +83,9 @@ why nothing is lost.
    limit. Start each with one line,
    `<n>. [<severity>] <path>:<line> — <title>`, where `<severity>` is
    `critical`, `important` or `nit` and `<path>` is the file's path in the
-   repository, not in your workspace (the task section gives the mapping),
-   or `document:<section>` for a section of a document under review.
+   repository, not in your workspace (the task section gives the mapping).
+   For a section of a document under review, write `document:<section>` in
+   place of `<path>:<line>`.
    Then give the trigger, what happens, what should happen, and the quoted
    line.
 2. A short list headed `Checked and believed correct`: the subtle things you
