@@ -99,7 +99,12 @@ export STUB_DIR=$stub
 cat >"$stub/codex" <<'STUB_EOF'
 #!/usr/bin/env bash
 d=$STUB_DIR
-case "${1:-} ${2:-}" in "login status") pwd -P >"$STUB_DIR/codex.login.cwd"; exit "${STUB_LOGIN_EXIT:-0}" ;; esac
+case "${1:-} ${2:-}" in "login status")
+	pwd -P >"$STUB_DIR/codex.login.cwd"
+	# A probe that reads its stdin, which must never be a document's.
+	[ -z "${STUB_PROBE_READ:-}" ] || cat >"$STUB_DIR/codex.login.stdin"
+	exit "${STUB_LOGIN_EXIT:-0}" ;;
+esac
 printf '%s\n' "$@" >"$d/codex.argv"
 pwd -P >"$d/codex.cwd"
 env >"$d/codex.env"
@@ -114,6 +119,7 @@ printf 'OpenAI Codex v0.0-stub\n--------\nworkdir: %s\nmodel: %s\nsandbox: %s\n-
 [ -z "${STUB_EARLY_LOG:-}" ] || echo "$STUB_EARLY_LOG" >&2
 printf 'user\nmodel: not-from-the-header\n' >&2
 [ -z "${STUB_PLANT:-}" ] || printf '%s\n' "$STUB_PLANT" >planted.txt
+[ -z "${STUB_REWRITE:-}" ] || printf 'rewritten\n' >document.md
 [ -z "${STUB_SLEEP:-}" ] || sleep "$STUB_SLEEP"
 if [ -n "${STUB_BINARY:-}" ]; then printf 'x\000y %s' "$STUB_ANSWER"; else printf '%s' "${STUB_ANSWER-1. [nit] a.sh:1 — a stub finding}"; fi
 echo 'stub log line' >&2
@@ -175,7 +181,7 @@ export LOCAL_REVIEW_CLAUDE="$stub/claude"
 chmod +x "$stub/codex" "$stub/agy"
 export LOCAL_REVIEW_CODEX="$stub/codex" LOCAL_REVIEW_AGY="$stub/agy" LOCAL_REVIEW_GRACE=1
 # The script runs the reviewer under env -i, so the stubs' own settings pass by name.
-export LOCAL_REVIEW_KEEP_ENV="STUB_DIR STUB_ANSWER STUB_EXIT STUB_SLEEP STUB_CHILD STUB_MODEL STUB_SANDBOX STUB_LOG STUB_MCP STUB_PLUGINS_JSON STUB_PLUGINS_EXIT STUB_PLANT STUB_BINARY STUB_TAMPER STUB_NO_SAFE_MODE STUB_MISSING_FLAG STUB_LOGIN_EXIT STUB_EARLY_LOG"
+export LOCAL_REVIEW_KEEP_ENV="STUB_DIR STUB_ANSWER STUB_EXIT STUB_SLEEP STUB_CHILD STUB_MODEL STUB_SANDBOX STUB_LOG STUB_MCP STUB_PLUGINS_JSON STUB_PLUGINS_EXIT STUB_PLANT STUB_BINARY STUB_TAMPER STUB_NO_SAFE_MODE STUB_MISSING_FLAG STUB_LOGIN_EXIT STUB_EARLY_LOG STUB_PROBE_READ STUB_REWRITE"
 
 run() { # run <args...>: runs the script from the repo; prints its exit code
 	rm -f "$stub"/*.argv "$stub"/*.cwd "$stub"/*.stdin "$stub"/*.prompt "$stub"/*.env
@@ -1277,6 +1283,116 @@ in_private_cache() { # bash 3.2 can't parse a case statement inside $( )
 	esac
 }
 record drwx------ "codex: the default --out is a new private directory in the user's cache" "$(in_private_cache)"
+
+# --- a document -----------------------------------------------------------------------
+
+# A document the session wrote (a plan) is reviewed in place of a change, with
+# no range: the head may be the base itself, before any commit. Its id is the
+# git blob id of its bytes, filters or no filters.
+plan=$tmp/plan.md
+printf '# Plan\r\n\r\n## Steps\r\n\r\nMail me@example.com, then edit a.sh.\r\n' >"$plan"
+plan_id=$(cd / && git hash-object --no-filters "$plan")
+# An attribute that would normalize its line ends, were it hashed in the repository.
+printf '* text=auto\n' >"$repo/.gitattributes"
+record yes "document: the fixture's id differs once filtered" \
+	"$([ "$(git -C "$repo" hash-object --path plan.md "$plan")" != "$plan_id" ] && echo yes)"
+next_out
+record 0 "document: a review at the base" "$(run codex --document "$plan" --head "$base" --out "$o")"
+rm -f "$repo/.gitattributes"
+record "local-review: done" "document: last line" "$(last)"
+record "document $plan_id" "document: the subject is its unfiltered blob id" "$(field subject)"
+record "$base" "document: the head" "$(field head)"
+record "" "document: no range" "$(field range)"
+record "" "document: no record line" "$(field record)"
+record "0 under review, 0 for context" "document: no files" "$(field files)"
+record yes "document: its bytes are in the bundle as they are" "$(cmp -s "$plan" "$o/bundle/document.md" && echo yes)"
+record no "document: no diff" "$([ -e "$o/bundle/changes.diff" ] && echo yes || echo no)"
+record 1 "document: the prompt opens with the rules" "$(head -n 1 "$o/prompt.txt" | grep -cxF -- "$(awk '/<!-- reviewer-rules:start -->/ { getline; print; exit }' "$charter")")"
+record 1 "document: the prompt says what is under review" "$(grep -c "What is under review is a document, not a code change: \`document.md\`, which the session that asked wrote (git blob $plan_id)" "$o/prompt.txt")"
+record 0 "document: no files/ line without context" "$(grep -c '^- `files/`' "$o/prompt.txt")"
+record 1 "document: a missing purpose is named" "$(grep -c '^What the document is for: not given' "$o/prompt.txt")"
+record 0 "document: no change's focus line" "$(grep -c '^Focus: none given' "$o/prompt.txt")"
+
+next_out
+record 0 "document: with context and its purpose" \
+	"$(run codex --document "$plan" --head "$base" --context docs/b.md --focus 'For issue 1: add a step' --out "$o")"
+record "# b" "document: a context file as it is at the head" "$(cat "$o/bundle/files/docs/b.md")"
+record "0 under review, 1 for context" "document: the context count" "$(field files)"
+record 1 "document: the files/ line names context" "$(grep -c '^- `files/`: each context file listed below' "$o/prompt.txt")"
+record 1 "document: the purpose reaches the prompt" "$(grep -cxF 'For issue 1: add a step' "$o/prompt.txt")"
+
+next_out
+record 0 "document: read from stdin, past a probe that reads its own" \
+	"$(STUB_PROBE_READ=1 run codex --document - --out "$o" <"$plan")"
+record yes "document: stdin's bytes are in the bundle" "$(cmp -s "$plan" "$o/bundle/document.md" && echo yes)"
+record yes "document: the probe read its stdin" "$([ -e "$stub/codex.login.stdin" ] && echo yes)"
+record "" "document: the probe read nothing of it" "$(cat "$stub/codex.login.stdin")"
+record "document $plan_id" "document: stdin's id" "$(field subject)"
+next_out
+record 0 "document: a reviewer that rewrites it" "$(STUB_REWRITE=1 run codex --document "$plan" --out "$o")"
+record "document $plan_id" "document: the subject is what was read before the run" "$(field subject)"
+
+# Usage errors, before stdin is read or --out made.
+for bad in "--document $plan --document $plan" "--document $plan --base $base" "--document $plan --file a.sh" \
+	"--document - --focus -" "--document $tmp/nowhere.md" "--document $tmp" "--document $tmp/nodir/plan.md"; do
+	next_out
+	record 2 "document: usage error ($bad)" "$(run codex $bad --out "$o" </dev/null)"
+	record no "document: no --out made ($bad)" "$([ -e "$o" ] && echo yes || echo no)"
+done
+next_out
+record 2 "document: an empty --document value" "$(run codex --document '' --out "$o")"
+# A name ending in a newline is refused, never resolved to the name without it.
+printf 'other\n' >"$tmp/plan.md
+"
+next_out
+record 2 "document: a path with a newline" "$(run codex --document "$plan
+" --out "$o")"
+record no "document: no --out made for it" "$([ -e "$o" ] && echo yes || echo no)"
+record no "document: no reviewer ran on a usage error" "$([ -e "$stub/codex.argv" ] && echo yes || echo no)"
+
+# Nothing to review: a document of white space alone.
+printf ' \n\t\n' >"$tmp/blank.md"
+next_out
+record 5 "document: blank is nothing to review" "$(run codex --document "$tmp/blank.md" --out "$o")"
+record "local-review: nothing to review" "document: blank, last line" "$(last)"
+record "document $(cd / && git hash-object --no-filters "$tmp/blank.md")" "document: blank, its subject" "$(field subject)"
+record no "document: blank, the --out it made is gone" "$([ -e "$o" ] && echo yes || echo no)"
+next_out
+mkdir -p "$o"
+record 5 "document: empty stdin is nothing to review" "$(run codex --document - --out "$o" </dev/null)"
+record "" "document: empty stdin, the given --out is left empty" "$(ls -A "$o")"
+record no "document: blank, no reviewer ran" "$([ -e "$stub/codex.argv" ] && echo yes || echo no)"
+
+# Antigravity: the gate, and context renamed as a change's files are.
+next_aout
+record 0 "agy: a document" "$(run agy --document "$plan" --head "$agentcfg" --context .agents/hooks.json --out "$o")"
+record yes "agy: the document is in the workspace" "$(cmp -s "$plan" "$o/bundle/document.md" && echo yes)"
+record '{"x": 1}' "agy: dot context gets .pr" "$(cat "$o/bundle/files/.agents.pr/hooks.json")"
+record yes "agy: the gate is there for a document" "$([ -f "$o/bundle/.agents/hooks.json" ] && echo yes || echo no)"
+record 1 "agy: the prompt says what is under review" "$(grep -c 'What is under review is a document' "$stub/agy.prompt")"
+record 0 "agy: no at sign in its prompt" "$(grep -c '@' "$stub/agy.prompt")"
+record 1 "agy: the rename notice names context" "$(grep -c '^- A context file or directory whose name starts with' "$o/prompt.txt")"
+record 0 "agy: and not the change" "$(grep -c '^- A file or directory of the change' "$o/prompt.txt")"
+
+# Claude: the document inline, its at signs encoded.
+next_out
+record 0 "claude: a document" "$(STUB_ANSWER="$answer" run claude --document "$plan" --out "$o")"
+record 1 "claude: a document header" "$(grep -cx -- '--- document.md' "$stub/claude.stdin")"
+record 1 "claude: the document's lines, prefixed" "$(grep -c '^|## Steps' "$stub/claude.stdin")"
+record 1 "claude: its at sign encoded" "$(grep -c '^|Mail me＠aexample.com' "$stub/claude.stdin")"
+record 0 "claude: no at sign left" "$(grep -c '@' "$stub/claude.stdin")"
+
+# Credentials: a token the document carries reached the reviewer from it, but
+# a private key's header is withheld, and so is one the reviewer adds.
+printf '# Plan\n\nThe token %s, the key %s.\n' "$fake_token" "$fake_key" >"$tmp/secret-plan.md"
+next_out
+record 0 "document: a token it carries isn't withheld" \
+	"$(STUB_ANSWER="document:Plan holds $fake_token" run codex --document "$tmp/secret-plan.md" --out "$o")"
+record no "document: that answer is kept" "$(withheld review.out)"
+record 3 "document: a private key header is withheld even when it carries one" \
+	"$(STUB_ANSWER="document:Plan holds $fake_key" run codex --document "$tmp/secret-plan.md")"
+record 3 "document: a token the reviewer adds is withheld" \
+	"$(STUB_ANSWER="it printed $fake_token" run codex --document "$plan")"
 
 # --- no trigger phrases ---------------------------------------------------------------------
 

@@ -12,7 +12,8 @@ their local execution path. The profile decides eligibility and credit.
    mode alone cannot enforce filesystem or network isolation.
 2. Start a fresh asynchronous `delegate_task` per selected route with
    `role:"review"`, the exact target provider instance and model, and
-   the same pinned range. Check that the provider supports delegation.
+   the same pinned range or document. Check that the provider supports
+   delegation.
    Preserve the caller's permission limits. For Antigravity **only when
    Auto is already authorized and active**, use these launch fields:
 
@@ -46,11 +47,19 @@ their local execution path. The profile decides eligibility and credit.
    after the reads. Never change settings or escalate. A missing or
    truncated diff is partial coverage and earns no credit.
 
+   For a document subject (the profile's *Subjects*), the private directory
+   is the transport, not a fallback. Write the document and what it is for
+   to neutral text files there, and verify the document's bytes with
+   `git hash-object --no-filters` against `subject.id`. The brief carries
+   only the rules, the task as `local-review.sh` words it for a document,
+   the pinned head, the document id and pointers to those files and to any
+   context read at the head. Ask for the document id it read.
+
 4. Match each completed task to its own child and run. Use
    `t3_thread_read` run metadata (`recentRuns`, matching that run ID)
    for `executedModel` and provider. Verify completion, provider,
-   reviewed range and answer against the profile before marking
-   `reviewed`. A missing execution field stays unknown. A task ID,
+   reviewed range or document and answer against the profile before
+   marking `reviewed`. A missing execution field stays unknown. A task ID,
    requested model, self-identification or another turn's result
    supplies no evidence. Record route errors and quota as outcomes.
    Do not silently fall back to a different provider or launch method.
@@ -82,7 +91,8 @@ a PR, or a route grant.
    `model`, `allowed`, `options` and `canonicalModel` to avoid silently
    dropping constraints. Rebuild old plans from the catalog before
    using this format.
-2. Save the exact `launch` entry, including base and head. Never
+2. Save the exact `launch` entry, including base and head, or a
+   document's subject and head. Never
    reuse a run as a launch. The adapter rejects extra fields. At dispatch
    record `receipt` with that entry under `launch`, the returned `taskId`
    and `childRunId` (stored as `runId`). Set `receipt.reviewed:true`
@@ -102,7 +112,7 @@ a PR, or a route grant.
    below. Run `jq -f <installed profiles directory>/t3-review-identity.jq`
    with one object containing `launch`, `receipt`, `task`, `run` and
    `mappings`. It joins the observations and checks the saved launch,
-   task, turn, options and range. Use its output as the run for the
+   task, turn, options and range or subject. Use its output as the run for the
    second selector pass. Never overwrite its outcome or manufacture an
    identity when the join fails. Keep failures without a completed
    task as the original unsuccessful launch outcomes.
@@ -149,7 +159,8 @@ change the selector's credit decision.
 
 ## Publishing from T3
 
-For both CLI and delegated results, the designated publisher follows
+For both CLI and delegated results of a change, the designated publisher
+follows
 `review-publication.md`. Read the current PR with `pull_request_read`.
 Use authoritative GitHub review data for fields missing from the timeline,
 including the reviewed commit. For a submit decision use
