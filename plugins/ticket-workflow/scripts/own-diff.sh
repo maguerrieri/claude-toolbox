@@ -11,7 +11,7 @@
 #
 # Each side is git diff --binary -U3 from its fork point (submodules shown
 # whatever the config says), with three things normalized: index lines
-# dropped (their blob ids move with the base), hunk headers cut to "@@"
+# cut to the file's mode (their blob ids move with the base), hunk headers cut to "@@"
 # (their line numbers and function names move when a base edits lines above
 # a change), and the value of the top-level "version" line of a
 # .claude-plugin/plugin.json masked (a restack takes a version above the
@@ -58,7 +58,7 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		echo "own-diff.sh: $1 and $2 share no history" >&2
 		exit 2
 	}
-	git -c core.quotepath=off diff --binary --no-color --no-ext-diff --no-textconv \
+	git -c core.quotepath=off -c diff.suppressBlankEmpty=false diff --binary --no-color --no-ext-diff --no-textconv \
 		--no-relative --no-renames --ignore-submodules=none --submodule=short \
 		--src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" -- >"$3.raw" 2>/dev/null || {
 		echo "own-diff.sh: can't diff $fork..$2" >&2
@@ -66,7 +66,7 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 	}
 	awk '
 		/^diff --git / { manifest = ($0 ~ /(^| b\/|\/)\.claude-plugin\/plugin\.json$/); print; next }
-		/^index / { next }
+		/^index / { if (NF == 3) print "mode " $3; next }
 		/^@@ / { print "@@"; next }
 		manifest && /^[-+]  "version": "[^"]*",?$/ { sub(/: "[^"]*"/, ": \"*\""); print; next }
 		{ print }
