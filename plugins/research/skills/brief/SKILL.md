@@ -15,49 +15,55 @@ workflow, create a ticket or change settings.
 
 ## Decide how much work to do
 
-List the few questions that could change the answer. Decide whether to split
-the work before checking worker preferences. A lookup, dependent chain or
-small comparison stays solo. Split only if two independent angles each
-justify roughly four source reads and both fit within the available budget.
-For example, check a version number yourself. For a migration decision,
-separate compatibility evidence from operational costs.
+List the questions that could change the answer. Separate two kinds of
+user instructions before deciding how much to delegate.
 
-On an **unsplit** question skip worker selection and answer directly. Mention
-any unused worker preference. A preference for workers does not require
-creating a worker. Exclude work the user expressly reserves for a specific
-worker from any solo answer. Report that gap if no worker runs.
+- **reserved** means the user assigns specific work to a named worker
+  model, as in “Have X verify the release date.” Only X may do that part.
+  Route it even for a single lookup. If unavailable, report that gap.
+- **preferred** means “Use X if you delegate.” Apply it only to optional
+  workers. If you cannot use X, do that work yourself and mention the
+  unused preference. Never dispatch a different worker in its place.
 
-For a split, plan two read-only workers. Use only the current host's
-bounded worker mechanism when the user and host allow it. On T3 follow
-its routing and assignment rules. Never launch independent threads, invoke
-another harness's CLI or delegate from a worker. If a grant is missing or
-read-only work cannot be assured, treat delegation as forbidden. Apply the
-model rules below before dispatch.
+Plan each reserved assignment first. For other work, a lookup, dependent
+chain or small comparison stays solo. Automatically split only when two
+independent angles each justify roughly four reads and both fit the budget.
+For example, separate migration costs from compatibility evidence. Mark
+work outside an automatic split **unsplit**. Use at most two initial worker
+slots in total, including reserved assignments. Don't duplicate reserved
+work or let optional workers displace it. Work beyond the slots stays with
+the lead unless reserved, in which case report the unfilled assignment.
+
+Use only read-only workers through the current host's bounded mechanism
+when the user and host allow it. On T3 follow its routing and assignment
+rules. Never launch independent threads, invoke another harness's CLI or
+delegate from a worker.
 
 ## Choose researchers
 
-Stay on the current provider. Take model choices only from the user's
-instructions and existing user-approved host preferences. Select the first
-present choice in this order: explicit worker request, research model,
-economy tier, host default. Do not infer tiers from names or prices. No new
-configuration. Check the host's available models and tools for the selected
-choice only. Use the first matching row. All conditions in a row must hold.
+Apply the first matching row per assignment. All conditions in a row must
+hold. Stay on the same provider. Choose the first specified model from the
+reserved assignment, user preference, saved research model, saved economy
+tier and host default, in that order. Check only that choice. Use existing
+user-approved preferences. Never infer tiers from names or prices.
 
-- **explicit**, **research** and **economy** mean the corresponding choice
-  was specified, even when unavailable.
-- **forbidden** means the host or assignment disallows delegation.
-- **capable** means the selected choice resolves unambiguously to one
-  eligible model with the required read tools. Only when no choice was
-  specified may confirmation of the host default suffice. Uncertain
-  capability fails this check.
+- **research** and **economy** mean the corresponding saved preference
+  exists, even when unavailable.
+- **forbidden** means missing authorization, no read-only worker mechanism
+  or insufficient slots or budget for this assignment.
+- **capable** means the selected model resolves unambiguously and has the
+  required tools. Only when no choice was specified may confirmation of
+  the host default suffice. Uncertain capability fails this check.
 
 | Conditions | Action |
 | --- | --- |
+| reserved forbidden | blocked |
+| reserved capable | requested model |
+| reserved | blocked |
 | unsplit | solo |
-| explicit forbidden | blocked |
 | forbidden | solo |
-| explicit capable | requested model |
-| explicit | blocked |
+| preferred capable | preferred model |
+| preferred | solo |
 | research capable | research model |
 | research | solo |
 | economy capable | economy model |
@@ -66,10 +72,11 @@ choice only. Use the first matching row. All conditions in a row must hold.
 | otherwise | solo |
 
 For host default omit the model override (on T3 inherit the session model).
-For solo, do the work yourself within the same allowance. For blocked, leave
-the explicitly requested assignment unfilled and report the gap. Never
-substitute another model for it, including after a launch failure. Complete
-unaffected work. Report requested and confirmed worker models separately
+For solo, handle this assignment within the same allowance. For blocked,
+leave it unfilled and report the gap. If a launch fails, block reserved
+work and handle optional work solo within the remaining budget. Never
+substitute another worker model. Complete unaffected work.
+Report requested and confirmed worker models separately
 when known. Never claim execution from a request alone.
 
 ## Divide one budget
@@ -85,7 +92,8 @@ These are instructions for controlling effort, not a hard token limit. Only
 the user may raise the ceiling. Honor tighter limits. Stop early when possible.
 On broad questions hold back the reserve for checks and follow-up, even solo.
 Subtract work already done before allocating the remainder. Reduce shares
-to fit and stay solo if two useful assignments no longer fit.
+to fit. Cancel an automatic split if two useful assignments no longer fit.
+A single reserved worker can use one reduced share.
 
 Count each search query and each document fetched individually, including
 batches, retries and verification across web, connectors and local files.
@@ -105,9 +113,11 @@ below and a return of this form:
 > findings. For each claim include the source link or local reference, date
 > or version, a short supporting excerpt, its locator and uncertainty.
 
-Reconcile both returns. For a material conflict or missing fact, allow at
-most one more assignment from the reserve after protecting the reads needed
-for verification. No separate writer or voting pass.
+Reconcile all worker returns. After both initial workers return evidence,
+allow at most one extra worker slot for a material conflict or missing fact.
+Treat this follow-up as part of the split. Apply the same model and
+permission checks and use only the reserve left after protecting verification.
+No separate writer or voting pass.
 
 ## Check the evidence
 
