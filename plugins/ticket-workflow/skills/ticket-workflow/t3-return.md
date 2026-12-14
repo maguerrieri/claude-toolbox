@@ -60,14 +60,15 @@ facts*) is part of `launch` and is recovered with it. It changes only
 the issue thread's delivery: reports still carry no instruction, and a
 planner receiving `merged` learns of a merge, never authorizes one.
 A later `owner thread direct` grant or a withdrawal changes delivery
-only (`t3-assignment.md`, *Effective record*), never the binding. When
-a `merged` report says the issue thread merged the PR itself, the
-planner checks that its effective record was `granted` at that moment:
-a grant recorded in the launch, or an `owner thread direct` item in the
-issue thread's host history, with no withdrawal before the merge in
-either thread. Otherwise it flags the report. A merge the thread only
-observed, by the owner or elsewhere, on an authorized resume is ordinary
-terminal reporting.
+only (`t3-assignment.md`, *Effective record*), never the binding. On a
+`merged` report the planner decides who merged from authoritative
+evidence, never from the report's text: GitHub's merge metadata and the
+bound issue thread's host activity. Unless that evidence shows someone
+else merged the PR, it evaluates `t3-assignment.md`'s *Grant facts*,
+*Grant edge* and *Effective record* in order up to the merge, and flags
+the report unless the record was `granted` at that moment. A merge by
+someone else, observed on an authorized resume, is ordinary terminal
+reporting.
 
 On entry, resume, compaction, wake and before every send or receipt,
 recover the original authorization and both sides of that binding from
@@ -369,7 +370,8 @@ only a matching prior disposition is **duplicate**.
 | sender intent current unseen | record |
 | | flag |
 
-For a verified current feedback or monitored review ready event, assess coverage separately
+For a verified current feedback or monitored review ready event, or a landing one
+whose grant is verified, assess coverage separately
 from readiness, even on a duplicate with a pending assessment. Inspect
 the bound implementer's host activity and current watch state read-only.
 **Active** requires current host confirmation that the watch is live.
