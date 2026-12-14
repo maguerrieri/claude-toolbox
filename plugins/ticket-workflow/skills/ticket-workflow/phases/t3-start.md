@@ -508,6 +508,7 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 | feedback restricted | report |
 | feedback exhausted | disposition |
 | feedback changes | fix |
+| feedback diverged candidate | assess |
 | feedback approved diverged | restack |
 | feedback checks | until: merged |
 | feedback ready candidate | assess |
@@ -555,8 +556,8 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   GitHub reads it conflicting or behind a base that requires up-to-date
   branches, or a required check fails only on a version the base took).
   Diverged alone is no failure for blocked. The approval is the permission,
-  with no owner prompt. Once per head, say so in this thread and report
-  `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
+  with no owner prompt. Once per head, set **restacking**, say so in this
+  thread and report `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
   request* onto the PR's current base (`<base>` checked per Step 2's
   *Branch names*), above the base's version, and retest. Compare with
   `bash P/scripts/own-diff.sh <old base> <approved head> origin/<base>
