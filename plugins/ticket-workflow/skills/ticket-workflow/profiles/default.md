@@ -1036,9 +1036,9 @@ hand until a short page).
     and neutral focus in a fresh context. Dispatch in parallel where possible.
     The diff's paths pick the review criteria (`scripts/review-criteria.sh`).
     Add a type the paths miss, and only that, with `--criteria` on the CLI
-    or `--type` on T3: for example `design` for a proposal outside `specs/`,
-    or `policy` for a README that states workflow rules. Give every
-    reviewer of the range the same types.
+    or `--type` on T3: for example `design` for a proposal the path rules
+    don't recognize, or `policy` for any other file that sets rules an
+    agent follows. Give every reviewer of the range the same types.
     Never share another verdict or the PR record, even when sequential.
     Wait for all results before editing or reconciling. If the head moves,
     preserve findings under their original range and reassess the new diff.
@@ -1183,8 +1183,9 @@ hand until a short page).
     it by level:
     - `critical` or `important` in the change: fix it, or at the cap hold
       it as *At the cap* says. Who decides a held finding doesn't change.
-    - `important` about code the change didn't touch: file a follow-up
-      issue and record `not changing — follow-up #<n>`.
+    - `important` about code the change didn't touch: file a follow-up in
+      the tracker (FILE, plain `/make-ticket`) and record `not changing —
+      follow-up <ref>` with its reference.
     - `critical` about code the change didn't touch: file a follow-up the
       same way, and name it in the hand-back as needing the owner's
       attention, since it is live on the base branch already.
