@@ -180,7 +180,9 @@ task has sole writing rights for that branch.
    and writes, scripts, reviewer requirements and return route. Use native
    T3 PR operations where available and equivalent. Use shared adapter
    commands where permitted and needed for complete evidence, including
-   pagination. Check link, watch and release support individually. A delegate
+   pagination. Check link, watch and release support individually. For
+   feedback and monitor also check here, before any edit, the review and
+   comment wake support that *One native wait* requires. A delegate
    needs no watch tools. Name missing capabilities and stop before dependent
    effects. Never switch providers, raise permissions or assume another harness's
    tools. Replace TaskList with a private checklist if necessary.

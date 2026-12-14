@@ -346,6 +346,8 @@ class Independent(unittest.TestCase):
             # an epic launch never takes feedback delivery.
             self.assertEqual(self.decide("Launch facts", required + " feedback"),
                              result if edge == "coordinator issue" else "stop")
+            for stop in ("handoff", "monitorOnly"):
+                self.assertEqual(self.decide("Launch facts", required + " " + stop), result)
         self.assertEqual(authorize(dict(source="user", role="planner",
                                         operation="check correction")), "handoff")
 

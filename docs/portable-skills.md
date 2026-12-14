@@ -226,7 +226,7 @@ There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Only supervised epics qualify. Issue threads
 launched by a planner or an epic coordinator can do local work, hand off
 at review or address owner feedback. They cannot land the PR unless you
-grant landing (*Three ways to handle owner review*, below).
+grant landing (*Ways to handle owner review*, below).
 
 ### Which plugin copy a thread uses
 
@@ -425,7 +425,7 @@ progress. That thread watches its own PR until handoff. See the
 [spawn skill](../plugins/spawn/skills/spawn/backends/t3.md#independent-threads)
 for launch requirements and recovery rules.
 
-### Three ways to handle owner review
+### Ways to handle owner review
 
 “Open the PR for review.” New supervised PR work, whether you assign it
 directly or a planner or epic coordinator launches it, stays through
