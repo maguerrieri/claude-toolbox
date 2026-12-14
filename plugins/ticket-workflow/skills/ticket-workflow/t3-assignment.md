@@ -330,6 +330,7 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | correct-local | check correction |
 | foreground | planner | verified | * | cancel-correction | check cancellation |
 | foreground | planner | verified | * | cancel-helper | check cancellation |
+| foreground | planner | verified | * | cap-call | check cap call |
 | foreground | epic-coordinator | verified | coordination | inspect | context |
 | foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
 | foreground | epic-coordinator | verified | coordination | file | check file |
@@ -337,6 +338,7 @@ request check every effect separately before acting.
 | foreground | epic-coordinator | verified | coordination | steer-independent | check independent |
 | foreground | epic-coordinator | verified | coordination | resume-independent | check independent |
 | foreground | epic-coordinator | verified | coordination | stop-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | cap-call | check cap call |
 | foreground | planner | verified | * | delegate-bounded | check spawn |
 | foreground | planner | verified | * | launch-independent | check independent |
 | foreground | planner | verified | * | steer-independent | check independent |
@@ -371,6 +373,20 @@ the request through the installed spawn skill's T3 checks. Stop if the
 backend is unavailable. Allow only read-only findings or draft text in
 the reply. No edits, workspace changes, push, PR, further delegation or
 independent launch. Inspection alone never launches.
+
+**check cap call** applies only to an implementer whose verified launch
+record names this actor as its immediate origin, rechecked as for check
+independent, and only when the profile's `REVIEW_BOT`, *A spawner's
+call*, *On T3*, allows the call. It permits only that call's effects on
+that child's PR: the cap on its `Review rounds:` line, the held lines it
+decides, one `Cap call:` comment and t3-dispatch.md's one `hint` send.
+A deferral's follow-up issue takes check file. These edits publish no PR
+and grant no watch, review, push, resume or merge.
+
+For an implementer the bound budget is the launch cap, not a ceiling:
+a higher `(cap <c>)` on its PR's `Review rounds:` line is a recorded
+raise that START Step 8 reads as the cap in force (the profile's
+*Raising the cap*). Never infer one from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
