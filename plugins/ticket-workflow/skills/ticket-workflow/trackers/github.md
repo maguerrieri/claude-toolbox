@@ -101,9 +101,9 @@ path. Its exits:
 | Exit | Meaning | Action |
 | --- | --- | --- |
 | 0 | linked, read back (or already linked) | membership confirmed |
-| 1 | not linked, nothing accepted: a read or check failed before the write, or GitHub refused it | stop, report the reason |
+| 1 | this run wrote nothing that took: a read or check failed before the write (an earlier link may still exist), or GitHub refused it | stop, report the reason |
 | 2 | usage, or a value isn't digits or a name | stop: a value didn't come from the reads |
-| 3 | the child has another parent | stop: never replace it |
+| 3 | the child has another parent, or the epic is the child's sub-issue | stop: never replace it |
 | 4 | outcome uncertain, or the reads disagree | reconcile with `--check` |
 | 5 | refused inside an Antigravity turn | stop |
 
