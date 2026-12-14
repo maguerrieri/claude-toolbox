@@ -187,6 +187,10 @@ class HostContract(unittest.TestCase):
             ("new supervised review handoff", "handoff"),
             ("existing review", "retain"), ("delegate review", "handoff"),
             ("new supervised review conflict", "stop"),
+            # An explicit stop, a delegate or an existing assignment outranks monitorOnly.
+            ("new supervised review handoff monitorOnly", "handoff"),
+            ("delegate new supervised review monitorOnly", "handoff"),
+            ("existing review monitorOnly", "retain"),
         ]:
             self.assertEqual(decide(assignment, "Review monitoring", facts.split()), expected)
 
@@ -243,6 +247,7 @@ class HostContract(unittest.TestCase):
         # Staying through owner review is the default; a stop or watch-only opts out.
         for extra, result in [("", "feedback"), ("coordinator", "feedback"),
                               ("handoff", "review"), ("monitorOnly", "review"),
+                              ("handoff monitorOnly", "review"),
                               ("existing", "retain"), ("conflict", "stop")]:
             facts = "new supervised reviewAllowed " + extra
             self.assertEqual(decide(assignment, "Delivery facts", facts.split()), result)
