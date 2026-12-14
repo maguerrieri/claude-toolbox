@@ -553,7 +553,7 @@ trackers/github.md's supervised-T3 `LINK_CHILD` is one command,
 `scripts/link-sub-issue.sh -R <host>/<owner>/<repo> <epic> <epic_id> <child>
 <child_id>` (#547). It carries every check the step had as a multi-line
 snippet, writes with the child's database id and `replace_parent=false`, and
-reads the child and every page of the epic's sub-issues back; `--check`
+reads both issues and every page of the epic's sub-issues back; `--check`
 makes the reads alone, for reconciling an uncertain write (exit 4). All its
 values are digits or names, so a harness that approves by rule can allow it
 by path. In a supervised run on Antigravity under T3 that snippet and the filing
