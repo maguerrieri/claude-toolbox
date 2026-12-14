@@ -312,7 +312,8 @@ class Independent(unittest.TestCase):
             for fact in required.split():
                 self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
             for conflict in ("landing", "unknown", "delegated", "generic free", "unattended",
-                             "coordinator planner", "epic issue", "missingTool", "conflict"):
+                             "coordinator planner", "epic issue", "missingTool", "conflict",
+                             "feedback fixes", "upgrade"):
                 self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
         self.assertEqual(authorize(dict(source="user", role="planner",
                                         operation="check correction")), "handoff")

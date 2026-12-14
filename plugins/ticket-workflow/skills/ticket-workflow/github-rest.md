@@ -66,7 +66,7 @@ drops below.
 
 **`FETCH`**
 ```bash
-gh api 'repos/{owner}/{repo}/issues/<n>' --jq '{number, title, body, labels: [.labels[].name], assignees: [.assignees[].login], url: .html_url}'
+gh api 'repos/{owner}/{repo}/issues/<n>' --jq '{number, title, state, id, repository_url, body, labels: [.labels[].name], assignees: [.assignees[].login], url: .html_url}'
 ```
 START Step 2's *Trusted text* check can't pass an issue here: `trusted-author.sh`'s `issue` form
 reads the author and every editor over GraphQL, which REST doesn't name, and the proxy refuses
@@ -84,7 +84,7 @@ matches, drop the least distinctive term and run it once more.
 ```bash
 bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{repo}/issues' -f state=open | jq -c '.[] | select(.pull_request | not)
   | select(((.title + "\n" + (.body // "")) | ascii_downcase) as $t | ["<term1>", "<term2>"] | all(. as $w | $t | contains($w)))
-  | {number, title, url: .html_url}'
+  | {number, title, state, url: .html_url}'
 ```
 
 **`CREATE`** — prints the new number itself. Only pass a label that exists (the check under
@@ -121,9 +121,9 @@ gh api -X PATCH 'repos/{owner}/{repo}/issues/<n>' -f state=closed -f state_reaso
 
 **`EPIC_CHILDREN`** — sub-issues, then the task-list body (also `DEPS`' body read), then a label:
 ```bash
-bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{repo}/issues/<n>/sub_issues' | jq -c '.[] | {number, title, state, labels: [.labels[].name]}'
+bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{repo}/issues/<n>/sub_issues' | jq -c '.[] | {repository_url, id, number, title, state, labels: [.labels[].name]}'
 gh api 'repos/{owner}/{repo}/issues/<n>' --jq .body
-bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{repo}/issues' -f labels='epic:<name>' -f state=open | jq -c '.[] | select(.pull_request | not) | {number, title, state, labels: [.labels[].name]}'
+bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{repo}/issues' -f labels='epic:<name>' -f state=open | jq -c '.[] | select(.pull_request | not) | {repository_url, id, number, title, state, labels: [.labels[].name]}'
 ```
 A milestone filter takes the milestone's number, `-f milestone=<num>` in place of `labels`:
 ```bash

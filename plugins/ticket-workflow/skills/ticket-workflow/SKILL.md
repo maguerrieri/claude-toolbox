@@ -1,16 +1,15 @@
 ---
 name: ticket-workflow
 description: >-
-  Use when the user wants to start or pick up an issue/ticket, or
+  Use to start or pick up an issue/ticket, or when the user
   asks for a code change with no issue yet (fix a bug, add or change a feature) in a repo whose
   instructions or memory set a tracker; to finish, land, merge, or close out a reviewed
   PR/ticket; to file or create a new issue/ticket from the discussion, including create-and-run
   compounds ("make a ticket for this and spawn it"); to work tickets in parallel or in the
-  background; or to run an epic and its child issues, in any phrasing. In planner sessions
-  use for "status?" or "what next?". ALSO use
+  background; or to run an epic and its child issues, in any phrasing. In planner or coordinator sessions
+  use for status, what next, steer, resume, stop or cancel requests. Use
   whenever /make-ticket, /start-ticket, /finish-ticket, /spawn-tickets, /start-epic, or
-  /spawn-epic appears anywhere in a message, even mid-sentence, and even if this skill is
-  already in context, and on a prompt or peer message opening "pr-notifier wake v1:" or a T3 planner or epic coordinator
+  /spawn-epic appears anywhere, even if already loaded, and on a prompt or peer message opening "pr-notifier wake v1:" or a T3 planner or epic coordinator
   receiving a host-marked peer message starting "T3 issue report v1 | ". See
   Portable entry outside Claude Code. GitHub Issues or Jira. PRs and CI via gh.
 ---
