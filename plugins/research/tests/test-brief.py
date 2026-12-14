@@ -34,10 +34,16 @@ class Brief(unittest.TestCase):
 
     def test_worker_choice(self):
         for facts, expected in [
+            ("unsplit explicit", "solo"),
+            ("unsplit explicit forbidden", "solo"),
+            ("unsplit capable economy", "solo"),
             ("explicit capable research economy", "requested model"),
             ("explicit research economy", "blocked"),
             ("explicit capable forbidden", "blocked"),
             ("forbidden", "solo"),
+            ("forbidden research economy capable", "solo"),
+            ("forbidden economy capable", "solo"),
+            ("forbidden capable", "solo"),
             ("research capable economy", "research model"),
             ("research economy", "solo"),
             ("economy capable", "economy model"),

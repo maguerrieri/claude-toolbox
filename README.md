@@ -186,8 +186,8 @@ the copy, as this repo does for itself. Details in the repo's `AGENTS.md`.
 
 Or user-wide: `claude plugin marketplace add maguerrieri/claude-toolbox && claude plugin install defaults@maguerrieri-toolbox`
 — that path does resolve `defaults`' dependencies, so one install pulls in the
-six default plugins (`gm`, `provenance` and `pr-notifier` aren't `defaults`
-dependencies; install them separately).
+six default plugins. Install `gm`, `research`, `provenance` and `pr-notifier`
+separately.
 
 ### Completed work in T3
 

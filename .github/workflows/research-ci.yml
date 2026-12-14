@@ -1,0 +1,31 @@
+name: research CI
+
+on:
+  push:
+    paths:
+      - "plugins/research/**"
+      - "plugins/defaults/.claude-plugin/plugin.json"
+      - ".claude-plugin/marketplace.json"
+      - ".github/workflows/research-ci.yml"
+  pull_request:
+    paths:
+      - "plugins/research/**"
+      - "plugins/defaults/.claude-plugin/plugin.json"
+      - ".claude-plugin/marketplace.json"
+      - ".github/workflows/research-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 plugins/research/tests/test-brief.py
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: npx -y @anthropic-ai/claude-code@2.1.346 plugin validate --strict plugins/research

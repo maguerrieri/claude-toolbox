@@ -15,15 +15,20 @@ workflow, create a ticket or change settings.
 
 ## Decide how much work to do
 
-List the few questions that could change the answer. Start solo for a lookup,
-a dependent chain or a small comparison. Use two read-only researchers only
-when at least two independent angles each justify roughly four source reads
-and the user and host allow delegation. Otherwise work sequentially, except
-for explicitly assigned work that cannot run (see **blocked** below). For
-example, check a version number yourself. For a migration decision, separate
-compatibility evidence from operational costs.
+List the few questions that could change the answer. Decide whether to split
+the work before checking worker preferences. A lookup, dependent chain or
+small comparison stays solo. Split only if two independent angles each
+justify roughly four source reads and both fit within the available budget.
+For example, check a version number yourself. For a migration decision,
+separate compatibility evidence from operational costs.
 
-Use only the current host's authorized, bounded worker mechanism. On T3 follow
+On an **unsplit** question skip worker selection and answer directly. Mention
+any unused worker preference. A preference for workers does not require
+creating a worker. Exclude work the user expressly reserves for a specific
+worker from any solo answer. Report that gap if no worker runs.
+
+For a split, plan two read-only workers. Use only the current host's
+bounded worker mechanism when the user and host allow it. On T3 follow
 its routing and assignment rules. Never launch independent threads, invoke
 another harness's CLI or delegate from a worker. If a grant is missing or
 read-only work cannot be assured, treat delegation as forbidden. Apply the
@@ -48,6 +53,7 @@ choice only. Use the first matching row. All conditions in a row must hold.
 
 | Conditions | Action |
 | --- | --- |
+| unsplit | solo |
 | explicit forbidden | blocked |
 | forbidden | solo |
 | explicit capable | requested model |
