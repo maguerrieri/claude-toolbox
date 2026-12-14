@@ -42,7 +42,8 @@
 #                    profile's REVIEW_BOT (*Local reviewer*, *Subjects*) says
 #                    what a caller does with it
 # One of --base, --file and --document is required. Repository paths are
-# relative to the repository's root.
+# relative to the repository's root; a relative --document or --out is read
+# from the caller's directory, not -C's.
 #
 # Options:
 #   --focus <text>   what to look at hardest, appended to the prompt; `-` reads
@@ -402,6 +403,15 @@ if [ "$ndocument" -gt 0 ]; then
 		[ -f "$document" ] && [ -r "$document" ] || die "--document '$document' is not a readable file"
 	fi
 fi
+# A change reads --focus - here, before its other checks, as it always has; a document's waits on
+# descriptor 4 until the --out checks pass (below).
+focus_held=''
+if [ "$focus" = - ] && [ -n "$document" ]; then
+	exec 4<&0 </dev/null
+	focus_held=yes
+elif [ "$focus" = - ]; then
+	focus=$(cat) || die "can't read --focus from stdin"
+fi
 [ -n "$base" ] || [ -n "$files" ] || [ -n "$document" ] ||
 	die "name a scope: --base <rev> for a commit range, --file <path> for files at the head, or --document <path> for a document"
 [[ $max =~ ^[1-9][0-9]*$ ]] || die "--max '$max' is not a positive whole number"
@@ -413,15 +423,6 @@ grace=${LOCAL_REVIEW_GRACE:-10}
 for r in "$head" "$base"; do
 	case $r in -*) die "a rev can't start with '-' ('$r')" ;; esac
 done
-# A change reads --focus - here, as it always has; a document's waits on
-# descriptor 4 until the --out checks pass (below).
-focus_held=''
-if [ "$focus" = - ] && [ -n "$document" ]; then
-	exec 4<&0 </dev/null
-	focus_held=yes
-elif [ "$focus" = - ]; then
-	focus=$(cat) || die "can't read --focus from stdin"
-fi
 
 # The repository under review, found first: nothing the reviewer runs with may
 # come from inside it (below).
@@ -1117,6 +1118,9 @@ made=''
 # lose it to $(…) below and name another directory, which the cleanup paths
 # would then remove.
 case $out in *[[:cntrl:]]*) die "--out's path holds a control character" ;; esac
+# A relative one is read from here as ./<path>, so a name such as `-` or
+# `-x` is never an option or cd's previous directory.
+case $out in '' | /*) ;; *) out=./$out ;; esac
 if [ -z "$out" ]; then
 	cache=${XDG_CACHE_HOME:-$home/.cache}/local-review
 	(umask 077 && mkdir -p "$cache") || refuse "can't make $cache"
@@ -1131,7 +1135,9 @@ else
 		made=yes
 	fi
 fi
-out=$(cd -- "$out" && pwd -P && echo x) || die "can't enter '$out'"
+# Physically, as mkdir and the checks above read it: `link/..` names the
+# link target's parent, never the directory holding the link.
+out=$(cd -P -- "$out" && pwd -P && echo x) || die "can't enter '$out'"
 out=${out%"${nl}x"}
 case $out in *[[:cntrl:]]*)
 	[ -z "$made" ] || rmdir -- "$out" 2>/dev/null
@@ -1171,6 +1177,15 @@ for e in $rpath; do
 done
 set +f
 IFS=$old_ifs
+# These paths go into Codex's TOML config and Antigravity's hooks.json as
+# quoted strings. Checked before stdin is read or anything is written.
+for d in "$out" "$bindir" "$realdir"; do
+	case $d in *'"'* | *\'* | *'\'* | *[[:cntrl:]]*)
+		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		refuse "can't pass the path '$d' to the reviewer's sandbox"
+		;;
+	esac
+done
 # The last usage check has passed, so a document's --focus - is read now.
 if [ -n "$focus_held" ]; then
 	focus=$(cat <&4) || {
@@ -1187,38 +1202,41 @@ mkdir "$bundle" && mkdir "$bundle/files" || refuse "can't make $bundle, or it al
 # any reviewer runs, so nothing a reviewer writes in its workspace can change
 # what this call reports it reviewed. Hashed from /, so no .gitattributes
 # filter applies.
+# Before any reviewer runs, a document's failure removes what this call made.
+drop_bundle() {
+	rm -rf "$bundle"
+	[ -z "$made" ] || rmdir "$out" 2>/dev/null
+}
 if [ -n "$document" ]; then
 	if [ "$document" = - ]; then
 		cat <&3 >"$bundle/document.md" && exec 3<&-
 	else
 		cat -- "$document" >"$bundle/document.md"
 	fi || {
-		rm -rf "$bundle"
-		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		drop_bundle
 		die "can't read the document"
 	}
-	doc_id=$(cd / && git hash-object --no-filters -- "$bundle/document.md") ||
+	doc_id=$(cd / && git hash-object --no-filters -- "$bundle/document.md") || {
+		drop_bundle
 		refuse "can't compute the document's id"
+	}
 	LC_ALL=C grep -q '[^[:space:]]' "$bundle/document.md"
 	case $? in
 	0) ;;
 	1)
-		rm -rf "$bundle"
-		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		drop_bundle
 		echo "reviewer: $reviewer"
 		echo "head: $head_sha"
 		echo "subject: document $doc_id"
 		echo "local-review: nothing to review"
 		exit 5
 		;;
-	*) refuse "can't read the document's copy" ;;
+	*)
+		drop_bundle
+		refuse "can't read the document's copy"
+		;;
 	esac
 fi
-# These paths go into Codex's TOML config and Antigravity's hooks.json as
-# quoted strings.
-for d in "$out" "$bindir" "$realdir"; do
-	case $d in *'"'* | *\'* | *'\'* | *[[:cntrl:]]*) refuse "can't pass the path '$d' to the reviewer's sandbox" ;; esac
-done
 
 # Antigravity's --sandbox confines its terminal, but its own tools run outside
 # it: on 2026-11-30 its read_file read a canary file outside the workspace and
@@ -1353,7 +1371,7 @@ scope_files=''
 		printf -- '- `files/`: each context file listed below, as it is at commit %s, at its repository path: `files/<path>` is the repository'\''s `<path>`. Cite the repository path in your findings, never the workspace one.\n' "$head_sha"
 	fi
 	if [ "$reviewer" = agy ]; then
-		printf -- '- `.agents/`: this harness'\''s guard on your tools, which lets you use the terminal only. Not part of the change.\n'
+		printf -- '- `.agents/`: this harness'\''s guard on your tools, which lets you use the terminal only. Not under review.\n'
 	fi
 	if [ -n "$renamed" ] && [ -n "$document" ]; then
 		printf -- '- A context file or directory whose name starts with `.` is under `files/` with `.pr` appended (`.github` as `.github.pr`, `.env` as `.env.pr`), so this harness never reads one as its own config. Cite its repository path.\n'

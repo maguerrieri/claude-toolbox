@@ -188,4 +188,8 @@ for change in '.model="bad id" | .canonicalModel="gemini-other"' '.model="bad\ni
 done
 plan=$(echo "$plan" | jq -c '.routes[1].options={}')
 review "explicit empty options" '.run.executedModel=.run.model | .mappings=[]' true
+# Both files define the subject helpers, which must stay the same, comments aside.
+subject_helpers() { awk '/^def hex40:/{on=1} /^def (families|valid_t3_id)/{on=0} on && !/^#/' "$1"; }
+record yes "subject helpers match the selector's" \
+	"$([ -n "$(subject_helpers "$adapter")" ] && [ "$(subject_helpers "$adapter")" = "$(subject_helpers "$selector")" ] && echo yes || echo no)"
 finish

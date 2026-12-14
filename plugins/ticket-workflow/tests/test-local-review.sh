@@ -1431,6 +1431,48 @@ record "yes no" "document: neither directory made nor removed" \
 # A change reads --focus - as it always has, before its range is checked.
 record 5 "change: --focus - is still read before an empty range" \
 	"$({ run codex --base "$head" --head "$head" --focus -; cat; } <"$tmp/focus.txt")"
+record 2 "change: --focus - is still read before a usage error" \
+	"$({ run codex --base "$base" --focus - --max 0; cat; } <"$tmp/focus.txt")"
+# --out is resolved physically: link/.. is the link target's parent, where
+# mkdir made it, never the directory holding the link.
+mkdir -p "$priv/near/out" "$priv/far/sub"
+ln -s "$priv/far/sub" "$priv/near/link"
+record 5 "document: blank, through link/.. in --out" \
+	"$(run codex --document "$tmp/blank-early.md" --out "$priv/near/link/../out")"
+record "yes no" "document: link/.., the directory beside the link stays and the one made goes" \
+	"$([ -d "$priv/near/out" ] && echo yes) $([ -e "$priv/far/out" ] && echo yes || echo no)"
+# An --out the sandbox config can't quote is refused before stdin is read or
+# anything is written.
+record "7
+# Plan" "document: an --out with an apostrophe leaves stdin unread" \
+	"$({ run codex --document - --out "$priv/it's"; cat; } <"$plan" | head -n 2 | tr -d '\r')"
+record no "document: and the --out it would make is gone" "$([ -e "$priv/it's" ] && echo yes || echo no)"
+# A relative --out is a path from the caller's directory, so `-` is a
+# directory named -, never an option or cd's previous directory.
+record 2 "--out -: a directory named - in the caller's directory" "$(run codex --base "$base" --out -)"
+record 1 "--out -: refused as inside the repository" "$(grep -c 'inside a git repository' "$tmp/stderr")"
+record no "--out -: and not left behind" "$([ -e "$repo/-" ] && echo yes || echo no)"
+# A document's failure past the copy removes what this call made.
+mkdir -p "$priv/failbin"
+real_git=$(command -v git) real_grep=$(command -v grep)
+cat >"$priv/failbin/git" <<EOF
+#!/bin/sh
+case " \$* " in *" hash-object "*) [ -z "\${FAIL_HASH:-}" ] || exit 1 ;; esac
+exec "$real_git" "\$@"
+EOF
+cat >"$priv/failbin/grep" <<EOF
+#!/bin/sh
+for a; do :; done
+case \$a in */bundle/document.md) [ -z "\${FAIL_GREP:-}" ] || exit 2 ;; esac
+exec "$real_grep" "\$@"
+EOF
+chmod +x "$priv/failbin/git" "$priv/failbin/grep"
+next_out
+record 7 "document: a failed id is refused" "$(FAIL_HASH=1 PATH="$priv/failbin:$PATH" run codex --document "$plan" --out "$o")"
+record no "document: a failed id leaves no --out behind" "$([ -e "$o" ] && echo yes || echo no)"
+next_out
+record 7 "document: a failed read of the copy is refused" "$(FAIL_GREP=1 PATH="$priv/failbin:$PATH" run codex --document "$plan" --out "$o")"
+record no "document: a failed read leaves no --out behind" "$([ -e "$o" ] && echo yes || echo no)"
 # A name ending in a newline is refused, never resolved to the name without it.
 printf 'other\n' >"$tmp/plan.md
 "
@@ -1450,6 +1492,7 @@ record no "document: blank, the --out it made is gone" "$([ -e "$o" ] && echo ye
 next_out
 mkdir -p "$o"
 record 5 "document: empty stdin is nothing to review" "$(run codex --document - --out "$o" </dev/null)"
+record "yes" "document: empty stdin, the given --out is still there" "$([ -d "$o" ] && echo yes || echo no)"
 record "" "document: empty stdin, the given --out is left empty" "$(ls -A "$o")"
 record no "document: blank, no reviewer ran" "$([ -e "$stub/codex.argv" ] && echo yes || echo no)"
 
