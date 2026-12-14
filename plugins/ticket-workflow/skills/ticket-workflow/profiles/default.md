@@ -890,11 +890,11 @@ hand until a short page).
     - **Telling the child** is one queued `t3_thread_send` to the child's verified thread, carrying
       the `raise:` hint of *Raising the cap* or the `cap call:` line above, in place of
       SendMessage. The call authorizes that one send (`t3-dispatch.md`'s `hint`) and nothing more.
-      Send it only while the child's verified assignment is still live, whatever its watch shows:
-      the child resumes its own loop from what its PR shows, as anywhere. T3 treats a released
-      assignment as ended, so a child that reached its endpoint or released after a final blocked
-      report gets no send: the call stays on its PR, and restarting it is a fresh assignment from
-      the owner (`phases/t3-start.md`).
+      Send it only while the child's verified assignment is still live, whatever its watch shows,
+      and permits fixes (a monitored review permits none): the child resumes its own loop from
+      what its PR shows, as anywhere. Any other child gets no send, since T3 treats a released
+      assignment as ended: the call stays on its PR, and restarting the child is a fresh
+      assignment from the owner (`phases/t3-start.md`).
     - **What follows**, once every held finding is decided, is the report `ready; needs the owner`
       (`planner-updates.md`, or the coordinator's report upward), and a need in the ledger is that
       report. A stop, or a finding left to the owner, is a blocked report naming it instead. A T3
