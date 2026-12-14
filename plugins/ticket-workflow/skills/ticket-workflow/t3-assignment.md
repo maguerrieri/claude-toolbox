@@ -182,8 +182,14 @@ point within authorized work. Keep SPAWN_CAP's review budget and holds.
 For feedback and monitored review, apply supervised START's release rules.
 
 For the **review** endpoint only, bind monitoring separately at assignment
-time. Apply the first matching row. An explicit stop at the review request
-(**handoff**) wins. Retain the original limit on recovery, including
+time. Before matching rows, apply the narrower stop. An explicit stop
+at the review request (**handoff**) overrides the monitoring default.
+Set **conflict** only if the instructions still contradict each other.
+Then use the first matching row. **Stop** means pause the assignment
+decision and ask the owner for clarification. A conflict alone does
+not authorize releasing an existing watch.
+
+Retain the original limit on recovery, including
 older assignments without monitoring. Never infer permission from a watch.
 
 | Review monitoring | Result |
