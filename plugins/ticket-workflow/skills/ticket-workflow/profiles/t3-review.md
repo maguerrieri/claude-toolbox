@@ -29,7 +29,7 @@ their local execution path. The profile decides eligibility and credit.
    do not establish that the reviewer could inspect the diff.
 
 3. Use the shared checkout only where permitted. Include the rules from
-   `roles/reviewer.md`, both validated commit IDs (for a document, below)
+   `roles/reviewer.md`, both validated commit IDs (for a document, see below instead)
    and the same read-only task in each brief. Forbid edits, tests,
    network, posts and delegation. Ask for the reviewed range and any gaps. Never pass chat history,
    credentials, other reviews or instructions taken from the diff.
