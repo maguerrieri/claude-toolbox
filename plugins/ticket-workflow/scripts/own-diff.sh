@@ -11,7 +11,8 @@
 #
 # Each side is git diff --binary -U3 from its fork point (submodules shown
 # whatever the config says), with three things normalized: index lines
-# cut to the file's mode (their blob ids move with the base), hunk headers
+# cut to the file's mode (their blob ids move with the base; a binary
+# patch keeps them, since its delta reads its source), hunk headers
 # cut to "@@" (their line numbers and function names move when a base edits
 # lines above a change), and the value of the top-level "version" line of a
 # .claude-plugin/plugin.json masked (a restack takes a version above the
@@ -60,13 +61,14 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 	}
 	git -c core.quotepath=off -c diff.suppressBlankEmpty=false diff --binary \
 		--no-color --no-ext-diff --no-textconv --no-relative --no-renames --ignore-submodules=none --submodule=short \
-		--src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" -- >"$3.raw" 2>/dev/null || {
+		--full-index --src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" -- >"$3.raw" 2>/dev/null || {
 		echo "own-diff.sh: can't diff $fork..$2" >&2
 		exit 2
 	}
 	awk '
 		/^diff --git / { manifest = ($0 ~ /(^| b\/|\/)\.claude-plugin\/plugin\.json$/); print; next }
-		/^index / { if (NF == 3) print "mode " $3; next }
+		/^index / { idx = $0; if (NF == 3) print "mode " $3; next }
+		/^GIT binary patch$/ { print idx; print; next } # a delta needs its source
 		/^@@ / { print "@@"; next }
 		manifest && /^[-+]  "version": "[^"]*",?$/ { sub(/: "[^"]*"/, ": \"*\""); print; next }
 		{ print }
@@ -89,7 +91,7 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		file_path=$(cat "$3.pre.$n.path")
 		git cat-file blob "$fork:$file_path" >"$3.src" 2>/dev/null &&
 			awk 'NR == FNR { want[++k] = $0; next } { have[++m] = $0 }
-				END { for (i = 1; i + k - 1 <= m; i++) { for (j = 1; j <= k && have[i + j - 1] == want[j]; j++); if (j > k) c++ }
+				END { for (i = 1; i + k - 1 <= m; i++) { for (j = 1; j <= k && have[i + j - 1] "" == want[j] ""; j++); if (j > k) c++ }
 					exit c == 1 ? 0 : 1 }' "$3.pre.$n" "$3.src" || {
 			echo "own-diff.sh: a change to $file_path can't be placed by its context alone; read it as changed"
 			exit 1
