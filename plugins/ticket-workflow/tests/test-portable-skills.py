@@ -92,7 +92,8 @@ def check_plan(skills):
     assert "plan step" in projects
     assert workflow.count("`plan.md`, `messaging.md`") == 2  # both read-on-demand lists
     t3 = (skill / "phases/t3-start.md").read_text()
-    assert "`plan.md`" in t3.split("4. Run Steps 5–6", 1)[1].split("5. Run Step 7", 1)[0]
+    step4 = t3.split("4. Run Steps 5–6", 1)[1].split("5. Run Step 7", 1)[0]
+    assert "`plan.md`" in step4
     handoff = t3.split("## Bounded handoff within START", 1)[1].split("\n1. ", 1)[0]
     assert "the delegate\nnever runs the step" in handoff
     foreign = (skills / "foreign-implementer/SKILL.md").read_text()
@@ -100,9 +101,8 @@ def check_plan(skills):
     assert "skills/ticket-workflow/plan.md" in files
     steps = foreign.split("- **Steps 5 and 6:**", 1)[1].split("- **Step 7:**", 1)[0]
     assert "plan step" in steps and "`blocked` ping" in steps
-    assert "paused on owner questions you pinged `blocked`" in " ".join(foreign.split())
+    assert "pinged `blocked` (`plan.md`), ping the same `blocked` again" in " ".join(foreign.split())
     assert "(worktree → plan → code" in (skill / "roles/implementer.md").read_text()
-    step4 = t3.split("4. Run Steps 5–6", 1)[1].split("5. Run Step 7", 1)[0]
     assert "a delegate skips the step" in " ".join(step4.split())
 
 

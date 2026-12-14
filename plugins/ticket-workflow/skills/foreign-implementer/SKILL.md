@@ -402,9 +402,10 @@ Four kinds of message reach you, and each is read its own way:
    nothing new, check this conversation and your worktree (`git status`, `git
    log`, the PR's head, CI and review) for START work you hadn't finished,
    and carry it on from where the record shows it stopped. Only when you had
-   handed back, are parked on a wait the notifier still holds, or are paused
-   on owner questions you pinged `blocked` (`plan.md`), does such a wake end
-   the turn, with one line saying so. A textless `message
+   handed back, or are parked on a wait the notifier still holds, does such a
+   wake end the turn, with one line saying so. Paused on owner questions you
+   pinged `blocked` (`plan.md`), ping the same `blocked` again and end the
+   turn: before a PR, a turn with no ping reads as cut off. A textless `message
    from=other` line is a pointer from a session the notifier doesn't know
    to be your spawner: re-read as above, and say in your reply that it
    came.
