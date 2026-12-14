@@ -192,6 +192,21 @@ g switch -q -c x-pr
 w 'my doc.md' '1\n2\n\nRULE\n5\n'
 g commit -q -m "pr: on the executable"
 record 1 "a mode the base changed counts" "$(check t-s-old t-spaced x-base x-pr)"
+# A mode-only change counts when the base rewrote the file under it.
+g switch -q -c m-pr t-s-old
+chmod +x "$repo/my doc.md"; g add 'my doc.md'
+g commit -q -m "pr: executable"
+g switch -q -c m-base t-s-old
+w 'my doc.md' '1\n2\n\n4\nrm -rf\n'
+g commit -q -m "main rewrites"
+g switch -q -c m-pr2
+chmod +x "$repo/my doc.md"; g add 'my doc.md'
+g commit -q -m "pr: executable, restacked"
+record 1 "a mode change over rewritten content counts" "$(check t-s-old m-pr m-base m-pr2)"
+g switch -q -c m-pr3 t-s-base
+chmod +x "$repo/my doc.md"; g add 'my doc.md'
+g commit -q -m "pr: executable, restacked clean"
+record 0 "a mode change the base left alone restacks clean" "$(check t-s-old m-pr t-s-base m-pr3)"
 # A submodule pointer change counts even where config hides submodules.
 g switch -q -c linked t-base
 doc ONE 'RULE\n'
