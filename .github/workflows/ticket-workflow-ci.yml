@@ -79,8 +79,6 @@ jobs:
         run: bash plugins/ticket-workflow/tests/test-pr-wait.sh
       - name: Replay check tests
         run: bash plugins/ticket-workflow/tests/test-replay-check.sh
-      - name: Own-diff tests (a restack that changes the PR's own change, not the base's or the version line)
-        run: bash plugins/ticket-workflow/tests/test-own-diff.sh
       - name: Branch-name check tests (a name from an issue, a PR or a comment, before it reaches a command)
         run: bash plugins/ticket-workflow/tests/test-branch-name.sh
       - name: Commit-id check tests (a sha from a comment, before it reaches a command)

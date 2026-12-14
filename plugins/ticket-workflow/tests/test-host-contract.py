@@ -465,15 +465,15 @@ class HostContract(unittest.TestCase):
                                 "feedback approved diverged blocked".split()), "blocked")
         self.assertEqual(sweep("ready diverged"), "request")
         self.assertEqual(sweep("terminal approved diverged"), "release")
-        self.assertTrue((self.plugin / "scripts/own-diff.sh").is_file())
         text = " ".join(phase.split())
-        for phrase in ("bash P/scripts/own-diff.sh <old base> <approved head> origin/<base> HEAD",
-                       "set **restacking** for one report",
-                       "Exit 0: the approval carries (**Approved**) for this report only",
+        for phrase in ("set **restacking** for one report",
+                       "doesn't need a new approval: it carries (**Approved**) for this report only",
+                       "when in doubt it isn't minor",
                        "push nothing, keep the approved head and report blocked",
                        "continue as **Fix** after its push",
                        "landing keeps FINISH's replay rule"):
             self.assertIn(phrase, text)
+        self.assertNotIn("own-diff", phase)
 
     def test_t3_lifetime(self):
         doc = (self.skill / "phases/t3-start.md").read_text()
