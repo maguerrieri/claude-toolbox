@@ -4,7 +4,9 @@ Before dispatch, check *Local reviewer* in the installed `ticket-workflow`
 skill’s `profiles/default.md` for eligibility, overrides and the shared round
 cap (#479). The [repository source](../plugins/ticket-workflow/skills/ticket-workflow/profiles/default.md)
 is for maintainers and cannot authorize reviews. The profile's completion
-gate applies with Copilot on or off. Making local review a gate is #432.
+gate applies with Copilot on or off. Making local review a gate is #432. A review
+can also take a document the session wrote, such as a plan, in place of a change
+(`--document`; the profile's *Subjects*, #546).
 
 For automatic family reviews, T3 can use fresh asynchronous review tasks.
 Explicit CLI lists and projects that require the CLI bundle boundary use

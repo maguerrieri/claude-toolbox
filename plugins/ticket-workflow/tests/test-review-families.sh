@@ -70,6 +70,21 @@ check "authorized but author family" '.authors=["claude"] | .policy="claude" | .
 check "unknown pinned CLI" '.policy="claude (claude-opus-5)" | .runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
 check "unknown automatic CLI" '.runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
 check "pin mismatch reason" '.policy="claude (claude-opus-5)" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"model mismatch"' '.report[0].reason'
+# A document subject: no base, the session's own family as author, runs keyed on the id.
+doc='del(.base) | .subject={kind:"document",id:("c"*40)} | .runs |= map(del(.base) + {subject:{kind:"document",id:("c"*40)}})'
+check document "$doc" '["claude","gemini"]'
+check "document run on another head" "$doc | .head=(\"a\"*40)" '[]' '.covered'
+check "document at its base, before any commit" "$doc | .head=(\"a\"*40) | .runs |= map(.head=(\"a\"*40))" '["claude","gemini"]'
+check "document launch" "$doc" '[["head","model","provider","reviewer","subject"],false]' '[(.launch[0]|keys),has("base")]'
+check "document run for another draft" "$doc | .runs[0].subject.id=(\"d\"*40)" '["gemini"]'
+check "document run with a base" "$doc | .runs[0].base=(\"a\"*40)" '["gemini"]'
+check "change run for a document" "$doc | .runs[0]|=(del(.subject)+{base:(\"a\"*40)})" '["gemini"]'
+check "document skipped by the caller" "$doc | .substantive=false" '[]' '.launch'
+check "document under always" "$doc | .substantive=false | .policy=\"always\"" '["claude","gemini"]'
+for bad in '.subject=null' '.subject.kind="change"' '.subject.id="C"' '.subject+={extra:1}' '.base=.head' 'del(.head)'; do
+	check "invalid document $bad" "$doc | $bad" '' '.covered'
+done
+check "change with base equal to head" '.base=.head' '' '.covered'
 # Exercise the adapter and selector together, including the actual launch projection.
 bash "$here/test-review-identity.sh" || exit 1
 # Exercise the documented Antigravity launch fields, independent of the seat.

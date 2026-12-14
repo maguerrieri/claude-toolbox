@@ -7,7 +7,7 @@
 # with that charter's rules.
 #
 #   local-review.sh <reviewer> [--base <rev>] [--head <rev>] [--file <path>]...
-#                   [--context <path>]... [--focus <text>] [--max <n>]
+#                   [--document <path>] [--context <path>]... [--focus <text>] [--max <n>]
 #                   [--model <name>] [--effort <level>] [--timeout <dur>]
 #                   [--out <dir>] [-C <repo dir>]
 #
@@ -31,13 +31,24 @@
 #   --context <path> also give the reviewer this file, as it is at the head,
 #                    for reference only (repeatable)
 #   --head <rev>     the head under review (default HEAD)
-# At least one of --base and --file is required. Paths are relative to the
-# repository's root.
+#   --document <path> review a document the calling session wrote, such as a
+#                    plan, in place of a change: no --base or --file. `-`
+#                    reads it from stdin (then --focus can't use stdin too).
+#                    Its bytes go into the bundle as document.md once, before
+#                    any reviewer runs, and its id, `git hash-object
+#                    --no-filters` of those bytes, is printed as `subject:`.
+#                    --context files come from the head, which may be the
+#                    base the plan's work will start from. The default
+#                    profile's REVIEW_BOT (*Local reviewer*, *Subjects*) says
+#                    what a caller does with it
+# One of --base, --file and --document is required. Repository paths are
+# relative to the repository's root.
 #
 # Options:
 #   --focus <text>   what to look at hardest, appended to the prompt; `-` reads
 #                    it from stdin, so text that quotes a finding or the code
-#                    never sits in a command line's quotes
+#                    never sits in a command line's quotes. For a document,
+#                    also what it is for (for a plan, the issue's text)
 #   --max <n>        the most findings to report (default 10)
 #   --model <name>   the reviewer's model (default: its own configured one)
 #   --effort <level> its reasoning effort (default high; `default` passes
@@ -160,7 +171,8 @@
 # with). On stdout, one `<key>: <value>` line each for reviewer, requested model,
 # actual model (unknown without evidence),
 # effort, sandbox, plugins (agy: `none`, or the ticket-workflow version and
-# the commit it matched), head, range or files, output and a `record:` line, the
+# the commit it matched), head, range or `subject: document <id>`, files,
+# output and, for a change, a `record:` line, the
 # line the session adds to the PR's `## Self-review` record, with `<n>` left to
 # fill in (REVIEW_BOT, *Local reviewer*), then a last line with the state,
 # which is also the answer:
@@ -185,7 +197,8 @@
 #      .withheld file and don't run it again: tell the owner
 #   4  timed out: the reviewer was stopped, and what it wrote is kept. Never
 #      unavailable: a change too big to review in time is one cause
-#   5  nothing to review: the scope's diff is empty
+#   5  nothing to review: the scope's diff is empty, or the document holds
+#      nothing but white space
 #   6  unavailable: the reviewer's own setup can't run a review here (it isn't
 #      installed, Claude lacks safe mode or jq, Codex isn't logged in,
 #      its install is where its sandbox
@@ -251,7 +264,7 @@ export PATH
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 here=$(cd "$here" && pwd)
 charter="$here/../skills/ticket-workflow/roles/reviewer.md"
-usage="usage: local-review.sh codex|agy|claude [--base <rev>] [--head <rev>] [--file <path>]... [--context <path>]... [--focus <text>] [--max <n>] [--model <name>] [--effort <level>] [--timeout <dur>] [--out <dir>] [-C <repo dir>]"
+usage="usage: local-review.sh codex|agy|claude [--base <rev>] [--head <rev>] [--file <path>]... [--document <path>] [--context <path>]... [--focus <text>] [--max <n>] [--model <name>] [--effort <level>] [--timeout <dur>] [--out <dir>] [-C <repo dir>]"
 nl=$'\n'
 
 die() { # die <message>: the call's own mistake, exit 2, the message on stderr
@@ -308,9 +321,10 @@ esac
 
 base='' head=HEAD focus='' max=10 model='' effort=high timeout=20m out='' repo=.
 files='' contexts='' # newline-separated paths
+document='' ndocument=0 # --document's value, and how many were given
 while [ $# -gt 0 ]; do
 	case $1 in
-	--base | --head | --file | --context | --focus | --max | --model | --effort | --timeout | --out | -C)
+	--base | --head | --file | --document | --context | --focus | --max | --model | --effort | --timeout | --out | -C)
 		[ $# -ge 2 ] || die "$1 needs a value"
 		case $1 in
 		--base) base=$2 ;;
@@ -318,6 +332,10 @@ while [ $# -gt 0 ]; do
 		--file)
 			path_ok "$2" || die "--file '$2' is not a path relative to the repository's root"
 			files="$files$2$nl"
+			;;
+		--document)
+			document=$2
+			ndocument=$((ndocument + 1))
 			;;
 		--context)
 			path_ok "$2" || die "--context '$2' is not a path relative to the repository's root"
@@ -362,11 +380,28 @@ if [ -n "$wt" ]; then
 	export PATH
 fi
 
+# A document is checked before anything reads stdin, and one read from stdin
+# moves to descriptor 3, so no setup check below can consume any of it.
+if [ "$ndocument" -gt 0 ]; then
+	[ "$ndocument" -eq 1 ] || die "give --document once"
+	[ -n "$document" ] || die "--document needs a path, or - for stdin"
+	[ -z "$base" ] && [ -z "$files" ] || die "--document is a scope of its own: give it without --base or --file"
+	if [ "$document" = - ]; then
+		[ "$focus" != - ] || die "--document - and --focus - can't both read stdin: pass the document as a path"
+		exec 3<&0 </dev/null
+	else
+		# Checked as given: $(…) below would drop a trailing newline.
+		case $document in *[[:cntrl:]]*) die "--document's path holds a control character" ;; esac
+		[ -f "$document" ] && [ -r "$document" ] || die "--document '$document' is not a readable file"
+		doc_dir=$(cd "$(dirname -- "$document")" && pwd -P) || die "can't find --document's directory"
+		document=$doc_dir/$(basename -- "$document")
+	fi
+fi
 if [ "$focus" = - ]; then
 	focus=$(cat) || die "can't read --focus from stdin"
 fi
-[ -n "$base" ] || [ -n "$files" ] ||
-	die "name a scope: --base <rev> for a commit range, or --file <path> for files at the head"
+[ -n "$base" ] || [ -n "$files" ] || [ -n "$document" ] ||
+	die "name a scope: --base <rev> for a commit range, --file <path> for files at the head, or --document <path> for a document"
 [[ $max =~ ^[1-9][0-9]*$ ]] || die "--max '$max' is not a positive whole number"
 [[ $effort =~ ^[a-z]+$ ]] || die "--effort '$effort' is not a level (low, medium, high, ... or default)"
 [ -z "$model" ] || [[ $model =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]*$ ]] || die "--model '$model' is not a model name"
@@ -1118,6 +1153,32 @@ IFS=$old_ifs
 chmod 700 "$out" 2>/dev/null
 bundle="$out/bundle"
 mkdir -p "$bundle/files" || refuse "can't make $bundle"
+# The document's bytes, copied once and as they are, then its id, both before
+# any reviewer runs, so nothing a reviewer writes in its workspace can change
+# what this call reports it reviewed. Hashed from /, so no .gitattributes
+# filter applies.
+if [ -n "$document" ]; then
+	if [ "$document" = - ]; then
+		cat <&3 >"$bundle/document.md" && exec 3<&-
+	else
+		cat -- "$document" >"$bundle/document.md"
+	fi || {
+		rm -rf "$bundle"
+		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		die "can't read the document"
+	}
+	doc_id=$(cd / && git hash-object --no-filters -- "$bundle/document.md") ||
+		refuse "can't compute the document's id"
+	if ! LC_ALL=C grep -q '[^[:space:]]' "$bundle/document.md"; then
+		rm -rf "$bundle"
+		[ -z "$made" ] || rmdir "$out" 2>/dev/null
+		echo "reviewer: $reviewer"
+		echo "head: $head_sha"
+		echo "subject: document $doc_id"
+		echo "local-review: nothing to review"
+		exit 5
+	fi
+fi
 # These paths go into Codex's TOML config and Antigravity's hooks.json as
 # quoted strings.
 for d in "$out" "$bindir" "$realdir"; do
@@ -1239,7 +1300,11 @@ scope_files=''
 [ $# -eq 0 ] || scope_files=", limited to the files listed below"
 {
 	printf '%s\n\n## This review\n\n' "$rules"
-	if [ -n "$from" ]; then
+	if [ -n "$document" ]; then
+		printf 'What is under review is a document, not a code change: `document.md`, which the session that asked wrote (git blob %s). Review what it proposes. Check whether it carries out what it says it is for, given what the session says below, and whether it conflicts with the code, tests or documented rules you can see. Anchor a finding to a section of the document as `document:<section heading>`, or to a repository line where it concerns existing code. Where what it is for is missing or incomplete, say so as a limit of your review, never as a clean pass. Your workspace, %s, holds:\n\n' \
+			"$doc_id" "$bundle"
+		printf -- '- `document.md`: the document under review.\n'
+	elif [ -n "$from" ]; then
 		printf 'The change under review is the diff from commit %s to commit %s, the head under review%s. Your workspace, %s, holds:\n\n' \
 			"$from" "$head_sha" "$scope_files" "$bundle"
 		printf -- '- `changes.diff`: that diff, as `git diff` prints it.\n'
@@ -1247,11 +1312,17 @@ scope_files=''
 		printf 'The change under review is the files listed below, as they are at commit %s, the head under review. There is no diff: review each file whole. Your workspace, %s, holds:\n\n' \
 			"$head_sha" "$bundle"
 	fi
-	printf -- '- `files/`: each file listed below, as it is at that commit, at its repository path: `files/<path>` is the repository'\''s `<path>`. Cite the repository path in your findings, never the workspace one.\n'
+	if [ -z "$document" ]; then
+		printf -- '- `files/`: each file listed below, as it is at that commit, at its repository path: `files/<path>` is the repository'\''s `<path>`. Cite the repository path in your findings, never the workspace one.\n'
+	elif [ "$ncontext" -gt 0 ]; then
+		printf -- '- `files/`: each context file listed below, as it is at commit %s, at its repository path: `files/<path>` is the repository'\''s `<path>`. Cite the repository path in your findings, never the workspace one.\n' "$head_sha"
+	fi
 	if [ "$reviewer" = agy ]; then
 		printf -- '- `.agents/`: this harness'\''s guard on your tools, which lets you use the terminal only. Not part of the change.\n'
 	fi
-	if [ -n "$renamed" ]; then
+	if [ -n "$renamed" ] && [ -n "$document" ]; then
+		printf -- '- A context file or directory whose name starts with `.` is under `files/` with `.pr` appended (`.github` as `.github.pr`, `.env` as `.env.pr`), so this harness never reads one as its own config. Cite its repository path.\n'
+	elif [ -n "$renamed" ]; then
 		printf -- '- A file or directory of the change whose name starts with `.` is under `files/` with `.pr` appended (`.github` as `.github.pr`, `.env` as `.env.pr`), so this harness never reads one as its own config. Cite its repository path.\n'
 	fi
 	printf '\n'
@@ -1271,7 +1342,11 @@ EOF
 	if [ "$ncontext" -gt 0 ]; then
 		printf 'Context, for reference only, not under review:\n\n%s\n' "$clisted"
 	fi
-	if [ -n "$focus" ]; then
+	if [ -n "$document" ] && [ -n "$focus" ]; then
+		printf 'What the document is for, and what to look at hardest, from the session that asked:\n\n%s\n\n' "$focus"
+	elif [ -n "$document" ]; then
+		printf 'What the document is for: not given. Say in your answer that you had nothing to check the document against.\n\n'
+	elif [ -n "$focus" ]; then
 		printf 'Focus, from the session that asked:\n\n%s\n\n' "$focus"
 	else
 		printf 'Focus: none given, so correctness first, as the rules say.\n\n'
@@ -1346,6 +1421,10 @@ run_claude() {
 	{
 		cat "$out/prompt.txt" || exit 1
 		printf '\nNo tools. Only unprefixed --- headers start files. Strip one leading | from each data line. Decode the data left to right. U+FF20 followed by a lowercase a means ASCII U+0040. Two U+FF20 characters mean one literal fullwidth at sign.\n'
+		if [ -n "$document" ]; then
+			printf '%s\n' '--- document.md'
+			LC_ALL=C sed 's/^/|/' document.md || exit 1
+		fi
 		if [ -n "$from" ]; then
 			printf '%s\n' '--- changes.diff'
 			LC_ALL=C sed 's/^/|/' changes.diff || exit 1
@@ -1520,9 +1599,10 @@ echo "sandbox: ${sandbox:-unknown}"
 [ "$reviewer" != agy ] || echo "plugins: $agy_plugins"
 echo "head: $head_sha"
 if [ -n "$from" ]; then echo "range: $from..$head_sha"; fi
+if [ -n "$document" ]; then echo "subject: document $doc_id"; fi
 echo "files: $nfiles under review, $ncontext for context"
 echo "output: $out/review.out"
-echo "record: Local review: $reviewer ($ran_model) on $head_sha $scope: <n> findings"
+[ -n "$document" ] || echo "record: Local review: $reviewer ($ran_model) on $head_sha $scope: <n> findings"
 
 if [ -n "$withheld" ]; then
 	echo "local-review.sh: what looks like a credential is in the reviewer's output, withheld as $withheld. Don't open it, and don't run the review again: tell the owner, who decides whether to rotate it." >&2
