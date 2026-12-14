@@ -100,7 +100,9 @@ def check_plan(skills):
     assert "skills/ticket-workflow/plan.md" in files
     steps = foreign.split("- **Steps 5 and 6:**", 1)[1].split("- **Step 7:**", 1)[0]
     assert "plan step" in steps and "`blocked` ping" in steps
-    assert "plan" in (skill / "roles/implementer.md").read_text().split("\n\n", 2)[1]
+    assert "(worktree → plan → code" in (skill / "roles/implementer.md").read_text()
+    step4 = t3.split("4. Run Steps 5–6", 1)[1].split("5. Run Step 7", 1)[0]
+    assert "a delegate skips the step" in " ".join(step4.split())
 
 
 def check_files(roots):
