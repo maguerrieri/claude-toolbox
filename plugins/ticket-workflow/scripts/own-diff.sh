@@ -37,12 +37,16 @@ if [ $# -ne 4 ]; then
 	echo "usage: own-diff.sh <old-base> <approved-head> <new-base> <new-head>" >&2
 	exit 2
 fi
+shas=
 for rev in "$@"; do
-	git rev-parse --verify --quiet "$rev^{commit}" >/dev/null 2>&1 || {
+	sha=$(git rev-parse --verify --quiet "$rev^{commit}" 2>/dev/null) || {
 		echo "own-diff.sh: no commit $rev in this checkout" >&2
 		exit 2
 	}
+	shas="$shas $sha"
 done
+set -- $shas
+unset GIT_DIFF_OPTS # it would override -U3
 
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
@@ -55,7 +59,7 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 	}
 	git -c core.quotepath=off diff --binary --no-color --no-ext-diff --no-textconv \
 		--no-relative --no-renames --ignore-submodules=none --submodule=short \
-		--src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" >"$3.raw" 2>/dev/null || {
+		--src-prefix=a/ --dst-prefix=b/ -U3 "$fork" "$2" -- >"$3.raw" 2>/dev/null || {
 		echo "own-diff.sh: can't diff $fork..$2" >&2
 		exit 2
 	}
