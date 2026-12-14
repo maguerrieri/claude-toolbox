@@ -148,6 +148,23 @@ g switch -q -c twin-second t-twins
 w twin.txt 'a\nb\nc\nX\nd\ne\nf\n--\na\nb\nc\nY\nd\ne\nf\n'
 g commit -q -m "pr: second twin"
 record 1 "a change its context can't place counts" "$(check t-twins twin-first t-twins twin-second)"
+# Lines awk reads as equal numbers are still different lines.
+g switch -q -c nums t-old
+w nums.txt 'a\nb\nc\n01\nd\ne\nf\n--\na\nb\nc\n1\nd\ne\nf\n'
+g commit -q -m nums
+g tag t-nums
+g switch -q -c nums-pr
+w nums.txt 'a\nb\nc\n02\nd\ne\nf\n--\na\nb\nc\n1\nd\ne\nf\n'
+g commit -q -m "pr: nums"
+record 0 "a number-like line places its change" "$(check t-nums nums-pr t-nums nums-pr)"
+# A binary edit the base left alone restacks clean.
+g switch -q -c bin t-old
+printf 'A\000B\000C' >"$repo/bin.dat"; g add bin.dat
+g commit -q -m "pr: binary"
+g switch -q -c bin2 t-base
+printf 'A\000B\000C' >"$repo/bin.dat"; g add bin.dat
+g commit -q -m "pr: binary, restacked"
+record 0 "a binary edit restacks clean" "$(check t-old bin t-base bin2)"
 # An edit to a file with a space and a blank line in it restacks clean.
 g switch -q -c s-old t-old
 w 'my doc.md' '1\n2\n\n4\n5\n'
