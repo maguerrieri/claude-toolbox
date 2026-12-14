@@ -156,7 +156,6 @@ class Assignment(unittest.TestCase):
                     allowed += [] if added == "none" else [added]
                     break
             if current.get("originRole") == "epic-coordinator":
-                allowed = ["local", "review"]
                 fields += dict(self.rows("Upstream"))["epic-coordinator"].split()
                 matches = (matches and current.get("plannerCheck") == "check epic"
                            and current.get("unitMap", {}).get(current.get("unit")) == current.get("mappedIssue") == current.get("issue"))
@@ -470,7 +469,7 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
         feedback = dict(work, delivery="feedback", scope="fix owner feedback")
         self.assertIn("Delivery facts", self.backend)
-        self.assertIn("feedback permissions in the binding", self.backend)
+        self.assertIn("Mark **feedback** only for that endpoint, the default", self.backend)
         self.assertEqual(self.decide(feedback, feedback, "follow"), "follow")
         for key in ("scope", "delivery", "ownerRequest"):
             self.assertEqual(self.decide(feedback, dict(feedback, **{key: None}), "follow"), "refuse")
@@ -496,8 +495,11 @@ class Assignment(unittest.TestCase):
         remapped = dict(child, unitMap={"draft A": 485})
         self.assertEqual(self.decide(remapped, remapped, "deliver"), "refuse")
         self.assertEqual(self.decide(child, child, "deliver"), "deliver")
+        # Coordinator-launched children stay through owner review by default,
+        # but an earlier review launch is never upgraded to feedback.
         changed = dict(child, delivery="feedback")
-        self.assertEqual(self.decide(changed, changed, "follow"), "refuse")
+        self.assertEqual(self.decide(changed, changed, "follow"), "follow")
+        self.assertEqual(self.decide(child, changed, "follow"), "refuse")
         wrong = dict(child, originCheck="check epic")
         self.assertEqual(self.decide(wrong, wrong, "deliver"), "refuse")
         remote_child = dict(child, originEnvironmentId="remote")

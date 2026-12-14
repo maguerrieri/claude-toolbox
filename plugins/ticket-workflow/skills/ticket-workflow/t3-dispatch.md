@@ -370,7 +370,7 @@ unit privately to its actual endpoint, even after a blocker.
 | pr head reviews findings ci owner released | ready |
 | | outstanding |
 
-Use this table for review handoff. For monitored review, separately authorized feedback
+Use this table for review handoff. For monitored review, feedback
 delivery, or landing delivery whose grant is verified, follow supervised START's
 readiness, continued coverage and release rules instead. Never treat its initial ready report as release.
 
