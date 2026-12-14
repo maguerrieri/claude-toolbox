@@ -219,7 +219,8 @@ task has sole writing rights for that branch.
    transitions. Link the issue with `link_issue` where available.
 4. Run Steps 5–6 including Step 5's plan step (`plan.md`: report the plan in
    this thread; a thread with an origin also sends it a pre-PR `blocked`
-   report while waiting on owner questions), `TESTS`, `DOCS` and commit conventions. Honor
+   report while waiting on owner questions; a delegate skips the step and
+   follows the settled plan its task carries), `TESTS`, `DOCS` and commit conventions. Honor
    stop before push. Use the actual authoring harness and known model for
    each artifact, including the PR footer. Preserve earlier authors' flags.
 5. Run Step 7's pre-push full-range self-review (manual adversarial read
