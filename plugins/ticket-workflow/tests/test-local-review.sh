@@ -1411,8 +1411,26 @@ mkdir -p "$priv/nlout/out/bundle" "$priv/nlout/out
 ln -s "out
 " "$priv/nlout/link"
 printf '\n' >"$tmp/blank-early.md"
-record 7 "document: an existing bundle is refused" "$(run codex --document "$tmp/blank-early.md" --out "$priv/nlout/link")"
-record yes "document: and left in place" "$([ -e "$priv/nlout/out/bundle/keep" ] && echo yes)"
+record 2 "document: an --out resolving to a name with a newline is refused" "$(run codex --document "$tmp/blank-early.md" --out "$priv/nlout/link")"
+record yes "document: and the other directory's bundle is left in place" "$([ -e "$priv/nlout/out/bundle/keep" ] && echo yes)"
+# Nor written into, or its mode changed, when it holds no bundle.
+rm -rf "$priv/nlout/out/bundle"
+: >"$priv/nlout/out/review.out"
+chmod 755 "$priv/nlout/out"
+record 2 "document: refused beside a directory with no bundle" "$(run codex --document "$plan" --out "$priv/nlout/link")"
+record "drwxr-xr-x review.out" "document: that directory unchanged" \
+	"$(ls -ld "$priv/nlout/out" | cut -c1-10) $(ls "$priv/nlout/out")"
+# An --out named with a newline is refused before anything is made, so the
+# cleanup can't remove a directory of the same name without it.
+mkdir -p "$priv/nlnew/sub"
+record 2 "document: an --out holding a newline" "$(run codex --document "$tmp/blank-early.md" --out "$priv/nlnew/sub
+")"
+record "yes no" "document: neither directory made nor removed" \
+	"$([ -d "$priv/nlnew/sub" ] && echo yes) $([ -e "$priv/nlnew/sub
+" ] && echo yes || echo no)"
+# A change reads --focus - as it always has, before its range is checked.
+record 5 "change: --focus - is still read before an empty range" \
+	"$({ run codex --base "$head" --head "$head" --focus -; cat; } <"$tmp/focus.txt")"
 # A name ending in a newline is refused, never resolved to the name without it.
 printf 'other\n' >"$tmp/plan.md
 "

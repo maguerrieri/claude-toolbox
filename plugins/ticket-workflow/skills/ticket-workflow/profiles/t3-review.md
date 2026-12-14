@@ -50,10 +50,11 @@ their local execution path. The profile decides eligibility and credit.
    For a document subject (the profile's *Subjects*), the private directory
    is the transport, not a fallback. Write the document and what it is for
    to neutral text files there, and verify the document's bytes with
-   `git hash-object --no-filters` against `subject.id`. The brief carries
-   only the rules, the task as `local-review.sh` words it for a document,
-   the pinned head, the document id and pointers to those files and to any
-   context read at the head. Ask for the document id it read.
+   `git hash-object --no-filters` against `subject.id`. In place of the
+   commit IDs, the brief carries the task as `local-review.sh` words it for
+   a document, the pinned head, the document id and pointers to those files
+   and to any context read at the head; the rules and prohibitions above
+   still apply. Ask for the document id and head it read and any gaps.
 
 4. Match each completed task to its own child and run. Use
    `t3_thread_read` run metadata (`recentRuns`, matching that run ID)
