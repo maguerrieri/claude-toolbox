@@ -53,7 +53,8 @@ def effective_options:
   then .outcome = "unmatched completed run"
   elif $receipt.taskId != $t.taskId or $receipt.runId != $r.runId or
        $receipt.launch != $l or $receipt.reviewed != true
-  then .outcome = "unverified launch or reviewed range"
+  then .outcome = "unverified launch or reviewed " +
+    (if $l | has("subject") then "document" else "range" end)
   elif ($r.executedModel | present | not) then .outcome = "missing executed model"
   elif $r.executedModel == "unknown" then .outcome = "unknown executed model"
   elif ($r.executedModel | valid_t3_id | not) then .outcome = "invalid executed model"

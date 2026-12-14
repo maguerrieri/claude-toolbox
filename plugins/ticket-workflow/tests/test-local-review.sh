@@ -102,7 +102,8 @@ d=$STUB_DIR
 case "${1:-} ${2:-}" in "login status")
 	pwd -P >"$STUB_DIR/codex.login.cwd"
 	# A probe that reads its stdin, which must never be a document's.
-	[ -z "${STUB_PROBE_READ:-}" ] || cat >"$STUB_DIR/codex.login.stdin"
+	# Nor the descriptors a document or focus waits on.
+	[ -z "${STUB_PROBE_READ:-}" ] || { cat; cat <&3; cat <&4; } >"$STUB_DIR/codex.login.stdin" 2>/dev/null
 	exit "${STUB_LOGIN_EXIT:-0}" ;;
 esac
 printf '%s\n' "$@" >"$d/codex.argv"
@@ -1327,7 +1328,7 @@ record 0 "document: read from stdin, past a probe that reads its own" \
 	"$(STUB_PROBE_READ=1 run codex --document - --out "$o" <"$plan")"
 record yes "document: stdin's bytes are in the bundle" "$(cmp -s "$plan" "$o/bundle/document.md" && echo yes)"
 record yes "document: the probe read its stdin" "$([ -e "$stub/codex.login.stdin" ] && echo yes)"
-record "" "document: the probe read nothing of it" "$(cat "$stub/codex.login.stdin")"
+record "" "document: the probe read nothing of it, on any descriptor" "$(cat "$stub/codex.login.stdin")"
 record "document $plan_id" "document: stdin's id" "$(field subject)"
 next_out
 record 0 "document: a reviewer that rewrites it" "$(STUB_REWRITE=1 run codex --document "$plan" --out "$o")"
@@ -1390,6 +1391,28 @@ printf 'focus text\n' >"$tmp/focus.txt"
 record "2
 focus text" "document: a usage error leaves --focus - unread" \
 	"$({ run codex --document "$plan" --focus - --max 0; cat; } <"$tmp/focus.txt")"
+record "2
+focus text" "document: so does one found after the options" \
+	"$({ run codex --document "$plan" --focus - --head nope; cat; } <"$tmp/focus.txt")"
+record "2
+focus text" "document: and a non-empty --out" \
+	"$({ run codex --document "$plan" --focus - --out "$tmp/full"; cat; } <"$tmp/focus.txt")"
+next_out
+record 0 "document: --focus - past a probe that reads every descriptor" \
+	"$(STUB_PROBE_READ=1 run codex --document "$plan" --focus - --out "$o" <"$tmp/focus.txt")"
+record "" "document: the probe read none of the focus" "$(cat "$stub/codex.login.stdin")"
+record 1 "document: the focus reaches the prompt" "$(grep -cxF 'focus text' "$o/prompt.txt")"
+# An --out whose resolution lands on another review's directory (a link to a
+# name ending in a newline, beside one without it) never has its bundle
+# reused, or removed by a blank document.
+mkdir -p "$priv/nlout/out/bundle" "$priv/nlout/out
+"
+: >"$priv/nlout/out/bundle/keep"
+ln -s "out
+" "$priv/nlout/link"
+printf '\n' >"$tmp/blank-early.md"
+record 7 "document: an existing bundle is refused" "$(run codex --document "$tmp/blank-early.md" --out "$priv/nlout/link")"
+record yes "document: and left in place" "$([ -e "$priv/nlout/out/bundle/keep" ] && echo yes)"
 # A name ending in a newline is refused, never resolved to the name without it.
 printf 'other\n' >"$tmp/plan.md
 "
