@@ -70,13 +70,13 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 	# than once in the file it patches could sit in either place: fail closed.
 	awk -v dir="$3.pre" '
 		function flush() { if (lines) { n++; print file > (dir "." n ".path"); close(dir "." n ".path") } lines = 0 }
-		/^diff --git / { flush(); file = ""; link = 0; next }
+		/^diff --git / { flush(); file = ""; link = 0; body = 0; next }
+		/^@@ / { flush(); body = 1; next }
+		body { if (file != "" && /^[ -]/) { lines++; print substr($0, 2) > (dir "." n + 1) } next }
 		/^(index .* |(new|deleted) file mode )160000$/ { link = 1; next }
 		/^--- a\// { file = link ? "" : substr($0, 7); sub(/\t$/, "", file); next }
 		/^--- "/ { file = "\"quoted"; next }
 		/^--- / { file = ""; next }
-		/^@@ / { flush(); next }
-		file != "" && /^[ -]/ { lines++; print substr($0, 2) > (dir "." n + 1); next }
 		END { flush() }
 	' "$3.raw"
 	n=1
