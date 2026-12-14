@@ -57,7 +57,7 @@ class Assignment(unittest.TestCase):
         if not claim:
             return None
         author = claim.get("grantAuthor", current.get("grantAuthor"))
-        if claim.get("grantAuthor") and current.get("grantAuthor") not in (None, claim["grantAuthor"]):
+        if claim.get("grantAuthor") and current.get("grantAuthor") != claim["grantAuthor"]:
             return "refuse"
         facts = {author, claim["via"], *claim.get("also", ())}
         if claim.get("withdrawn"):
@@ -97,18 +97,20 @@ class Assignment(unittest.TestCase):
                 # Each history item carries its own verified author.
                 verdict = (self.grant(dict(current, landingGrant=item, grantAuthor=item["grantAuthor"]))
                            if item.get("grantAuthor") else "refuse")
-                if item.get("withdrawn") or verdict == "granted":
+                # Only items that can change the effective grant count
+                # toward its order; a replayed launch grant changes nothing.
+                if (item.get("withdrawn")
+                        or (verdict == "granted" and (item["via"] == "thread"
+                                                      or (item["via"] == "launch" and index == 0)))):
                     relevant.append(item)
-                if item.get("withdrawn"):
-                    effective = item
-                elif verdict == "granted" and item["via"] == "thread":
-                    effective = item
-                elif verdict == "granted" and item["via"] == "launch" and index == 0:
                     effective = item
             if (any(item.get("withdrawn") for item in relevant)
                     and any(not item.get("ordered", True) for item in relevant)):
                 effective = dict(effective or {"via": "thread"}, withdrawn=True)
             current = {k: v for k, v in current.items() if k != "grantHistory"}
+            if effective:
+                # History-only metadata never enters the effective record.
+                effective = {k: v for k, v in effective.items() if k not in ("grantAuthor", "ordered")}
             current["landingGrant"] = effective or original.get("landingGrant")
         granted = self.grant(current)
         claim = current.get("landingGrant") or {}
@@ -637,6 +639,23 @@ gh() {
                                      "land"), "refuse")
         only_item = {k: v for k, v in direct.items() if k != "grantAuthor"}
         self.assertEqual(self.decide(work, dict(only_item, grantHistory=[thread_grant]), "land"), "refuse")
+        # Round 6: the launch's own grant alone still lands; a replayed launch
+        # grant of unproven order changes nothing; the author check refuses on
+        # its own; a landing launch missing its top-level author stays refused.
+        self.assertEqual(self.decide(granted, dict(granted, grantHistory=[launch_item]), "land"), "land")
+        self.assertEqual(self.decide(granted, dict(granted, grantHistory=[
+            launch_item, withdrawal, restore, dict(launch_item, ordered=False)]), "land"), "land")
+        self.assertEqual(self.grant(dict(work, landingGrant=thread_grant, grantAuthor="planner")), "refuse")
+        # Narrowing needs no trust: an unattributed withdrawal still withdraws.
+        anon_withdrawal = {k: v for k, v in withdrawal.items() if k != "grantAuthor"}
+        self.assertEqual(self.decide(work, dict(direct, grantHistory=[thread_grant, anon_withdrawal]),
+                                     "land"), "refuse")
+        no_author = {k: v for k, v in dict(granted, landingGrant=launch_item).items() if k != "grantAuthor"}
+        self.assertEqual(self.decide(no_author, dict(no_author, delivery="review", scope=work["scope"],
+                                                     landingGrant=dict(via="thread", withdrawn=True),
+                                                     grantAuthor="owner"), "deliver"), "refuse")
+        self.assertEqual(self.decide(no_author, dict(no_author, landingGrant=thread_grant,
+                                                     grantAuthor="owner"), "land"), "refuse")
         for bad in (dict(granted, harness="agy"), dict(granted, environmentId="remote",
                                                        originEnvironmentId="remote"), child):
             gone = dict(bad, delivery="review", scope=work["scope"],
