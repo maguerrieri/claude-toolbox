@@ -47,6 +47,7 @@ absolute path:
 - `<root>/skills/ticket-workflow/roles/implementer.md`: your scope. Its
   Claude Code mechanics (the marker, SendMessage, helper sessions,
   clearances) are replaced as below.
+- `<root>/skills/ticket-workflow/plan.md`: the plan step Step 5 runs first.
 - `<root>/skills/ticket-workflow/messaging.md`, *Naming a PR* and *When to
   ping*: the shapes of your pings.
 - `<root>/skills/ticket-workflow/notifier.md`, *Handle a wake* and *A wait's
@@ -250,7 +251,10 @@ Follow START in `SKILL.md`, with these differences:
   the worktree itself, but for a command that can't name a directory. If your working directory is already the worktree, on
   `<branch>`, you were launched or resumed in it: keep working there.
 - **Step 4:** say the path in your reply. The tracker's `START` op is optional.
-- **Steps 5 and 6:** as written, with the tests run in your worktree as *One
+- **Steps 5 and 6:** as written, Step 5's plan step included. You run no
+  local reviewer, so its review falls back as `plan.md` says; your owner
+  questions go to your spawner as a `blocked` ping (*Pings*), and the turn
+  ends there. The tests are run in your worktree as *One
   plain command per call* says for a command that can't name a directory. The
   PR's test plan says where they ran.
 - **Step 7:** the self-review is the manual read. The rest is as written: the
