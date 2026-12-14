@@ -148,15 +148,33 @@ g switch -q -c twin-second t-twins
 w twin.txt 'a\nb\nc\nX\nd\ne\nf\n--\na\nb\nc\nY\nd\ne\nf\n'
 g commit -q -m "pr: second twin"
 record 1 "a change its context can't place counts" "$(check t-twins twin-first t-twins twin-second)"
-# A path with a space restacks clean.
-g switch -q -c spaced t-old
-w 'my doc.md' '1\n2\n3\n4\n5\n6\n7\n8\nRULE\n9\n10\n'
+# An edit to a file with a space and a blank line in it restacks clean.
+g switch -q -c s-old t-old
+w 'my doc.md' '1\n2\n\n4\n5\n'
+g commit -q -m "spaced"
+g tag t-s-old
+g switch -q -c spaced
+w 'my doc.md' '1\n2\n\nRULE\n5\n'
 g commit -q -m "pr: spaced"
 g tag t-spaced
-g switch -q -c spaced2 t-base
-w 'my doc.md' '1\n2\n3\n4\n5\n6\n7\n8\nRULE\n9\n10\n'
+g switch -q -c s-base t-s-old
+doc ONE ''
+g commit -q -m "main moves"
+g tag t-s-base
+g switch -q -c spaced2
+w 'my doc.md' '1\n2\n\nRULE\n5\n'
 g commit -q -m "pr: spaced, restacked"
-record 0 "a path with a space restacks clean" "$(check t-old t-spaced t-base spaced2)"
+g config diff.suppressBlankEmpty true
+record 0 "a spaced path with a blank line restacks clean" "$(check t-s-old t-spaced t-s-base spaced2)"
+g config --unset diff.suppressBlankEmpty
+# The same edit on a file the base made executable counts.
+g switch -q -c x-base t-s-old
+chmod +x "$repo/my doc.md"; g add 'my doc.md'
+g commit -q -m "main: executable"
+g switch -q -c x-pr
+w 'my doc.md' '1\n2\n\nRULE\n5\n'
+g commit -q -m "pr: on the executable"
+record 1 "a mode the base changed counts" "$(check t-s-old t-spaced x-base x-pr)"
 # A submodule pointer change counts even where config hides submodules.
 g switch -q -c linked t-base
 doc ONE 'RULE\n'
