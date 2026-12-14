@@ -12,7 +12,8 @@
 # Each side is git diff --binary -U3 from its fork point (submodules shown
 # whatever the config says), with three things normalized: index lines
 # cut to the file's mode (their blob ids move with the base; a binary
-# patch keeps them, since its delta reads its source), hunk headers
+# patch, or a file whose mode changes, keeps them, since its delta or new
+# mode applies to that source), hunk headers
 # cut to "@@" (their line numbers and function names move when a base edits
 # lines above a change), and the value of the top-level "version" line of a
 # .claude-plugin/plugin.json masked (a restack takes a version above the
@@ -75,6 +76,10 @@ listing() { # listing <base> <head> <file>: the normalized change of <head> sinc
 		manifest && /^[-+]  "version": "[^"]*",?$/ { sub(/: "[^"]*"/, ": \"*\""); print; next }
 		{ print }
 	' "$3.raw" >"$3" || exit 2
+	# A mode change approves the file's content as it was: keep its blob ids.
+	git -c core.quotepath=off diff --raw --full-index --no-renames \
+		--no-relative --ignore-submodules=none "$fork" "$2" -- 2>/dev/null |
+		awk '$1 != ":000000" && $2 != "000000" && substr($1, 2) != $2 { print "mode change " $0 }' >>"$3" || exit 2
 	# A hunk is placed only by its context, so one whose old lines occur more
 	# than once in the file it patches could sit in either place: fail closed.
 	awk -v dir="$3.pre" '
