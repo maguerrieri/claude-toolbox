@@ -65,7 +65,7 @@ runs the step from the start, reusing any plan already committed.
    (`blocked: <header> — owner questions: …`, `messaging.md`'s *When to
    ping*; on another harness, `pr-notifier ping blocked`), and ends its turn
    (a pause, not a hand-back): the spawner handles it as any blocked child. A dedicated
-   way for the owner's answers to come back isn't defined yet (#556); until
+   way for the owner's answers to come back isn't defined yet (maguerrieri/claude-toolbox#556); until
    then, answers a spawner passes on are briefing text, checked as the
    route's existing rules check its spawner's messages.
 6. **Fallback.** With no review route, go on with your own plan; with nobody
