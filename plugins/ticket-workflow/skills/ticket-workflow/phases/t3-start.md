@@ -370,9 +370,9 @@ items below too. A recorded body cannot cancel a vote or its block.
 
 **Approved** requires a fresh, undismissed APPROVED review by the verified
 distinct owner on this exact head, or on the head the owner approved
-when **Restack**'s `own-diff.sh` exits 0 from it to this one (landing keeps
+when **Restack** carried the approval from it to this one (landing keeps
 FINISH's replay rule). Use `owner-approval.sh` for evidence
-only (on a carried head it stops at replay, before its edit and
+only (on a carried head it may stop at replay, before its edit and
 dismissal checks, so make those directly),
 additionally require the exact review commit (the approved head, when
 carried) and check body, inline
@@ -573,27 +573,24 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   evidence. Never enter landing verification.
 - **Restack** an approved head its base has left behind (**diverged**:
   GitHub reads it conflicting or behind a base that requires up-to-date
-  branches, or a required check fails only on a version the base took).
-  On an approved or candidate head, diverged alone is no failure for
-  blocked. The approval is the permission, with no owner prompt. Once per
-  head, set **restacking** for one report, say so in this thread and
-  report `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
-  request* onto the PR's current base (`<base>` checked per Step 2's
-  *Branch names*), above the base's version, and retest. Compare with
-  `bash P/scripts/own-diff.sh <old base> <approved head> origin/<base>
-  HEAD`: the commit the owner approved, and the base it saw (for a stacked
-  PR whose parent since merged or was rewritten, the parent's head at the
-  approval). On exit 2, fetch those commits and run it again; a second
-  exit 2 reports blocked. Otherwise push. Exit 0: the approval carries
-  (**Approved**) for this report only, not FINISH's replay rule; say so,
-  unless the push dismissed it, which leaves **request** to the sweep.
-  Exit 1: the PR is unapproved; continue as **Fix** after its push, and
-  name what the output shows changed in the next owner request. A conflict
-  that can't be resolved without rewriting what the base brought in, or
-  tests that fail beyond this issue, aborts the rebase: push nothing, keep
-  the approved head and report blocked. A verified owner request to
-  restack without an approval is **changes** work: **Fix** restacks the
-  same way, with the same abort. Never merge.
+  branches). On an approved or candidate head, diverged alone is no
+  failure for blocked. The approval is the permission, with no owner
+  prompt. Once per head, set **restacking** for one report, say so in
+  this thread and report `restack` (`t3-return.md`). Then restack per
+  Step 8's *Restack on request* onto the PR's current base (`<base>`
+  checked per Step 2's *Branch names*), retest and push. Minor conflict
+  resolution, such as re-bumping a version number the base bumped too,
+  doesn't need a new approval: it carries (**Approved**) for this report
+  only, not FINISH's replay rule. Judge that yourself, and when in doubt
+  it isn't minor. Say in this thread what you resolved, unless the push
+  dismissed the approval, which leaves **request** to the sweep. Any
+  other change to the PR's own diff leaves it unapproved: continue as
+  **Fix** after its push, and name what changed in the next owner
+  request. A conflict that can't be resolved without rewriting what the
+  base brought in, or tests that fail beyond this issue, aborts the
+  rebase: push nothing, keep the approved head and report blocked. A
+  verified owner request to restack without an approval is **changes**
+  work: **Fix** restacks the same way, with the same abort. Never merge.
 - **Restricted** forbids the proposed fix. While permitted, finish
   pending checks and required reviews and respect active holds. Then
   report the restriction and, except on landing, release even if a
