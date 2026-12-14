@@ -46,7 +46,7 @@ crit() { # crit [args]...: the script's output for the paths on stdin, exit code
 # The rules block is the one #531 started from. Changing it is a change to
 # what every reviewer may do: update this pin deliberately, in its own PR.
 rules=$(block reviewer-rules "$charter")
-record 0f59c137d9386edb2ee96be9207e63b9b4190c5a1fa6461fff27de4b3cb018f7 \
+record 2d0edd7769c0a296a06711c5e8879d728e6dd6665d4e719e6786469a6dfc32b8 \
 	"the charter's rules block is unchanged" "$(printf '%s\n' "$rules" | sha256)"
 for b in severity policy code design release; do
 	record 1 "the charter has one $b block" "$(grep -c "^<!-- review-criteria:$b:start -->$" "$charter")"
