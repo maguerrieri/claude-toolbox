@@ -18,6 +18,8 @@
 # 100 items is silently cut. This script asks for page=1, 2, … on the
 # endpoint as given and stops at the first page shorter than 100. A page
 # that repeats the one before it (an endpoint that ignores page=) exits 3.
+# A page that isn't exactly one JSON value (an empty body, say) fails, so a
+# lost page is never read as an empty one.
 #
 # The docs run it as `bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" …`,
 # the same way as role-marker.sh. GH_REST_LIST_GH overrides the gh binary (tests).
@@ -87,9 +89,13 @@ page=1
 prev=
 while :; do
 	out=$dir/page-$(printf '%06d' "$page")
-	"$gh_bin" api -X GET "$endpoint" ${gh_args[@]+"${gh_args[@]}"} -f per_page=100 -f page="$page" |
-		jq -c --arg k "$key" '(if $k == "" then . else .[$k] end)
-			| if type == "array" then . else error("not a list (\(type)); pass --key <field>") end' >"$out"
+	# gh's own exit status ends the run (set -e) before jq reads its output.
+	"$gh_bin" api -X GET "$endpoint" ${gh_args[@]+"${gh_args[@]}"} -f per_page=100 -f page="$page" >"$out.raw"
+	jq -c -n --arg k "$key" '[inputs]
+		| if length != 1 then error("page holds \(length) JSON values, not one") else .[0] end
+		| (if $k == "" then . else .[$k] end)
+		| if type == "array" then . else error("not a list (\(type)); pass --key <field>") end' "$out.raw" >"$out"
+	rm -f "$out.raw"
 	# An endpoint that ignores page= serves the same full page forever.
 	if [ -n "$prev" ] && cmp -s "$prev" "$out"; then
 		echo "gh-rest-list.sh: page $page repeats page $((page - 1)); $endpoint ignores page=" >&2

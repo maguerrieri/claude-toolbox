@@ -31,7 +31,8 @@
 #      or an issue failed a check, or GitHub refused the write outright (HTTP
 #      4xx, read back as unlinked). Never under --check, where 4 stands in
 #   2  usage error, including a malformed value
-#   3  the child already has another parent; nothing was written
+#   3  the child has another parent, which this script never replaces:
+#      before the write (nothing written), or in the read-back after it
 #   4  the write's outcome is uncertain (it failed without a refusal, or its
 #      read-back didn't confirm it), the child's parent and the epic's list
 #      disagree, or, under --check, a read can't settle it. Reconcile with
@@ -39,7 +40,7 @@
 #   5  refused inside an Antigravity turn (below)
 #   6  (--check only) the checks pass, the child has no parent and the
 #      epic's sub-issues don't list it: not linked
-# One line on stderr says why, for every exit but 0.
+# stderr says why, for every exit but 0.
 #
 # Every value is checked before use: no control character, numbers of 1 to 16
 # digits and ids of 1 to 19, none starting with 0, an owner of up to 39
@@ -72,7 +73,7 @@ done
 
 [ -z "${PR_NOTIFIER_AGY_TURN:-}" ] || die 5 "refused inside an Antigravity turn: a foreign implementer doesn't link issues"
 
-check=false expected= seen_check=false
+check=false expected= seen_check=false seen_r=false
 nums=()
 while [ $# -gt 0 ]; do
 	case $1 in
@@ -84,8 +85,8 @@ while [ $# -gt 0 ]; do
 	-R)
 		# Once only: a second -R would replace a first that took an option
 		# (-R --check) as its value.
-		[ $# -ge 2 ] && [ -z "$expected" ] || die 2 "$usage"
-		expected=$2
+		[ $# -ge 2 ] && ! $seen_r || die 2 "$usage"
+		expected=$2 seen_r=true
 		shift 2
 		;;
 	-*) die 2 "$usage" ;;
@@ -121,16 +122,21 @@ esac
 repo_url=$(lower "$api/repos/$owner/$repo")
 epic_url=$repo_url/issues/$epic
 
+# --check reconciles an earlier write, so a step it can't complete is an
+# unknown outcome (4), never proof that nothing was accepted (1).
+fail=1
+$check && fail=4
+
 here=$(cd "$(dirname "$0")" && pwd)
 gh_bin=${LINK_SUB_ISSUE_GH:-gh}
-tmp=$(mktemp -d) || die 1 "no temporary directory"
-[ -n "$tmp" ] && [ -d "$tmp" ] || die 1 "no temporary directory"
+tmp=$(mktemp -d) || die "$fail" "no temporary directory"
+[ -n "$tmp" ] && [ -d "$tmp" ] || die "$fail" "no temporary directory"
 trap 'rm -rf "$tmp"' EXIT
 
 # A jq that rounds large numbers to doubles (jq before 1.7) would compare a
 # rounded id: refuse to run on one.
 [ "$(printf '9007199254740993\n' | jq -c tostring 2>/dev/null)" = '"9007199254740993"' ] ||
-	die 1 "this jq rounds large numbers, so database ids can't be compared; use jq 1.7 or later"
+	die "$fail" "this jq rounds large numbers, so database ids can't be compared; use jq 1.7 or later"
 
 # read_issue <number> <id>: fetches the issue and prints its parent: "none"
 # for null, "epic" for <epic>, "other" for any other URL. Returns 1, with
@@ -183,8 +189,10 @@ members() {
 		return 1
 	}
 	jq -er --arg url "$repo_url" --arg number "$child" --arg id "$child_id" '
-		if type != "array" or any(.[]; type != "object" or (.id | type) != "number"
-			or (.number | type) != "number" or (.repository_url | type) != "string") then "bad"
+		def whole: type == "number" and . > 0 and . == floor;
+		if type != "array" or any(.[]; type != "object" or (.id | whole | not) or (.number | whole | not)
+			or ((.repository_url | type) != "string")
+			or (.repository_url | test("^https://[^/[:space:][:cntrl:]]+(/api/v3)?/repos/[^/[:space:][:cntrl:]]+/[^/[:space:][:cntrl:]]+$") | not)) then "bad"
 		else [.[] | select((.id | tostring) == $id or
 			((.number | tostring) == $number and (.repository_url | ascii_downcase) == $url))]
 			| if length == 0 then "absent"
@@ -205,17 +213,14 @@ members() {
 	esac
 }
 
-# --check reconciles an earlier write, so a read it can't settle is an
-# unknown outcome (4), never proof that nothing was accepted (1).
-fail=1
-$check && fail=4
-
 read_issue "$epic" "$epic_id" >/dev/null || exit "$fail"
 parent=$(read_issue "$child" "$child_id") || exit "$fail"
 case $parent in
 other) die 3 "#$child already has another parent; it is never replaced" ;;
 esac
-listing=$(members) || exit "$fail"
+# A child that already names the epic may be linked: a failed list read is
+# then uncertain, not proof of no link.
+listing=$(members) || { [ "$parent" = epic ] && exit 4; exit "$fail"; }
 case $parent:$listing in
 epic:listed)
 	echo "$me: #$child is already a sub-issue of #$epic" >&2
@@ -233,7 +238,13 @@ status=0
 refused=false
 if [ "$status" -ne 0 ]; then
 	sed -n 1p "$tmp/post" >&2
-	grep -Eq 'HTTP 4[0-9][0-9]' "$tmp/post" && ! grep -Eq 'HTTP 4(08|29)' "$tmp/post" && refused=true
+	# A refusal only when gh names exactly one status, a 4xx other than 408,
+	# 429 or 499; anything else stays uncertain.
+	codes=$(grep -Eo 'HTTP [0-9]{3}' "$tmp/post" | sort -u)
+	case $codes in
+	'HTTP 408' | 'HTTP 429' | 'HTTP 499') ;;
+	'HTTP 4'[0-9][0-9]) refused=true ;;
+	esac
 fi
 
 # Read everything back whatever the write returned: a refusal may follow an

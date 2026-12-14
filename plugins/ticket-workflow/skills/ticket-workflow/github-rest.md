@@ -88,7 +88,7 @@ bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{
   | {number, title, state, url: .html_url}'
 ```
 
-**`CREATE`** — prints the new number itself. Only pass a label that exists (the check under
+**`CREATE`** — for supervised T3, file with the host's `create_issue` tool as trackers/github.md's CREATE says, and use this only as its fallback. It prints the new number itself. Only pass a label that exists (the check under
 `START`); REST may create a missing label rather than fail, so `CREATE`'s retry-without-it
 never triggers.
 ```bash
