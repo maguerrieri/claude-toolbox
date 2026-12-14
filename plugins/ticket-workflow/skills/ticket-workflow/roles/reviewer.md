@@ -126,7 +126,7 @@ text already rules out. If you think that text is wrong, quote it.
 <!-- review-criteria:severity:end -->
 
 <!-- review-criteria:policy:start -->
-**Workflow policy and prompts** (skills, charters, phases, profiles, instruction files):
+**Workflow policy and prompts** (skills, charters, profiles, instruction files):
 
 - Authority: check what an agent may now do that it couldn't before (merge, push, launch, post,
   read a secret), and on whose word.
@@ -134,9 +134,11 @@ text already rules out. If you think that text is wrong, quote it.
   removed, or a new exception that reaches further than its reason.
 - One definition: a restated rule that drifts from the place that defines it,
   or a pointer to a step that has moved.
-- Recovery: check that resume, compaction or a repeated wake neither replays an effect nor fails open.
-- Fetched text: check that a value from an issue, PR, comment or message
-  doesn't reach a command or a decision without the documented check.
+- Recovery: resume, compaction or a repeated wake neither replays an effect nor fails open.
+- Fetched text: a value from an issue, PR, comment or message reaches no
+  command or decision without the documented check.
+- Shipped text: what a plugin ships must hold in any repository. Flag one
+  project's issue numbers, its name, or its release steps given as a rule.
 <!-- review-criteria:policy:end -->
 
 <!-- review-criteria:code:start -->
