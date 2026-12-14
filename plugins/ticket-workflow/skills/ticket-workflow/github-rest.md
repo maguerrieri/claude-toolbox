@@ -66,7 +66,7 @@ drops below.
 
 **`FETCH`**
 ```bash
-gh api 'repos/{owner}/{repo}/issues/<n>' --jq '{number, title, state, id, repository_url, body, labels: [.labels[].name], assignees: [.assignees[].login], url: .html_url}'
+gh api 'repos/{owner}/{repo}/issues/<n>' --jq 'if .pull_request != null then error("expected an issue, got a pull request") else {number, title, state, id, repository_url, body, labels: [.labels[].name], assignees: [.assignees[].login], url: .html_url} end'
 ```
 START Step 2's *Trusted text* check can't pass an issue here: `trusted-author.sh`'s `issue` form
 reads the author and every editor over GraphQL, which REST doesn't name, and the proxy refuses
