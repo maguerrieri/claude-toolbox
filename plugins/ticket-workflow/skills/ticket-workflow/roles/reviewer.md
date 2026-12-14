@@ -101,8 +101,11 @@ the calling session can add more types but never drop one. `local-review.sh`
 and `profiles/t3-review.md` open every prompt with that output. Every review
 carries these blocks, so keep each one a few lines long. The test caps their
 total size, and the test pins the rules block above, which this section
-never changes. They are grounded in what reviewers actually raised on PRs
-#511, #522 and #523 (`docs/superpowers/specs/2026-12-13-review-criteria-design.md`).
+never changes. The blocks apply in any repository, so each one points at
+that repository's own documented rules rather than naming any one
+project's. The design note,
+`docs/superpowers/specs/2026-12-13-review-criteria-design.md` in this
+plugin's source, has the evidence they came from.
 
 <!-- review-criteria:severity:start -->
 Rate each finding by what happens if the change merges as it is:
@@ -143,8 +146,9 @@ text already rules out. If you think that text is wrong, quote it.
   success or permission. Check exit codes, pipelines and `set -e` gaps.
 - Values from text: check what a PR, an issue, a file name or the
   environment supplies that reaches `eval`, a command line, a heredoc or a path.
-- Portability: macOS `/bin/bash` 3.2 (empty arrays under `set -u`, `case`
-  inside `$(…)`), zsh callers, BSD and GNU tools, and jq's `//` with `false`.
+- Portability: every platform, shell and tool version the repository
+  supports, and each pitfall its instructions record, since a documented
+  pitfall is a rule.
 - Tests: would a test fail if the fix were reverted? A test that passes on
   the old code proves nothing.
 <!-- review-criteria:code:end -->
@@ -163,9 +167,10 @@ text already rules out. If you think that text is wrong, quote it.
 <!-- review-criteria:release:start -->
 **Versions and manifests**:
 
-- Every plugin whose behavior changed is bumped above its base in its own
-  manifest, and nothing else in the manifest changed.
-- Whether the bump is a patch or a minor is a nit while that rule is met.
+- Every package whose behavior changed gets the version change the
+  repository's release rules require, in its own manifest, and nothing
+  else in the manifest changed.
+- Which bump it is (a patch or a minor) is a nit while that rule is met.
 <!-- review-criteria:release:end -->
 
 ## For the session that called it

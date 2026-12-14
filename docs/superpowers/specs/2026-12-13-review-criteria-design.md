@@ -103,7 +103,11 @@ default order still applies to it.
    policy can add `policy`.
 3. **Whether a repository can add its own criteria.** Not yet. The
    `code` and `policy` blocks already name the risk categories `AGENTS.md`
-   records, in terms that apply to any repository using this plugin. A
+   records, in terms that apply to any repository using this plugin. No
+   block names one project's specifics: where this repository's own rules
+   would fit (bash 3.2, its plugin manifests), the block points at the
+   repository's documented rules instead, so a pitfall a repository
+   records is a criterion there (the owner's review of #535). A
    repository-specific extension would be read from a trusted line on the
    pinned default branch, as `Merge:` is. That is a follow-up if the owner
    wants it. **For the owner to decide.**
@@ -119,7 +123,8 @@ default order still applies to it.
      held at the cap as today. A held finding is decided by the same people
      as today.
    - An `important` finding about code the change didn't touch is filed as a
-     follow-up issue and recorded as `not changing — follow-up #<n>`. A
+     follow-up in the tracker and recorded as `not changing — follow-up
+     <ref>`. A
      `critical` one there is filed the same way and named in the hand-back
      for the owner, since it is already live on the base branch.
    - A `nit` is fixed in the same push or recorded as `not changing — nit`
@@ -142,8 +147,10 @@ default order still applies to it.
 ## Out of scope
 
 Which reviewers run, their models, the cap's value, and review-bot behavior
-(#509, #512, #526). A criterion against growing code or docs without need is
-a separate request in the planning thread and isn't part of this change.
+(#509, #512, #526). The criterion against growing code or docs without
+need is #532's, which landed first in the rules block itself, so every
+review applies it whatever its type. This change leaves it as it is and
+pins the rules block with it.
 
 ## Overlap and landing order
 
@@ -159,3 +166,5 @@ a separate request in the planning thread and isn't part of this change.
   once this change lands. There is no conflict.
 - **Versions.** #511 and #514 also bump ticket-workflow. Whichever of the
   three lands later re-bumps above `main`.
+- **Since the review.** #511, #514 and #532 landed first, and this branch is
+  restacked on them with no conflict but the version.
