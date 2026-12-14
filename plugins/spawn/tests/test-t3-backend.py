@@ -385,7 +385,8 @@ class Independent(unittest.TestCase):
                                 # #543: a cap call's one hint is queued, even to a running turn.
                                 ("verified capHint running", "queue"), ("verified capHint stopped", "queue"),
                                 ("verified capHint waiting", "inspect"), ("verified capHint complete", "retain"),
-                                ("capHint running", "stop"), ("verified capHint unknown", "stop")]:
+                                ("capHint running", "stop"), ("verified capHint unknown", "stop"),
+                                ("verified capHint", "stop")]:
             self.assertEqual(self.decide("Thread facts", facts), expected)
         for facts in ("", "local", "local sender", "sender matched", "local sender matched duplicate"):
             self.assertEqual(self.decide("Sender facts", facts), "ignore")

@@ -878,9 +878,10 @@ hand until a short page).
     isn't its call; the owner's words in the child's own thread outrank it. Four parts read
     differently:
     - **When and the ceiling.** A child has handed back once its ready or blocked report for its
-      current head has arrived (`t3-return.md`) and its latest run has ended; the call runs on
-      that receipt, before any report about it. While that run is still going, the call waits
-      for the next wake that finds it ended. No ping or poll reaches a T3 spawner mid-loop, so
+      current head has arrived (`t3-return.md`), and the call runs on that receipt, before any
+      report about it. A child sends that report only after its PR writes for the head
+      (`phases/t3-start.md`, *One native wait*), so the call can't race them. No ping or poll
+      reaches a T3 spawner mid-loop, so
       the too-fiddly look runs only on a blocked report that arrives before the cap. The launch
       cap is the round budget in the brief of the spawner's own launch call, else the profile
       default, and an owner's explicit round limit or a coordinator's shared reservation
@@ -896,9 +897,10 @@ hand until a short page).
       The launch the owner approved permits it, and nothing more. The child takes it as a hint
       and acts on what its PR shows: its `Review rounds:` line and the `Cap call:` comment from
       the tree's login, so the PR, not the sender, is what it checks. Send it only while the
-      child's verified assignment is live, whatever its watch shows, and still permits fixes.
-      Any other child (a monitored review after its owner request, or a released one, which T3
-      treats as ended) gets no send, and the call is reported instead.
+      child's verified assignment is live, whatever its watch shows, and its sweep still has a fix
+      route (`phases/t3-start.md`'s PR facts: feedback, or a monitored review before its owner
+      request). Any other child (landing, a monitored review after its owner request, or a
+      released one, which T3 treats as ended) gets no send, and the call is reported instead.
     - **What follows** is the report the PR's state then gives (`t3-return.md`, *Report at the
       milestone*), through `planner-updates.md` or the coordinator's report upward, and a need in
       the ledger is that report. Report `ready; needs the owner` only once every held finding is

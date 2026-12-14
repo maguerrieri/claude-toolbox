@@ -259,7 +259,7 @@ current host restrictions first. No generic fallback.
 | stop | pause |
 | revoked | pause |
 | expired | pause |
-| capCall complete | retain |
+| current bound independent capCall complete | report |
 | capCall waiting | inspect |
 | current bound independent capCall fixable | hint |
 | current bound independent capCall | report |
@@ -312,7 +312,9 @@ request for that single action on this exact binding, including after
 a launch-only grant. Neither grants the other or ongoing orchestration.
 **capCall** means a cap call of your own on a child you launched, passed
 by t3-assignment.md's check cap call (the profile's `REVIEW_BOT`,
-*A spawner's call*, *On T3*). Its `hint` is the spawn backend's queued
+*A spawner's call*, *On T3*), that the child must act on: a raise, or a
+`Cap call:` rewrite, split, stop or lift. A `converging` call or
+decisions alone send nothing. Its `hint` is the spawn backend's queued
 cap hint to a live child whose assignment still permits fixes
 (**fixable**), even a held, exhausted or busy one. It starts no work of
 yours. Any other child gets none, and **report** sends the owner that

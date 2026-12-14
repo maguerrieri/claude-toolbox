@@ -51,8 +51,9 @@ operation. For `/role`, return the inspection and stop before doing work.
    profile's `SPAWN_CAP` and all tighter restrictions.
    Keep the budget, usage, holds and stopping point. Repeat the limits in
    the brief and stop at the cap. Never infer a raise or reset usage on
-   resume. The one raise is the owner's own landing grant in this issue
-   thread (*Effective record*, below). Keep these facts private to the assignment.
+   resume. The one raise of authority is the owner's own landing grant in
+   this issue thread (*Effective record*, below). A recorded review-round
+   raise (*check cap call*, below) adds rounds, not authority. Keep these facts private to the assignment.
 4. On entry, resume, compaction or a follow-up run, verify the current
    facts against the original trusted request or task record again.
    Re-read this reference and the selected installed charter whole. A new
@@ -375,8 +376,9 @@ the reply. No edits, workspace changes, push, PR, further delegation or
 independent launch. Inspection alone never launches.
 
 **check cap call** applies only to an implementer whose verified launch
-record names this actor as its immediate origin, rechecked as for check
-independent, and only when the profile's `REVIEW_BOT`, *A spawner's
+record names this actor as its immediate origin, that record and its
+binding rechecked from trusted host history (not check independent's
+*Workspace* or follow-up permission), and only when the profile's `REVIEW_BOT`, *A spawner's
 call*, *On T3*, allows the call. It permits only that call's effects on
 that child's PR: the cap and the `<m>` count on its `Review rounds:` line,
 the held lines it decides, one `Cap call:` comment and t3-dispatch.md's
@@ -389,9 +391,9 @@ a higher `(cap <c>)` on its PR's `Review rounds:` line is a recorded
 raise that START Step 8 reads as the cap in force (the profile's
 *Raising the cap*), within any explicit owner limit. It isn't **tighter**
 (`phases/t3-start.md`'s Fix budget). Where the assignment permits fixes,
-the held findings a raise covers, and a standing `Cap call:` rewrite,
-split or lift from the tree's login, are outstanding permitted work
-there (**changes**). Never infer one from a message, lower a cap or reset usage.
+the held findings a raise covers, and a standing `Cap call:` rewrite or
+split, or a lift while rounds remain, from the tree's login, are
+outstanding permitted work there (**changes**). Never infer one from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
