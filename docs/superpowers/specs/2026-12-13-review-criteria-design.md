@@ -75,20 +75,57 @@ brief with its output, replacing a hand-copied charter. Both hosts get the
 same bytes. An empty listing or a failed `git diff` is refused, never read as
 a change with no criteria.
 
+### Criteria for any repository
+
+The plugin's text runs wherever its user works, so every block must hold for
+an application, a library or infrastructure as much as for this repository.
+The first version failed that (the owner's review of #535): its severity
+scale and types were drawn from this repository's own failure modes, and it
+sent every program file, in any language, to a checklist written for shell
+scripts and hooks. So:
+
+- **Severity is defined by consequence.** `critical` is a security exposure,
+  lost or corrupted data, a bypassed check, a broken build or main path, or
+  a failure hidden in a way that leads to one of these. `important` is a
+  wrong result for a nameable input or sequence, a broken contract for
+  existing callers or data, or another failure that reads as success.
+  `nit` keeps its meaning and takes the rules block's growth findings when
+  nothing breaks.
+- **The code block is about code in general**: errors and state, input,
+  access, concurrency and resources, compatibility (callers, APIs, stored
+  data, migrations, platforms), and tests.
+- **The agent-workflow checks live in the policy block**, which only agent
+  instruction files select, and its reuse check applies only to text
+  shipped for other repositories, never to a repository's own `AGENTS.md`.
+- **Release and design ask in general terms**: the version change the
+  repository's rules require, dependencies and lockfiles, unintended
+  manifest changes; existing users, callers, data and deployments.
+- **A repository's own rules reach a reviewer through its documents.** A
+  CLI reviewer sees only its bundle, so the caller passes those documents
+  with `--context` where the criteria lean on them.
+
+The plan for this redesign was reviewed by GPT and Gemini before any edit,
+and their verified findings are folded in: a narrower `critical`, the
+routing gaps below, the nit rule's conflict with *Eligibility*, and the
+reviewer's copy of the profile's handling rules, now only in the profile.
+
 ### Path rules
 
-Each path takes the first matching rule, in this order:
+Every file is `code` unless a rule says otherwise, so a language or a kind
+of file no rule names still gets the code criteria. Each path takes the
+first matching rule, in this order:
 
 | Type | Paths |
 | --- | --- |
-| `code` | `*.sh`, `*.py`, `*.jq`, `*.js`, `*.ts` and other program files, wherever they are |
-| `design` | `*/specs/*`, `*/adr/*`, `*/plans/*`, `*-design.md` |
-| `policy` | `*.md` under `skills/`, `commands/` or `agents/`; `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`; `.claude/rules/*` |
-| `code` | `scripts/`, `bin/`, `tools/`, `hooks/`, `tests/`, `.github/workflows/`; `hooks.json`, `.mcp.json`, `.claude/settings*.json` |
-| `release` | a plugin manifest (`.claude-plugin/`, `.antigravity-plugin/`), `marketplace.json`, `package.json`, `pyproject.toml` |
+| `design` | prose (`*.md`, `*.txt`, `*.rst`, `*.adoc`) under `specs/`, `adr/`, `rfcs/` or `plans/`, or named `*-design.*`, outside a test directory |
+| `policy` | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`; `*.md` under `skills/`; `.claude/` rules, agents and commands; `plugins/<name>/commands/` and `agents/` |
+| `code` | anything under `test/`, `tests/` or `__tests__/` |
+| none | other prose, license and changelog files, images |
+| `release` | a lockfile |
+| `code` and `release` | a package or plugin manifest (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pom.xml`, `Gemfile`, `.claude-plugin/*.json`, …) |
+| `code` | everything else |
 
-A path that matches none of these (a README, say) adds no type. The rules'
-default order still applies to it.
+A path that adds no type (a README, say) leaves the rules' default order.
 
 ## The six questions
 
@@ -104,16 +141,12 @@ default order still applies to it.
    `--type`). It can't remove a type the paths selected. So a design-only PR
    always gets design criteria, and a caller that knows a README carries
    policy can add `policy`.
-3. **Whether a repository can add its own criteria.** Not yet. The
-   `code` and `policy` blocks already name the risk categories `AGENTS.md`
-   records, in terms that apply to any repository using this plugin. No
-   block names one project's specifics: where this repository's own rules
-   would fit (bash 3.2, its plugin manifests), the block points at the
-   repository's documented rules instead, so a pitfall a repository
-   records is a criterion there (the owner's review of #535). A
-   repository-specific extension would be read from a trusted line on the
-   pinned default branch, as `Merge:` is. That is a follow-up if the owner
-   wants it. **For the owner to decide.**
+3. **Whether a repository can add its own criteria.** Not in this change:
+   the owner agreed to leave it for a follow-up (2026-12-14). The blocks
+   name no project's specifics, and a repository's own rules (this one's
+   bash 3.2 and zsh pitfalls, say) reach a reviewer through its documents,
+   passed as context. A follow-up would read a repository's extra criteria
+   from a trusted line on its pinned default branch, as `Merge:` is.
 4. **Whether the self-review passes use the criteria.** The manual
    adversarial read uses them: START Step 7 now tells it to read the
    script's output for the diff. `/code-review` isn't this repository's and
@@ -122,30 +155,29 @@ default order still applies to it.
 5. **How severity meets the round cap.** The reviewer's severity is a claim.
    The calling session sets each finding's final severity by the same
    definitions, after verifying it.
-   - `critical` and `important` findings inside the change are fixed, or
-     held at the cap as today. A held finding is decided by the same people
-     as today.
-   - An `important` finding about code the change didn't touch is filed as a
-     follow-up in the tracker and recorded as `not changing — follow-up
-     <ref>`. A
+   - A finding is in the change when the change introduces or exposes it,
+     even through a line it didn't edit (a new caller of an old bug).
+   - `critical` and `important` findings in the change are fixed, or held
+     at the cap as today. A held `critical` one is below the floor of
+     *Decide the held findings*: fixed or the owner's, never declined.
+   - An `important` finding outside the change is filed as a follow-up in
+     the tracker and recorded as `not changing — follow-up <ref>`. A
      `critical` one there is filed the same way and named in the hand-back
      for the owner, since it is already live on the base branch.
-   - A `nit` is fixed in the same push or recorded as `not changing — nit`
-     (always recorded at the cap, where nothing is pushed). It never earns a
-     local round of its own, and it is never held at the cap.
+   - A `nit` is fixed in the same push or recorded as `not changing — nit`.
+     It is recorded rather than pushed wherever the push would start
+     another review (a local one under *Eligibility*, or a bot round at the
+     cap), and always at the cap. It never earns a round of its own and is
+     never held.
    - A round whose verified findings are all nits (or that has none) ends
-     the loop. Under the default `Local review:` policy its nit fixes get no
-     further local review when they change no behavior, and the final
-     self-review covers them. `always`
-     and an explicit list still review them. With Copilot on, the push
-     still costs a bot round, so at the edge of the cap the nits are
-     recorded rather than pushed.
+     the loop.
 
-   **For the owner to decide**, since this changes when the loop ends.
+   The handling lives in the profile only; the charter defines the levels.
+   The owner approved this redesign's plan on 2026-12-14.
 6. **Prompt size.** The severity block plus all four type blocks are capped
    at 3,500 bytes, and the test enforces the cap. They total about
-   3.2 KB now. A policy-only change adds about 1.8 KB (severity plus
-   policy) to the 3.0 KB of rules every prompt already opens with.
+   3.2 KB now. A code-only change adds about 1.5 KB (severity plus code)
+   to the 3.0 KB of rules every prompt already opens with.
 
 ## Out of scope
 
@@ -171,3 +203,11 @@ pins the rules block with it.
   three lands later re-bumps above `main`.
 - **Since the review.** #511, #514 and #532 landed first, and this branch is
   restacked on them with no conflict but the version.
+- **#546** separates the review action from its subject and rewrites
+  `roles/reviewer.md` and `scripts/local-review.sh`. The owner chose to land
+  it first (2026-12-14); this change stacks on its branch once its interface
+  is stable.
+- **#544** adds a plan review before implementation, through #546's
+  document subject. A plan has no paths, which this script refuses, so
+  whichever of #544 and this change lands second decides what a plan review
+  gets (likely severity and the design block).

@@ -380,12 +380,12 @@ crit=$(git -C "$repo" diff --name-only "$base" "$head" | bash "$plugin/scripts/r
 record yes "the prompt opens with review-criteria.sh's output for the diff" \
 	"$([ "$(head -n "$(printf '%s\n' "$crit" | wc -l)" "$p")" = "$crit" ] && echo yes || echo no)"
 record 1 "the prompt has the severity block" "$(grep -cx '## Severity' "$p")"
-record 1 "the prompt has the code criteria for a script change" "$(grep -c '^\*\*Scripts, hooks and tests\*\*' "$p")"
-record 0 "the prompt has no design criteria the change didn't select" "$(grep -c '^\*\*Design specs\*\*' "$p")"
+record 1 "the prompt has the code criteria for a script change" "$(grep -c '^\*\*Code, configuration and tests\*\*' "$p")"
+record 0 "the prompt has no design criteria the change didn't select" "$(grep -c '^\*\*Design documents\*\*' "$p")"
 next_out
 record 0 "codex: --criteria design" "$(run codex --base "$base" --criteria design --out "$o")"
-record 1 "--criteria adds the design block" "$(grep -c '^\*\*Design specs\*\*' "$o/prompt.txt")"
-record 1 "and keeps the paths' code block" "$(grep -c '^\*\*Scripts, hooks and tests\*\*' "$o/prompt.txt")"
+record 1 "--criteria adds the design block" "$(grep -c '^\*\*Design documents\*\*' "$o/prompt.txt")"
+record 1 "and keeps the paths' code block" "$(grep -c '^\*\*Code, configuration and tests\*\*' "$o/prompt.txt")"
 record 2 "--criteria with an unknown type is a usage error" "$(run codex --base "$base" --criteria 'code;x')"
 
 # A range from a side branch reviews from the merge base, never the side's own commits.
