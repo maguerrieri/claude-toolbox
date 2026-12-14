@@ -103,7 +103,7 @@ def check_plan(skills):
     assert "plan step" in steps and "`blocked` ping" in steps
     assert "pinged `blocked` (`plan.md`), ping the same `blocked` again" in " ".join(foreign.split())
     assert "(worktree → plan → code" in (skill / "roles/implementer.md").read_text()
-    assert "a delegate skips the step" in " ".join(step4.split())
+    assert "a delegate never runs the step" in " ".join(step4.split())
 
 
 def check_files(roots):
