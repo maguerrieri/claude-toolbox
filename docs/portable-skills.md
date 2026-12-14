@@ -307,9 +307,12 @@ for launch requirements and recovery rules.
 
 ### Three ways to handle owner review
 
-“Open the PR and hand it back for review” ends at delivery, even with
-an existing approval. The responsible implementer watches pending checks
-and, where needed, review events. It releases monitoring before handoff.
+“Open the PR for review.” For new supervised review assignments the
+implementer reports readiness and keeps watching through your review.
+It flags requests for changes and waits for your decision. Monitoring
+alone permits no edits, pushes, restacks or merge. To end monitoring at
+the request, say “Stop when you request my review.” A final handback
+always releases the watch.
 
 “Open the PR, request my review and address my feedback. Leave the
 merge decision to me.” For new supervised PR work that authorizes
@@ -338,32 +341,27 @@ state and confirm monitoring stopped.
 
 #### Watch coverage and recovery
 
-T3's `watch_pull_request` describes `until: merged` as keeping a thread
-working until merge, closure or unwatch. It lists new comments and reviews
-as wake sources. The setting grants no permission to merge. The feedback
-route needs those wakes beyond green checks, visible registration and
-confirmed unwatch. A host offering only check completion needs upstream
-support for continued review wakes and verifiable release. If coverage
-fails, check GitHub yourself, including review bodies. A final blocked
-handoff ends the assignment. Confirm watch release, then give the
-original thread a fresh assignment, for example “For issue #42, reconcile
-missed feedback on PR #43, fix in-scope requests, test, push, rerun
-reviews and CI, then stop at the owner review request.”
-Unwatch ends coverage regardless of whether the link is retained.
+T3's `until: merged` keeps one watch through green checks for new
+comments and reviews. If the thread is canceled, the watch fails or a
+wake never arrives, resume the original thread. On any resume it checks
+GitHub first, including review bodies, inline threads and comments since
+the last sweep. It restores missing coverage only while authorized.
+After final release give it a fresh assignment. A link alone delivers
+no events. A host without review wakes beyond CI needs that capability.
 
 **Supervised live validation plan (unrun).** With separate permission
 and distinct owner and implementer accounts, use a test PR assigned
-through feedback. Verify one active merged-mode watch after green CI
+through feedback and repeat with monitored review. Verify one active merged-mode watch after green CI
 and the owner request. Submit a body-only request for changes then
-confirm a wake, one fix, fresh checks and re-review. Approve the new
-head. Verify the decision report, absent watch, open PR and open issue.
+confirm a wake. Expect one fix and re-review for feedback, one notice
+and no edit for monitoring alone. Resolve the objection and approve the
+current head. Verify the decision report, absent watch, open PR and open issue.
 Record any missed wake and test manual reconciliation. The offline
 tests exercise decisions, not host delivery.
 
 The [#472 run](https://github.com/maguerrieri/claude-toolbox/pull/472)
 observed an approval wake with distinct accounts on an unstacked PR.
-It did not establish atomic registration. If the PR stays quiet after
-an approval or hold, resume the responsible thread to reconcile GitHub.
+It did not establish atomic registration.
 An event between the last read and the watch baseline may have no wake.
 The offline fixtures model both outcomes on first registration, recovery
 and transfer. Live catch-up, stacked waits and recovery remain unverified.
@@ -373,11 +371,11 @@ and transfer. Live catch-up, stacked waits and recovery remain unverified.
 For an independently authorized launch, the planner and issue thread can
 arrange [private milestone reports](../plugins/ticket-workflow/skills/ticket-workflow/t3-return.md)
 at launch. Both must recover the original host records before use. The
-issue thread reports blockers and review readiness. Feedback and landing
-assignments keep their watch through approval. For a feedback decision
+issue thread reports blockers and review readiness. Monitored review, feedback and landing
+assignments keep their watch through approval. For a monitored review or feedback decision
 the planner checks the current held findings against the implementer's
 count and references, including local reviews and the PR body's self-review.
-Approval leaves those decisions to the owner. After review-only handoff
+Approval leaves those decisions to the owner. After final handoff
 a later merge or closure needs a separate resume for the issue thread
 to observe and report it. Missing evidence leaves the report local.
 Delegated work continues to use native completion. Live delivery remains
