@@ -47,8 +47,9 @@ Before launch record the planner's own host environment and thread,
 repository, issue, scope, permission to report, any owner landing grant
 verbatim with its item position, and stable launch request ID. On an authorized `t3_thread_launch`, use that clientRequestId,
 set `delegatedFrom` from the planner's actual host identity, and include
-the instruction to apply this installed file at milestones and on recovery
-in the private assignment. Pair the resulting issue environment and thread
+the instruction to apply the new thread's own copy of this file at
+milestones and on recovery in the private assignment. Name the file,
+never this session's path to it. Pair the resulting issue environment and thread
 with that request. Confirm both ends before sending. If the launch
 result is unavailable at the first milestone, keep the event pending
 locally and reconcile on the next authorized turn.
