@@ -281,8 +281,20 @@ record 1 "a T3 call's intent survives an interruption, a duplicate receipt inclu
 	"$(printf '%s' "$on_t3" | grep -cF "finish what's left of it on any later wake or recovery, a duplicate receipt included")"
 record 1 "a T3 rewrite or split that can't run is a stop" \
 	"$(printf '%s' "$on_t3" | grep -cF 'A rewrite or split that can'"'"'t run (no route, or no filing permission for a split) is a `Cap call: stop` naming it')"
-record 1 "a sent call supersedes the receipt's record" \
-	"$(joined "$skill/t3-return.md" | grep -cF "A call sent to the child supersedes this receipt's record")"
+record 1 "a sent call supersedes only a ready receipt's report" \
+	"$(joined "$skill/t3-return.md" | grep -cF "A call sent to the child supersedes a ready receipt's report")"
+record 1 "a blocked receipt's blocker is still reported beside a sent call" \
+	"$(joined "$skill/t3-return.md" | grep -cF "A blocked receipt's own blocker is still reported, with the call")"
+record 1 "a duplicate receipt finishes its cap call before it is ignored" \
+	"$(joined "$skill/t3-return.md" | grep -cF "a duplicate still finishes its cap call (below) before it is ignored")"
+record 1 "a duplicate with no recorded intent makes the call" \
+	"$(joined "$skill/t3-return.md" | grep -cF "On a duplicate, make the call if no intent for it is recorded, and finish it if one is")"
+record 1 "an interrupted call reconciles GitHub against its intent" \
+	"$(joined "$skill/t3-return.md" | grep -cF "reconciling GitHub against that intent rather than the state before it")"
+record 1 "the cap call runs before coverage, Upward report and the planner update" \
+	"$(joined "$skill/t3-return.md" | grep -cF "before anything below, the coverage check, *Upward report* and the planner's update included")"
+record 1 "the planner ignores a duplicate only once its call is finished" \
+	"$(joined "$skill/t3-return.md" | grep -cF "Ignore duplicates (once their *Cap call* is finished)")"
 record 1 "a saved private grant is a review route for raised rounds" \
 	"$(printf '%s' "$on_t3" | grep -cF 'a saved grant in `profiles/private-reviews.md`')"
 record 1 "a raise with no review route in force is no raise" \
@@ -300,7 +312,7 @@ record 1 "a T3 spawner reports ready only once every gate holds" \
 record 1 "a call no child was sent is reported blocked, with what the owner must do" \
 	"$(printf '%s' "$on_t3" | grep -cF 'a call no child was sent and what the owner must do to continue it')"
 record 1 "the call can't race the child's PR writes, since its report follows them" \
-	"$(printf '%s' "$on_t3" | grep -cF 'A child sends that report only after its PR writes for the head (`phases/t3-start.md`, *One native wait*), so the call can'"'"'t race them, unless a newer run of the child is active: then the call waits for it to end')"
+	"$(printf '%s' "$on_t3" | grep -cF 'A child sends that report only after its PR writes for the head (`phases/t3-start.md`, *One native wait*), so the call can'"'"'t race them, unless a newer run of the child is active: then make one bounded `t3_thread_wait` on that run, and if it is still running at the timeout, report the pending call to the owner instead')"
 record 1 "an owner limit or shared reservation bounds a T3 raise" \
 	"$(printf '%s' "$on_t3" | grep -cF "an owner's explicit round limit or a coordinator's shared reservation")"
 record 1 "a T3 spawner signs records with its role, never a thread ID" \
@@ -321,7 +333,17 @@ record 1 "a T3 child reads a raise on its PR line as the cap in force" \
 record 1 "a raise, rewrite, split or lift is a T3 child's changes, not a tighter limit" \
 	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget). The held findings a raise covers, and a standing \`Cap call:\` rewrite or split, or a lift while rounds remain, from the tree's login, are **changes** there: fixed where the assignment permits fixes, else handled as its endpoint handles changes")"
 record 1 "t3-return lets the cap call run before the receipt's report" \
-	"$(joined "$skill/t3-return.md" | grep -cF "check cap call allows, which runs before this report, and whose outcome it reports")"
+	"$(joined "$skill/t3-return.md" | grep -cF "except the *Cap call* above, whose outcome this report carries")"
+record 1 "a standing call for the same round and findings answers a later report" \
+	"$(printf '%s' "$on_t3" | grep -cF 'for the same round and unchanged held findings answers a later report: report that standing call (a stop with its alternative) and send nothing')"
+record 1 "On T3 sends a stop to no child" \
+	"$(printf '%s' "$on_t3" | grep -cF "stop goes to no child: on T3 it follows a hand-back, where *Not converging* leaves the child")"
+record 1 "dispatch: a stop is never fixable" \
+	"$(joined "$skill/t3-dispatch.md" | grep -cF "A stop is never **fixable**")"
+record 1 "a standing stop outweighs a raise and stops pushes below the cap" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF "A standing \`Cap call: stop\` from that login outweighs any raise: below the cap too, the child pushes nothing while it stands")"
+record 1 "a split with no filing permission is a stop" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF "A split without it is a \`Cap call: stop\` naming the split")"
 record 1 "On T3 tells the child of a plain raise too" \
 	"$(printf '%s' "$on_t3" | grep -cF 'the `raise:` hint of *Raising the cap* or the `cap call:` line above')"
 
