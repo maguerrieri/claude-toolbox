@@ -127,7 +127,8 @@ unit's launch or its reports or withdraws the request. A restriction
 inside a request that expressly excludes child launches or limits the
 coordinator to other work counts as later than it. Silence about child
 launches restricts nothing. A limit to local delivery narrows only the
-endpoint. **conflict** means the latest launch request cannot be
+endpoint, and stays for a later local request unless that request
+expressly raises the delivery. **conflict** means the latest launch request cannot be
 ordered against a narrowing, or owner items at the same point contradict
 each other. An ambiguity among earlier items that a provably later owner
 request or narrowing settles is no conflict.
