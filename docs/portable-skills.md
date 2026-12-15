@@ -229,7 +229,7 @@ review*, below).
 
 ### Planner filing and supervised epics
 
-Use ticket-workflow 0.81.0 and spawn 0.21.0 or later together, which
+Use ticket-workflow 0.82.0 and spawn 0.21.0 or later together, which
 also bring the stay-through-review default below; 0.76.0 and 0.18.0 are
 the minimum for filing. Update the marketplace and both plugins in the
 active provider's install, then open a fresh thread. Check the loaded
