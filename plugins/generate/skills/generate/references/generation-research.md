@@ -5,7 +5,9 @@
 > generalizes that to a pluggable **Promotion adapter** (see [`../SKILL.md`](../SKILL.md)),
 > so wherever this doc says "ADR," read *whatever decision process you plug in*.
 > Examples lean on game content (factions, events) because that's the domain the
-> sources studied — the techniques are domain-general.
+> sources studied — the techniques are domain-general. Where a prompt quoted here
+> differs from the skill's pass prompt (which asks for a one-line gist and caps the
+> expansion by words), use the skill's.
 
 ## TL;DR
 - **Build your generation engine on three named, battle-tested methods:** (1) **Morphological Analysis** (Fritz Zwicky's "Zwicky box") to spread factions/events/buildings across orthogonal axes so output never goes samey; (2) **deferred-judgment, quantity-first capture** (Osborn's four rules + Tynan Sylvester's RimWorld "ideas reservoir") to accumulate a pool without deciding anything; and (3) **affinity diagramming / the KJ method** to cluster the pool into themes and find gaps after the fact. This is a genuinely different loop from your ADR decision process.

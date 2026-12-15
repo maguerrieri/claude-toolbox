@@ -1,7 +1,7 @@
 {
   "name": "generate",
   "description": "Diverse bulk ideation: the generate skill, typed as /generate, with a pluggable Promotion adapter for the decision handoff",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Mario Guerrieri"
   }
