@@ -376,8 +376,8 @@ heredoc stopped on approval prompts. Filing on T3 uses the host's
 Antigravity provider under T3 is the instance's
 `antigravity-acp/settings.json` (`permissions.allow`): a `command(bash
 <path>)` rule there was honored by `agy -p` with `--settings` on agy 1.5.30,
-but T3's ACP path wasn't tested, since that meant editing the owner's live
-config. pr-notifier's runner grants every script here to a foreign child
+and mostly by `agy acp` run with T3's flags on 1.5.31, where 1 run in 13
+still asked (#560, below). pr-notifier's runner grants every script here to a foreign child
 unreviewed, so this one, which writes, refuses while `PR_NOTIFIER_AGY_TURN`
 is set (exit 5). Its tests: `bash
 plugins/ticket-workflow/tests/test-link-sub-issue.sh`, which also run the
@@ -389,6 +389,20 @@ release (0.81.0) required the key and so refused every parentless issue, and
 its tests passed because their stub sent a null GitHub never sends (#575,
 found by #547's live run). Stub an API's answer from a real response, and
 run a script that writes to GitHub against GitHub once before it ships.
+
+## Plugin copies under T3, and Antigravity's reviewer
+
+Before changing which plugin copy a T3 thread reads, or what a launch
+message says about it, read *Resources* in ticket-workflow's `host.md`
+and *Naming the plugin copy* in spawn's `backends/t3.md`. `host.md` holds
+the one definition of which copy counts and when a moved or mismatched
+one stops the run: `t3-start.md` only points to it. Never write a
+launcher's own plugin path into a task or message (#560).
+
+Before testing an Antigravity thread under T3, or reasoning about its
+approval prompts, read [Antigravity under T3](docs/antigravity.md#antigravity-under-t3).
+T3's instance folder replaces `~/.gemini`, so it has its own plugins and
+its own approval rules.
 
 ## Waits on a PR: `scripts/pr-wait.sh`, parked or in-turn
 

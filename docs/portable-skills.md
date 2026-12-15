@@ -223,6 +223,97 @@ issue threads can do local work, hand off at review or address owner
 feedback. Ordinary implementation now includes landing on approval
 (*Three ways to handle owner review*, below).
 
+### Which plugin copy a thread uses
+
+Each thread works from the copy of ticket-workflow its own harness
+loaded. A launch message never carries the launcher's plugin path. It
+carries one line, `Launcher copy: ticket-workflow <version>, host
+contract <revision>`, and the new thread compares its own copy with it
+before doing anything else. The thread stops and reports back to its
+launcher when its contract revision differs or its version is lower.
+It also stops if its copy disappears or changes mid-run, unless its own
+harness updated the plugin and now loads the new copy. A stopped thread
+tells you the path, version and revision it found, and it releases its
+PR watch and its hold on the checkout. Update that harness's install and
+start a fresh thread. Don't tell the stopped thread to continue.
+
+This rule came from a run on 2026-12-14 (#560). A planner on Codex wrote
+its own cache path, `~/.codex/plugins/cache/…/ticket-workflow/0.72.0`,
+into the brief of a thread on Antigravity. Codex then updated its cache.
+The directory vanished mid-run, and the thread switched itself to 0.77.0
+while `main` was at 0.80.0.
+
+### Antigravity threads under T3
+
+T3 starts Antigravity as `antigravity acp --gemini-dir <instance>`, where
+`<instance>` is a folder under `~/.t3/userdata/providers/antigravity/`.
+That folder replaces `~/.gemini` for the thread. The process list shows
+the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15:
+
+- A plugin installed with `agy plugin install` goes to
+  `~/.gemini/config/plugins/`, and a T3 thread doesn't load it. A fresh
+  session listed none of the workflow's skills.
+- A copy of the plugin folder at
+  `<instance>/config/plugins/ticket-workflow` is loaded. A fresh session
+  then listed `start-ticket`, `ticket-workflow` and the rest. Whether the
+  plugin's role hooks run from there wasn't tested, and neither were
+  spawn and conventions, which `agy plugin install` converts from Claude
+  format.
+- `agy plugin install` has no switch for that folder, so copy the folder
+  from a checkout of `main`, and again after each release. Remove the old
+  copy first, or files a release deleted stay behind:
+
+```sh
+git -C "$toolbox" fetch origin main
+mkdir -p "$instance/config/plugins"
+rm -r "$instance/config/plugins/ticket-workflow"  # not on a first install
+git -C "$toolbox" archive origin/main plugins/ticket-workflow |
+  tar -x -C "$instance/config/plugins" --strip-components=1
+```
+
+Do this while no Antigravity thread is mid-issue. A thread whose copy
+changes under it stops, as above.
+
+This leaves `~/.gemini/config/plugins` alone, so it doesn't affect the
+local reviewer account above. The path has no version directory, so an
+approval rule that names a script keeps matching after an update.
+
+#### Approval prompts on the workflow's scripts
+
+In T3's "auto" mode Antigravity never asks about a command it runs inside
+its sandbox. A command run outside the sandbox goes to its reviewer,
+which reads what the command would do. `gh` can't reach its sign-in from
+inside the sandbox, so every script that calls GitHub runs outside it.
+
+The reviewer judges the script's contents, not its name, path or
+arguments. In repeated runs against a pull request number that doesn't
+exist, so nothing was written:
+
+| Command, outside the sandbox | Asked for approval |
+| --- | --- |
+| `owner-review.sh request` | 5 of 5 |
+| `owner-review.sh clear` | 2 of 5 |
+| the same script under another name, `clear` | 2 of 5 |
+| a script of the same name that only prints | 0 of 5 |
+| `branch-name.sh`, a `gh api` read, `git status` | 0 of 3 |
+| `owner-review.sh request` with the rule below | 1 of 13 |
+
+`owner-review.sh` adds or removes a review request, and that write is
+what the reviewer stops on. It is the script's purpose, so the script
+stays as it is. To stop the prompts, add an allow rule to
+`<instance>/antigravity-acp/settings.json`, beside the keys already
+there:
+
+```json
+{"permissions": {"allow": ["command(bash <plugin root>/scripts/owner-review.sh)"]}}
+```
+
+`<plugin root>` is the absolute path of the copy the thread runs. The
+test used a copy at `~/.gemini/config/plugins/ticket-workflow`. The rule
+isn't a guarantee: the one run that still asked had first tried the
+command inside the sandbox. The approval rules are yours. No thread
+edits them for you.
+
 ### Planner filing and supervised epics
 
 Use ticket-workflow 0.76.0 or later and spawn 0.18.0 or later together
