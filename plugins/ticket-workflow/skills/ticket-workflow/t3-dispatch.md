@@ -124,10 +124,13 @@ it names, each to review delivery with the child's reports to the
 coordinator. **narrowed** means an item later than the latest
 launch request, from the owner or relayed by anyone, withholds this
 unit's launch or its reports or withdraws the request. A restriction
-inside a request, such as a remit that leaves launches out, counts as
-later than it. A limit to local delivery narrows only the endpoint.
-**conflict** means the order of a launch request and a narrowing cannot
-be proved, or owner items at the same point contradict each other.
+inside a request that expressly excludes child launches or limits the
+coordinator to other work counts as later than it. Silence about child
+launches restricts nothing. A limit to local delivery narrows only the
+endpoint. **conflict** means the latest launch request cannot be
+ordered against a narrowing, or owner items at the same point contradict
+each other. An ambiguity among earlier items that a provably later owner
+request or narrowing settles is no conflict.
 
 | Child launch request | Result |
 | --- | --- |
