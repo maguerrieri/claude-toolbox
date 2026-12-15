@@ -98,8 +98,9 @@ including a frame that gives only tag syntax, every entry takes this default:
 ```
 
 - **The title and tag line** comes first. The frame's tag syntax replaces
-  `[<axis-values>]` whole, brackets included, inside the backticks. A value for an
-  axis the tag syntax leaves out goes in a labeled note.
+  `[<axis-values>]`, brackets included, and keeps the template's backticks unless
+  it brings code spans of its own. A value for an axis the tag syntax leaves out
+  goes in a labeled note.
 - **The body** follows a blank line, indented two spaces: the gist opens the
   paragraph and the expansion continues it.
 - **Notes**, when the entry has any, follow another blank line as an indented list,
@@ -144,10 +145,9 @@ The discipline below is what defeats mode collapse — follow it exactly.
    Green-hat only: generate and self-critique-for-sameness, **never** for quality.
 4. **Pool, dedupe, axis-tag, append.** Combine the passes. **Merge only
    near-identical** items (when in doubt, keep both — diversity beats tidiness).
-   Tag every survivor with its full axis-line, plus any **per-type anchor** the
-   frame's tagging format defines, and lay it out as
-   [An entry's layout](#an-entrys-layout) says (the frame's own layout, where it
-   spells one out). **Append** to the `## Reservoir` section —
+   Give every survivor its axis-values and any **per-type anchor** the frame
+   defines, laid out as [An entry's layout](#an-entrys-layout) says. **Append** to
+   the `## Reservoir` section —
    **never overwrite**; nothing is rejected *for quality* (incoherent cells go to
    cold storage with a `CCA: incoherent` note — see step 5, not the trash).
 5. **Honor the type's shape constraints.** Read and respect any "what a `<type>`
@@ -197,15 +197,17 @@ For a type that has no reservoir yet:
 2. Note any **shape constraints** the type must honor, and any **per-type anchor**
    (a coordinate in a separate model the items attach to) if it has one.
 3. Scaffold `docs/generation/<type>.md`: the frame table, the tagging format, an
-   empty `## Reservoir`, and an empty `## Cold storage` section. Write the tagging
-   format out in the file as the default [entry layout](#an-entrys-layout), in a
-   fenced code block, not as a link to this skill, and in placeholders only, never
-   a sample title, gist or note (every pass reads the frame, and an example in it
-   seeds them all): its tag syntax on the title and tag line, and the notes the
-   type needs as labeled note items, placed as that layout places them (one
-   `*<Label>:* <note>` placeholder if it needs none yet). Below the block, add a
-   sentence saying that anything beyond the body goes in a labeled note and long
-   supporting material in a companion file.
+   empty `## Reservoir`, and an empty `## Cold storage` section. If the frame you
+   were given spells out a complete entry layout, the tagging format is that
+   layout. Otherwise write out the default [entry layout](#an-entrys-layout) for
+   this type in a fenced code block: its tag syntax on the title and tag line, and
+   its notes (the per-type anchor, a value for any axis the tag syntax leaves out)
+   as labeled note items placed as that section says, or one `*<Label>:* <note>`
+   placeholder if it has none yet. Use placeholders only, never a sample title,
+   gist or note: every pass reads the frame, and an example in it seeds them all.
+   Below the block, say in a sentence that anything beyond the body goes in a
+   labeled note, and long supporting material in a companion file that a note
+   links to.
 4. **Stop there** — `frame` scaffolds; it does not generate. Run `generate` next.
 
 ## Promotion: the one seam to a decision
