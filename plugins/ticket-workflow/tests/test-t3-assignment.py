@@ -262,7 +262,9 @@ class Assignment(unittest.TestCase):
                        "later than the latest launch request", "about all units",
                        "withholds this unit's launch or its reports or withdraws the request",
                        "withholds a unit's launch or reports counts as later than it",
-                       "counts as later than it", "Silence about child launches restricts nothing",
+                       # A local request covers only the unit it names.
+                       "planner request covers every approved unit and a local one the unit it names",
+                       "Silence about child launches restricts nothing",
                        # A later owner item settles an earlier ambiguity, and a later
                        # local request keeps an earlier local-delivery limit.
                        "provably later launch request or owner narrowing settles is no conflict",
@@ -271,16 +273,19 @@ class Assignment(unittest.TestCase):
             self.assertIn(phrase, rule)
         child = " ".join(self.doc.split()).split("The child evaluates", 1)[1].split("| Origin role", 1)[0]
         for phrase in ("as of its own launch",
-                       "withholds this unit's launch or withdraws the request stops the child's work",
+                       "withholds this unit's launch or withdraws the request stops the child's work, "
+                       "after it releases any PR watch it owns",
                        "stops only the effects it withholds",
                        "makes local the delivery that operation selection and START use",
-                       "withheld reports end its reports", "releases the watch it owns",
+                       "withheld reports end its reports",
+                       "Under that limit a child that already has a PR pushes nothing more to it, "
+                       "releases the watch it owns and reports **blocked** on that PR",
                        "which recovery still matches"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
-        for phrase in ("upward reporting mandate covers each approved unit unless a later item "
-                       "withholds that unit's reports",
+        for phrase in ("upward reporting mandate covers each approved unit unless it excludes "
+                       "that unit or a later item withholds that unit's reports",
                        "the user authorization is the item t3-dispatch.md's *Child launch request* relies on"):
             self.assertIn(phrase, reports)
         # The call sites that would otherwise demand a separate per-unit permission.
