@@ -277,24 +277,14 @@ record 1 "a T3 spawner makes the call as written" \
 	"$(printf '%s' "$on_t3" | grep -cF 'makes this call there too, as written, on each implementer whose verified launch record names it as the origin')"
 record 1 "a thread the owner assigned directly isn't a T3 spawner's call" \
 	"$(printf '%s' "$on_t3" | grep -cF "A thread the owner assigned directly, or one another session launched, isn't its call")"
-record 1 "a T3 call's intent survives an interruption, a duplicate receipt included" \
-	"$(printf '%s' "$on_t3" | grep -cF "finish what's left of it on any later wake or recovery, a duplicate receipt included")"
 record 1 "a T3 rewrite or split that can't run is a stop" \
 	"$(printf '%s' "$on_t3" | grep -cF 'A rewrite or split that can'"'"'t run (no route, or no filing permission for a split) is a `Cap call: stop` naming it')"
 record 1 "a sent call supersedes only a ready receipt's report" \
 	"$(joined "$skill/t3-return.md" | grep -cF "A call sent to the child supersedes a ready receipt's report")"
 record 1 "a blocked receipt's blocker is still reported beside a sent call" \
 	"$(joined "$skill/t3-return.md" | grep -cF "A blocked receipt's own blocker is still reported, with the call")"
-record 1 "a duplicate receipt finishes its cap call before it is ignored" \
-	"$(joined "$skill/t3-return.md" | grep -cF "a duplicate still finishes its cap call (below) before it is ignored")"
-record 1 "a duplicate with no recorded intent makes the call" \
-	"$(joined "$skill/t3-return.md" | grep -cF "On a duplicate, make the call if no intent for it is recorded, and finish it if one is")"
-record 1 "an interrupted call reconciles GitHub against its intent" \
-	"$(joined "$skill/t3-return.md" | grep -cF "reconciling GitHub against that intent rather than the state before it")"
 record 1 "the cap call runs before coverage, Upward report and the planner update" \
 	"$(joined "$skill/t3-return.md" | grep -cF "before anything below, the coverage check, *Upward report* and the planner's update included")"
-record 1 "the planner ignores a duplicate only once its call is finished" \
-	"$(joined "$skill/t3-return.md" | grep -cF "Ignore duplicates (once their *Cap call* is finished)")"
 record 1 "a saved private grant is a review route for raised rounds" \
 	"$(printf '%s' "$on_t3" | grep -cF 'a saved grant in `profiles/private-reviews.md`')"
 record 1 "a raise with no review route in force is no raise" \
@@ -334,10 +324,16 @@ record 1 "a raise, rewrite, split or lift is a T3 child's changes, not a tighter
 	"$(joined "$skill/t3-assignment.md" | grep -cF "It isn't **tighter** (\`phases/t3-start.md\`'s Fix budget). The held findings a raise covers, and a standing \`Cap call:\` rewrite or split, or a lift while rounds remain, from the tree's login, are **changes** there: fixed where the assignment permits fixes, else handled as its endpoint handles changes")"
 record 1 "t3-return lets the cap call run before the receipt's report" \
 	"$(joined "$skill/t3-return.md" | grep -cF "except the *Cap call* above, whose outcome this report carries")"
-record 1 "a standing call for the same round and findings answers a later report" \
-	"$(printf '%s' "$on_t3" | grep -cF 'for the same round and unchanged held findings answers a later report: report that standing call (a stop with its alternative) and send nothing')"
 record 1 "On T3 sends a stop to no child" \
 	"$(printf '%s' "$on_t3" | grep -cF "stop goes to no child: on T3 it follows a hand-back, where *Not converging* leaves the child")"
+record 0 "interrupted-call recovery is left to #569" \
+	"$(cat "$profile" "$skill/t3-return.md" | tr '\n' ' ' | sed -E 's/ +/ /g' | grep -cE "Record the call's intent|duplicate still finishes its cap call|reconciling GitHub against that intent|once their \*Cap call\* is finished")"
+record 0 "the standing-call shortcut is left to #569" \
+	"$(printf '%s' "$on_t3" | grep -cF 'answers a later report')"
+record 1 "after a send only a ready report waits for the child's next one" \
+	"$(printf '%s' "$on_t3" | grep -cF "After a send on a ready report, the child's own next report is the one that counts; a blocked report's own blocker is still reported, with the call")"
+record 1 "a monitored review past its owner request doesn't write a stop's disposition" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF "from an assignment still allowed to write to the PR; a monitored review past its owner request notifies the owner instead")"
 record 1 "dispatch: a stop is never fixable" \
 	"$(joined "$skill/t3-dispatch.md" | grep -cF "A stop is never **fixable**")"
 record 1 "a standing stop outweighs a raise and stops pushes below the cap" \
