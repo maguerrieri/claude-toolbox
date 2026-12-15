@@ -10,7 +10,7 @@ directive is set.
 Don't create anything. Surface a **promotion notice** to the human, plainly:
 
 - the **contested slot** — what single thing the rivals are competing for;
-- each **rival item verbatim**, with its axis-tags, so they're decision-ready;
+- each **rival item verbatim**, with its axis-tags and labeled notes, so they're decision-ready;
 - a one-line **why now** — the two can't coexist (same slot / role / affordance).
 
 End by naming the move-menu the human owns: **keep both (defer)** · **pick one** ·
