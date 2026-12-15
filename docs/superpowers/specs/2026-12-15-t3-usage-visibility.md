@@ -10,21 +10,23 @@ Code 2.1.347 under T3 (Agent SDK 0.3.321, entrypoint `t3-code`). Also checked: c
 ## Summary
 
 The status line cache that standalone sessions read is the wrong source for T3, and an
-unreliable one even outside T3. It isn't written by T3 threads, and its figures are the
-last ones the rendering session received, not live ones. On the day of this note it showed
+unreliable one even outside T3. No T3 thread was seen writing it, and its figures stopped
+tracking the account days ago, consistent with their being the last ones the rendering
+session received. On the day of this note it showed
 a 7-day figure of 14% that hadn't changed since 2026-12-11. A live response on the same
 account said 63% at the same moment.
 
 Fresh figures do exist, without reading any credential:
 
-- **Claude:** every SDK turn emits a `rate_limit_event` with both windows. T3 receives it
-  and logs it per thread. Any session can also get one by making a model call.
-- **Codex:** each turn's `token_count` event carries `rate_limits`. Codex writes them to
-  its own session files, and T3 logs them as `rateLimits`.
+- **Claude:** the SDK stream carries a `rate_limit_event` with both windows (every one
+  seen did, 19 in this thread's log). T3 receives it and logs it per thread. Any session
+  can also get one by making a model call.
+- **Codex:** its `token_count` events carry `rate_limits` (all 377 in the newest session
+  file did). Codex writes them to its own session files, and T3 logs them as `rateLimits`.
 - **Antigravity:** `agy usage --json` returns each quota bucket's remaining fraction and
-  reset time, with no model call and no conversation. T3's logs carry no quota data for
-  Antigravity threads.
-- **T3:** it holds the Claude and Codex figures already, in its provider event logs, but
+  reset time, with no model call and no conversation. T3's logs on this machine show no
+  quota data for Antigravity threads.
+- **T3:** it logs the Claude and Codex figures already, in its provider event logs, but
   exposes none of them through its tools.
 
 The recommendation, at the end: ask T3 to expose the figures it already receives, and
@@ -35,24 +37,25 @@ until it does, build nothing that parses T3's internal logs.
 | Observation in #572 | Result |
 | --- | --- |
 | Standalone sessions read `.rate_limits` from `<root>/cache/statusline/latest.json`, written by the status line | Confirmed. The owner's `statusline.sh` writes the whole stdin payload there on each render, plus `five_hour.tsv` and `seven_day.tsv` histories. |
-| The file was last written about 80 minutes before, by another session | Confirmed and explained: T3 threads never run the status line (below). The last write, at 09:33 local, came from a standalone session on Claude Code 2.1.337. This thread, started at 10:53, left it untouched. |
-| The copy held only `seven_day`, no `five_hour` | Confirmed and corrected: the missing window is a symptom of stale figures, not a property of the account (below). |
+| The file was last written about 80 minutes before, by another session | Confirmed, and consistent with T3 threads never running the status line (below). The last write, at 09:33 local, came from a standalone session on Claude Code 2.1.337. This thread, started at 10:53, left it untouched. |
+| The copy held only `seven_day`, no `five_hour` | Confirmed and corrected: the account does have a 5-hour window (a live event carried one), so the missing window is consistent with stale figures (below). |
 | The other two roots' files were two and three days old | Confirmed: last written 2026-12-12 and 2026-12-13. Their figures weren't read. |
 | `orchestrator_capabilities` says nothing about limits | Confirmed. It lists provider instances, models, options, runtime modes and features. Thread and run records (`t3_thread_read`) carry no token, cost or limit fields either. |
 | Nothing known for Codex or Antigravity | Corrected: Codex's figures are on disk, and `agy usage --json` reports Antigravity's. |
 
 ## Findings
 
-### 1. Claude Code under T3 never renders the status line
+### 1. Claude Code under T3 is not seen to render the status line
 
 T3 runs Claude through the Agent SDK. A headless session (`claude -p`, the same
 non-interactive path) given a throwaway `--settings` whose `statusLine` command logs
 each call made one model call and never ran the command: the log file was never created.
-This thread's own root file kept its 09:33 time through the whole thread. So a T3 thread
-can't trigger a render, and the cache only moves when some standalone terminal session on
-the same root renders.
+This thread's own root file kept its 09:33 time through the whole thread. Both are
+consistent with headless and SDK sessions skipping the status line, so that the cache moves
+only when some standalone terminal session on the same root renders. There was no positive
+control (the same settings in an interactive session), and only these two paths were tried.
 
-### 2. The cache holds the rendering session's last-known figures, not live ones
+### 2. The cache's figures can be days behind the account
 
 The `seven_day.tsv` history on this thread's root shows the 7-day figure moving 5 → 12 → 13
 → 14 between 2026-12-09 and 2026-12-11 14:57, then holding at 14 through every render up to
@@ -71,7 +74,10 @@ not a sign that the account lacks a 5-hour limit: the live event at 10:56 carrie
 
 ### 3. Where fresh Claude figures are
 
-**In the SDK stream.** Every turn emits one event of this shape (values from the probe):
+**In the SDK stream.** The stream carries events of this shape (values from the probe).
+The probe's one turn emitted one, and this thread's T3 log held 19, all with both windows.
+Whether every turn emits exactly one wasn't established, since the log doesn't tie events
+to turns plainly:
 
 ```json
 {"type": "rate_limit_event",
@@ -89,7 +95,7 @@ whoever drives the session, here T3.
 **In T3's provider logs.** T3 writes every provider event, this one included, to
 `~/.t3/userdata/logs/provider/events.<thread>.log`, one log per thread, each line carrying
 the provider instance ID (`claudeAgent_<instance>`). This thread's log had 16 such events
-after a few minutes, the newest a few seconds old. A thread can read its own log, but the
+after a few minutes, the newest a few seconds old, and 19 by the end of the review step. A thread can read its own log, but the
 format is T3's internal one, undocumented and free to change, and the logs hold whole
 transcripts. A reader must extract only the `rate_limit_info` fragment, and must not read
 another thread's log for anything else.
@@ -104,11 +110,13 @@ There is no CLI subcommand for usage (`claude --help` lists none).
 
 ### 4. Codex
 
-Each turn's `token_count` event carries `rate_limits`: `primary` (and `secondary` when the
+Codex's `token_count` events carry `rate_limits`: `primary` (and `secondary` when the
 plan has one) with `used_percent`, `window_minutes` and `resets_at`, plus `credits` and the
-plan type. Codex writes these events to its session rollouts,
-`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, so the newest rollout's last `rate_limits`
-is the latest figure, dated by its event. The newest rollout here had 147 of them. T3's
+plan type. In the newest session file all 377 `token_count` events carried them (147 when
+first counted, earlier in the day). Codex writes these events to its session rollouts,
+`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`. The latest figure is the `rate_limits` with
+the latest event timestamp across recent rollouts, not simply the last one in the newest
+file: an older session that is still running can write a later one. T3's
 Codex app-server stream carries the same as `rateLimits` (camel case), logged to
 `events._global.log`. On this account only a 7-day window was reported (`window_minutes`
 10080, `secondary` null). `~/.codex/auth.json` sits beside the sessions and must not be
@@ -130,10 +138,12 @@ read, not a session. Its shape:
   bucket that showed 100% remaining, consistent with a window not yet started).
 - `.response`: the same table as tab-separated text.
 
-The figures are fresh as of the call, since it asks the account rather than a cache, so a
-planner can run it before an Antigravity fan-out at no usage cost. None of the 202 T3 logs
-that record Antigravity events on this machine mention quota or rate limits, so T3 itself
-doesn't see Antigravity usage today. `~/.gemini/antigravity-cli/` holds an OAuth token
+The call costs no usage, so a planner can run it before an Antigravity fan-out. Whether
+the figures come from the account or from a cache wasn't established: nothing in the
+output says when they were measured, so treat them as current only as far as `agy` itself
+is. None of the 202 T3 logs that record Antigravity events on this machine mention quota or
+rate limits, so no quota data reaches what T3 logs. Whether its Antigravity driver
+receives or could fetch it isn't known. `~/.gemini/antigravity-cli/` holds an OAuth token
 file beside its state, so nothing there is read by hand.
 
 ### 6. Which account a figure belongs to
@@ -145,6 +155,9 @@ file beside its state, so nothing there is read by hand.
   (`orchestrator_capabilities`), not the config root behind it. T3's settings map the two,
   but that file may hold sign-ins and isn't read. So today a planner can't map an instance
   to a root without the owner telling it, or T3 exposing it.
+- The same holds for Codex's session files and `agy usage`: each describes the account
+  the local CLI is signed in to. Use one for a T3 instance only when the owner has said that
+  instance runs on that same account. Otherwise headroom is unknown.
 - `usageScopes.others` in the Claude event carries further entries keyed by an opaque ID.
   Their meaning wasn't established.
 
@@ -181,17 +194,20 @@ owner's choice, as #526 already holds for model tiers.
    `rate_limit_event` and Codex's `rateLimits` on every turn. The ask: a tool (or fields on
    `orchestrator_capabilities`) returning, per provider instance, each window's utilization,
    `resetsAt`, status and the time T3 last received it, plus Antigravity's quota if its
-   driver can fetch it. That covers every provider, needs no credential, and solves the
-   account mapping, since it is keyed by the instance a planner launches on. This is the
-   only route that is fresh, supported and complete. T3 isn't ours to change, so this is a
-   request, nothing more.
+   driver can fetch it. An instance with no figure yet must say so rather than return
+   nothing, and an old one must carry its age, so a planner can apply the 15-minute rule;
+   a refresh on demand would be better still. That needs no credential and solves the
+   account mapping, since it is keyed by the instance a planner launches on. Of the routes
+   found, it is the only supported one that could cover every provider. T3 isn't ours to
+   change, so this is a request, nothing more.
 2. **Meanwhile, document, don't build.** Correct the owner's *Checking Your Own Usage*
    guidance (in the claude-config repository, not here): the cache's mtime doesn't date its
-   figures, and T3 threads never write it. Add a short paragraph to ticket-workflow's
+   figures, and no T3 thread was seen writing it. Add a short paragraph to ticket-workflow's
    planner guidance that Claude headroom on T3 is unknown unless the owner says it, so a
    planner asks before a large fan-out. The same note can point at the two sources that
-   cost nothing to read today: Codex's latest rollout (as of its last turn), and
-   `agy usage --json` for Antigravity.
+   cost nothing to read today, Codex's session files (by latest event timestamp) and
+   `agy usage --json` for Antigravity, each only where the owner has said the CLI's account
+   is the instance's.
 3. **Leave** parsing T3's internal logs: it is undocumented, holds transcripts, and would
    break silently. A small script that makes one cheap call per root
    (`claude -p … --model haiku`) is possible, but it costs usage on every check and only
@@ -207,5 +223,8 @@ owner's choice, as #526 already holds for model tiers.
 ## Open
 
 - **`usageScopes.others`** in the Claude event: what its keyed entries measure.
+- **Whether `agy usage` reads a cache**, and whether T3's Antigravity driver receives quota
+  data at all.
+- **Whether every Claude turn emits exactly one `rate_limit_event`.**
 - **Whether a Claude call with no model turn** can return a `rate_limit_event`, which would
   make the per-root check free.
