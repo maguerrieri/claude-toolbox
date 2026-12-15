@@ -14,9 +14,9 @@
 # Before it writes, it reads both issues and stops unless each one is in the
 # named repository, has the number and id given, is open and is no pull
 # request, and the two differ. GitHub leaves an issue's `parent_issue_url` out
-# when it has no parent, so a missing key or null means no parent; the epic
-# means already linked (nothing is written),
-# and anything else is a conflicting parent, which it never replaces. Every
+# when it has no parent, so a missing key or null means no parent. For the
+# child, the epic as parent means already linked (nothing is written), and
+# any other parent is a conflicting one, which it never replaces. Every
 # page of the epic's sub-issues (gh-rest-list.sh) must agree with the
 # child's parent: list it exactly once when the parent is the epic, and not
 # at all when there is none. The write sends the child's database id, never
