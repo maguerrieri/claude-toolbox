@@ -254,9 +254,10 @@ For example, for a project like Sonder, the owner can ask the planner:
 
 The coordinator verifies its own instructions and both reporting edges.
 It launches each approved unit on that request, which it reads itself in
-the planner thread (`t3-dispatch.md`, *Child launch request*), and asks
-in its own thread only when the request is missing, narrowed or in
-conflict. A new tracker child never expands this mandate.
+the planner thread (`t3-dispatch.md`, *Child launch request*). It asks in
+its own thread when the request is missing or in conflict, and holds a
+unit the owner narrowed, saying so in its next report. A new tracker
+child never expands this mandate.
 
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
 require a user request for a new thread and exclude “subagent”,

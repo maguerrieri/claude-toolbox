@@ -155,8 +155,9 @@ Bind **mappedIssue** to the approved unit's single verified issue ID.
 On recovery require unitMap[unit] == mappedIssue == issue. Appending
 other approved units leaves this binding unchanged. The
 child evaluates t3-dispatch.md's *Child launch request* itself over that
-upstream planner history and the coordinator thread and requires launch.
-On recovery it stops before any effect a later narrowing withholds.
+upstream planner history and the coordinator thread and requires launch
+as of its own launch. A later narrowing stops only the effects it
+withholds, and a later withdrawal stops the child's work.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |
