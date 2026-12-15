@@ -325,6 +325,18 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | inspect | context |
 | foreground | planner | verified | * | plan | plan |
 | foreground | planner | verified | * | recover-links | check links |
+| foreground | planner | verified | * | file | check file |
+| foreground | planner | verified | * | launch-coordinator | check epic |
+| foreground | planner | verified | * | correct-local | check correction |
+| foreground | planner | verified | * | cancel-correction | check cancellation |
+| foreground | planner | verified | * | cancel-helper | check cancellation |
+| foreground | epic-coordinator | verified | coordination | inspect | context |
+| foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
+| foreground | epic-coordinator | verified | coordination | file | check file |
+| foreground | epic-coordinator | verified | coordination | launch-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | steer-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | resume-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | stop-independent | check independent |
 | foreground | planner | verified | * | delegate-bounded | check spawn |
 | foreground | planner | verified | * | launch-independent | check independent |
 | foreground | planner | verified | * | steer-independent | check independent |
@@ -430,7 +442,7 @@ one-issue discipline. These limits override broader charter instructions.
 Suppress standalone launch, SendMessage, runner and notifier steps. A
 planner cannot edit or change workspaces. An implementer cannot start another
 issue, spawn, switch worktrees or act as coordinator. Delegates return findings and
-the head if changed through task completion. A planner cannot publish or watch.
+the head if changed through task completion. Neither planner nor coordinator can publish a PR or watch.
 No role may pass on finish authority or deploy here. Only the landing
 route's shared FINISH procedure can merge or close. Stop if a required
 gate needs an unavailable or unauthorized effect.
