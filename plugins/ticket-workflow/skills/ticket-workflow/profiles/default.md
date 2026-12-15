@@ -882,12 +882,9 @@ hand until a short page).
       report about it. A child sends that report only after its PR writes for the head
       (`phases/t3-start.md`, *One native wait*), so the call can't race them, unless a newer run
       of the child is active: then make one bounded `t3_thread_wait` on that run, and if it is
-      still running at the timeout, report the pending call to the owner instead. Record the
-      call's intent before its first effect, and finish what's left of it on any later wake or
-      recovery, a duplicate receipt included. A `Cap call:` already on the PR from the tree's
-      login for the same round and unchanged held findings answers a later report: report that
-      standing call (a stop with its alternative) and send nothing. No ping or poll reaches a T3 spawner mid-loop, so the too-fiddly look
-      runs only on a blocked report that arrives before the cap. The launch
+      still running at the timeout, report the pending call to the owner instead. No ping or
+      poll reaches a T3 spawner mid-loop, so the too-fiddly look runs only on a blocked report
+      that arrives before the cap. The launch
       cap is the round budget in the brief of the spawner's own launch call, else the profile
       default, and an owner's explicit round limit or a coordinator's shared reservation
       (`t3-dispatch.md`) bounds a raise as the ceiling does.
@@ -914,9 +911,9 @@ hand until a short page).
       the ledger is that report. Report `ready; needs the owner` only once every held finding is
       decided and every other gate holds. Otherwise report blocked, naming a stop, a finding left
       to the owner, the child's own blocker, or a call no child was sent and what the owner must
-      do to continue it. After a send, the child's own next report is the one that counts. A T3
-      spawner sends no
-      `finish:` clearance or `approval:` hint: merge authority there stays the owner's.
+      do to continue it. After a send on a ready report, the child's own next report is the one
+      that counts; a blocked report's own blocker is still reported, with the call. A T3 spawner
+      sends no `finish:` clearance or `approval:` hint: merge authority there stays the owner's.
 
 - **Pushes the cap never blocks.** A **CI fix**, a **restack** a `restack:` request asks for (rebase
   onto a new base; START Step 8's *Restack on request*), and a merge of the base that clears a
