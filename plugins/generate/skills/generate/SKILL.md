@@ -200,10 +200,10 @@ For a type that has no reservoir yet:
    empty `## Reservoir`, and an empty `## Cold storage` section. If the frame you
    were given spells out a complete entry layout, the tagging format is that
    layout. Otherwise write out the default [entry layout](#an-entrys-layout) for
-   this type in a fenced code block: its tag syntax on the title and tag line, and
-   as labeled note items, placed as that section says, the per-type anchor and a
-   value for any axis when the tag syntax leaves them out, or one
-   `*<Label>:* <note>` placeholder if there are none yet. Below that block, say in
+   this type in a fenced code block, with its tag syntax on the title and tag line.
+   For each axis the tag syntax leaves out, and for any per-type anchor it leaves
+   out, add a labeled note placeholder where that section puts notes. If it leaves
+   nothing out, add one `*<Label>:* <note>` placeholder. Below that block, say in
    a sentence that anything beyond the body goes in a labeled note, and long
    supporting material in a companion file that a note links to. Write the block
    with placeholders only, never a sample title, gist or note: every pass reads the
