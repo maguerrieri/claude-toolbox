@@ -98,7 +98,7 @@ including a frame that gives only tag syntax, every entry takes this default:
 ```
 
 - **The title and tag line** comes first. The frame's tag syntax replaces
-  `[<axis-values>]` whole, never nested inside its brackets.
+  `[<axis-values>]` whole, brackets included, inside the backticks.
 - **The body** follows a blank line, indented two spaces: the gist opens the
   paragraph and the expansion continues it.
 - **Notes**, when the entry has any, follow another blank line as an indented list,
@@ -197,10 +197,12 @@ For a type that has no reservoir yet:
    (a coordinate in a separate model the items attach to) if it has one.
 3. Scaffold `docs/generation/<type>.md`: the frame table, the tagging format, an
    empty `## Reservoir`, and an empty `## Cold storage` section. Write the tagging
-   format out in the file as the default [entry layout](#an-entrys-layout) filled
-   in for this type, not as a link to this skill: its tag syntax on the title and
-   tag line, the per-type anchor and any other notes the type needs as labeled note
-   items (one sample item if it needs none yet), and a sentence saying that
+   format out in the file as the default [entry layout](#an-entrys-layout), not as
+   a link to this skill, and in placeholders only, never a sample title, gist or
+   note (every pass reads the frame, and an example in it seeds them all): its tag
+   syntax on the title and tag line, the per-type anchor and any other notes the
+   type needs as labeled note items (one `*<Label>:* <note>` placeholder if it
+   needs none yet), and a sentence saying that
    anything beyond the body goes in a labeled note and long supporting material in
    a companion file.
 4. **Stop there** — `frame` scaffolds; it does not generate. Run `generate` next.
