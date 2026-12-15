@@ -85,8 +85,9 @@ against a missing frame; that's how you get samey output.
 
 A frame's **tag syntax** says what goes on an entry's tag line (its axis-values, and
 any per-type anchor it puts there). An **entry layout** says how an entry's parts sit
-on the page. A frame that spells out a complete entry layout keeps it. Otherwise,
-including a frame that gives only tag syntax, every entry takes this default:
+on the page. A frame that spells out a complete entry layout (where the body and
+notes go, not only the tag line) keeps it. Otherwise, including a frame that gives
+only tag syntax, every entry takes this default:
 
 ```markdown
 - **<Title>** — `[<axis-values>]`
@@ -200,11 +201,12 @@ For a type that has no reservoir yet:
    empty `## Reservoir`, and an empty `## Cold storage` section. If the frame you
    were given spells out a complete entry layout, the tagging format is that
    layout. Otherwise write out the default [entry layout](#an-entrys-layout) for
-   this type in a fenced code block, with its tag syntax on the title and tag line.
+   this type in a fenced code block, with its tag syntax on the title and tag line
+   (with no tag syntax given, every axis-value in brackets, `[<a> × <b> × …]`).
    For each axis the tag syntax leaves out, and for any per-type anchor it leaves
-   out, add a labeled note placeholder where that section puts notes. If it leaves
-   nothing out, add one `*<Label>:* <note>` placeholder. Below that block, say in
-   a sentence that anything beyond the body goes in a labeled note, and long
+   out, add an indented `- *<Label>:* <note>` placeholder in the notes list, below
+   the body. If it leaves nothing out, add one such placeholder. Below that block,
+   say in a sentence that anything beyond the body goes in a labeled note, and long
    supporting material in a companion file that a note links to. Write the block
    with placeholders only, never a sample title, gist or note: every pass reads the
    frame, and an example in it seeds them all.
@@ -253,8 +255,8 @@ own (e.g. to wire an ADR/RFC skill or a tracker):
   `slot`. `type` is the **current reservoir's content type**, passed as calling
   context — use it to label the record (e.g. "promoted from the `<type>`
   reservoir"). Seed the artifact with `rivals` (the competing items, verbatim with
-  their tags) as its starting options. Return a reference (an issue URL, a file
-  path, an ADR number, or "(surfaced to the human)").
+  their tags and labeled notes) as its starting options. Return a reference (an
+  issue URL, a file path, an ADR number, or "(surfaced to the human)").
 - **`BACKLINK(ref)`** — how to note, back in the **current `type`'s** reservoir
   cold storage, that these items promoted to `<ref>` so the trail persists.
 
