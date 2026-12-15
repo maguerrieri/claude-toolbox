@@ -253,17 +253,20 @@ For example, for a project like Sonder, the owner can ask the planner:
 > from there to this planner. Stop before merge.
 
 The coordinator verifies its own instructions and both reporting edges.
-If the host needs a direct request there, confirm just that operation
-in that thread. A new tracker child never expands this mandate.
+It launches each approved unit on that request, which it reads itself in
+the planner thread (`t3-dispatch.md`, *Child launch request*), and asks
+in its own thread only when the request is missing, narrowed or in
+conflict. A new tracker child never expands this mandate.
 
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
 require a user request for a new thread and exclude “subagent”,
 “delegate” and “parallel”. The launch schema exposes a request ID,
 workspace strategy and origin metadata. None proves consent. Neither
 a standing planner initialization grant for unknown future threads nor
-cross-thread mandate recognition is established. Until the host documents
-or exposes verifiable scoped consent, require an explicit request per
-new unit. Steering and resuming unfinished work in the same thread are
+cross-thread mandate recognition is established. So the workflow
+doesn't wait for the host to accept one: since #559 the coordinator and
+each child verify the owner's own request in host history themselves,
+and no host check is claimed. Steering and resuming unfinished work in the same thread are
 workflow defaults under an orchestration grant where the host permits.
 A launch-only grant excludes both. Interruption remains separate.
 

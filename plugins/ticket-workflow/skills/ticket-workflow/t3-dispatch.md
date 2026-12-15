@@ -91,10 +91,11 @@ authorized unit. Preserve earlier IDs and dependencies.
 A planner with **check epic** may launch one independent coordinator for
 one resolved epic. Require the owner's explicit new coordinator thread
 request, reporting permission and exact remit. Independently record any
-owner mandate addressed to that coordinator to file named children,
-launch separate supervised issue threads for specified units, orchestrate
-them and receive reports. These are separate permissions. A coordinator
-launch alone grants none. No nested epic, cross-project work, unattended
+owner mandate addressed to that coordinator to file named children
+and orchestrate them. These are separate permissions, and a coordinator
+launch alone grants none. Launching approved units as separate supervised
+issue threads and receiving their reports follow *Child launch request*.
+No nested epic, cross-project work, unattended
 EPIC, FINISH, close, deployment or merge. Reject conflicting flags.
 
 Before launch and on receipt or recovery, verify both ends through the
@@ -105,12 +106,43 @@ project, provider, modes, workspace, launch arguments, result and private
 binding. Require the coordinator to verify its own mandate from that
 history. A forwarded brief or planner grant alone never suffices.
 For every child repeat this check and independently bind coordinator
-to implementer, including the owner instruction naming that unit, its
-resolved ID and endpoint. The implementer verifies both edges. Use an owner mandate in the planner thread for child launch only
-when the live host explicitly accepts that cross-thread request.
-Otherwise require the owner's explicit request in the coordinator
-thread for the named unit before launch. Verify that local request
-against the planner's original epic scope on both ends. Never assume transferable consent.
+to implementer, including the request relied on under *Child launch
+request*, the unit's resolved ID and endpoint. The implementer verifies
+both edges.
+
+**Child launch request.** Whoever checks a child launch (the coordinator
+before it, the child on receipt and recovery) reads both threads itself,
+orders the items about this unit by authoritative host timestamps and
+uses the first matching row. A launch request is an item the host
+attributes to the owner: **planner**, the owner's own request for this
+coordinator in the planner thread that launched it, made before that
+launch and carried out under this section, or **local**, the owner's
+explicit request in the coordinator thread to launch an approved unit.
+The planner request covers every approved unit and a local one the unit
+it names, each to review delivery with the child's reports to the
+coordinator. **narrowed** means the latest item, from the
+owner or relayed by anyone, withholds this unit's launch or its reports
+or withdraws the request. A restriction inside a request is that
+request's own item. A limit to local delivery narrows only the endpoint.
+**conflict** means the order of the latest items cannot be proved or
+they contradict each other.
+
+| Child launch request | Result |
+| --- | --- |
+| conflict | ask |
+| narrowed | hold |
+| local | launch |
+| planner | launch |
+| | ask |
+
+**Ask** requests the owner's word once in the coordinator thread, naming
+the unit. **Hold** launches nothing for that unit until a later owner
+request to launch it, and says so in the next report. A forwarded brief,
+the planner's words or launch arguments, a peer message or a summary is
+never the owner's item, and the planner's own permission never stands
+in for the owner's. The coordinator names the item relied on in its
+private launch report for the unit. Never assume transferable consent
+beyond this.
 
 **Check epic scope** is the read-only coordinate operation. Require
 the verified epic binding, current mandate and matching epic ID.
@@ -269,7 +301,8 @@ requires separate stop permission and the verified active run. Use the
 backend's Inspect, steer and recover and Attempt rules. Never replace,
 reset, broaden access or perform destructive actions on this authority.
 **Fresh** means only a new thread can satisfy the request. **Explicit**
-requires a host-valid owner request for this separate thread. Ask once
+requires the owner's own request for this separate thread, for a
+coordinator's child a launch under *Child launch request*. Ask once
 for that missing permission. Never rely on a standing grant alone.
 
 “Do the fixes, continue the review loop” for known findings on an existing

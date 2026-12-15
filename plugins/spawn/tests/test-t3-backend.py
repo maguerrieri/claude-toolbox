@@ -346,6 +346,15 @@ class Independent(unittest.TestCase):
             self.assertEqual(authorize(dict(source="user", role=role, independent=independent,
                                             operation="check epic")), "refused")
 
+    def test_coordinator_child_request(self):
+        flat = " ".join(section(DOC, "Independent threads").split())
+        self.assertIn("a launch under ticket-workflow's t3-dispatch.md *Child launch request* "
+                      "also counts as a user request in both launch tables", flat)
+        self.assertIn("A planner's permission cannot supply a coordinator's", flat)
+        for stale in ("explicitly accepts", "under the live host rules",
+                      "cannot verify an original request across threads"):
+            self.assertNotIn(stale, flat)
+
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
                                 ("dependent remote", "local base"),
