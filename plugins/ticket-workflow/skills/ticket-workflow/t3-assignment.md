@@ -160,8 +160,10 @@ as of its own launch. A later item that withholds this unit's launch or
 withdraws the request stops the child's work. Any other later narrowing
 stops only the effects it withholds: a limit to local delivery makes
 local the delivery that operation selection and START use from then on,
-and withheld reports end its reports. The launch record keeps its
-original delivery and reporting, which recovery still matches.
+and withheld reports end its reports. A child that already has a PR
+pushes nothing more to it and releases the watch it owns before its
+local hand-back. The launch record keeps its original delivery and
+reporting, which recovery still matches.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |

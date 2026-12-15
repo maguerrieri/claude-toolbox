@@ -260,17 +260,22 @@ class Assignment(unittest.TestCase):
                        # mandate-wide items and express restrictions inside a request,
                        # and silence restricts nothing.
                        "later than the latest launch request", "about all units",
+                       "withholds this unit's launch or its reports or withdraws the request",
+                       "withholds a unit's launch or reports counts as later than it",
                        "counts as later than it", "Silence about child launches restricts nothing",
                        # A later owner item settles an earlier ambiguity, and a later
                        # local request keeps an earlier local-delivery limit.
-                       "settles is no conflict", "unless that request expressly raises the delivery"):
+                       "provably later launch request or owner narrowing settles is no conflict",
+                       "until a later launch request for it",
+                       "unless that request expressly raises the delivery"):
             self.assertIn(phrase, rule)
         child = " ".join(self.doc.split()).split("The child evaluates", 1)[1].split("| Origin role", 1)[0]
         for phrase in ("as of its own launch",
                        "withholds this unit's launch or withdraws the request stops the child's work",
                        "stops only the effects it withholds",
                        "makes local the delivery that operation selection and START use",
-                       "withheld reports end its reports", "which recovery still matches"):
+                       "withheld reports end its reports", "releases the watch it owns",
+                       "which recovery still matches"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
@@ -278,6 +283,11 @@ class Assignment(unittest.TestCase):
                        "withholds that unit's reports",
                        "the user authorization is the item t3-dispatch.md's *Child launch request* relies on"):
             self.assertIn(phrase, reports)
+        # The call sites that would otherwise demand a separate per-unit permission.
+        dispatch, doc = " ".join(self.dispatch.split()), " ".join(self.doc.split())
+        self.assertIn("issue threads and receiving their reports follow *Child launch request*", dispatch)
+        self.assertIn("and delivery, or for a coordinator's child a launch under "
+                      "t3-dispatch.md's *Child launch request*", doc)
         explicit = " ".join(self.dispatch.split("**Explicit**", 1)[1].split("Ask once", 1)[0].split())
         self.assertIn("*Child launch request*", explicit)
         # The rule no longer waits on a host acceptance that never comes.

@@ -351,6 +351,11 @@ class Independent(unittest.TestCase):
         self.assertIn("a launch under ticket-workflow's t3-dispatch.md *Child launch request* "
                       "also counts as a user request in both launch tables", flat)
         self.assertIn("A planner's permission cannot supply a coordinator's", flat)
+        whole = " ".join(DOC.split())
+        for clause in ("issue edge a launch under t3-dispatch.md's *Child launch request* is",
+                       "(for a coordinator's child, the endpoint *Child launch request* supplies)",
+                       "reporting permission (for a coordinator's child, a launch under *Child launch request*)"):
+            self.assertIn(clause, whole)
         for stale in ("explicitly accepts", "under the live host rules",
                       "cannot verify an original request across threads",
                       "Otherwise require a local request in the coordinator thread"):

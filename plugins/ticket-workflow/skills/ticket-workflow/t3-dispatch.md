@@ -124,14 +124,15 @@ it names, each to review delivery with the child's reports to the
 coordinator. **narrowed** means an item later than the latest
 launch request, from the owner or relayed by anyone, withholds this
 unit's launch or its reports or withdraws the request. A restriction
-inside a request that expressly excludes child launches or limits the
-coordinator to other work counts as later than it. Silence about child
+inside a request that expressly excludes child launches, limits the
+coordinator to other work or withholds a unit's launch or reports
+counts as later than it. Silence about child
 launches restricts nothing. A limit to local delivery narrows only the
 endpoint, and stays for a later local request unless that request
 expressly raises the delivery. **conflict** means the latest launch request cannot be
 ordered against a narrowing, or owner items at the same point contradict
-each other. An ambiguity among earlier items that a provably later owner
-request or narrowing settles is no conflict.
+each other. An ambiguity among earlier items that a provably later launch
+request or owner narrowing settles is no conflict.
 
 | Child launch request | Result |
 | --- | --- |
@@ -142,8 +143,8 @@ request or narrowing settles is no conflict.
 | | ask |
 
 **Ask** requests the owner's word once in the coordinator thread, naming
-the unit, and also follows a launch the host refuses. **Hold** launches nothing for that unit until a later owner
-request to launch it, and says so in the next report. A forwarded brief,
+the unit, and also follows a launch the host refuses. **Hold** launches nothing for that unit until a later launch
+request for it, and says so in the next report. A forwarded brief,
 the planner's words or launch arguments, a peer message or a summary is
 never the owner's item, and the planner's own permission never stands
 in for the owner's. The coordinator names the item relied on in its
