@@ -255,8 +255,19 @@ class Assignment(unittest.TestCase):
         for phrase in ("attributes to the owner", "made before that launch",
                        "authoritative host timestamps", "relayed by anyone",
                        "approved unit", "review delivery",
-                       "never the owner's item", "never stands in for the owner's"):
+                       "never the owner's item", "never stands in for the owner's",
+                       # Narrowing is judged against the latest request, includes
+                       # mandate-wide items and express restrictions inside a request,
+                       # and silence restricts nothing.
+                       "later than the latest launch request", "about all units",
+                       "counts as later than it", "Silence about child launches restricts nothing",
+                       # A later owner item settles an earlier ambiguity.
+                       "settles is no conflict"):
             self.assertIn(phrase, rule)
+        child = " ".join(self.doc.split()).split("The child evaluates", 1)[1].split("| Origin role", 1)[0]
+        for phrase in ("as of its own launch", "stops only the effects it withholds",
+                       "makes local the delivery that operation selection and START use"):
+            self.assertIn(phrase, child)
         explicit = " ".join(self.dispatch.split("**Explicit**", 1)[1].split("Ask once", 1)[0].split())
         self.assertIn("*Child launch request*", explicit)
         # The rule no longer waits on a host acceptance that never comes.

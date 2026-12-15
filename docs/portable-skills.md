@@ -257,7 +257,9 @@ It launches each approved unit on that request, which it reads itself in
 the planner thread (`t3-dispatch.md`, *Child launch request*). It asks in
 its own thread when the request is missing or in conflict, and holds a
 unit the owner narrowed, saying so in its next report. A new tracker
-child never expands this mandate.
+child never expands this mandate. Launching on that request needs
+ticket-workflow 0.81.0 and spawn 0.21.0 or later; earlier versions ask
+the owner again for each unit.
 
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
 require a user request for a new thread and exclude “subagent”,

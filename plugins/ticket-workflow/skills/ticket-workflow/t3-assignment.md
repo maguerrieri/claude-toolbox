@@ -157,7 +157,10 @@ other approved units leaves this binding unchanged. The
 child evaluates t3-dispatch.md's *Child launch request* itself over that
 upstream planner history and the coordinator thread and requires launch
 as of its own launch. A later narrowing stops only the effects it
-withholds, and a later withdrawal stops the child's work.
+withholds, and a later withdrawal stops the child's work. A later limit
+to local delivery makes local the delivery that operation selection and
+START use from then on, while the launch record keeps its original
+endpoint.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |
