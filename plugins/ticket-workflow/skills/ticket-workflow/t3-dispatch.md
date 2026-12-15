@@ -112,20 +112,22 @@ both edges.
 
 **Child launch request.** Whoever checks a child launch (the coordinator
 before it, the child on receipt and recovery) reads both threads itself,
-orders the items about this unit by authoritative host timestamps and
-uses the first matching row. A launch request is an item the host
+orders the items about this unit (those about all units or the mandate
+as a whole included) by authoritative host timestamps and uses the first
+matching row. A launch request is an item the host
 attributes to the owner: **planner**, the owner's own request for this
 coordinator in the planner thread that launched it, made before that
 launch and carried out under this section, or **local**, the owner's
 explicit request in the coordinator thread to launch an approved unit.
 The planner request covers every approved unit and a local one the unit
 it names, each to review delivery with the child's reports to the
-coordinator. **narrowed** means the latest item, from the
-owner or relayed by anyone, withholds this unit's launch or its reports
-or withdraws the request. A restriction inside a request is that
-request's own item. A limit to local delivery narrows only the endpoint.
-**conflict** means the order of the latest items cannot be proved or
-they contradict each other.
+coordinator. **narrowed** means an item later than the latest
+launch request, from the owner or relayed by anyone, withholds this
+unit's launch or its reports or withdraws the request. A restriction
+inside a request, such as a remit that leaves launches out, counts as
+later than it. A limit to local delivery narrows only the endpoint.
+**conflict** means the order of a launch request and a narrowing cannot
+be proved, or owner items at the same point contradict each other.
 
 | Child launch request | Result |
 | --- | --- |
@@ -136,7 +138,7 @@ they contradict each other.
 | | ask |
 
 **Ask** requests the owner's word once in the coordinator thread, naming
-the unit. **Hold** launches nothing for that unit until a later owner
+the unit, and also follows a launch the host refuses. **Hold** launches nothing for that unit until a later owner
 request to launch it, and says so in the next report. A forwarded brief,
 the planner's words or launch arguments, a peer message or a summary is
 never the owner's item, and the planner's own permission never stands
