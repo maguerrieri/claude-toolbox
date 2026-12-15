@@ -103,7 +103,9 @@ linked_child >"$S/issue-42.after.json"
 linked_child | jq -cs . >"$S/list.after.json"
 record '0|1' 'a null parent links too' "$(link)"
 reset
-record '6|0' '--check: no parent key and an empty list is absent' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
+issue 7 7001 '.parent_issue_url = null' >"$S/issue-7.json"
+issue 42 "$big" '.parent_issue_url = null' >"$S/issue-42.json"
+record '6|0' '--check: null parents and an empty list are absent' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
 
 # Already linked: no write, but the list is still read.
 reset
