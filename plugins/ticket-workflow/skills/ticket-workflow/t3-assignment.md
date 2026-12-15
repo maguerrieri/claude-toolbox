@@ -24,10 +24,11 @@ operation. For `/role`, return the inspection and stop before doing work.
      result, and the
      origin's verified launch-independent or launch-coordinator check.
      For epic work apply S/t3-dispatch.md to both edges, including
-     each separate owner mandate. Record epic-coordinator for the
+     each owner mandate it requires. Record epic-coordinator for the
      verified coordinator only. Its endpoint is coordination. Require the owner to have
      named the separate thread, repository, issue, allowed work, reporting
-     and delivery. Match this thread's actual project, provider, workspace,
+     and delivery, or for a coordinator's child a launch under
+     t3-dispatch.md's *Child launch request*. Match this thread's actual project, provider, workspace,
      branch and limits to that launch before work and on each recovery.
      Missing evidence stops work. This is foreground, with no task parent.
      Record a planner for planning, or an
@@ -153,9 +154,9 @@ project and epic, and the coordinator as this child's immediate origin.
 Bind **mappedIssue** to the approved unit's single verified issue ID.
 On recovery require unitMap[unit] == mappedIssue == issue. Appending
 other approved units leaves this binding unchanged. The
-child may verify an explicit request in that upstream planner history
-only when the host accepts it for this actor and unit under t3-dispatch.md.
-Otherwise verify the owner's local request in the coordinator thread.
+child evaluates t3-dispatch.md's *Child launch request* itself over that
+upstream planner history and the coordinator thread and requires launch.
+On recovery it stops before any effect a later narrowing withholds.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |
@@ -294,7 +295,8 @@ For orchestration read S/t3-dispatch.md whole. Its separate checks are
 mandatory for file, check epic, check correction and check epic scope.
 A coordinator requires its verified epic binding even for inspection. For a coordinator
 apply independent launch checks with coordinator as immediate origin
-and the original owner mandate to this actor for each child. The same
+and, for each child, the owner's request under t3-dispatch.md's
+*Child launch request*. The same
 limits apply to receipt, follow-up and recovery.
 
 Use the first matching operation row. **verified** requires all checks

@@ -234,6 +234,40 @@ class Assignment(unittest.TestCase):
             self.assertIn(trigger, folded)
         self.assertIn("T3 planner or epic coordinator", folded)
 
+    def test_child_launch_request(self):
+        """A coordinator's child launches on the owner's verified request, never a relay."""
+        def route(facts):
+            return next(result for required, result in self.rows("Child launch request", self.dispatch)
+                        if set(required.split()) <= set(facts.split()))
+
+        for facts, result in [("planner", "launch"), ("local", "launch"),
+                              ("planner local", "launch"),
+                              # A later narrowing, the owner's or relayed, beats either request.
+                              ("planner narrowed", "hold"), ("local narrowed", "hold"),
+                              ("planner local narrowed", "hold"), ("narrowed", "hold"),
+                              # Unprovable order or contradictory owner items ask once.
+                              ("conflict planner", "ask"), ("conflict local narrowed", "ask"),
+                              # A brief, planner text, launch argument or peer message is no request.
+                              ("", "ask")]:
+            self.assertEqual(route(facts), result, facts)
+        rule = " ".join(self.dispatch.split("**Child launch request.**", 1)[1]
+                        .split("**Check epic scope**", 1)[0].split())
+        for phrase in ("attributes to the owner", "made before that launch",
+                       "authoritative host timestamps", "relayed by anyone",
+                       "approved unit", "review delivery",
+                       "never the owner's item", "never stands in for the owner's"):
+            self.assertIn(phrase, rule)
+        explicit = " ".join(self.dispatch.split("**Explicit**", 1)[1].split("Ask once", 1)[0].split())
+        self.assertIn("*Child launch request*", explicit)
+        # The rule no longer waits on a host acceptance that never comes.
+        for text in (self.dispatch, self.doc, self.backend):
+            flat = " ".join(text.split())
+            for stale in ("explicitly accepts", "host accepts it", "host-valid",
+                          "cannot verify an original request across threads"):
+                self.assertNotIn(stale, flat)
+        for text in (self.doc, self.backend):
+            self.assertIn("*Child launch request*", text)
+
     def test_orchestration(self):
         epic = dict(self.plan, role="epic-coordinator", epic=7, units="42 43",
                     origin="planner", mandate="owner", launchRecord="launch",
