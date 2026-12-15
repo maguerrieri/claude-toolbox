@@ -157,13 +157,15 @@ other approved units leaves this binding unchanged. The
 child evaluates t3-dispatch.md's *Child launch request* itself over that
 upstream planner history and the coordinator thread and requires launch
 as of its own launch. A later item that withholds this unit's launch or
-withdraws the request stops the child's work. Any other later narrowing
-stops only the effects it withholds: a limit to local delivery makes
-local the delivery that operation selection and START use from then on,
-and withheld reports end its reports. A child that already has a PR
-pushes nothing more to it and releases the watch it owns before its
-local hand-back. The launch record keeps its original delivery and
-reporting, which recovery still matches.
+withdraws the request stops the child's work, after it releases any PR
+watch it owns. Any other later narrowing
+stops only the effects it withholds: withheld reports end its reports,
+and a limit to local delivery makes local the delivery that operation
+selection and START use from then on. Under that limit a child that
+already has a PR pushes nothing more to it, releases the watch it owns
+and reports **blocked** on that PR as it stands (t3-return.md). The
+launch record keeps its original delivery and reporting, which recovery
+still matches.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |

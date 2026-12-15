@@ -432,7 +432,8 @@ conflicts or attempts without intent are **uncertain**.
 **Record** means a verified, current saved disposition, including one
 recovered after interruption. Require current reporting authority for
 the unit: the coordinator's verified upward reporting mandate covers each
-approved unit unless a later item withholds that unit's reports.
+approved unit unless it excludes that unit or a later item withholds
+that unit's reports.
 Reverify both bindings, membership and outcome before either send
 route. For **local**, surface missing permission or evidence without
 sending. For **report**, compose the coordinator's own child outcome
