@@ -60,9 +60,9 @@ unset PR_NOTIFIER_AGY_TURN
 url=https://api.github.com/repos/example/test
 big=9007199254740993
 
-issue() { # issue <number> <id> [jq edits]: one issue object
+issue() { # issue <number> <id> [jq edits]: one issue object, as GitHub sends one with no parent (no parent_issue_url key)
 	jq -cn --arg url "$url" --argjson n "$1" --argjson id "$2" \
-		"{repository_url: \$url, number: \$n, id: \$id, state: \"open\", parent_issue_url: null} | ${3:-.}"
+		"{repository_url: \$url, number: \$n, id: \$id, state: \"open\"} | ${3:-.}"
 }
 
 reset() { # a fresh fixture: open epic #7 (id 7001), open child #42 (id $big), no parent, empty list
@@ -93,6 +93,17 @@ record '0|1' 'links and reads back' "$(link)"
 record "api --hostname github.com --method POST repos/example/test/issues/7/sub_issues -F sub_issue_id=$big -F replace_parent=false" \
 	'the POST sends the database id, never replace_parent' "$(grep -- '--method POST' "$S/calls")"
 record '0' 'every call names the host' "$(grep -vc -- '--hostname github.com' "$S/calls")"
+
+# GitHub leaves parent_issue_url out of an issue with no parent (the fixture's
+# shape, #575). An explicit null reads the same.
+reset
+issue 7 7001 '.parent_issue_url = null' >"$S/issue-7.json"
+issue 42 "$big" '.parent_issue_url = null' >"$S/issue-42.json"
+linked_child >"$S/issue-42.after.json"
+linked_child | jq -cs . >"$S/list.after.json"
+record '0|1' 'a null parent links too' "$(link)"
+reset
+record '6|0' '--check: no parent key and an empty list is absent' "$(run --check -R github.com/example/test 7 7001 42 "$big")"
 
 # Already linked: no write, but the list is still read.
 reset
@@ -128,7 +139,6 @@ check_both 'a string id' '.id |= tostring'
 check_both 'no id' 'del(.id)'
 check_both 'no repository_url' 'del(.repository_url)'
 check_both 'a non-string parent' '.parent_issue_url = 7'
-check_both 'no parent_issue_url key' 'del(.parent_issue_url)'
 check_both 'an array, not an issue' '[.]'
 
 # Database ids compare as strings: one off, either way, at 2^53.

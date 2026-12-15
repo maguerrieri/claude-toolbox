@@ -569,6 +569,13 @@ is set (exit 5). Its tests: `bash
 plugins/ticket-workflow/tests/test-link-sub-issue.sh`, which also run the
 invocation the tracker shows.
 
+GitHub's `GET …/issues/<n>` carries `parent_issue_url` only for an issue that
+has a parent: one with none has no such key, not a null. The script's first
+release (0.81.0) required the key and so refused every parentless issue, and
+its tests passed because their stub sent a null GitHub never sends (#575,
+found by #547's live run). Stub an API's answer from a real response, and
+run a script that writes to GitHub against GitHub once before it ships.
+
 ## Waits on a PR: `scripts/pr-wait.sh`, parked or in-turn
 
 A skill step that waits on a PR (its CI, a review bot's review, GitHub's

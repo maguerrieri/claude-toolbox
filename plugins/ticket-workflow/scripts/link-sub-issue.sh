@@ -13,8 +13,9 @@
 #
 # Before it writes, it reads both issues and stops unless each one is in the
 # named repository, has the number and id given, is open and is no pull
-# request, and the two differ. The child's `parent_issue_url` must be present:
-# null means no parent, the epic means already linked (nothing is written),
+# request, and the two differ. GitHub leaves an issue's `parent_issue_url` out
+# when it has no parent, so a missing key or null means no parent; the epic
+# means already linked (nothing is written),
 # and anything else is a conflicting parent, which it never replaces. Every
 # page of the epic's sub-issues (gh-rest-list.sh) must agree with the
 # child's parent: list it exactly once when the parent is the epic, and not
@@ -141,10 +142,10 @@ trap 'rm -rf "$tmp"' EXIT
 	die "$fail" "this jq rounds large numbers, so database ids can't be compared; use jq 1.7 or later"
 
 # read_issue <number> <id>: fetches the issue and prints its parent: "none"
-# for null, "epic" for <epic>, "child" for <child>, "other" for any other
-# issue. Returns 1, with the reason on stderr, when the read fails or a
-# check does, including a parent_issue_url that is missing or isn't an
-# issue's API URL.
+# for a missing or null parent_issue_url, "epic" for <epic>, "child" for
+# <child>, "other" for any other issue. Returns 1, with the reason on stderr,
+# when the read fails or a check does, including a parent_issue_url that
+# isn't an issue's API URL.
 read_issue() {
 	"$gh_bin" api --hostname "$host" "repos/$owner/$repo/issues/$1" </dev/null >"$tmp/issue" 2>"$tmp/err" || {
 		echo "$me: reading issue #$1 failed: $(head -n 1 "$tmp/err")" >&2
@@ -159,7 +160,6 @@ read_issue() {
 			elif (.id | type) != "number" or (.id | tostring) != $id then "bad its database id differs"
 			elif .state != "open" then "bad it isn'"'"'t open"
 			elif (has("pull_request") and .pull_request != null) then "bad it is a pull request"
-			elif has("parent_issue_url") | not then "bad the read has no parent_issue_url"
 			elif .parent_issue_url == null then "none"
 			elif (.parent_issue_url | type) != "string" or
 				(.parent_issue_url | test("\\Ahttps://[^/[:space:][:cntrl:]]+(/api/v3)?/repos/[^/[:space:][:cntrl:]]+/[^/[:space:][:cntrl:]]+/issues/[1-9][0-9]*\\z") | not)
