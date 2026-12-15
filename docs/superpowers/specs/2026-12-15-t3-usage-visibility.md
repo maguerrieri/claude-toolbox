@@ -21,8 +21,9 @@ Fresh figures do exist, without reading any credential:
   and logs it per thread. Any session can also get one by making a model call.
 - **Codex:** each turn's `token_count` event carries `rate_limits`. Codex writes them to
   its own session files, and T3 logs them as `rateLimits`.
-- **Antigravity:** `agy usage` exists ("Show account quota usage", with `--json`). It was
-  not run here (*Open*, below). T3's logs carry no quota data for Antigravity threads.
+- **Antigravity:** `agy usage --json` returns each quota bucket's remaining fraction and
+  reset time, with no model call and no conversation. T3's logs carry no quota data for
+  Antigravity threads.
 - **T3:** it holds the Claude and Codex figures already, in its provider event logs, but
   exposes none of them through its tools.
 
@@ -38,7 +39,7 @@ until it does, build nothing that parses T3's internal logs.
 | The copy held only `seven_day`, no `five_hour` | Confirmed and corrected: the missing window is a symptom of stale figures, not a property of the account (below). |
 | The other two roots' files were two and three days old | Confirmed: last written 2026-12-12 and 2026-12-13. Their figures weren't read. |
 | `orchestrator_capabilities` says nothing about limits | Confirmed. It lists provider instances, models, options, runtime modes and features. Thread and run records (`t3_thread_read`) carry no token, cost or limit fields either. |
-| Nothing known for Codex or Antigravity | Corrected for Codex: its figures are on disk. Antigravity has a `usage` command. |
+| Nothing known for Codex or Antigravity | Corrected: Codex's figures are on disk, and `agy usage --json` reports Antigravity's. |
 
 ## Findings
 
@@ -115,9 +116,24 @@ read. Codex has no usage subcommand (`codex --help` lists none).
 
 ### 5. Antigravity
 
-`agy usage [--json]` shows "account quota usage". It wasn't run (*Open*). None of the 202 T3 logs
-that record Antigravity events on this machine mention quota or rate limits, so
-T3 doesn't see Antigravity usage today. `~/.gemini/antigravity-cli/` holds an OAuth token
+`agy usage --json` was run once, with the owner's word. It returned in under a second
+with `num_turns` 0, every token count 0 and an empty `conversation_id`, so it is a quota
+read, not a session. Its shape:
+
+- `.command.data.groups[]`: one per model group, each with a `name` and a `description`
+  listing its models. Two groups came back: Gemini models, and "Claude and GPT models"
+  (Antigravity's own quota for the third-party models it serves, separate from any Claude
+  Code account).
+- `.buckets[]` in each group: `id` (`gemini-weekly`, `gemini-5h`, `3p-weekly`, `3p-5h`),
+  `window` (`weekly` or `5h`), `remaining_fraction` (0 to 1, so it counts down, where
+  Claude's and Codex's figures count usage up) and `reset_time` (ISO 8601, or `null` on a
+  bucket that showed 100% remaining, consistent with a window not yet started).
+- `.response`: the same table as tab-separated text.
+
+The figures are fresh as of the call, since it asks the account rather than a cache, so a
+planner can run it before an Antigravity fan-out at no usage cost. None of the 202 T3 logs
+that record Antigravity events on this machine mention quota or rate limits, so T3 itself
+doesn't see Antigravity usage today. `~/.gemini/antigravity-cli/` holds an OAuth token
 file beside its state, so nothing there is read by hand.
 
 ### 6. Which account a figure belongs to
@@ -140,6 +156,7 @@ file beside its state, so nothing there is read by hand.
 | The `rate_limit_event` of a session it drives | `~/.codex/auth.json` |
 | Its own T3 provider log, `rate_limit_info` fragments only | `~/.gemini/antigravity-cli/antigravity-oauth-token` |
 | `rate_limits` fragments in Codex rollouts | T3's settings (may hold sign-ins); any other thread's log beyond limit fragments |
+| `agy usage --json`, its `.command.data.groups` | |
 
 ## Freshness
 
@@ -171,8 +188,10 @@ owner's choice, as #526 already holds for model tiers.
 2. **Meanwhile, document, don't build.** Correct the owner's *Checking Your Own Usage*
    guidance (in the claude-config repository, not here): the cache's mtime doesn't date its
    figures, and T3 threads never write it. Add a short paragraph to ticket-workflow's
-   planner guidance that headroom on T3 is unknown unless the owner says it, so a planner
-   asks before a large fan-out.
+   planner guidance that Claude headroom on T3 is unknown unless the owner says it, so a
+   planner asks before a large fan-out. The same note can point at the two sources that
+   cost nothing to read today: Codex's latest rollout (as of its last turn), and `agy usage --json` for
+   Antigravity.
 3. **Leave** parsing T3's internal logs: it is undocumented, holds transcripts, and would
    break silently. A small script that makes one cheap call per root
    (`claude -p … --model haiku`) is possible, but it costs usage on every check and only
@@ -187,8 +206,6 @@ owner's choice, as #526 already holds for model tiers.
 
 ## Open
 
-- **Antigravity's figures.** `agy usage --json` would show what it reports. It makes no
-  model call, but it's another provider's account call, so it waits on the owner's word.
 - **`usageScopes.others`** in the Claude event: what its keyed entries measure.
 - **Whether a Claude call with no model turn** can return a `rate_limit_event`, which would
   make the per-root check free.
