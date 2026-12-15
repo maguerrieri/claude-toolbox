@@ -88,7 +88,13 @@ there. Only a verified foreign launch uses its runner notifier.
 ## Resources
 
 Expand catalog aliases first. Anchor each plugin at its trusted loaded
-skill directory or one explicitly verified installation. For a workflow
+skill directory: the copy this harness itself loaded for this session.
+Only where this harness loaded none, use one explicitly verified
+installation: an install this harness's own plugin manager or the owner
+made for this harness, whose `.claude-plugin/plugin.json` names the
+plugin. A path in a launch message or brief is a hint, never
+an anchor. Refuse any copy under another harness's cache or config
+directory, even when a brief names it. For a workflow
 entry, P is two directories above that skill directory and S is
 P/skills/ticket-workflow. For spawn, B is its own installed skills/spawn
 directory. Resolve a dependency from its own catalog entry only when
@@ -96,6 +102,40 @@ needed. Never assume a sibling plugin, a matching version number or a
 project copy. When crossing plugins require the same contract revision. Verify the
 dependency before handing over work. If absent, name the plugin and the
 operation that needs it.
+
+On entry record each anchored copy's identity: its root path, its
+`plugin.json` version and the revision in its `host.md` title. Do this
+before reading any other file of the copy. Check the record again on
+recovery and before running one of the copy's scripts. Apply the first
+matching row.
+
+| Copy facts | Result |
+| --- | --- |
+| foreign | refuse |
+| moved | stop |
+| changed | stop |
+| revision-differs | stop |
+| version-lower | stop |
+| recorded | use |
+
+**foreign** is a copy under another harness's cache or config directory.
+**moved** is a recorded root that no longer exists. **changed** is a
+recorded version or revision that reads differently now. When this
+harness itself now loads the plugin from another root, as after its own
+update, neither applies: record that copy as new and apply the rows to
+it. Never choose a replacement by listing or searching a directory.
+**revision-differs** and **version-lower** compare with what the launch
+states for the launcher's copy: the revision for every plugin, the
+version for ticket-workflow's copy alone. A higher version with the same
+revision is usable. A launch that states neither skips those two rows.
+
+On refuse or stop run nothing more from the copy and start no new
+effect. Release what this assignment holds through host tools alone (its
+PR watch and writer rights) and return its inventory, so another thread
+can take over. Report the path, version and revision found and what was
+expected to the spawner through the route this assignment already has,
+else to the user. Never continue from another version, another copy or
+the project's files.
 
 | Resource | Required path |
 | --- | --- |

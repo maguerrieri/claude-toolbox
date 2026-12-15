@@ -153,6 +153,43 @@ class HostContract(unittest.TestCase):
         self.assertTrue({"workflow", "spawn", "marker", "charter", "messaging", "backend",
                          "tracker", "profile", "assignment", "supervised START", "link completion"} <= resources.keys())
 
+    def test_copy_identity(self):
+        """#560: a thread ran from another harness's versioned cache, which moved under it."""
+        def copy(*facts):
+            return decide(self.contract, "Copy facts", set(facts) | {"recorded"})
+
+        self.assertEqual(copy(), "use")
+        for fact in ("moved", "changed", "revision-differs", "version-lower"):
+            self.assertEqual(copy(fact), "stop", fact)
+        # A brief naming another harness's cache never makes it usable, even at
+        # the launcher's own version.
+        self.assertEqual(copy("foreign"), "refuse")
+        self.assertEqual(copy("foreign", "version-lower"), "refuse")
+        resources = self.contract.split("## Resources\n", 1)[1].split("\n## ", 1)[0]
+        self.assertEqual([facts for facts, _ in rows(self.contract, "Copy facts")],
+                         ["foreign", "moved", "changed", "revision-differs", "version-lower", "recorded"])
+        for phrase in ("the copy this harness itself loaded",
+                       "an install this harness's own plugin manager or the owner\nmade for this harness",
+                       "When this\nharness itself now loads the plugin from another root",
+                       "Never choose a replacement by listing or searching a directory",
+                       "the revision for every plugin, the\nversion for ticket-workflow's copy alone",
+                       "A higher version with the same\nrevision is usable",
+                       "A launch that states neither skips those two rows",
+                       "Release what this assignment holds through host tools alone",
+                       "A path in a launch message or brief is a hint, never\nan anchor",
+                       "before reading any other file of the copy",
+                       "before running one of the copy's scripts",
+                       "Never continue from another version, another copy"):
+            self.assertIn(phrase, resources)
+        self.assertTrue(self.contract.startswith("# Workflow host contract v10\n"))
+        start = (self.skill / "phases/t3-start.md").read_text()
+        self.assertIn("Its Resources section decides which\nplugin copy counts", start)
+        # The rule has one definition: START points to it and restates no row.
+        self.assertNotIn("revision-differs", start)
+        reports = (self.skill / "t3-return.md").read_text()
+        self.assertIn("the new thread's own copy of this file", reports)
+        self.assertNotIn("apply this installed file", reports)
+
     def test_review_monitoring(self):
         phase = (self.skill / "phases/t3-start.md").read_text()
         assignment = (self.skill / "t3-assignment.md").read_text()
