@@ -169,7 +169,7 @@ The status line cache should be treated as stale always, since its age can't be 
 ## What a planner does with it
 
 Before a fan-out of N threads on one account, a planner says the account's windows and
-their ages ("<instance>: 5h 35%, 7d 63%, 2 minutes old") and the window
+their ages (`<instance>: 5h 35%, 7d 63%, 2 minutes old`) and the window
 resets. Above a threshold (say 80% of either window, or a window that would plausibly run
 out before the threads finish) it warns and suggests fewer threads, cheaper models, a later
 start or another account. It never switches provider or account by itself: that stays the
@@ -190,8 +190,8 @@ owner's choice, as #526 already holds for model tiers.
    figures, and T3 threads never write it. Add a short paragraph to ticket-workflow's
    planner guidance that Claude headroom on T3 is unknown unless the owner says it, so a
    planner asks before a large fan-out. The same note can point at the two sources that
-   cost nothing to read today: Codex's latest rollout (as of its last turn), and `agy usage --json` for
-   Antigravity.
+   cost nothing to read today: Codex's latest rollout (as of its last turn), and
+   `agy usage --json` for Antigravity.
 3. **Leave** parsing T3's internal logs: it is undocumented, holds transcripts, and would
    break silently. A small script that makes one cheap call per root
    (`claude -p … --model haiku`) is possible, but it costs usage on every check and only
