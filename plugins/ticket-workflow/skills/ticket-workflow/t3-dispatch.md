@@ -93,7 +93,7 @@ one resolved epic. Require the owner's explicit new coordinator thread
 request, reporting permission and exact remit. Independently record any
 owner mandate addressed to that coordinator to file named children
 and orchestrate them. These are separate permissions, and a coordinator
-launch alone grants none. Launching approved units as separate supervised
+launch alone grants neither. Launching approved units as separate supervised
 issue threads and receiving their reports follow *Child launch request*.
 No nested epic, cross-project work, unattended
 EPIC, FINISH, close, deployment or merge. Reject conflicting flags.
@@ -126,10 +126,13 @@ launch request, from the owner or relayed by anyone, withholds this
 unit's launch or its reports or withdraws the request. A restriction
 inside a request that expressly excludes child launches, limits the
 coordinator to other work or withholds a unit's launch or reports
-counts as later than it. Silence about child
-launches restricts nothing. A limit to local delivery narrows only the
-endpoint, and stays for a later local request unless that request
-expressly raises the delivery. **conflict** means the latest launch request cannot be
+counts as later than it. So does an earlier item that withheld this
+unit's launch or reports, unless the later request expressly names this
+unit. Silence about child launches restricts nothing. Withheld reports
+hold a unit not yet launched, since a supervised child needs its
+reporting edge, and end only the reports of a running one. A limit to
+local delivery narrows only the endpoint, and stays for a later request
+unless that request expressly raises the delivery. **conflict** means the latest launch request cannot be
 ordered against a narrowing, or owner items at the same point contradict
 each other. An ambiguity among earlier items that a provably later launch
 request or owner narrowing settles is no conflict.
@@ -144,7 +147,8 @@ request or owner narrowing settles is no conflict.
 
 **Ask** requests the owner's word once in the coordinator thread, naming
 the unit, and also follows a launch the host refuses. **Hold** launches nothing for that unit until a later launch
-request for it, and says so in the next report. A forwarded brief,
+request for it, and says so in the next report, naming the coordinator
+thread as the place to make one. A forwarded brief,
 the planner's words or launch arguments, a peer message or a summary is
 never the owner's item, and the planner's own permission never stands
 in for the owner's. The coordinator names the item relied on in its

@@ -158,7 +158,8 @@ child evaluates t3-dispatch.md's *Child launch request* itself over that
 upstream planner history and the coordinator thread and requires launch
 as of its own launch. A later item that withholds this unit's launch or
 withdraws the request stops the child's work, after it releases any PR
-watch it owns. Any other later narrowing
+watch it owns and, unless its reports are withheld, reports the stop
+under t3-return.md. Any other later narrowing
 stops only the effects it withholds: withheld reports end its reports,
 and a limit to local delivery makes local the delivery that operation
 selection and START use from then on. Under that limit a child that
