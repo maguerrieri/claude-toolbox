@@ -163,7 +163,8 @@ stops only the effects it withholds: withheld reports end its reports,
 and a limit to local delivery makes local the delivery that operation
 selection and START use from then on. Under that limit a child that
 already has a PR pushes nothing more to it, releases the watch it owns
-and reports **blocked** on that PR as it stands (t3-return.md). The
+and reports that PR under t3-return.md's PR facts, **blocked** while it
+is open. The
 launch record keeps its original delivery and reporting, which recovery
 still matches.
 Missing, stale or conflicting facts refuse the child operation.
