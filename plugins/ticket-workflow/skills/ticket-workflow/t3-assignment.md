@@ -457,7 +457,7 @@ It permits only `link-completion.md` and
 its host operation. No delegate, inspection or local-only route inherits
 this permission. **verified** requires the original foreground assignment
 checks above. Select exactly one route from verified planner receipt or
-owner recovery (**planner**) or the implementer's **deliver** or **land**
+owner recovery (**planner**) or the implementer's **deliver**, **follow** or **land**
 result. Use only the current operation and delivery. **localOnly**,
 **draftOnly** and **inspectOnly** mean the current route is limited to
 that endpoint. Never import facts from past inspections or handoffs.
@@ -468,6 +468,9 @@ Use **assignmentReleased** for assignment release, independent of watch state.
 | --- | --- |
 | conflict | refuse |
 | planner deliver | refuse |
+| planner follow | refuse |
+| deliver follow | refuse |
+| follow land | refuse |
 | planner land | refuse |
 | deliver land | refuse |
 | delegate | refuse |
@@ -480,14 +483,20 @@ Use **assignmentReleased** for assignment release, independent of watch state.
 | optOut | refuse |
 | active verified ownerGrant inScope planner | authorized |
 | active verified ownerGrant inScope deliver | authorized |
+| active verified ownerGrant inScope follow | authorized |
 | active verified ownerGrant inScope land | authorized |
 | | refuse |
 
-For **ownerGrant**, require the owner's own explicit permission to remove
-completed links in trusted local user history. Check this thread or, for
-a planner-launched implementer, the owner's original request in the
-originating planner's trusted history under *Verify the assignment*.
-Planner-authored launch arguments cannot supply permission.
+For **ownerGrant**, require the owner's explicit permission to remove
+completed links in trusted user history here. An independently launched
+implementer may also verify the owner's own request in the trusted
+history of its immediate planner or coordinator under *Verify the assignment*.
+For a coordinator-launched child, verify both launch records and the
+unit-to-issue mapping even when permission is local. Accept an explicit owner grant in the upstream planner history
+only when the host accepts that mandate for this actor and unit
+under `t3-dispatch.md`. Agent-authored launch arguments never supply permission.
+Neither landing permission nor a grant for another thread covers this action.
+
 **inScope** requires the grant to cover the exact repository, subject,
 thread and trigger, including peer-triggered receipt if applicable.
 Check later owner instructions for withdrawal or narrower limits. Never infer permission
