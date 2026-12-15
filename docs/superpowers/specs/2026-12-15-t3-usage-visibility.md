@@ -65,8 +65,9 @@ same root at 10:56 read 63% for that window, and the T3 thread's own events read
 Usage clearly moved in those four days (several T3 threads ran on this account), so the
 payload a session renders is consistent with being the figures from that session's own last
 API response. An idle standalone session keeps rendering every 60 seconds (its
-`refreshInterval`), so the file's modification time looks fresh while its figures are days
-old. **A file's mtime does not show its figures' age.**
+`refreshInterval`), so the file's modification time looks fresh while its figures went
+unchanged for days, consistent with their being days old. **A file's mtime does not show
+its figures' age.**
 
 `five_hour.tsv` last recorded 0% at 2026-12-11 22:49, with `resets_at` 22:50, and no render
 since has carried a 5-hour window. That is consistent with the payload dropping a window
@@ -96,10 +97,11 @@ whoever drives the session, here T3.
 **In T3's provider logs.** T3 writes every provider event, this one included, to
 `~/.t3/userdata/logs/provider/events.<thread>.log`, one log per thread, each line carrying
 the provider instance ID (`claudeAgent_<instance>`). This thread's log had 16 such events
-after a few minutes, the newest a few seconds old, and 19 by the end of the review step. A thread can read its own log, but the
-format is T3's internal one, undocumented and free to change, and the logs hold whole
-transcripts. A reader must extract only the `rate_limit_info` fragment, and must not read
-another thread's log for anything else.
+after a few minutes, the newest a few seconds old, and 19 by the end of the review step.
+A thread can read its own log, but the format is T3's internal one, undocumented and free
+to change, and the logs hold whole transcripts. A reader must extract only the
+`rate_limit_info` fragment with its event's timestamp and instance ID, and must not open
+another thread's log at all, a child's included.
 
 **By making a call.** `claude -p --model haiku --tools "" --output-format stream-json
 --verbose "ok"` from a scratch directory, with `CLAUDE_CONFIG_DIR` set to the root in
@@ -151,18 +153,20 @@ file beside its state, so nothing there is read by hand.
 
 ### 6. Which account a figure belongs to
 
-- A Claude thread's own account is its `$CLAUDE_CONFIG_DIR`, and its own events name its
-  provider instance. Reading another root's cache or making a call on another root reads
+- A Claude thread's own account is the one its `$CLAUDE_CONFIG_DIR` is signed in to, and
+  its own events name its provider instance. Reading another root's cache or making a call on another root reads
   that root's account, which is only right when the child will run on it.
 - A planner choosing a child's provider instance knows the instance ID
   (`orchestrator_capabilities`), not the config root behind it. T3's settings map the two,
   but that file may hold sign-ins and isn't read. So today a planner can't map an instance
   to a root without the owner telling it, or T3 exposing it.
-- The same holds for Codex's session files and `agy usage`: each describes whichever
-  account the local CLI was signed in to when it wrote or fetched the figure. Use one for a
-  T3 instance only when the owner has said that instance runs on that same account, and no
-  sign-in has changed since the figure was written. A figure from before an account switch
-  belongs to the old account, however recent. Otherwise headroom is unknown.
+- The same holds for Codex's session files and `agy usage`: each describes the account
+  the local CLI was signed in to when it wrote the figure (Codex), or presumably when it
+  was fetched (`agy`, whose caching is unknown). Use one for a T3 instance only when the
+  owner has said that instance runs on that same account, and no sign-in has changed
+  since. After any account switch, on a root, a CLI or a T3 instance, treat every figure
+  from before it, `agy`'s included, as unknown, however recent. Otherwise headroom is
+  unknown.
 - `usageScopes.others` in the Claude event carries further entries keyed by an opaque ID.
   Their meaning wasn't established.
 
@@ -179,8 +183,9 @@ file beside its state, so nothing there is read by hand.
 ## Freshness
 
 Date a figure by its event, never by a file's mtime: `written_at` on a Claude event, the
-event timestamp in a Codex rollout or T3 log line. That is when the figure was received,
-which is the best available bound on when it was measured, not proof of it: none of these
+event timestamp in a Codex rollout or T3 log line. That is the last time the figure was
+observed, not proof of when it was measured: an event may repeat an earlier snapshot
+(whether Codex refreshes it on every `token_count` event wasn't checked), and none of these
 sources carries a measurement time, and `agy usage` carries no time at all, so its age is
 unknown beyond "as of the call". A figure older than about 15 minutes, or one whose
 `resets_at` has passed, says nothing about headroom now. Report it as
@@ -206,8 +211,9 @@ owner's choice, as #526 already holds for model tiers.
    driver can fetch it. An instance with no figure yet must say so rather than return
    nothing, and each must carry when T3 received it and, where the provider gives one,
    when it was measured, so a planner can apply the 15-minute rule;
-   a refresh on demand would be better still. That needs no credential and solves the
-   account mapping, since it is keyed by the instance a planner launches on. Of the routes
+   a refresh on demand would be better still. A figure from before the instance's account
+   last changed must read as unknown. That needs no credential and solves the account
+   mapping, since it is keyed by the instance a planner launches on. Of the routes
    found, it is the only supported one that could cover every provider. T3 isn't ours to
    change, so this is a request, nothing more.
 2. **Meanwhile, document, don't build.** Correct the owner's *Checking Your Own Usage*
