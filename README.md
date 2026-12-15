@@ -187,10 +187,13 @@ can remove its own workflow links after a verified milestone or recovery.
 A merged PR stays visible while a plugin update or other required work
 is pending. Its issue stays linked until the tracker confirms resolution
 and every associated PR is finished. Manual and uncertain links stay put.
-Review delivery leaves open work linked. A planner can recheck its own
+Review and feedback handoffs leave open work linked. A planner can recheck its own
 links on your request after a later merge, even if the implementer stopped
-at review. Recovery requires both threads to remain unarchived, their
-launch history to be available and a verified report to have been recorded.
+at review. Recovery requires a recorded, verified report and complete
+launch history for every involved thread. Keep both threads unarchived
+for direct work. For a child launched by an epic coordinator, the planner
+checks both launches and requires the planner, coordinator and child
+threads to remain unarchived.
 If any of that evidence is missing, the planner leaves the links in place
 and explains why. Unfinished checks are recorded privately during an active
 assignment. After release, the owner clears remaining links manually once

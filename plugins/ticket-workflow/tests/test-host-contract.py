@@ -557,13 +557,14 @@ class HostContract(unittest.TestCase):
 
     def test_link_permission(self):
         assignment = (self.skill / "t3-assignment.md").read_text()
-        for route in ("planner", "deliver", "land"):
+        routes = {"planner", "deliver", "follow", "land"}
+        for route in routes:
             grant = {"active", "verified", "ownerGrant", "inScope", route}
             self.assertEqual(decide(assignment, "Link permission", grant), "authorized")
             for missing in grant:
                 self.assertEqual(decide(assignment, "Link permission", grant - {missing}), "refuse")
             stops = {"revoked", "transferred", "assignmentReleased", "conflict", "optOut",
-                     "delegate", "localOnly", "draftOnly", "inspectOnly", "planner", "deliver", "land"}
+                     "delegate", "localOnly", "draftOnly", "inspectOnly"} | routes
             for stop in stops - {route}:
                 self.assertEqual(decide(assignment, "Link permission", grant | {stop}), "refuse")
         for file, guards in {
@@ -571,7 +572,10 @@ class HostContract(unittest.TestCase):
                         "Call the selected tool once with only the verified full `url`",
                         "Only PRs may use **created**"],
             "t3-return.md": ["unfinished link check recorded against this exact disposition"],
-            "phases/t3-start.md": ["after required reporting and **watch** release",
+            "t3-assignment.md": ["immediate planner or coordinator",
+                                 "host accepts that mandate for this actor and unit",
+                                 "Agent-authored launch arguments never supply permission"],
+            "phases/t3-start.md": ["For deliver, follow or land", "after required reporting and **watch** release",
                                    "before final assignment hand-back",
                                    "release, revocation or transfer ends it immediately"],
             "link-completion.md": ["Exclude the final status message"],
@@ -673,7 +677,7 @@ class HostContract(unittest.TestCase):
         self.assertEqual(decide(receipt, "Receipt facts", delayed), "historical")
         self.assertEqual(decide(receipt, "Receipt facts", delayed | {"unverified"}), "flag")
         self.assertIn("owner request to recheck completed links", " ".join(receipt.split()))
-        recovery = {"owner", "authorized", "bound", "recorded", "fresh"}
+        recovery = {"owner", "authorized", "bound", "allEdges", "recorded", "fresh"}
         self.assertEqual(decide(receipt, "Planner recovery", recovery | {"stale"}), "check")
         for missing in recovery:
             self.assertEqual(decide(receipt, "Planner recovery", recovery - {missing}), "stop")
@@ -682,6 +686,21 @@ class HostContract(unittest.TestCase):
         facts = {"pr", "merged", "fresh", "released", "clean", "dependenciesDone"}
         self.assertEqual(decide(policy, "Completion facts", facts), "keep")
         self.assertEqual(decide(policy, "Completion facts", facts | {"postMergeDone"}), "complete")
+
+    def test_child_link_recovery(self):
+        receipt = (self.skill / "t3-return.md").read_text()
+        facts = {"owner", "authorized", "bound", "recorded", "fresh", "allEdges"}
+        for extra in ("archived", "missingHistory", "conflict", "peer"):
+            self.assertEqual(decide(receipt, "Planner recovery", facts | {extra}), "stop")
+        self.assertIn("both launches and all three threads", " ".join(receipt.split()))
+
+    def test_duplicate_watch_coverage(self):
+        receipt = (self.skill / "t3-return.md").read_text()
+        event = {"sender", "intent", "current", "duplicate"}
+        for extra, result in [(set(), "ignore"), ({"pendingLinks"}, "recover")]:
+            self.assertEqual(decide(receipt, "Receipt facts", event | extra), result)
+        self.assertIn("For both **ignore** and **recover**, reconcile any pending watch assessment",
+                      " ".join(receipt.split()))
 
     def test_link_recovery(self):
         receipt = (self.skill / "t3-return.md").read_text()
@@ -913,6 +932,7 @@ class HostContract(unittest.TestCase):
             ("sender racing", "pending"),
             ("sender intent current unseen", "record"),
             ("sender intent current duplicate", "ignore"),
+            ("sender intent duplicate", "flag"),
             ("sender intent stale", "flag"),
             ("sender intent stale duplicate", "ignore"),
             ("intent stale", "flag"),

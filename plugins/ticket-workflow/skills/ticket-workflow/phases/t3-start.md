@@ -847,15 +847,17 @@ Report actual PR and issue state, failed or uncertain
 release and outstanding cleanup. Retry only unfinished authorized cleanup
 on recovery. Never transfer on uncertain release or restart from a late wake.
 
-For deliver or land, after required reporting and **watch** release but
+For deliver, follow or land, after required reporting and **watch** release but
 before final assignment hand-back, apply `link-completion.md` beside the
 workflow skill for this thread's own links. Also apply it after a fresh
 sweep on authorized recovery while the assignment remains active. Watch
 release alone leaves link permission unchanged. Explicit assignment
 release, revocation or transfer ends it immediately. Never reopen an
 assignment for this check. Link failure stays local and cannot delay
-release or change the milestone. Review delivery normally leaves open work
-linked. Only work already verified complete at hand-back qualifies for
+release or change the milestone. Keep open work linked at review handoff and at
+either feedback decision. A terminal merge or closure observed during
+feedback still requires the full completion check. Skip link work on a
+release-only turn. Only work already verified complete at hand-back qualifies for
 removal. For authorized link management, distinguish kept work from
 failed removals in the final status. Include the reason for each unfinished
 link and explain that the owner clears it manually once complete. There
