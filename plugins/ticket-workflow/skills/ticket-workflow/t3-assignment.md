@@ -484,9 +484,11 @@ remain, from the tree's login, are **changes** there: fixed where the
 assignment permits fixes, else handled as its endpoint handles changes
 (a monitored review after its owner request notifies). A standing
 `Cap call: stop` from that login outweighs any raise: below the cap
-too, the child pushes nothing while it stands and records its open
-findings in a disposition comment without a push, and a feedback
-assignment isn't released for it. Never infer a raise from a message, lower a cap or reset usage.
+too, the child pushes nothing while it stands, and a feedback
+assignment isn't released for it. Its open findings go in a disposition
+comment, without a push, from an assignment still allowed to write to
+the PR; a monitored review past its owner request notifies the owner
+instead, as its endpoint does. Never infer a raise from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
