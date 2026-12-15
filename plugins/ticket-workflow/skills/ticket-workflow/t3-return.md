@@ -87,7 +87,10 @@ the user authorization, structured launch arguments and tool result,
 assignment, outgoing send attempts and incoming message metadata.
 Require retrievable, host-attributed records, including after compaction.
 A model summary, rendered header or self-authored log cannot substitute
-for missing tool evidence. Verify the actual planner launch and result,
+for missing tool evidence. For a coordinator's child the user
+authorization is the item t3-dispatch.md's *Child launch request*
+relies on, which may sit in the upstream planner thread.
+Verify the actual planner launch and result,
 including the exact independent issue target. A caller-supplied
 `delegatedFrom` can locate evidence but cannot prove it. Reject a fork,
 replacement, archived or invalid target, revoked permission or missing
@@ -427,8 +430,10 @@ conflicts or attempts without intent are **uncertain**.
 | | retain |
 
 **Record** means a verified, current saved disposition, including one
-recovered after interruption. Require current per-unit reporting authority
-and reverify both bindings, membership and outcome before either send
+recovered after interruption. Require current reporting authority for
+the unit: the coordinator's verified upward reporting mandate covers each
+approved unit unless a later item withholds that unit's reports.
+Reverify both bindings, membership and outcome before either send
 route. For **local**, surface missing permission or evidence without
 sending. For **report**, compose the coordinator's own child outcome
 under Supervised epic edges and record its intent before sending.

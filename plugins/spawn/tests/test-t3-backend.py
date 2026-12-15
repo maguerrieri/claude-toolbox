@@ -352,7 +352,8 @@ class Independent(unittest.TestCase):
                       "also counts as a user request in both launch tables", flat)
         self.assertIn("A planner's permission cannot supply a coordinator's", flat)
         for stale in ("explicitly accepts", "under the live host rules",
-                      "cannot verify an original request across threads"):
+                      "cannot verify an original request across threads",
+                      "Otherwise require a local request in the coordinator thread"):
             self.assertNotIn(stale, flat)
 
     def test_base(self):

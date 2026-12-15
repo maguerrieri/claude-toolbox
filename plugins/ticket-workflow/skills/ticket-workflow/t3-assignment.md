@@ -156,11 +156,12 @@ On recovery require unitMap[unit] == mappedIssue == issue. Appending
 other approved units leaves this binding unchanged. The
 child evaluates t3-dispatch.md's *Child launch request* itself over that
 upstream planner history and the coordinator thread and requires launch
-as of its own launch. A later narrowing stops only the effects it
-withholds, and a later withdrawal stops the child's work. A later limit
-to local delivery makes local the delivery that operation selection and
-START use from then on, while the launch record keeps its original
-endpoint.
+as of its own launch. A later item that withholds this unit's launch or
+withdraws the request stops the child's work. Any other later narrowing
+stops only the effects it withholds: a limit to local delivery makes
+local the delivery that operation selection and START use from then on,
+and withheld reports end its reports. The launch record keeps its
+original delivery and reporting, which recovery still matches.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |
