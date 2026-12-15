@@ -225,10 +225,10 @@ feedback. They cannot land the PR unless you grant landing
 
 ### Planner filing and supervised epics
 
-Use ticket-workflow 0.76.0 and spawn 0.18.0 together for this change.
-Update the marketplace and both plugins in the active provider's install,
-then open a fresh thread. Check the loaded manifest versions, matching
-host contract v7, t3-assignment.md, t3-dispatch.md, t3-return.md and
+Use ticket-workflow 0.76.0 and spawn 0.18.0 or later together for this
+change. Update the marketplace and both plugins in the active provider's
+install, then open a fresh thread. Check the loaded manifest versions,
+the same host contract version in both plugins, t3-assignment.md, t3-dispatch.md, t3-return.md and
 spawn's T3 backend. Check tracker search and write access separately
 from task, launch, read, send and PR tools. Versions before
 0.76.0 lack supervised planner filing. Report the missing capability and keep

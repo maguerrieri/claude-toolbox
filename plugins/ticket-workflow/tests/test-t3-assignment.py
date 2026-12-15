@@ -262,6 +262,9 @@ class Assignment(unittest.TestCase):
                        "later than the latest launch request", "about all units",
                        "withholds this unit's launch or its reports or withdraws the request",
                        "withholds a unit's launch or reports counts as later than it",
+                       # Each request comes from its own thread.
+                       "the owner's own request for this coordinator in the planner thread that launched it",
+                       "the owner's explicit request in the coordinator thread to launch an approved unit",
                        # A local request covers only the unit it names.
                        "planner request covers every approved unit and a local one the unit it names",
                        "Silence about child launches restricts nothing",
@@ -279,7 +282,8 @@ class Assignment(unittest.TestCase):
                        "makes local the delivery that operation selection and START use",
                        "withheld reports end its reports",
                        "Under that limit a child that already has a PR pushes nothing more to it, "
-                       "releases the watch it owns and reports **blocked** on that PR",
+                       "releases the watch it owns and reports that PR under t3-return.md's "
+                       "PR facts, **blocked** while it is open",
                        "which recovery still matches"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
