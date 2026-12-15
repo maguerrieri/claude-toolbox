@@ -469,8 +469,9 @@ binding rechecked from trusted host history (not check independent's
 call*, *On T3*, allows the call. It permits only that call's effects on
 that child's PR: the cap and the `<m>` count on its `Review rounds:` line,
 the held lines it decides, one `Cap call:` comment and t3-dispatch.md's
-one `hint` send. A deferral's or split's follow-up issue takes check file.
-Without that, the finding is the owner's. These edits publish no PR and
+one `hint` send. A deferral's follow-up issue takes check file, without
+which that finding is the owner's. A split without it is a `Cap call:
+stop` naming the split, as *On T3* says. These edits publish no PR and
 grant no watch, review, push, resume or merge.
 
 For an implementer the bound budget is the launch cap, not a ceiling:
@@ -481,7 +482,11 @@ raise that START Step 8 reads as the cap in force (the profile's
 and a standing `Cap call:` rewrite or split, or a lift while rounds
 remain, from the tree's login, are **changes** there: fixed where the
 assignment permits fixes, else handled as its endpoint handles changes
-(a monitored review after its owner request notifies). Never infer one from a message, lower a cap or reset usage.
+(a monitored review after its owner request notifies). A standing
+`Cap call: stop` from that login outweighs any raise: below the cap
+too, the child pushes nothing while it stands and records its open
+findings in a disposition comment without a push, and a feedback
+assignment isn't released for it. Never infer a raise from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),

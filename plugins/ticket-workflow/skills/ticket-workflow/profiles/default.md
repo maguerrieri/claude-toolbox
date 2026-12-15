@@ -881,9 +881,12 @@ hand until a short page).
       current head has arrived (`t3-return.md`), and the call runs on that receipt, before any
       report about it. A child sends that report only after its PR writes for the head
       (`phases/t3-start.md`, *One native wait*), so the call can't race them, unless a newer run
-      of the child is active: then the call waits for it to end. Record the call's intent before
-      its first effect, and finish what's left of it on any later wake or recovery, a duplicate
-      receipt included. No ping or poll reaches a T3 spawner mid-loop, so the too-fiddly look
+      of the child is active: then make one bounded `t3_thread_wait` on that run, and if it is
+      still running at the timeout, report the pending call to the owner instead. Record the
+      call's intent before its first effect, and finish what's left of it on any later wake or
+      recovery, a duplicate receipt included. A `Cap call:` already on the PR from the tree's
+      login for the same round and unchanged held findings answers a later report: report that
+      standing call (a stop with its alternative) and send nothing. No ping or poll reaches a T3 spawner mid-loop, so the too-fiddly look
       runs only on a blocked report that arrives before the cap. The launch
       cap is the round budget in the brief of the spawner's own launch call, else the profile
       default, and an owner's explicit round limit or a coordinator's shared reservation
@@ -903,7 +906,9 @@ hand until a short page).
       child's verified assignment is live, whatever its watch shows, and its sweep still has a fix
       route (`phases/t3-start.md`'s PR facts: feedback, or a monitored review before its owner
       request). Any other child (landing, a monitored review after its owner request, or a
-      released one, which T3 treats as ended) gets no send, and the call is reported instead.
+      released one, which T3 treats as ended) gets no send, and the call is reported instead. A
+      stop goes to no child: on T3 it follows a hand-back, where *Not converging* leaves the
+      child, so it is posted and reported, and the child's sweep reads it from the PR.
     - **What follows** is the report the PR's state then gives (`t3-return.md`, *Report at the
       milestone*), through `planner-updates.md` or the coordinator's report upward, and a need in
       the ledger is that report. Report `ready; needs the owner` only once every held finding is

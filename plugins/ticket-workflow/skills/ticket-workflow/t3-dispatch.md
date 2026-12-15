@@ -316,9 +316,12 @@ by t3-assignment.md's check cap call (the profile's `REVIEW_BOT`,
 `Cap call:` rewrite, split, stop or lift. A `converging` call or
 decisions alone send nothing. Its `hint` is the spawn backend's queued
 cap hint to a live child whose assignment still permits fixes
-(**fixable**), even a held, exhausted or busy one. It starts no work of
-yours. Any other child gets none, and **report** sends the owner that
-call instead.
+(**fixable**), even a held, exhausted or busy one, for any call but a
+stop. It starts no work of yours. A stop is never **fixable**: on T3 it
+follows the child's hand-back, where the profile's *Not converging*
+leaves the child, and its sweep reads the stop on its PR. Any other
+child or call gets no hint, and **report** sends the owner that call
+instead.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
