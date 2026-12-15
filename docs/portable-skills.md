@@ -225,8 +225,8 @@ feedback. They cannot land the PR unless you grant landing
 
 ### Planner filing and supervised epics
 
-Use ticket-workflow 0.76.0 and spawn 0.18.0 or later together for this
-change. Update the marketplace and both plugins in the active provider's
+Use ticket-workflow 0.76.0 or later and spawn 0.18.0 or later together
+for this change. Update the marketplace and both plugins in the active provider's
 install, then open a fresh thread. Check the loaded manifest versions,
 the same host contract version in both plugins, t3-assignment.md, t3-dispatch.md, t3-return.md and
 spawn's T3 backend. Check tracker search and write access separately
@@ -279,7 +279,8 @@ test project with a fresh installation, record tool outcomes privately.
 1. Replay a planning question, filing-only workflow bug, duplicate
    evidence and interrupted create. Verify one issue, no role change
    and no launch. Repeat concrete approval with and without a grant.
-2. Try the epic example with child authority withheld, then granted.
+2. Try the epic example with child launches expressly excluded, then
+   requested in the coordinator thread.
    Test a closed duplicate before filing and an interrupted membership
    update. Verify the unit blocker and reuse the resolved ID on recovery.
    Check the coordinator's owner evidence, dependency order, child

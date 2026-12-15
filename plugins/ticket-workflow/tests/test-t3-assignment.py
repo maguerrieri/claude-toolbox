@@ -250,6 +250,9 @@ class Assignment(unittest.TestCase):
                               # A brief, planner text, launch argument or peer message is no request.
                               ("", "ask")]:
             self.assertEqual(route(facts), result, facts)
+        # Only the two owner requests launch; no other source has a route.
+        self.assertEqual(sorted(required for required, result in self.rows("Child launch request", self.dispatch)
+                                if result == "launch"), ["local", "planner"])
         rule = " ".join(self.dispatch.split("**Child launch request.**", 1)[1]
                         .split("**Check epic scope**", 1)[0].split())
         for phrase in ("attributes to the owner", "made before that launch",
@@ -268,6 +271,11 @@ class Assignment(unittest.TestCase):
                        # A local request covers only the unit it names.
                        "planner request covers every approved unit and a local one the unit it names",
                        "Silence about child launches restricts nothing",
+                       # An earlier hold outlives a later request that doesn't name the unit.
+                       "So does an earlier item that withheld this unit's launch or reports, "
+                       "unless the later request expressly names this unit",
+                       "Withheld reports hold a unit not yet launched",
+                       "naming the coordinator thread as the place to make one",
                        # A later owner item settles an earlier ambiguity, and a later
                        # local request keeps an earlier local-delivery limit.
                        "provably later launch request or owner narrowing settles is no conflict",
@@ -277,7 +285,8 @@ class Assignment(unittest.TestCase):
         child = " ".join(self.doc.split()).split("The child evaluates", 1)[1].split("| Origin role", 1)[0]
         for phrase in ("as of its own launch",
                        "withholds this unit's launch or withdraws the request stops the child's work, "
-                       "after it releases any PR watch it owns",
+                       "after it releases any PR watch it owns and, unless its reports are withheld, "
+                       "reports the stop",
                        "stops only the effects it withholds",
                        "makes local the delivery that operation selection and START use",
                        "withheld reports end its reports",
@@ -288,8 +297,17 @@ class Assignment(unittest.TestCase):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
+        # A child limited to local work keeps terminal PR events.
+        returns = (Path(self.entry_path).parent / "t3-return.md").read_text()
+        def event(facts):
+            return next(result for required, result in self.rows("PR facts", returns)
+                        if set(required.split()) <= set(facts.split()))
+        for facts, expected in [("local merged", "merged"), ("local closed", "closed"),
+                                ("local ready", "blocked")]:
+            self.assertEqual(event(facts), expected, facts)
         for phrase in ("upward reporting mandate covers each approved unit unless it excludes "
-                       "that unit or a later item withholds that unit's reports",
+                       "that unit or a later item, ordered as t3-dispatch.md's *Child launch request* "
+                       "orders items, withholds that unit's reports",
                        "the user authorization is the item t3-dispatch.md's *Child launch request* relies on"):
             self.assertIn(phrase, reports)
         # The call sites that would otherwise demand a separate per-unit permission.
