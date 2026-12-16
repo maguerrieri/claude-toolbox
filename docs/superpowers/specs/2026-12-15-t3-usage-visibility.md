@@ -12,10 +12,12 @@ Code 2.1.347 under T3 (Agent SDK 0.3.321, entrypoint `t3-code`). Also checked: c
 The status line cache that standalone sessions read is the wrong source for T3, and an
 unreliable one even outside T3. No T3 thread was seen writing it. On the day of this note
 it showed a 7-day figure of 14% that hadn't changed since 2026-12-11, while a live response
-on the same account said 63% at the same moment. That is consistent with a days-old reading,
-the last one the rendering session received, though when the two diverged can't be told.
+on the same config root said 63% at the same moment. That is consistent with a days-old
+reading, the last one the rendering session received, though when the two diverged can't be
+told, and that the session which wrote the cache used the same login wasn't checked.
 
-Fresh figures do exist, without reading any credential:
+Recent observations do exist, without reading any credential (how fresh each is, below,
+under *Freshness*):
 
 - **Claude:** the SDK stream carries a `rate_limit_event` with both windows (every one
   seen did, 19 in this thread's log). T3 receives it and logs it per thread. The one
@@ -106,7 +108,9 @@ another thread's log at all, a child's included.
 
 **By making a call.** `claude -p --model haiku --tools "" --output-format stream-json
 --verbose "ok"` from a scratch directory, with `CLAUDE_CONFIG_DIR` set to the root in
-question, returns a fresh `rate_limit_event` for that root's account. It cost about $0.016
+question, returned a newly observed `rate_limit_event` here, for the account that call ran
+on: the root's own login, unless an authentication override in the environment replaced it
+(*Which account*, below). It cost about $0.016
 of usage here. It reads no credential file itself (Claude Code reads its own login, as any
 session does).
 
@@ -118,9 +122,11 @@ Codex's `token_count` events carry `rate_limits`: `primary` (and `secondary` whe
 plan has one) with `used_percent`, `window_minutes` and `resets_at`, plus `credits` and the
 plan type. In the newest session file all 377 `token_count` events carried them (147 when
 first counted, earlier in the day). Codex writes these events to its session rollouts,
-`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`. The latest figure is the `rate_limits` with
-the latest event timestamp across recent rollouts, not simply the last one in the newest
-file: an older session that is still running can write a later one. T3's
+`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`. Among rollouts known to be on the intended
+account, the latest figure is the `rate_limits` with the latest event timestamp, not simply
+the last one in the newest file: an older session that is still running can write a later
+one. A still-running session from before an account switch can do so too, so where the
+rollouts can't all be tied to one account, headroom is unknown. T3's
 Codex app-server stream carries the same as `rateLimits` (camel case), logged to
 `events._global.log`. On this account only a 7-day window was reported (`window_minutes`
 10080, `secondary` null). `~/.codex/auth.json` sits beside the sessions and must not be
