@@ -36,7 +36,7 @@ Two of the resolution rules are what `/gm:oracle` rolls, so state each as a top-
 - **The yes/no rule** — labeled yes/no (`**Yes/No question.**`, `**Ask the Oracle** (yes/no):`). It names the table or tables to roll by their `oracles/…` paths, how to choose among them (the odds, say), and how to read the result, including anything the roll itself means (a match on Ironsworn's d100).
 - **The spark rule** — labeled spark or inspiration (`**Inspiration / meaning prompt.**`, `**A spark:**`, `**A spark** (inspiration):`). It names the tables to read together for a prompt by their `oracles/…` paths (`oracles/action.md` + `oracles/theme.md` in every bundled adapter).
 
-Both resolve along `extends:` (see "Composition"): the nearest adapter in the chain that states the rule wins, and its table paths are found anywhere in the chain. If no adapter in the chain states one, `/gm:oracle` rolls the generic adapter's tables (`oracles/yes-no.md`, or `oracles/action.md` + `oracles/theme.md`) and says so.
+Both resolve along `extends:` (see "Composition"): the nearest adapter in the chain that states the rule wins, and its table paths are found anywhere in the chain. See `commands/oracle.md` for the fallback when the whole chain lacks a rule.
 
 ## Tables (`oracles/**/*.md`)
 
