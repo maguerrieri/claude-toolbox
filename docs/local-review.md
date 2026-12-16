@@ -5,10 +5,11 @@ for eligibility, overrides and the shared round cap (#479). The profile's
 completion gate applies with Copilot on or off. Making local review a gate
 is #432.
 
-T3 uses fresh asynchronous review tasks. The local CLI adapter
-`scripts/local-review.sh` makes one synchronous call per review. It supports
-Codex, Antigravity and tool-free Claude with inline input on stdin, and quotes
-the reviewer charter (`roles/reviewer.md`) in every prompt. What the
+For automatic family reviews, T3 can use fresh asynchronous review tasks.
+Explicit CLI lists and projects that require the CLI bundle boundary use
+`scripts/local-review.sh`. This adapter makes one synchronous call per review.
+It supports Codex, Antigravity and tool-free Claude with inline input on
+stdin, and quotes the reviewer charter (`roles/reviewer.md`) in every prompt. What the
 reviewer may reach was settled by test on 2026-11-30, with codex-cli 0.172.0
 and agy 1.5.20 (see also the [Antigravity plugin checks](antigravity.md)):
 
