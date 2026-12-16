@@ -504,7 +504,7 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.select("File and spawn facts", facts | {"reports", "publish"}), "review")
         self.assertNotIn("handoff", dict(self.rows("Convention endpoint"))["review"].split())
         facts |= {"reports", "publish", "fixes"}
-        for limit, expected in [("monitor", "review"), ("existing", "retain"), ("revoked", "stop"), ("conflict", "stop"),
+        for limit, expected in [("monitor", "review"), ("resumed", "retain"), ("revoked", "stop"), ("conflict", "stop"),
                                 ("local", "local"), ("handoff", "review"), ("noReports", "unavailable"),
                                 ("draft", "separate"), ("reviewOnly", "separate"), ("research", "separate")]:
             self.assertEqual(self.select("File and spawn facts", facts | {limit}), expected)
@@ -544,7 +544,9 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.select("Dispatch facts", combined - {"compound"} | {"existing"},
                                      self.host), "independent")
         grants = {"implementation", "convention", "reports", "publish", "fixes"}
-        self.assertEqual(self.select("File and spawn facts", combined | grants), "feedback")
+        for restrictions, result in [(set(), "feedback"), ({"local"}, "local"),
+                                     ({"noReports"}, "unavailable"), ({"handoff"}, "review")]:
+            self.assertEqual(self.select("File and spawn facts", combined | grants | restrictions), result)
 
     def test_588_planner_to_recipient(self):
         # Original owner history. The feature proposal omits publication and reports.
@@ -598,6 +600,9 @@ class Assignment(unittest.TestCase):
             narrower = dict(history, convention=grants)
             self.assertEqual(permissions(narrower), ("shorthand", expected))
             self.assertIsNone(resolve(narrower))
+        # A verified delivery agreement alone supplies no thread wording.
+        # Without either agreement the owner grants neither permission.
+        self.assertEqual(permissions(dict(history, convention=set())), ("stop", "separate"))
         self.assertEqual(permissions(dict(history, convention=history["convention"] - {"direct"})),
                          ("stop", "feedback"))
         ready = set(intent) | {"defined", "hostAccepts", "thread"}

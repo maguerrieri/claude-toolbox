@@ -225,7 +225,7 @@ delivery convention. No host permission follows from this table.
 | --- | --- |
 | conflict | stop |
 | revoked | stop |
-| existing | retain |
+| resumed | retain |
 | research | separate |
 | reviewOnly | separate |
 | compound implementation convention noReports | unavailable |
@@ -239,7 +239,7 @@ delivery convention. No host permission follows from this table.
 | | separate |
 
 Apply this table to the original request as new when verifying what
-was recorded. **Existing** means resuming an assignment, never merely
+was recorded. **Resumed** means resuming an assignment, never merely
 reusing an issue. Retain its original permissions subject to all later
 limits. Never add defaults on upgrade. Missing or changed evidence for
 a claimed convention stops that route. **Separate** uses only separately
@@ -286,8 +286,12 @@ recovery. A briefing, copied rule or planner assertion cannot supply
 permission. Apply host.md’s **recover literal** exception only for
 verified legacy issue launches. Keep their original revision and limits.
 
-On receipt and recovery compare the reconstructed intent with the
-original launch before applying any separate Effective record changes.
+For an original launch with a separately verified owner launch recorded
+grant, apply *Grant facts* and *Grant edge* to reconstruct landing as
+the sole original endpoint. Keep the verified reporting, scope and
+limits. The convention alone never selects landing. On receipt and
+recovery compare the reconstructed intent with the original launch
+before applying any later *Effective record* changes.
 For PR publication check the exact repository, issue, writer, branch
 and previous attempts under supervised START's *One responsible thread*.
 Use the first matching result only within authorized publication.

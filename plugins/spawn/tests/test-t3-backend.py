@@ -214,7 +214,11 @@ class Shorthand(unittest.TestCase):
         for extra in ((), ("hostDenied",), ("defined", "hostAccepts")):
             self.assertEqual(self.choose("file an issue and spawn a reviewer",
                                          "absent", "bounded", "canFile", "preflight", *extra), "stop")
-        self.assertEqual(request("absent", "canFile", "preflight", "thread", "explicit", "hostDenied"),
+        self.assertEqual(request("thread", "existing", "filingRevoked"), "independent")
+        self.assertEqual(request("thread", "existing", "launched", "filingRevoked"), "reuse")
+        self.assertEqual(request("thread", "existing", "revoked", "filingRevoked"), "stop")
+        self.assertEqual(self.dispatch({"compound", "absent", "canFile", "preflight",
+                                        "thread", "explicit", "hostDenied"}),
                          "file then recheck")
         self.assertEqual(request("absent", "canFile", "preflight", "boundedOnly"), "stop")
         self.assertEqual(request("canFile", "absent"), "stop")

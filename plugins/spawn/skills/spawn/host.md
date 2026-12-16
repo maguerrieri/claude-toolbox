@@ -149,7 +149,10 @@ or ambiguous links. Never combine unrelated turns.
 
 For **complete**, retain the task, compound or issue facts, delivery
 convention and limits. Replace only the shorthand thread choice with
-explicit. For example, “file and spawn” followed by a requested “spawn
+explicit. Apply every additional restriction in the answer, including
+“local only” or “no reports”, before preflight and again on replay.
+The clarification cannot widen scope or delivery. For example,
+“file and spawn” followed by a requested “spawn
 a new thread” keeps compound and adds explicit. Repeat all checks from
 the start and reconstruct the same decision on receipt and recovery.
 The reply itself grants no filing permission.
@@ -197,7 +200,9 @@ private in **intentSources** alongside the turn locators.
 
 **Current** means a new v10 request or a verified launch whose original
 private record binds **contractRevision** 10 to its clientRequestId.
-For a pre-v10 launch require trusted host activity tying the installed
+Never assume an unknown revision is compatible.
+
+**LegacyIssue** is a separate case. For a pre-v10 launch require trusted host activity tying the installed
 contract read (header and plugin path) to that launch in the same run,
 before submission with no intervening version change. A missing field,
 today's install or a planner assertion proves no revision. Stop on
@@ -251,9 +256,11 @@ A verified matching assignment is **launched**. Mark **writer** for a
 conflicting writer, **uncertain** for ambiguous matches or unconfirmed
 effects, **conflict** for incompatible instructions or evidence and
 **revoked** for withdrawn dispatch authority. Mark **filingRevoked**
-when the owner withdraws filing permission. Stop that filing request
-even if dispatch is still permitted. Recheck current filing authority
-in the filing flow. A dispatch withdrawal alone leaves filing-only
+when the owner withdraws filing permission. No filing or tracker writes
+on that authority. A later filing withdrawal alone leaves a confirmed
+issue and its separately authorized dispatch intact. Verify completed
+filing from the original record and reconcile read-only. Recheck current
+filing authority before any outstanding filing effect. A dispatch withdrawal alone leaves filing-only
 requests independent.
 
 **CanFile** requires this role's separate FILE permission. For a compound
@@ -281,7 +288,7 @@ of thread support. Keep the portable refusal of compound command flags.
 | uncertain | stop |
 | writer | stop |
 | filingRevoked filing | stop |
-| filingRevoked compound | stop |
+| filingRevoked compound absent | stop |
 | filing | file only |
 | revoked | stop |
 | launched | reuse |
