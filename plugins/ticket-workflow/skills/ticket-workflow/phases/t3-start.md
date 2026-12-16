@@ -345,7 +345,7 @@ items below too. A recorded body cannot cancel a vote or its block.
   implement unrelated work. Preserve independent holds and blocking votes.
 - **Recheck** against the current diff and later discussion. Reclassify
   without stale after that comparison. Block if applicability remains
-  uncertain. A stale approval never qualifies.
+  uncertain. Beyond a **Restack** carry, a stale approval never qualifies.
 - **Block** sets PR **blocked** and names the missing evidence or
   clarification. Keep unresolved blocks active without repeating reports.
   Re-evaluate on new evidence, even when the original text is unchanged.
@@ -380,6 +380,8 @@ Before selecting a fix, determine whether it fits the remaining budget.
 no automated round remains. Apply **ownerOnly** and **mandatory** only
 to pushes the profile explicitly exempts. Mixed owner and review fixes
 are not owner-only. Pass the result to PR facts for the proposed work.
+A **Restack** is no fix: a tighter limit on its push still makes it
+**restricted**, but no spent round makes it **exhausted**.
 
 | Fix budget | Result |
 | --- | --- |
@@ -557,24 +559,31 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   evidence. Never enter landing verification.
 - **Restack** an approved head its base has left behind (**diverged**:
   GitHub reads it conflicting or behind a base that requires up-to-date
-  branches). On an approved or candidate head, diverged alone is no
-  failure for blocked. The approval is the permission, with no owner
-  prompt. Once per head, set **restacking** for one report, say so in
-  this thread and report `restack` (`t3-return.md`). Then restack per
-  Step 8's *Restack on request* onto the PR's current base (`<base>`
-  checked per Step 2's *Branch names*), retest and push. Minor conflict
-  resolution, such as re-bumping a version number the base bumped too,
-  doesn't need a new approval: it carries (**Approved**) for this report
-  only, not FINISH's replay rule. Judge that yourself, and when in doubt
-  it isn't minor. Say in this thread what you resolved, unless the push
-  dismissed the approval, which leaves **request** to the sweep. Any
-  other change to the PR's own diff leaves it unapproved: continue as
-  **Fix** after its push, and name what changed in the next owner
-  request. A conflict that can't be resolved without rewriting what the
-  base brought in, or tests that fail beyond this issue, aborts the
-  rebase: push nothing, keep the approved head and report blocked. A
-  verified owner request to restack without an approval is **changes**
-  work: **Fix** restacks the same way, with the same abort. Never merge.
+  branches). On the feedback route, diverged alone is no failure for
+  blocked on an approved or candidate head; elsewhere it stays one. The
+  approval is the permission, with no owner prompt. Once per head, set
+  **restacking** for one report, say so in this thread and report
+  `restack` (`t3-return.md`). Then restack per Step 8's *Restack on
+  request* onto the PR's current base (`<base>` checked per Step 2's
+  *Branch names*) and retest. A conflict that can't be resolved without
+  rewriting what the base brought in, or tests that fail beyond this
+  issue, aborts the rebase: push nothing, keep the approved head and
+  report blocked. Otherwise judge the result against the diff the owner
+  approved, counting every restack since that approval together. If it
+  is unchanged, or changed only by minor conflict resolution such as
+  re-bumping a version number the base bumped too, the approval carries
+  (**Approved**) to the new head for the feedback decision only, never
+  FINISH's replay rule, and keeps carrying across later restacks judged
+  the same way. Judge that yourself, and when in doubt it isn't minor.
+  Any other change leaves the PR unapproved: continue as **Fix** after
+  the push. Either way, push, and say in this thread what you resolved.
+  The new head is ready only once its own checks pass and Step 9's owner
+  review request is made again, naming what you resolved (the push
+  cleared the old one). When the push dismissed the approval, or it
+  didn't carry, the PR is unapproved and that request asks for a fresh
+  one. A verified owner request to restack without an approval is
+  **changes** work: **Fix** restacks the same way, with the same abort.
+  Never merge.
 - **Restricted** forbids the proposed fix. While permitted, finish
   pending checks and required reviews and respect active holds. Then
   report the restriction and release even if a clarification remains
