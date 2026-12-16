@@ -10,7 +10,9 @@ resolves its ledger through the recording rules instead, which have
 description and a bare `/record` doesn't load them.
 Verified on Claude Code 2.1.325 while fixing `ledger` (#318).
 
-The rest of the repo follows the rule (#321, #322). `ticket-workflow`'s typed
+The rest of the repo follows
+[the naming rule](../AGENTS.md#plugin-commands-and-skills-one-name-each)
+(#321, #322). `ticket-workflow`'s typed
 entry points (`/role`, `/make-ticket`, `/start-ticket`, `/finish-ticket`,
 `/spawn-tickets`, `/start-epic`, `/spawn-epic`) are skills of those names,
 each handing off to the `ticket-workflow` skill. `spawn` and `generate` each
@@ -29,8 +31,7 @@ A command a plugin's hooks module (a mod) registers with
 `$.command.register` is a third kind, and it is bare: `ledger`'s band
 toggle is `/ledger-band`, the `init` event below lists it as `ledger-band`
 with no prefix, and a headless `claude -p "/ledger-band"` runs it (checked on
-2.1.325, #330). Give it a name no skill or command of the plugin has, as
-[the naming rule](../AGENTS.md#plugin-commands-and-skills-one-name-each) requires.
+2.1.325, #330). Give it a name no skill or command of the plugin has.
 
 To check a plugin's registrations, run a headless session from a directory
 outside the repo, so no settings enable the installed copy:

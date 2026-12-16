@@ -47,11 +47,11 @@ The skill's `launch-model.md` has the rules. Harness lines sit beside them, one 
 reads `Session harness:` (or with `(implementer)` after `Session harness`) then
 `claude`, `antigravity` or `codex`, and pick the harness an implementer runs on, by
 the same sources and order, through `scripts/launch-harness.sh`. With none, every launch
-is on Claude Code; `codex` is refused until its backend exists. Every source is read
-for a line at a line's start, this file included, so never start a line here with
-either key, even in an example: keep them inside backticks, as above.
-This also applies to other always-loaded files. The linked references below
-are read on demand, so their examples can start a line with either key.
+is on Claude Code; `codex` is refused until its backend exists. The resolvers
+read keys at the start of a line. Never start an example line with either key
+in always-loaded files or any resolver source, including files linked from
+project memory. Use backticks as above. The resolvers skip the linked `docs/`
+references below, so examples there can start a line with either key.
 A monorepo can add a `Session projects: <dirs>` line, e.g. `services/* apps/*`,
 so a spawned session's name leads with the issue's project instead of the repo;
 the skill's Step 0 defines it. This repo sets none of these.)
