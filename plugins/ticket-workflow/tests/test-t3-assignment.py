@@ -316,7 +316,10 @@ class Assignment(unittest.TestCase):
                        # local request keeps an earlier local-delivery limit.
                        "provably later launch request or owner narrowing settles is no conflict",
                        "until a later launch request for it",
-                       "unless that request expressly raises the delivery"):
+                       "unless that request expressly raises the delivery",
+                       # #548: review stops and watch-only narrow like a local limit.
+                       "a stop at the review request or a request to watch only narrows only the endpoint",
+                       "whether inside a request or after it"):
             self.assertIn(phrase, rule)
         child = " ".join(self.doc.split()).split("The child evaluates", 1)[1].split("| Origin role", 1)[0]
         for phrase in ("as of its own launch",
@@ -329,7 +332,15 @@ class Assignment(unittest.TestCase):
                        "Under that limit a child that already has a PR pushes nothing more to it, "
                        "releases the watch it owns and reports that PR under t3-return.md's "
                        "PR facts, **blocked** while it is open",
-                       "which recovery still matches"):
+                       "which recovery still matches",
+                       # #548: a running feedback child narrowed to a review stop or
+                       # watch-only moves to review, not to a restricted-fix report.
+                       "narrower than the child's current endpoint, makes **review** the "
+                       "delivery that operation selection and START use",
+                       "**handoff** for a stop and **monitor** for watch only",
+                       "it narrows feedback to either, and monitor to handoff",
+                       "it pushes nothing after the review request",
+                       "keeps watching and notifies the owner of requested changes"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)

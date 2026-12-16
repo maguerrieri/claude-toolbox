@@ -136,8 +136,10 @@ the child's to its coordinator: a restriction on upward reports alone
 is t3-return.md's and holds nothing. Withheld reports
 hold a unit not yet launched, since a supervised child needs its
 reporting edge, and end only the reports of a running one. A limit to
-local delivery narrows only the endpoint, and stays for a later request
-unless that request expressly raises the delivery. **conflict** means the latest launch request cannot be
+local delivery, a stop at the review request or a request to watch only
+narrows only the endpoint, whether inside a request or after it, and
+stays for a later request unless that request expressly raises the
+delivery. **conflict** means the latest launch request cannot be
 ordered against a narrowing, or owner items at the same point contradict
 each other. An ambiguity among earlier items that a provably later launch
 request or owner narrowing settles is no conflict.

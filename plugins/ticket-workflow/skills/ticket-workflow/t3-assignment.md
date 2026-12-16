@@ -166,7 +166,15 @@ and a limit to local delivery makes local the delivery that operation
 selection and START use from then on. Under that limit a child that
 already has a PR pushes nothing more to it, releases the watch it owns
 and reports that PR under t3-return.md's PR facts, **blocked** while it
-is open. The
+is open. A later stop at the review request, or request to watch only,
+narrower than the child's current endpoint, makes **review** the
+delivery that operation selection and START use from then on, with
+Review monitoring's **handoff** for a stop and **monitor** for watch
+only (a stop wins over watch only). So it narrows feedback to either,
+and monitor to handoff. The child continues under START's review
+rules from where it is: it pushes nothing after the review request,
+then hands back, or keeps watching and notifies the owner of requested
+changes. The
 launch record keeps its original delivery and reporting, which recovery
 still matches.
 Missing, stale or conflicting facts refuse the child operation.
