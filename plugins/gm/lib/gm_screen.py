@@ -80,7 +80,7 @@ def _mode_for(path):
         return 0o666 & ~umask
 
 
-def _write_atomic(path, data):
+def write_atomic(path, data):
     """Replace `path` with `data` in one step. A symlink at `path` is replaced itself,
     not written through (upkeep's rule; `write` resolves links first)."""
     parent = os.path.dirname(os.path.abspath(path))
@@ -103,7 +103,7 @@ def _write_atomic(path, data):
 def write(path, text):
     """Write `text` to `path` sealed, replacing the file in one step. An explicit write
     goes wherever the player's filesystem points: a symlink is written through."""
-    _write_atomic(os.path.realpath(path), seal(text))
+    write_atomic(os.path.realpath(path), seal(text))
 
 
 def _screen_above(p):
@@ -160,7 +160,7 @@ def _ignore_drafts(screen):
         return
     lead = "" if not existing or existing.endswith("\n") else "\n"
     head = IGNORE_HEADER if not existing else ""
-    _write_atomic(p, existing + lead + head + "".join(rule + "\n" for rule in missing))
+    write_atomic(p, existing + lead + head + "".join(rule + "\n" for rule in missing))
 
 
 @contextlib.contextmanager
@@ -220,7 +220,7 @@ def _is_draft(screen, path):
 
 def _is_metadata(screen, path):
     """The screen's own bookkeeping, never a secret: its top-level .gitignore. (A
-    `_write_atomic` temp needs no exemption: every writer holds the lock the sweep
+    `write_atomic` temp needs no exemption: every writer holds the lock the sweep
     holds, so the sweep never sees one mid-write.)"""
     return os.path.dirname(path) == screen and os.path.basename(path) == ".gitignore"
 
@@ -269,6 +269,6 @@ def sweep(campaign, now=None):
                         data = f.read()
                 except (OSError, UnicodeDecodeError):
                     continue
-                _write_atomic(p, data if is_sealed(data) else seal(data))
+                write_atomic(p, data if is_sealed(data) else seal(data))
                 sealed += 1
     return sealed, dropped

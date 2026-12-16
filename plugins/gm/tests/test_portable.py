@@ -141,6 +141,7 @@ def test_private_history_and_rewind(tmp_path):
     start = checkpoints.splitlines()[-1].split()[0]
     run(ROOT, tmp_path, "campaign", "--open-only", "rewind", d, "--to", start)
     assert "Location" not in (d / "characters/Finch.md").read_text()
+    git(d, "checkout", "--detach", "-q")
     (d / ".gm").mkdir()
     marker = d / ".gm/PRIVATE_FIXTURE"
     marker.write_text("PRIVATE_FIXTURE")
@@ -188,3 +189,42 @@ def test_deferred_and_redirected_log(tmp_path):
     (d / "log/raw/link.md").symlink_to(d / "campaign.md")
     run(ROOT, tmp_path, "campaign", "--open-only", "mark-wrapped", d, "summary", ok=False)
     assert not (d / "campaign.md").read_text()
+
+
+@pytest.mark.parametrize("name", ["tables/rumor.md", "characters/Finch.md", "log/0001.md",
+                                  "npcs.md", ".git", "docs/generation", "alias/"])
+def test_state_redirects(tmp_path, name):
+    d = tmp_path / "camp"
+    d.mkdir()
+    target = tmp_path / "other"
+    target.mkdir()
+    link = d / name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(target)
+    arg = str(link) + "/." if name == "alias/" else d
+    run(ROOT, tmp_path, "campaign", "--open-only", "check", arg, ok=False)
+
+
+def test_retry_during_wrap(tmp_path):
+    d = tmp_path / "camp"
+    d.mkdir()
+    (d / "campaign.md").touch()
+    run(ROOT, tmp_path, "campaign", "init", d)
+    run(ROOT, tmp_path, "campaign", "save-turn", d, TURN, stdin=BEAT)
+    raw, = (d / "log/raw").glob("*.md")
+    assert raw.stat().st_mode == (d / "campaign.md").stat().st_mode
+    head = git(d, "rev-parse", "HEAD")
+    run(ROOT, tmp_path, "campaign", "mark-wrapped", d, "wrap")
+    out = run(ROOT, tmp_path, "campaign", "save-turn", d, TURN, stdin=BEAT)
+    assert "checkpoint" in out and git(d, "rev-parse", "HEAD") == head
+
+
+def test_mixed_log_order(tmp_path):
+    raw = tmp_path / "log/raw"
+    raw.mkdir(parents=True)
+    names = ["2026-12-15-open-120001.md", "2026-12-15-abcdef01.md", "2026-12-15-open-120002.md"]
+    for i, name in enumerate(names):
+        (raw / name).write_text("### GM\n\nBeat\n")
+        os.utime(raw / name, (100 + i, 100 + i))
+    output = run(ROOT, tmp_path, "campaign", "unwrapped", tmp_path)
+    assert [Path(line.split(":")[0]).name for line in output.splitlines()] == names

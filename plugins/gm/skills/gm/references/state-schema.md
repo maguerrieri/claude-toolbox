@@ -57,6 +57,9 @@ One per session, zero-padded index (`0001-the-first-night.md`). Holds the sessio
 Open play stores one public turn recap in a `### GM` block per UTC key.
 It shares the native wrap markers and line ranges. A repeated save with
 the same key and recap leaves the entry intact, even after wrap.
+Mixed logs use file modification times to order stretches in the same
+folder. After a copy, checkout or sync that resets those times, confirm
+the order with the player before resuming or wrapping.
 
 ### `log/raw/<YYYY-MM-DD>-<session>.md`
 The **raw play log**, written by the plugin's Stop hook after every turn of a session bound to this campaign (`campaign bind`, run by `/gm:play` and `/gm:new-campaign`) — no model action involved. `<session>` is the first 8 characters of the Claude Code session id, and a new file starts each day. Each turn appends `### Player` (the prompt as typed, including a gm command like `/gm:play …`; other slash commands such as `/compact` or `/model` aren't play and are left out) and `### GM` (the GM's visible narration) blocks. **Text only:** tool calls and their results are never logged, so nothing written behind the GM screen (`campaign gm-*`, `.gm/`) reaches it. A managed campaign commits the log and the current state each turn (`autosave: <prompt>`), so every turn is a `/gm:rewind` target; a deferred campaign gets the log but no commits.
