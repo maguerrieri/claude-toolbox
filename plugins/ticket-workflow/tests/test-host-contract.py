@@ -983,6 +983,9 @@ class HostContract(unittest.TestCase):
             # terminal PR events and is otherwise blocked.
             ("local merged", "merged"), ("local closed", "closed"), ("local ready", "blocked"),
             ("local monitor approved ready", "blocked"),
+            # #548: coordinator children default to feedback, which a local limit also blocks.
+            ("local feedback approved ready", "blocked"),
+            ("local feedback approved ready undecided", "blocked"),
             ("blocked", "blocked"), ("blocked ready", "blocked"), ("blocked merged", "merged"),
         ]:
             self.assertEqual(decide(doc, "PR facts", facts.split()), expected, facts)
