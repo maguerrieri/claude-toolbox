@@ -333,7 +333,8 @@ accept the proposal before using it.
 For shorthand to authorize a thread, both sides must be able to verify
 the planner’s original host rule from the same trusted source, even across
 providers. If that evidence is unavailable, the planner asks for literal
-thread wording before launch. A bounded review needs no such wording.
+thread wording before launch. A direct answer about that same task keeps
+the pending filing request and its limits. A bounded review needs no such wording.
 “Spawn a reviewer” normally selects a bounded task. “Spawn a new thread”
 requires a thread.
 “Delegate” and “do not create a thread” rule one out. Parallel or
@@ -343,8 +344,9 @@ publication still need their own permissions.
 To set the delivery default too, tell the planner
 
 > For concrete implementation requests here, use the file and spawn
-> workflow through owner feedback, with private milestone reports to me
-> here. A separate supervised thread is allowed when appropriate.
+> workflow including PR publication, reviews, CI and fixes through owner
+> feedback, with private milestone reports here. A separate supervised
+> thread is allowed when appropriate.
 
 Then “file and spawn” on an agreed feature is enough even if the proposal
 never mentioned a PR or reporting. The planner checks for duplicates,
@@ -356,6 +358,9 @@ addresses in-scope feedback and repeats checks and review as needed.
 It reports milestones privately to the planner. Merge needs separate
 permission. Account access, holds and host requirements still apply.
 
+A narrower convention supplies only the permissions you gave. Asking
+for PR review without follow-up edits keeps monitoring without granting
+fixes. Missing publication or reporting grants need clarification.
 “File an issue” alone ends at filing. Asking for a reviewer grants no
 implementation rights. “Local only” ends before push. “Stop at review
 request” ends responsibility there. Draft-only work needs a compatible

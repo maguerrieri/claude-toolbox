@@ -194,7 +194,7 @@ class Shorthand(unittest.TestCase):
             self.assertEqual(self.choose("file only", other), "stop")
         self.assertEqual(self.choose("file and spawn", "absent", "existing", "canFile"), "stop")
         self.assertEqual(self.choose("File only", "uncertain"), "stop")
-        self.assertEqual(self.choose("File an issue", "existing"), "reuse")
+        self.assertEqual(self.choose("File an issue", "existing"), "file only")
         self.assertEqual(self.choose("Spawn #123", "absent", "launched"), "stop")
 
     def test_file_and_recover(self):
@@ -210,11 +210,13 @@ class Shorthand(unittest.TestCase):
         for extra in ((), ("hostDenied",), ("defined", "hostAccepts")):
             self.assertEqual(self.choose("file an issue and spawn a reviewer",
                                          "absent", "bounded", "canFile", "preflight", *extra), "stop")
-        self.assertEqual(request("absent", "canFile", "preflight", "explicit", "hostDenied"),
+        self.assertEqual(request("absent", "canFile", "preflight", "thread", "explicit", "hostDenied"),
                          "file then recheck")
         self.assertEqual(request("absent", "canFile", "preflight", "boundedOnly"), "stop")
         self.assertEqual(request("canFile", "absent"), "stop")
-        before = {"canFile", "absent", "preflight"}
+        before = {"canFile", "absent", "preflight", "thread"}
+        for missing in before:
+            self.assertEqual(request(*(before - {missing})), "stop")
         self.assertEqual(request(*before), "file then recheck")
         self.assertEqual(request(*before, "hostDenied"), "stop")
         self.assertEqual(self.choose("File and spawn", *before), "stop")

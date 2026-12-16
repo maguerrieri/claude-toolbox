@@ -57,9 +57,7 @@ intent* alongside these checks. Resolve delivery and reporting before
 preflight. Use *File once* below for filing, then repeat the checks on
 the confirmed ID. For a new independent launch require both independent
 and launch from the respective tables. Only a verified shorthand result
-can supply explicit in place of literal wording. Reuse or stop takes
-precedence over a fresh launch. Verify an existing assignment separately
-for control. Never dispatch a filing-only request.
+can supply explicit in place of literal wording. Apply the host results before dispatch.
 
 ## File once
 

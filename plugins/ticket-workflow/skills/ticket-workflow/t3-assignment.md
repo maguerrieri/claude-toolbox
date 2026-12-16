@@ -25,10 +25,15 @@ operation. For `/role`, return the inspection and stop before doing work.
      origin's verified launch-independent or launch-coordinator check.
      For epic work apply S/t3-dispatch.md to both edges, including
      each owner mandate it requires. Record epic-coordinator for the
-     verified coordinator only. Its endpoint is coordination. For a single planner issue first apply *File and spawn delivery*
-     below. Count only the verified effects it supplies. Require the owner to have
-     named the separate thread, repository, issue, allowed work, reporting
-     and delivery, or for a coordinator's child a launch under
+     verified coordinator only. Its endpoint is coordination.
+     Require verified owner authorization for the separate thread,
+     repository, issue, allowed work, reporting and delivery. For a
+     planner's single issue, *File and spawn delivery* below supplies
+     the authorized effects, including reporting where permitted.
+     A confirmed filing or exact match for the approved proposal supplies
+     the issue ID. A verified shorthand or literal clarification under
+     host.md supplies the thread request. Otherwise require explicit
+     owner terms, or for a coordinator's child a launch under
      t3-dispatch.md's *Child launch request*. Match this thread's actual project, provider, workspace,
      branch and limits to that launch before work and on each recovery.
      Missing evidence stops work. This is foreground, with no task parent.
@@ -200,7 +205,16 @@ against the original binding, never start another dispatch.
 Resolve the original endpoint from the first matching row. **Convention**
 requires the owner to have established the file and spawn workflow in
 this conversation, directly or by explicitly accepting a specific
-proposal. Permission merely to use a thread does not establish delivery.
+proposal. Resolve each grant from that agreement and the operative
+request together. Mark **reports** for permission to send private
+milestones, **publish** for PR delivery through owner review request
+with checks and authorized reviews, **fixes** for further pushes and
+re-review through owner feedback. Adopting the full workflow with these
+effects supplies all three. A thread definition alone supplies none.
+Never fill gaps in a partial agreement. Apply limits from either source
+before matching. Mark **local** for local-only work, **handoff** for an
+explicit stop at the request and **monitor** for review without edits.
+Remove fixes for a monitor or handoff limit. Stop for incompatible limits.
 **Implementation** requires one concrete agreed change. **Compound**
 requires the owner's operative file and spawn instruction. The feature
 proposal itself need not repeat delivery or reporting. A literal thread
@@ -216,9 +230,12 @@ delivery convention. No host permission follows from this table.
 | reviewOnly | separate |
 | compound implementation convention noReports | unavailable |
 | compound implementation convention draft | separate |
-| compound implementation convention local | local |
-| compound implementation convention handoff | review |
-| compound implementation convention | feedback |
+| compound implementation convention reports local | local |
+| compound implementation convention reports publish handoff | review |
+| compound implementation convention reports publish monitor | review |
+| compound implementation convention reports publish fixes | feedback |
+| compound implementation convention reports publish | review |
+| compound implementation convention | unavailable |
 | | separate |
 
 Apply this table to the original request as new when verifying what
@@ -228,15 +245,16 @@ limits. Never add defaults on upgrade. Missing or changed evidence for
 a claimed convention stops that route. **Separate** uses only separately
 verified authority. Research or reviewing alone gives no implementation
 rights. A draft requires a supported draft route. **Unavailable** means
-no independent issue launch, because no reports forbids its required
-private return. Respect every limit together. Use another permitted
+no independent issue launch with the available grants. Reporting is
+required for that route. Without publication require a verified local
+endpoint or ask for the missing permission. Respect every limit together. Use another permitted
 route only when it fulfills them all, otherwise explain the gap before
 filing or launching. Ask only for genuinely missing grants.
 
 | Convention endpoint | Authorized effects |
 | --- | --- |
 | local | implement test privateReports |
-| review | implement test privateReports reviewAllowed handoff |
+| review | implement test privateReports reviewAllowed |
 | feedback | implement test privateReports reviewAllowed fixes |
 
 For local, review and feedback the verified convention authorizes filing
@@ -246,6 +264,7 @@ ends before push. Review and feedback supply **reviewAllowed** below,
 including pushing the branch, opening one PR, running authorized
 independent reviews and CI, fixing findings within budget and requesting
 owner review. An explicit stop at that request supplies **handoff**.
+Otherwise use *Review monitoring* for review, without follow-up edits.
 Feedback supplies **fixes** too. Stay responsible through owner review,
 address in-scope feedback, repeat verification and request review again.
 Preserve repository, provider, checkout, account, review route and
@@ -278,7 +297,7 @@ Use the first matching result only within authorized publication.
 | competing | stop |
 | existing absent | stop |
 | terminal | stop |
-| existing | reuse |
+| existing authorized | reuse |
 | absent authorized | open |
 | | stop |
 

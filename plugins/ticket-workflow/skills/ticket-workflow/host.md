@@ -129,6 +129,29 @@ use case-insensitive full matches. Map clear equivalents by meaning.
   or research regardless of effort. Use spawn alone for work needing
   independent ownership, such as implementation with its own PR lifecycle.
 
+### Resolve a literal clarification
+
+If literal wording is missing, keep the exact pending request and the
+question privately. Treat the owner's reply as part of that request only
+when it unambiguously answers that question for the same active unit.
+Record all three turns in intentSources. Reject stale, revoked, conflicting
+or ambiguous links. Never combine unrelated turns.
+
+| Clarification facts | Action |
+| --- | --- |
+| conflict | stop |
+| revoked | stop |
+| uncertain | stop |
+| pending sameUnit ownerReply literal | complete |
+| | stop |
+
+For **complete**, retain the task, compound or issue facts, delivery
+convention and limits. Replace only the shorthand thread choice with
+explicit. For example, “file and spawn” followed by a requested “spawn
+a new thread” keeps compound and adds explicit. Repeat all checks from
+the start and reconstruct the same decision on receipt and recovery.
+The reply itself grants no filing permission.
+
 ### Verify permission for a separate thread
 
 Apply the *Intent evidence* table only to the independent option, before
@@ -138,7 +161,10 @@ A literal request still follows every other host and assignment check.
 
 **Original** requires the verified local owner request in the originating
 thread. Read the actual turns and intervening restrictions. Mark **literal**
-for an explicit new thread request. For shorthand the convention must
+for an explicit new thread request, including a verified clarification.
+For literal wording never set direct or proposed. Those facts describe
+only the shorthand relied on for thread permission. Evaluate any delivery
+convention separately. For shorthand the convention must
 permit a supervised thread when appropriate without requiring one.
 
 - **Direct** means the owner's own definition. That is acceptance, even
@@ -208,7 +234,7 @@ launch. Never repair changed fields or apply defaults to older work.
 ### Reconcile before acting
 
 Verify permissions and capabilities for each route. **Thread** requires
-an eligible independent launch and **bounded** an eligible delegation
+an eligible independent launch (for preflight, assuming issue confirmation) and **bounded** an eligible delegation
 that can fulfill the whole task, subject to the wording test below.
 Preserve role, provider, checkout, reporting, publication, budget and
 holds. Never assign a separate PR lifecycle to a delegate, turn a planner
@@ -248,17 +274,15 @@ of thread support. Keep the portable refusal of compound command flags.
 | filing task | stop |
 | uncertain | stop |
 | writer | stop |
-| filing existing | reuse |
-| filing launched | reuse |
 | filing | file only |
 | revoked | stop |
 | launched | reuse |
 | compound absent small | stop |
 | compound absent task | stop |
 | compound absent boundedOnly | stop |
-| compound absent explicit canFile preflight | file then recheck |
+| compound absent explicit thread canFile preflight | file then recheck |
 | compound absent hostDenied | stop |
-| compound absent spawn defined hostAccepts canFile preflight | file then recheck |
+| compound absent spawn defined hostAccepts thread canFile preflight | file then recheck |
 | compound existing | route |
 | compound | stop |
 | absent | stop |

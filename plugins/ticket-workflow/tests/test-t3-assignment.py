@@ -149,7 +149,9 @@ class Assignment(unittest.TestCase):
             if current.get("landingGrant"):
                 kind = "granted" if granted == "granted" else None
             fields = dict(self.rows("Launch record")).get(kind, "").split()
-            if "contractRevision" in original or "contractRevision" in current:
+            if (original.get("verifiedRevision") == 10 or current.get("verifiedRevision") == 10
+                    or "contractRevision" in original or "contractRevision" in current):
+                matches = matches and original.get("contractRevision") == current.get("contractRevision") == 10
                 fields += dict(self.rows("Intent record"))["plannerIssue"].split()
             edge = [current.get("originRole"), current["role"], current.get("originCheck")]
             matches = matches and kind is not None and edge in self.rows("Origin role")
@@ -312,7 +314,7 @@ class Assignment(unittest.TestCase):
         # The call sites that would otherwise demand a separate per-unit permission.
         dispatch, doc = " ".join(self.dispatch.split()), " ".join(self.doc.split())
         self.assertIn("issue threads and receiving their reports follow *Child launch request*", dispatch)
-        self.assertIn("and delivery, or for a coordinator's child a launch under "
+        self.assertIn("owner terms, or for a coordinator's child a launch under "
                       "t3-dispatch.md's *Child launch request*", doc)
         explicit = " ".join(self.dispatch.split("**Explicit**", 1)[1].split("Ask once", 1)[0].split())
         self.assertIn("*Child launch request*", explicit)
@@ -496,15 +498,59 @@ class Assignment(unittest.TestCase):
         facts = {"implementation", "compound", "convention"}
         for missing in facts:
             self.assertEqual(self.select("File and spawn facts", facts - {missing}), "separate")
-        for limit, expected in [("existing", "retain"), ("revoked", "stop"), ("conflict", "stop"),
+        self.assertEqual(self.select("File and spawn facts", facts), "unavailable")
+        self.assertEqual(self.select("File and spawn facts", facts | {"publish", "fixes"}), "unavailable")
+        self.assertEqual(self.select("File and spawn facts", facts | {"reports"}), "unavailable")
+        self.assertEqual(self.select("File and spawn facts", facts | {"reports", "publish"}), "review")
+        self.assertNotIn("handoff", dict(self.rows("Convention endpoint"))["review"].split())
+        facts |= {"reports", "publish", "fixes"}
+        for limit, expected in [("monitor", "review"), ("existing", "retain"), ("revoked", "stop"), ("conflict", "stop"),
                                 ("local", "local"), ("handoff", "review"), ("noReports", "unavailable"),
                                 ("draft", "separate"), ("reviewOnly", "separate"), ("research", "separate")]:
             self.assertEqual(self.select("File and spawn facts", facts | {limit}), expected)
 
+    def test_literal_legacy_binding(self):
+        legacy = dict(self.plan, threadId="recipient", role="implementer", issue=517,
+                      delivery="review", launch="independent", originEnvironmentId="local",
+                      originRole="planner", originCheck="check independent", ownerRequest="literal-turn",
+                      provider="codex", model="chosen", cleanupOwner="host", reporting=True)
+        self.assertEqual(self.select("Intent evidence", {"legacyIssue", "omitted", "original", "literal"},
+                                     self.host), "recover literal")
+        self.assertEqual(self.select("Dispatch facts", {"explicit", "thread", "existing"},
+                                     self.host), "independent")
+        self.assertEqual(self.decide(legacy, legacy, "deliver"), "deliver")
+        self.assertEqual(self.decide(legacy, dict(legacy, ownerRequest="other"), "deliver"), "refuse")
+        self.assertEqual(self.decide(legacy, legacy, "follow"), "refuse")
+
+    def test_literal_reply_completes_only_the_pending_request(self):
+        facts = {"pending", "sameUnit", "ownerReply", "literal"}
+        def clarify(evidence):
+            return self.select("Clarification facts", evidence, self.host)
+        for missing in facts:
+            self.assertEqual(clarify(facts - {missing}), "stop")
+        for blocker in ("conflict", "revoked", "uncertain"):
+            self.assertEqual(clarify(facts | {blocker}), "stop")
+        self.assertEqual(clarify(facts), "complete")
+        clauses = dict(self.rows("Owner clause", self.host))
+        request = set(clauses["file and spawn[.!]?"].split())
+        reply = set(clauses["/?spawn a new thread[.!]?"].split())
+        self.assertEqual(self.select("Intent evidence", {"current", "original", "literal"}, self.host),
+                         "literal")
+        combined = (request - {"spawn"}) | reply | {"hostDenied", "thread"}
+        self.assertEqual(self.select("Dispatch facts", combined | {"absent"}, self.host), "stop")
+        self.assertEqual(self.select("Dispatch facts", combined | {"absent", "canFile", "preflight"},
+                                     self.host), "file then recheck")
+        self.assertEqual(self.select("Dispatch facts", combined | {"existing"}, self.host), "route")
+        self.assertEqual(self.select("Dispatch facts", combined - {"compound"} | {"existing"},
+                                     self.host), "independent")
+        grants = {"implementation", "convention", "reports", "publish", "fixes"}
+        self.assertEqual(self.select("File and spawn facts", combined | grants), "feedback")
+
     def test_588_planner_to_recipient(self):
         # Original owner history. The feature proposal omits publication and reports.
         history = {"proposal": "Implement the agreed filter", "request": "File and spawn",
-                   "convention": "Use file and spawn through feedback with private reports",
+                   "convention": "Allow a separate thread and use file and spawn with PR publication, "
+                                 "reviews, CI, feedback fixes and private reports",
                    "originRule": "trusted-host-record"}
         intent = dict(self.rows("Owner clause", self.host))["file and spawn[.!]?"].split()
         self.assertEqual(self.select("Request", {"file", "implement"}, self.dispatch), "resolve")
@@ -522,7 +568,7 @@ class Assignment(unittest.TestCase):
                 evidence.add("originRule")
             if self.select("Intent evidence", evidence, self.host) != "shorthand":
                 return None
-            facts = set(intent) | {"convention"}
+            facts = set(intent) | {"convention", "reports", "publish", "fixes"}
             if source.get("proposal") == history["proposal"]:
                 facts.add("implementation")
             endpoint = self.select("File and spawn facts", facts)
@@ -535,9 +581,14 @@ class Assignment(unittest.TestCase):
                         cleanupOwner="host", branch="feature", delivery=delivery, scope=source["proposal"],
                         originEnvironmentId="local", originRole="planner", originCheck="check independent",
                         launch="independent", ownerRequest="request", provider="codex", model="chosen",
-                        intentSources=tuple(source), contractRevision=10, reporting="privateReports" in effects)
+                        intentSources=tuple(source), verifiedRevision=10, contractRevision=10,
+                        reporting="privateReports" in effects)
 
         record = resolve(history)
+        incomplete = record.copy()
+        del incomplete["contractRevision"]
+        self.assertEqual(self.decide(incomplete, incomplete, "follow"), "refuse")
+        self.assertIsNone(resolve(dict(history, convention="Allow a separate thread")))
         ready = set(intent) | {"defined", "hostAccepts", "thread"}
         self.assertEqual(self.select("Dispatch facts", ready | {"absent", "canFile", "preflight"},
                                      self.host), "file then recheck")
@@ -548,7 +599,9 @@ class Assignment(unittest.TestCase):
                                      self.dispatch), "launch")
         self.assertEqual(self.select("Launch facts", set("owner topLevel supervised planner issue bound feedback fixes".split()),
                                      self.backend), "issue thread")
-        self.assertEqual(self.select("Publication state", {"existing", "uncertain"}), "stop")
+        for denied in ({"existing"}, {"absent"}, {"authorized", "existing", "uncertain"},
+                       {"authorized", "existing", "competing"}, {"authorized", "terminal", "existing"}):
+            self.assertEqual(self.select("Publication state", denied), "stop")
         for stage in ("receipt", "recovery"):
             state = "absent" if stage == "receipt" else "existing"
             self.assertEqual(self.select("Publication state", {state, "authorized"}),
