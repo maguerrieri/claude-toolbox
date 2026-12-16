@@ -47,6 +47,7 @@ def smoke(tmp_path, first=ROOT, second=ROOT):
     campaign("save-turn", d, TURN, stdin=BEAT)
     saved = git(d, "rev-parse", "HEAD")
     assert initial != saved.strip()
+    assert BEAT in campaign("log", d)
     # Lost acknowledgement. Retry on another installation without transcript or binding.
     def resume(*args, **kw):
         return run(second, tmp_path, "campaign", "--open-only", *args, **kw)
@@ -138,7 +139,7 @@ def test_installed_hosts(tmp_path):
 def test_private_history_and_rewind(tmp_path):
     d = smoke(tmp_path)
     checkpoints = run(ROOT, tmp_path, "campaign", "--open-only", "log", d)
-    start = checkpoints.splitlines()[-1].split()[0]
+    start = checkpoints.splitlines()[-1].split()[0][:12]
     run(ROOT, tmp_path, "campaign", "--open-only", "rewind", d, "--to", start)
     assert "Location" not in (d / "characters/Finch.md").read_text()
     git(d, "checkout", "--detach", "-q")
@@ -157,6 +158,7 @@ def test_open_dispatch():
     hosts = (ROOT / "skills/gm/references/hosts.md").read_text()
     for recipe in (ROOT / "commands").glob("*.md"):
         assert "commands/" + recipe.name in hosts
+        assert "`gm` skill" in recipe.read_text().split("---", 2)[2].split("\n\n")[1]
     assert "Decline secret work" in hosts and "skip bind" in hosts
     assert "references/hosts.md" in (ROOT / "skills/gm/SKILL.md").read_text()
 
@@ -192,7 +194,7 @@ def test_deferred_and_redirected_log(tmp_path):
 
 
 @pytest.mark.parametrize("name", ["tables/rumor.md", "characters/Finch.md", "log/0001.md",
-                                  "npcs.md", ".git", "docs/generation", "alias/"])
+                                  "npcs.md", ".git", "docs/generation"])
 def test_state_redirects(tmp_path, name):
     d = tmp_path / "camp"
     d.mkdir()
@@ -201,8 +203,17 @@ def test_state_redirects(tmp_path, name):
     link = d / name
     link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(target)
-    arg = str(link) + "/." if name == "alias/" else d
-    run(ROOT, tmp_path, "campaign", "--open-only", "check", arg, ok=False)
+    run(ROOT, tmp_path, "campaign", "--open-only", "check", d, ok=False)
+
+
+def test_campaign_alias_checks_real_save(tmp_path):
+    d = tmp_path / "camp"
+    d.mkdir()
+    alias = tmp_path / "current"
+    alias.symlink_to(d)
+    run(ROOT, tmp_path, "campaign", "--open-only", "check", alias)
+    (d / ".gm").mkdir()
+    run(ROOT, tmp_path, "campaign", "--open-only", "check", alias, ok=False)
 
 
 def test_retry_during_wrap(tmp_path):
@@ -227,7 +238,9 @@ def test_mixed_log_order(tmp_path):
         (raw / name).write_text("### GM\n\nBeat\n")
         os.utime(raw / name, (100 + i, 100 + i))
     output = run(ROOT, tmp_path, "campaign", "unwrapped", tmp_path)
-    assert [Path(line.split(":")[0]).name for line in output.splitlines()] == names
+    ranges, warning = output.splitlines()[:-1], output.splitlines()[-1]
+    assert "confirm" in warning
+    assert [Path(line.split(":")[0]).name for line in ranges] == names
 
 
 def test_native_binding_blocks_manual_capture(tmp_path):
