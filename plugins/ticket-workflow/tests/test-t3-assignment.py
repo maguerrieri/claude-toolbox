@@ -149,10 +149,17 @@ class Assignment(unittest.TestCase):
             if current.get("landingGrant"):
                 kind = "granted" if granted == "granted" else None
             fields = dict(self.rows("Launch record")).get(kind, "").split()
-            if (original.get("verifiedRevision") == 10 or current.get("verifiedRevision") == 10
-                    or "contractRevision" in original or "contractRevision" in current):
-                matches = matches and original.get("contractRevision") == current.get("contractRevision") == 10
-                fields += dict(self.rows("Intent record"))["plannerIssue"].split()
+            if current.get("originRole") == "planner" and current["role"] == "implementer":
+                revision = original.get("verifiedRevision")
+                matches = matches and revision == current.get("verifiedRevision")
+                if revision in range(5, 10):
+                    matches = matches and all(
+                        "contractRevision" not in item and "intentSources" not in item
+                        and item.get("verifiedLiteral") == item.get("ownerRequest")
+                        for item in (original, current))
+                else:
+                    matches = matches and revision == original.get("contractRevision") == 10
+                    fields += dict(self.rows("Intent record"))["plannerIssue"].split()
             edge = [current.get("originRole"), current["role"], current.get("originCheck")]
             matches = matches and kind is not None and edge in self.rows("Origin role")
             grant_facts = {current.get("originRole"), current["role"], granted}
@@ -332,7 +339,7 @@ class Assignment(unittest.TestCase):
                     origin="planner", mandate="owner", launchRecord="launch",
                     launch="independent", delivery="coordination", originEnvironmentId="local",
                     ownerRequest="request", projectId="project", provider="claude",
-                    model="chosen", originRole="planner", originCheck="check epic", reporting=True)
+                    model="chosen", verifiedRevision=10, originRole="planner", originCheck="check epic", reporting=True)
         for key in ("launch", "delivery", "originCheck", "reporting"):
             invalid = dict(epic, **{key: None})
             self.assertEqual(self.decide(invalid, invalid, "coordinate"), "refuse")
@@ -513,12 +520,16 @@ class Assignment(unittest.TestCase):
         legacy = dict(self.plan, threadId="recipient", role="implementer", issue=517,
                       delivery="review", launch="independent", originEnvironmentId="local",
                       originRole="planner", originCheck="check independent", ownerRequest="literal-turn",
+                      verifiedRevision=5, verifiedLiteral="literal-turn",
                       provider="codex", model="chosen", cleanupOwner="host", reporting=True)
         self.assertEqual(self.select("Intent evidence", {"legacyIssue", "omitted", "original", "literal"},
                                      self.host), "recover literal")
         self.assertEqual(self.select("Dispatch facts", {"explicit", "thread", "existing"},
                                      self.host), "independent")
         self.assertEqual(self.decide(legacy, legacy, "deliver"), "deliver")
+        for missing in ("verifiedRevision", "verifiedLiteral"):
+            incomplete = {k: v for k, v in legacy.items() if k != missing}
+            self.assertEqual(self.decide(incomplete, incomplete, "deliver"), "refuse")
         self.assertEqual(self.decide(legacy, dict(legacy, ownerRequest="other"), "deliver"), "refuse")
         self.assertEqual(self.decide(legacy, legacy, "follow"), "refuse")
 
@@ -565,7 +576,12 @@ class Assignment(unittest.TestCase):
             evidence = {"current", "recipientAccess"}
             if source.get("request") == "File and spawn":
                 evidence.add("original")
-            if "direct" in grants:
+            if source.get("clarification"):
+                if not source.get("question") or not source.get("reply"):
+                    return "stop", "stop"
+                if self.select("Clarification facts", source["clarification"], self.host) == "complete":
+                    evidence.add("literal")
+            elif "direct" in grants:
                 evidence.add("direct")
             if source.get("originRule") == history["originRule"]:
                 evidence.add("originRule")
@@ -577,7 +593,7 @@ class Assignment(unittest.TestCase):
 
         def resolve(source):
             wording, endpoint = permissions(source)
-            if wording != "shorthand" or endpoint != "feedback":
+            if wording not in ("shorthand", "literal") or endpoint != "feedback":
                 return None
             effects = set(dict(self.rows("Convention endpoint"))[endpoint].split())
             self.assertEqual(effects, {"implement", "test", "privateReports", "reviewAllowed", "fixes"})
@@ -591,8 +607,9 @@ class Assignment(unittest.TestCase):
 
         record = resolve(history)
         incomplete = record.copy()
-        del incomplete["contractRevision"]
-        self.assertEqual(self.decide(incomplete, incomplete, "follow"), "refuse")
+        for missing in ("contractRevision", "verifiedRevision", "intentSources"):
+            del incomplete[missing]
+            self.assertEqual(self.decide(incomplete, incomplete, "follow"), "refuse")
         for grants, expected in [({"direct"}, "separate"),
                                  ({"direct", "convention", "publish"}, "unavailable"),
                                  ({"direct", "convention", "reports"}, "unavailable"),
@@ -605,15 +622,55 @@ class Assignment(unittest.TestCase):
         self.assertEqual(permissions(dict(history, convention=set())), ("stop", "separate"))
         self.assertEqual(permissions(dict(history, convention=history["convention"] - {"direct"})),
                          ("stop", "feedback"))
-        ready = set(intent) | {"defined", "hostAccepts", "thread"}
+
+        def launch_facts(source):
+            wording, endpoint = permissions(source)
+            ready = set(intent) | {"thread"}
+            planner = {"current", "budget", "fresh"}
+            backend = {"topLevel", "supervised", "planner", "issue"}
+            if wording == "shorthand":
+                ready.update(("defined", "hostAccepts"))
+            if wording == "literal":
+                ready.remove("spawn")
+                ready.add("explicit")
+            if wording in ("shorthand", "literal"):
+                planner.add("explicit")
+                backend.add("owner")
+            effects = dict(self.rows("Convention endpoint")).get(endpoint, "").split()
+            if "privateReports" in effects:
+                planner.update(("authorized", "bound"))
+                backend.add("bound")
+            if "fixes" in effects:
+                backend.update((endpoint, "fixes"))
+            return ready, planner, backend
+
+        clarified = dict(history, question="May I open a separate thread?", reply="Spawn a new thread",
+                         clarification={"pending", "sameUnit", "ownerReply", "literal"})
+        del clarified["originRule"]
+        literal = resolve(clarified)
+        self.assertEqual(self.decide(literal, resolve(clarified.copy()), "follow"), "follow")
+        self.assertEqual(self.decide(literal, record, "follow"), "refuse")
+        self.assertIsNone(resolve(dict(clarified, clarification=clarified["clarification"] | {"revoked"})))
+        choice, origin, launch = launch_facts(clarified)
+        self.assertEqual(self.select("Dispatch facts", choice | {"absent", "canFile", "preflight"},
+                                     self.host), "file then recheck")
+        self.assertEqual(self.select("Dispatch", origin, self.dispatch), "launch")
+        self.assertEqual(self.select("Launch facts", launch, self.backend), "issue thread")
+
+        ready, planner, backend = launch_facts(history)
+        denied, no_request, no_owner = launch_facts(dict(history, originRule=None))
+        self.assertEqual(self.select("Dispatch facts", denied | {"absent", "canFile", "preflight"},
+                                     self.host), "stop")
+        self.assertEqual(self.select("Dispatch", no_request, self.dispatch), "ask")
+        self.assertEqual(self.select("Launch facts", no_owner, self.backend), "stop")
         self.assertEqual(self.select("Dispatch facts", ready | {"absent", "canFile", "preflight"},
                                      self.host), "file then recheck")
         self.assertEqual(self.select("Dispatch facts", ready | {"existing"}, self.host), "route")
         self.assertEqual(self.select("Dispatch facts", ready - {"compound"} | {"existing"},
                                      self.host), "independent")
-        self.assertEqual(self.select("Dispatch", set("current authorized bound budget fresh explicit".split()),
+        self.assertEqual(self.select("Dispatch", planner,
                                      self.dispatch), "launch")
-        self.assertEqual(self.select("Launch facts", set("owner topLevel supervised planner issue bound feedback fixes".split()),
+        self.assertEqual(self.select("Launch facts", backend,
                                      self.backend), "issue thread")
         for denied in ({"existing"}, {"absent"}, {"authorized", "existing", "uncertain"},
                        {"authorized", "existing", "competing"}, {"authorized", "terminal", "existing"}):
@@ -640,7 +697,8 @@ class Assignment(unittest.TestCase):
         work = dict(self.plan, role="implementer", cleanupOwner="host", issue=484, delivery="review",
                     launch="independent", originEnvironmentId="local", ownerRequest="request", projectId="project",
                     provider="codex", model="chosen", originRole="planner", originCheck="check independent",
-                    reporting=True, harness="codex", scope="review delivery")
+                    reporting=True, harness="codex", scope="review delivery",
+                    verifiedRevision=10, contractRevision=10, intentSources=("request",))
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
         feedback = dict(work, delivery="feedback", scope="fix owner feedback")
         self.assertIn("Delivery facts", self.backend)
@@ -659,6 +717,7 @@ class Assignment(unittest.TestCase):
             self.assertEqual(self.decide(direct, direct, op), "refuse")
             self.assertEqual(self.decide(feedback, feedback, op), "refuse")
         unbound = dict(work, originRole="epic-coordinator")
+        del unbound["intentSources"], unbound["contractRevision"]
         self.assertEqual(self.decide(unbound, unbound, "deliver"), "refuse")
         child = dict(unbound, epic=7, plannerRequest="owner", coordinatorLaunch="original",
                      plannerCheck="check epic", unit="draft A", mappedIssue=484, unitMap={"draft A": 484})
@@ -715,7 +774,8 @@ class Assignment(unittest.TestCase):
                     launch="independent", originEnvironmentId="local", ownerRequest="request",
                     projectId="project", provider="claude", model="opus",
                     originRole="planner", originCheck="check independent", reporting=True,
-                    harness="claude", scope="implement and deliver")
+                    harness="claude", scope="implement and deliver",
+                    verifiedRevision=10, contractRevision=10, intentSources=("request",))
         owner = dict(via="launch", recorded=True, words="land it on my approval", item=4276)
         granted = dict(work, delivery="landing", scope=work["scope"] + "+land",
                        landingGrant=owner, grantAuthor="owner")
@@ -952,7 +1012,8 @@ class Assignment(unittest.TestCase):
                                cleanupOwner="host", delivery="review", scope="implementation",
                                launch="independent", originEnvironmentId="local", ownerRequest="request",
                                projectId="project", provider="codex", model="chosen", harness="codex",
-                               originRole="planner", originCheck="check independent", reporting=True)
+                               originRole="planner", originCheck="check independent", reporting=True,
+                               verifiedRevision=10, contractRevision=10, intentSources=("request",))
             for changes in ({}, {"projectId": "other"}, {"checkout": "/trees/950"}, {"branch": "issue-950"},
                             {"repository": "other"}, {"cleanupOwner": None},
                             {"cleanupOwner": "caller"}, {"writerTransfer": None}):

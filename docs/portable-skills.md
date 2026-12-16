@@ -335,7 +335,9 @@ the planner’s original host rule from the same trusted source, even across
 providers. If that evidence is unavailable, the planner asks for literal
 thread wording before launch. A direct answer about that same task keeps
 the pending filing request and its limits. A bounded review needs no such wording.
-“Spawn a reviewer” normally selects a bounded task. “Spawn a new thread”
+“Spawn a reviewer” normally selects a bounded task. So does a generic
+“/spawn fix the flaky CI test” when one task can do the job without
+owning a ticket or PR. “Spawn a new thread”
 requires a thread.
 “Delegate” and “do not create a thread” rule one out. Parallel or
 background work alone never requests one. Reviewer account access and

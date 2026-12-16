@@ -175,7 +175,7 @@ class Shorthand(unittest.TestCase):
                 self.assertEqual(self.choose(phrase, *ready, blocker), "stop")
         for phrase in ("spawn #123", "spawn a new thread", "delegate this review"):
             self.assertEqual(self.choose(phrase, "absent", "thread", "bounded", "defined", "hostAccepts"), "stop")
-        for phrase in ("spawn a reviewer", "spawn this analysis."):
+        for phrase in ("spawn a reviewer", "spawn this analysis.", "/spawn fix the flaky CI test"):
             self.assertEqual(self.choose(phrase, *ready), "stop")
             for extra in ((), ready, ("defined", "hostDenied"), ("hostDenied", "thread")):
                 self.assertEqual(self.choose(phrase, "bounded", *extra), "delegate")
@@ -199,7 +199,11 @@ class Shorthand(unittest.TestCase):
         self.assertEqual(self.choose("File and spawn", "filingRevoked", "absent", "explicit",
                                      "thread", "canFile", "preflight"), "stop")
         self.assertEqual(self.choose("File an issue", "existing"), "file only")
-        self.assertEqual(self.choose("Spawn #123", "absent", "launched"), "stop")
+        for request in ("Spawn #123", "File and spawn"):
+            for state in ((), ("absent",), ("uncertain",), ("closed",)):
+                self.assertEqual(self.choose(request, "launched", *state), "stop")
+            self.assertEqual(self.choose(request, "launched", "existing"), "reuse")
+        self.assertEqual(self.choose("spawn a new thread", "launched"), "reuse")
 
     def test_file_and_recover(self):
         def request(*facts):

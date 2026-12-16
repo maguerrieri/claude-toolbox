@@ -112,6 +112,7 @@ use case-insensitive full matches. Map clear equivalents by meaning.
 | /?spawn #\d+ in the background[.!]? | issue spawn |
 | /?spawn #\d+ in parallel[.!]? | issue spawn |
 | /?spawn this analysis[.!]? | spawn small |
+| /?spawn fix the flaky CI test[.!]? | spawn small |
 | /?spawn a reviewer[.!]? | spawn small |
 | /?spawn a new thread[.!]? | explicit |
 | /?spawn a reviewer, do not create a thread[.!]? | boundedOnly |
@@ -126,7 +127,10 @@ use case-insensitive full matches. Map clear equivalents by meaning.
   request without selecting or forbidding a thread. Ignore bare modifiers.
   Use **task** only for bounded work requested without another route.
 - Mark **small** for any self-contained spawn such as review, analysis
-  or research regardless of effort. Use spawn alone for work needing
+  or research regardless of effort. This includes self-contained generic
+  coding tasks without separate issue or PR ownership. If a bounded task
+  can fulfill the entire generic request, mark small even for implementation.
+  Use spawn alone for work needing
   independent ownership, such as implementation with its own PR lifecycle.
 
 ### Resolve a literal clarification
@@ -249,7 +253,7 @@ or unattended authority.
 For any issue dispatch mark **issue**, including literal thread requests
 for an issue. Check tracker matches, PRs, private launch attempts, tasks
 and writers before either effect, including after compaction. Bind one
-exact **existing** issue or verify **absent** by successful search.
+exact open **existing** issue or verify **absent** by successful search.
 A verified matching assignment is **launched**. Mark **writer** for a
 conflicting writer, **uncertain** for ambiguous matches or unconfirmed
 effects, **conflict** for incompatible instructions or evidence and
@@ -289,6 +293,9 @@ of thread support. Keep the portable refusal of compound command flags.
 | filingRevoked compound absent | stop |
 | filing | file only |
 | revoked | stop |
+| launched existing | reuse |
+| launched issue | stop |
+| launched compound | stop |
 | launched | reuse |
 | compound absent small | stop |
 | compound absent task | stop |
