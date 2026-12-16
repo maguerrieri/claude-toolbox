@@ -31,12 +31,12 @@ divergently (judgment off); this record converges them (judgment on).
 ## Considered Options
 ### <rival 1 name>
 - **Axes:** <axis-tags>
-- <its labeled notes, if any, one per line>
+- <one item per labeled note, if it has any>
 - <gist — pros/cons for the decider to fill>
 
 ### <rival 2 name>
 - **Axes:** <axis-tags>
-- <its labeled notes, if any, one per line>
+- <one item per labeled note, if it has any>
 - <gist — pros/cons for the decider to fill>
 
 ## Decision
