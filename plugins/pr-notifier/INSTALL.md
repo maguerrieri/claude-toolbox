@@ -331,7 +331,7 @@ says what was tested and what wasn't.
    every script it has byte-identical to that copy's it reads `match`, with no warning and
    with its scripts allowed. An import of 0.53.0 had Claude Code's own hooks wired in
    unconverted, which did nothing even for a pinned conversation. What an import of a
-   version with the native form does wasn't checked (see [Antigravity](../../docs/antigravity.md)).
+   version with the native form does wasn't checked (see [the toolbox’s Antigravity guide](https://github.com/maguerrieri/claude-toolbox/blob/6640d943a0d7cd31d655801cc4bc6d9375e4ff16/docs/antigravity.md)).
 5. **Install after #400 lands, where you can.** PR #388's local review is an additional
    pass, not a gate. While `agy plugin list` shows any plugin installed in bot's `agy`
    config, its Antigravity reviewer doesn't run: `local-review.sh` reports itself
@@ -359,7 +359,7 @@ says what was tested and what wasn't.
    conversation with no role marker the hooks inject nothing, and the one command they
    still deny is a `role-marker.sh` write without `--antigravity`, and only where `agy`
    inherited a Claude Code session id, as one started from a Claude Code session does (see
-   [Antigravity](../../docs/antigravity.md)). So other `agy` runs as bot mostly can't tell they are installed.
+   [the toolbox’s Antigravity guide](https://github.com/maguerrieri/claude-toolbox/blob/6640d943a0d7cd31d655801cc4bc6d9375e4ff16/docs/antigravity.md)). So other `agy` runs as bot mostly can't tell they are installed.
    The local review's `agy` reviewer can (step 5).
 
    `agy plugin list --json` (agy 1.5.20) then prints an array with one object per plugin:

@@ -822,7 +822,7 @@ LAUNCH_PROMPT_EOF_<suffix>
 The briefing is text a session didn't wholly write, so it goes on stdin through a quoted
 heredoc whose delimiter carries a suffix the caller picks, never on a command line or in a
 command substitution, and a name that can carry an issue's title goes in through a variable
-read the same way (see [Command inputs](../../docs/command-inputs.md), #415).
+read the same way (see [the toolbox’s Command inputs guide](https://github.com/maguerrieri/claude-toolbox/blob/6640d943a0d7cd31d655801cc4bc6d9375e4ff16/docs/command-inputs.md), #415).
 
 - **Launch** issues the session's handle, `agy-<8 hex>`, before the first turn, since
   `agy` reveals its conversation id only once that turn is under way, writes its launch
@@ -1147,7 +1147,7 @@ read the same way (see [Command inputs](../../docs/command-inputs.md), #415).
   script it has byte-identical to the spawner's copy's, and then with no warning. An
   import of 0.53.0 had Claude Code's own hooks wired in unconverted, which did nothing
   even for a pinned conversation; what an import of a version with the native form does
-  wasn't checked (see [Antigravity](../../docs/antigravity.md)). Never install or uninstall over a `ticket-workflow`
+  wasn't checked (see [the toolbox’s Antigravity guide](https://github.com/maguerrieri/claude-toolbox/blob/6640d943a0d7cd31d655801cc4bc6d9375e4ff16/docs/antigravity.md)). Never install or uninstall over a `ticket-workflow`
   that INSTALL.md's step 6 didn't put there, an import included
   ([INSTALL.md](INSTALL.md), *Antigravity children*, step 4). A copy in the launch directory's `.agents/plugins/ticket-workflow/` also loads,
   with its skills and hooks, but only a launch written by hand can name it, and
