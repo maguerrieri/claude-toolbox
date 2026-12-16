@@ -31,6 +31,8 @@ In every recipe replace `${CLAUDE_PLUGIN_ROOT}` with R, never an environment
 value. Invoke the absolute quoted paths `"<R>/bin/roll"`, `"<R>/bin/forge"`
 and **`"<R>/bin/campaign" --open-only`** for every campaign call. No PATH
 lookup or hook binding. Use a fresh session without a native gm binding.
+If a hook announces an active campaign, stop and start fresh even if the
+shell cannot see the binding. Never clear another session’s binding.
 
 Use the operation requested in ordinary text or after the skill name.
 Read exactly the corresponding file under R and follow it with these
@@ -79,4 +81,6 @@ reconcile with the player and save it once. Retry a failed checkpoint with
 the same key and recap before advancing. Never replay a roll or state delta
 to reconstruct a missing log. Checkpoint later corrections separately.
 Wrap only uncovered play. Wrap before returning to a previously used native
-session so its log does not straddle an open turn.
+session so its log does not straddle an open turn. After a rewind, copy
+or sync that may reset timestamps, confirm mixed log order with the player
+before resuming or wrapping.

@@ -38,8 +38,10 @@ below and in commands, adapters and references. Stop if the reference is missing
 
 1. Read `campaign.md`; note the `adapter` and the saves path. **Load the persona** (`persona:`, default `house`) from `${CLAUDE_PLUGIN_ROOT}/personas/<persona>/persona.md` and adopt its voice — diction, temperament, density — for the whole session. It colors narration only, never mechanics (see persona-contract).
 2. **Turn on autosave:** `campaign bind <saves-dir>` — see **Versioning**.
-   If binding is unavailable during setup or play, announce it and use the
-   open-play route above before continuing. Never mix capture modes.
+   In standalone Claude Code, if binding is unavailable during setup or
+   play, warn that dialogue will not autosave. Use `/gm:wrap` before leaving
+   and include public play from the conversation since the last raw entry.
+   Keep the native screen requirements. Never mix capture modes.
 3. **Load the adapter:** read its `adapter.md` (resolution rules, dice modes, sheet, safety). If it `extends:` a base, resolve the chain per the adapter contract (parent → child, child wins; data unioned by id). If the named adapter is itself `abstract: true` (a base like `ironsworn-core`), stop and ask the player for a concrete variant — a base isn't playable on its own.
 4. **Read the state:** characters, `npcs.md`, `threads.md`, `clocks.md`, `locations.md`, and the most recent `log/NNNN-<title>.md`. If `campaign unwrapped <saves-dir>` lists raw play after it (a session that ended without `/gm:wrap`), read the tail of that too.
 5. Give a short **"Previously…" recap** from the last log (and any unwrapped play) + the hot threads.

@@ -57,6 +57,10 @@ The [host instructions](skills/gm/references/hosts.md) describe dispatch
 and privacy limits. The guard rejects existing screens and managed screen
 history. It cannot hide anything typed in a prompt or enforce tool isolation.
 
+Standalone Claude Code can still use its private screen when autosave is
+unavailable, subject to the preview requirements below. In that case use
+`/gm:wrap` before leaving. Start a fresh, unbound session for open play.
+
 ### Reproduce the smoke test
 
 From the toolbox root run `uvx pytest plugins/gm/tests/test_portable.py -q`.
