@@ -291,7 +291,7 @@ class Assignment(unittest.TestCase):
                         .split("**Check epic scope**", 1)[0].split())
         for phrase in ("attributes to the owner", "made before that launch",
                        "authoritative host timestamps", "relayed by anyone",
-                       "approved unit", "review delivery",
+                       "approved unit", "review-allowing delivery", "staying through owner review",
                        "never the owner's item", "never stands in for the owner's",
                        # Narrowing is judged against the latest request, includes
                        # mandate-wide items and express restrictions inside a request,
