@@ -120,7 +120,9 @@ coordinator in the planner thread that launched it, made before that
 launch and carried out under this section, or **local**, the owner's
 explicit request in the coordinator thread to launch an approved unit.
 The planner request covers every approved unit and a local one the unit
-it names, each to review delivery with the child's reports to the
+it names, each to review-allowing delivery (by t3-assignment.md's
+Delivery facts, staying through owner review unless the request stops
+at it or asks only to watch) with the child's reports to the
 coordinator. **narrowed** means an item later than the latest
 launch request, from the owner or relayed by anyone, withholds this
 unit's launch or its reports or withdraws the request. A restriction
