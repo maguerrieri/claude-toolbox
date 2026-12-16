@@ -175,8 +175,14 @@ and monitor to handoff. The child continues under START's review
 rules from where it is: it pushes nothing after the review request,
 then hands back, or keeps watching and notifies the owner of requested
 changes. A child narrowed to handoff after it has already requested
-review hands back at once and releases its watch, waiting on no CI or
-review for a later push. The
+review starts no further wait and makes no new owner request. It
+releases its watch, verifies the release, then hands back under
+t3-return.md's PR facts: **ready** only if the current head still has
+the owner's review request and passes its gates, otherwise **blocked**
+while the PR is open, a terminal PR keeping its event. A child narrowed
+to monitor after a push that followed its review request treats
+**requested** as unset until it requests review on the current head.
+The
 launch record keeps its original delivery and reporting, which recovery
 still matches.
 Missing, stale or conflicting facts refuse the child operation.
