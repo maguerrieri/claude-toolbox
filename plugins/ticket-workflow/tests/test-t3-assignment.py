@@ -307,7 +307,11 @@ class Assignment(unittest.TestCase):
                        "it pushes nothing after the review request",
                        "keeps watching and notifies the owner of requested changes",
                        "A child narrowed to handoff after it has already requested review "
-                       "hands back at once and releases its watch"):
+                       "starts no further wait and makes no new owner request",
+                       "releases its watch, verifies the release, then hands back",
+                       "**ready** only if the current head still has the owner's review request",
+                       "otherwise **blocked** while the PR is open",
+                       "treats **requested** as unset until it requests review on the current head"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
