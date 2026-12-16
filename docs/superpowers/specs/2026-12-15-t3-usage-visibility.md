@@ -18,8 +18,9 @@ the last one the rendering session received, though when the two diverged can't 
 Fresh figures do exist, without reading any credential:
 
 - **Claude:** the SDK stream carries a `rate_limit_event` with both windows (every one
-  seen did, 19 in this thread's log). T3 receives it and logs it per thread. Any session
-  can also get one by making a model call.
+  seen did, 19 in this thread's log). T3 receives it and logs it per thread. The one
+  headless model call tried also returned one; a call that returns none leaves headroom
+  unknown.
 - **Codex:** its `token_count` events carry `rate_limits` (all 377 in the newest session
   file did). Codex writes them to its own session files, and T3 logs them as `rateLimits`.
 - **Antigravity:** `agy usage --json` returns each quota bucket's remaining fraction and
@@ -153,8 +154,11 @@ file beside its state, so nothing there is read by hand.
 
 ### 6. Which account a figure belongs to
 
-- A Claude thread's own account is the one its `$CLAUDE_CONFIG_DIR` is signed in to, and
-  its own events name its provider instance. Reading another root's cache or making a call on another root reads
+- A Claude thread's own events describe the account it is actually running on, and name
+  its provider instance. That is normally the one its `$CLAUDE_CONFIG_DIR` is signed in to,
+  but an authentication override (an API key in the environment, say) can differ, so
+  another session's figures on the same root count only once the owner confirms both use
+  the same login. Reading another root's cache or making a call on another root reads
   that root's account, which is only right when the child will run on it.
 - A planner choosing a child's provider instance knows the instance ID
   (`orchestrator_capabilities`), not the config root behind it. T3's settings map the two,
@@ -164,9 +168,13 @@ file beside its state, so nothing there is read by hand.
   the local CLI was signed in to when it wrote the figure (Codex), or presumably when it
   was fetched (`agy`, whose caching is unknown). Use one for a T3 instance only when the
   owner has said that instance runs on that same account, and no sign-in has changed
-  since. After any account switch, on a root, a CLI or a T3 instance, treat every figure
-  from before it, `agy`'s included, as unknown, however recent. Otherwise headroom is
-  unknown.
+  since. After any account switch, on a root, a CLI or a T3 instance, treat its figures as
+  unknown until one is shown to come from the new login (a fresh session started after the
+  switch, say), since an old session or a cache can repeat the old account's snapshot with
+  a new timestamp. Otherwise headroom is unknown.
+- Two instances can share one account and so one quota. Moving work between them frees
+  nothing, and nothing found here shows which instances share, so a planner asks the owner
+  before treating instances as separate accounts.
 - `usageScopes.others` in the Claude event carries further entries keyed by an opaque ID.
   Their meaning wasn't established.
 
@@ -188,14 +196,16 @@ observed, not proof of when it was measured: an event may repeat an earlier snap
 (whether Codex refreshes it on every `token_count` event wasn't checked), and none of these
 sources carries a measurement time, and `agy usage` carries no time at all, so its age is
 unknown beyond "as of the call". A figure older than about 15 minutes, or one whose
-`resets_at` has passed, says nothing about headroom now. Report it as
-stale with its age, and either get a fresh one (one cheap call) or say headroom is unknown.
+`resets_at` has passed, says nothing about headroom now. Report it as stale with its age,
+and either get a fresh one (one cheap call) or say headroom is unknown. A recent observation
+passes this rule without proving the measurement is recent, so a report says "observed",
+never "measured".
 The status line cache should be treated as stale always, since its age can't be told.
 
 ## What a planner does with it
 
-Before a fan-out of N threads on one account, a planner says the account's windows and
-their ages (`<instance>: 5h 35%, 7d 63%, 2 minutes old`) and the window
+Before a fan-out of N threads on one account, a planner says the account's windows, when
+they were observed (`<instance>: 5h 35%, 7d 63%, observed 2 minutes ago`) and the window
 resets. Above a threshold (say 80% of either window, or a window that would plausibly run
 out before the threads finish) it warns and suggests fewer threads, cheaper models, a later
 start or another account. It never switches provider or account by itself: that stays the
@@ -212,8 +222,9 @@ owner's choice, as #526 already holds for model tiers.
    nothing, and each must carry when T3 received it and, where the provider gives one,
    when it was measured, so a planner can apply the 15-minute rule;
    a refresh on demand would be better still. A figure from before the instance's account
-   last changed must read as unknown. That needs no credential and solves the account
-   mapping, since it is keyed by the instance a planner launches on. Of the routes
+   last changed must read as unknown, and a non-secret identifier of the quota an instance
+   draws on would show which instances share one. That needs no credential and solves the
+   account mapping, since it is keyed by the instance a planner launches on. Of the routes
    found, it is the only supported one that could cover every provider. T3 isn't ours to
    change, so this is a request, nothing more.
 2. **Meanwhile, document, don't build.** Correct the owner's *Checking Your Own Usage*
