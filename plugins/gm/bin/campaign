@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """gm campaign git manager — versioned saves in the player's own space.
 
+  campaign --open-only check <dir>         # portable preflight before reading state
+  campaign save-turn <dir> <turn>          # public recap on stdin, YYYYMMDD-HHMMSS
   campaign init <dir> [--author NAME] [--email EMAIL]
   campaign checkpoint <dir> [--label TEXT]
   campaign log <dir>
@@ -123,7 +125,8 @@ def _stage_all(d):
     if os.path.isdir(screen):
         with gm_screen.locked(screen):
             pass
-    git(d, "add", "-A")
+    # A killed atomic turn write can leave an unpublished temporary file.
+    git(d, "add", "-A", "--", ".", ":(exclude)log/raw/.tmp-*")
 
 
 def _commit_all(d, label):
@@ -145,7 +148,8 @@ def cmd_checkpoint(a):
 
 def cmd_log(a):
     _require_managed(a.dir)
-    print(git(a.dir, "log", "--oneline", "-20").stdout, end="")
+    style = "--format=%H %s" if a.open_only else "--oneline"
+    print(git(a.dir, "log", style, "-20").stdout, end="")
 
 
 def cmd_rewind(a):
@@ -832,13 +836,19 @@ def _unwrapped_range(p):
 
 
 def cmd_unwrapped(a):
-    found = False
+    pending = []
     for p in _raw_logs(os.path.expanduser(a.dir)):
-        r = _unwrapped_range(p)
-        if r:
-            found = True
-            print(f"{p}:{r[0]}-{r[1]}")
-    if not found:
+        span = _unwrapped_range(p)
+        if span:
+            pending.append((p, span))
+    # Only mixed stretches lack a common filename order. Ignore wrapped logs.
+    kinds = {"-open-" in os.path.basename(p) for p, _ in pending}
+    if len(kinds) == 2:
+        pending.sort(key=lambda item: os.stat(item[0]).st_mtime_ns)
+        print("gm: mixed logs can interleave, confirm play order before recap or wrap", file=sys.stderr)
+    for p, (first, last) in pending:
+        print(f"{p}:{first}-{last}")
+    if not pending:
         print("gm: no unwrapped play in log/raw/")
 
 
@@ -860,7 +870,7 @@ def cmd_mark_wrapped(a):
     label = " ".join(a.log.split()).replace("-->", "")  # keep the marker one well-formed line
     # Mark now, so the wrap's named checkpoint (taken later this turn) carries the marker.
     marked = _mark_wrapped(_raw_logs(os.path.expanduser(a.dir)), label)
-    sid = _cli_session(None)
+    sid = None if a.open_only else _cli_session(None)
     binding = _load_binding(sid) if sid else None
     d = _campaign_path(a.dir)
     note = ""
@@ -877,9 +887,94 @@ def cmd_mark_wrapped(a):
         print(f"gm: nothing to mark — no unwrapped play in log/raw/{note}")
 
 
+def check_open(a):
+    """Do not inspect screen contents, even to decide if migration is needed."""
+    if a.cmd not in {"check", "init", "save-turn", "log", "checkpoint", "rewind",
+                     "backup", "unwrapped", "mark-wrapped"}:
+        sys.exit("gm: operation unavailable in open play")
+    sid = _cli_session(None)
+    if sid and _load_binding(sid):
+        sys.exit("gm: native autosave is active, start a fresh unbound session for open play")
+    a.dir = _campaign_path(a.dir)
+    if os.path.lexists(os.path.join(a.dir, gm_screen.SCREEN_DIR)):
+        sys.exit("gm: private campaign unavailable in open play")
+    # Reject links before reading a table, character, log or forge reservoir.
+    # Do not descend into Git metadata or unrelated vault directories.
+    def unreadable(error):
+        sys.exit("gm: cannot verify save paths for open play")
+
+    if os.path.isdir(a.dir):
+        for root, dirs, files in os.walk(a.dir, onerror=unreadable):
+            if any(os.path.islink(os.path.join(root, n)) for n in dirs + files):
+                sys.exit("gm: redirected save unavailable in open play")
+            if root == a.dir:
+                dirs[:] = [n for n in dirs if n in ("characters", "tables", "log", "docs")]
+    if is_managed(a.dir):
+        if not os.path.isdir(os.path.join(a.dir, ".git")):
+            sys.exit("gm: open play needs a dedicated campaign repository")
+        # Rewind can restore old drafts. Backup can send them even after deletion.
+        if git(a.dir, "log", "--all", "--full-history", "-1", "--format=%H",
+               "--", gm_screen.SCREEN_DIR).stdout:
+            sys.exit("gm: private history unavailable in open play")
+        if a.cmd == "rewind":
+            # Resolve once before the pre-rewind checkpoint can move HEAD.
+            target = git(a.dir, "rev-parse", "--verify", "--quiet", "--end-of-options",
+                         f"{a.to}^{{commit}}", check=False)
+            if target.returncode or git(a.dir, "merge-base", "--is-ancestor",
+                                       target.stdout.strip(), "HEAD", check=False).returncode:
+                sys.exit("gm: choose a checkpoint from this campaign in open play")
+            a.to = target.stdout.strip()
+            entries = git(a.dir, "ls-tree", "-rz", a.to).stdout.split("\0")
+            if any(entry.startswith("120000 ") for entry in entries):
+                sys.exit("gm: cannot restore a checkpoint containing links in open play")
+
+
+def cmd_save_turn(a):
+    """Publish a single complete raw entry. Retry the checkpoint after interruption."""
+    if not os.path.isfile(os.path.join(a.dir, "campaign.md")):
+        sys.exit("gm: missing campaign.md")
+    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", a.turn):
+        sys.exit("gm: supply a turn key YYYYMMDD-HHMMSS")
+    try:
+        datetime.datetime.strptime(a.turn, "%Y%m%d-%H%M%S")
+    except ValueError:
+        sys.exit("gm: supply a valid UTC date and time")
+    recap = sys.stdin.read().strip()
+    if not recap or "<!-- gm:wrapped" in recap:
+        sys.exit("gm: supply a public play recap without wrap markers")
+    text = _render([("GM", recap)])
+    directory = os.path.join(a.dir, RAW_DIR)
+    os.makedirs(directory, exist_ok=True)
+    dest = os.path.join(directory, f"{a.turn[:4]}-{a.turn[4:6]}-{a.turn[6:8]}-open-{a.turn[9:]}.md")
+    # Open play has one writer. Publish complete entries by rename, including
+    # on volumes without hard links, with the same umask as native logs.
+    retry = os.path.exists(dest)
+    if retry:
+        with open(dest, encoding="utf-8") as existing:
+            saved = existing.read().split("<!-- gm:wrapped", 1)[0]
+        if saved != text:
+            sys.exit("gm: turn key already used for different play")
+    else:
+        gm_screen.write_atomic(dest, text)
+    if is_managed(a.dir):
+        if git(a.dir, "check-ignore", "-q", "--", dest, check=False).returncode == 0:
+            sys.exit("gm: turn logged but Git ignores the raw file, checkpoint unavailable")
+        if retry and git(a.dir, "ls-tree", "--name-only", "HEAD", "--", dest).stdout:
+            print("gm: turn already saved, checkpoint any later changes separately")
+            return
+        label = " ".join(recap.splitlines()[0].split())[:60]
+        _commit_all(a.dir, f"open turn {a.turn}: {label}")
+        print("gm: turn saved and checkpointed")
+    else:
+        print("gm: turn logged, history deferred")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="campaign")
+    ap.add_argument("--open-only", action="store_true", help="portable play without private state or hooks")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("check"); p.add_argument("dir")
+    p = sub.add_parser("save-turn"); p.add_argument("dir"); p.add_argument("turn")
     p = sub.add_parser("init"); p.add_argument("dir"); p.add_argument("--author"); p.add_argument("--email")
     p = sub.add_parser("checkpoint"); p.add_argument("dir"); p.add_argument("--label")
     p = sub.add_parser("log"); p.add_argument("dir")
@@ -902,7 +997,12 @@ def main(argv=None):
     sub.add_parser("hook-post-bash")
     a = ap.parse_args(argv)
     try:
-        {"init": cmd_init, "checkpoint": cmd_checkpoint, "log": cmd_log,
+        if a.open_only or a.cmd in ("check", "save-turn"):
+            check_open(a)
+        if a.cmd == "check":
+            print("gm: open play only, manual turn logging")
+            return
+        {"save-turn": cmd_save_turn, "init": cmd_init, "checkpoint": cmd_checkpoint, "log": cmd_log,
          "rewind": cmd_rewind, "backup": cmd_backup,
          "gm-clock": cmd_gm_clock, "gm-seal": cmd_gm_seal,
          "gm-reveal": cmd_gm_reveal, "gm-list": cmd_gm_list, "gm-migrate": cmd_gm_migrate,

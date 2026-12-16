@@ -113,7 +113,8 @@ The available operations depend on the host.
   plus 8 `/gm:*` commands (`/gm:new-campaign`, `/gm:play`, `/gm:wrap`,
   `/gm:oracle`, `/gm:forge`, `/gm:checkpoint`, `/gm:rewind`, `/gm:backup`).
   Pluggable system adapters (generic / Ironsworn / Starforged), true dice,
-  git-versioned saves that autosave every turn's dialogue, and a GM screen (a
+  git-versioned saves, and [open play on Codex, Antigravity and T3](plugins/gm/README.md#open-play).
+  Standalone Claude Code adds dialogue autosave and a GM screen (a
   `gm:screen` subagent plus state sealed on disk) that keeps secrets out of the
   player's transcript.
 - **provenance** — researcher and verifier agents plus the orchestration skill
