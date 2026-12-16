@@ -170,7 +170,9 @@ only (a stop wins over watch only). So it narrows feedback to either,
 and monitor to handoff. The child continues under START's review
 rules from where it is: it pushes nothing after the review request,
 then hands back, or keeps watching and notifies the owner of requested
-changes. The
+changes. A child narrowed to handoff after it has already requested
+review hands back at once and releases its watch, waiting on no CI or
+review for a later push. The
 launch record keeps its original delivery and reporting, which recovery
 still matches.
 Missing, stale or conflicting facts refuse the child operation.

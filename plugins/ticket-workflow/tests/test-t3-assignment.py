@@ -305,7 +305,9 @@ class Assignment(unittest.TestCase):
                        "**handoff** for a stop and **monitor** for watch only",
                        "it narrows feedback to either, and monitor to handoff",
                        "it pushes nothing after the review request",
-                       "keeps watching and notifies the owner of requested changes"):
+                       "keeps watching and notifies the owner of requested changes",
+                       "A child narrowed to handoff after it has already requested review "
+                       "hands back at once and releases its watch"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
