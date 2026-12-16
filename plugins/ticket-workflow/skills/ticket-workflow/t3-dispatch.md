@@ -42,12 +42,24 @@ Advice includes requested research, planning or draft text only.
 A question about filing six proposed tickets grants no filing. A later
 request to file a bug about this plugin selects just that bug. **Concrete**
 means one unambiguous implementation proposal or enumerated batch with
-scope and endpoint. “Sounds good, go ahead” accepts that proposal, including
+scope and endpoint. For a new single-issue “file and spawn” implementation
+the verified convention under t3-assignment.md’s *File and spawn delivery*
+can supply the endpoint even when the proposal omits it. Set file and
+implement for that concrete request. “Sounds good, go ahead” accepts that proposal, including
 filing when proposed or required by the agreed tracking workflow. It adds
 no host permission. “File and spawn” requests both stages. Resolve an
 existing issue first or run the authorized filing stage below, then
 evaluate dispatch separately. Honor explicit local, draft and review
-stops. Ask only about missing effects. Never infer push or reporting.
+stops. Ask only about missing effects. Never infer push or reporting from silence.
+
+For single-issue filing and spawn requests apply host.md’s *T3 dispatch
+intent* alongside these checks. Resolve delivery and reporting before
+preflight. Use *File once* below for filing, then repeat the checks on
+the confirmed ID. For a new independent launch require both independent
+and launch from the respective tables. Only a verified shorthand result
+can supply explicit in place of literal wording. Reuse or stop takes
+precedence over a fresh launch. Verify an existing assignment separately
+for control. Never dispatch a filing-only request.
 
 ## File once
 

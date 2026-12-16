@@ -25,7 +25,8 @@ operation. For `/role`, return the inspection and stop before doing work.
      origin's verified launch-independent or launch-coordinator check.
      For epic work apply S/t3-dispatch.md to both edges, including
      each owner mandate it requires. Record epic-coordinator for the
-     verified coordinator only. Its endpoint is coordination. Require the owner to have
+     verified coordinator only. Its endpoint is coordination. For a single planner issue first apply *File and spawn delivery*
+     below. Count only the verified effects it supplies. Require the owner to have
      named the separate thread, repository, issue, allowed work, reporting
      and delivery, or for a coordinator's child a launch under
      t3-dispatch.md's *Child launch request*. Match this thread's actual project, provider, workspace,
@@ -182,6 +183,106 @@ any required local owner confirmation. For an older implementer launch
 with only plannerCheck, restore originRole planner and originCheck
 from that check only after independently verifying the original planner
 launch and matching current binding. Never infer a coordinator grant.
+
+### File and spawn delivery
+
+For one planner-to-implementer issue, both ends apply host.md’s *T3
+dispatch intent* and *Intent evidence*. At launch, receipt and recovery
+read the actual local owner turns in the origin and any intervening
+restrictions. Replay the decision immediately before launch using the
+confirmed issue as existing after filing. Exclude only this launch and
+its writer from launched and writer. Keep competing attempts. Separately
+reconcile the current issue, checkout, writer, PR, review budget, holds
+and withdrawals before each effect. Reuse confirmed results, including
+an existing PR. Stop on uncertainty. Follow-ups verify their own operation
+against the original binding, never start another dispatch.
+
+Resolve the original endpoint from the first matching row. **Convention**
+requires the owner to have established the file and spawn workflow in
+this conversation, directly or by explicitly accepting a specific
+proposal. Permission merely to use a thread does not establish delivery.
+**Implementation** requires one concrete agreed change. **Compound**
+requires the owner's operative file and spawn instruction. The feature
+proposal itself need not repeat delivery or reporting. A literal thread
+clarification can satisfy the host while preserving a separately verified
+delivery convention. No host permission follows from this table.
+
+| File and spawn facts | Result |
+| --- | --- |
+| conflict | stop |
+| revoked | stop |
+| existing | retain |
+| research | separate |
+| reviewOnly | separate |
+| compound implementation convention noReports | unavailable |
+| compound implementation convention draft | separate |
+| compound implementation convention local | local |
+| compound implementation convention handoff | review |
+| compound implementation convention | feedback |
+| | separate |
+
+Apply this table to the original request as new when verifying what
+was recorded. **Existing** means resuming an assignment, never merely
+reusing an issue. Retain its original permissions subject to all later
+limits. Never add defaults on upgrade. Missing or changed evidence for
+a claimed convention stops that route. **Separate** uses only separately
+verified authority. Research or reviewing alone gives no implementation
+rights. A draft requires a supported draft route. **Unavailable** means
+no independent issue launch, because no reports forbids its required
+private return. Respect every limit together. Use another permitted
+route only when it fulfills them all, otherwise explain the gap before
+filing or launching. Ask only for genuinely missing grants.
+
+| Convention endpoint | Authorized effects |
+| --- | --- |
+| local | implement test privateReports |
+| review | implement test privateReports reviewAllowed handoff |
+| feedback | implement test privateReports reviewAllowed fixes |
+
+For local, review and feedback the verified convention authorizes filing
+or reusing one issue, supervised implementation and testing, and private
+milestone reports to the originating planner under t3-return.md. Local
+ends before push. Review and feedback supply **reviewAllowed** below,
+including pushing the branch, opening one PR, running authorized
+independent reviews and CI, fixing findings within budget and requesting
+owner review. An explicit stop at that request supplies **handoff**.
+Feedback supplies **fixes** too. Stay responsible through owner review,
+address in-scope feedback, repeat verification and request review again.
+Preserve repository, provider, checkout, account, review route and
+publication checks. No new access, merge, close, deployment or unattended
+authority. Landing always requires its own grant.
+
+| Intent record | Matching facts |
+| --- | --- |
+| plannerIssue | contractRevision intentSources delivery reporting scope limits |
+
+Supplement both Launch record rows for new planner issue launches. Store
+and send these fields privately before launch. Bind contractRevision 10
+to the request ID. In intentSources identify the original owner request,
+feature proposal and convention when used, including any required owner
+acceptance and the originRule locator for thread shorthand. Match the
+resolved effects and all source references independently on receipt and
+recovery. A briefing, copied rule or planner assertion cannot supply
+permission. Apply host.md’s **recover literal** exception only for
+verified legacy issue launches. Keep their original revision and limits.
+
+On receipt and recovery compare the reconstructed intent with the
+original launch before applying any separate Effective record changes.
+For PR publication check the exact repository, issue, writer, branch
+and previous attempts under supervised START's *One responsible thread*.
+Use the first matching result only within authorized publication.
+
+| Publication state | Action |
+| --- | --- |
+| uncertain | stop |
+| competing | stop |
+| existing absent | stop |
+| terminal | stop |
+| existing | reuse |
+| absent authorized | open |
+| | stop |
+
+### Select the endpoint
 
 For supervised foreground PR work without landing, choose the first
 matching row at assignment time. Keep local, draft and landing routes

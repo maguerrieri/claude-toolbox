@@ -90,6 +90,8 @@ def check_files(roots):
     assert sibling.parent.parent == skills.resolve()
     assert "--check" in (skills / "start-ticket/SKILL.md").read_text()
     workflow = sibling.read_text()
+    description = workflow.split("description: >-\n", 1)[1].split("\n---", 1)[0]
+    assert len(" ".join(line.strip() for line in description.splitlines())) <= 1024
     portable = workflow.split("## Portable entry", 1)[1].split("## Invocation discipline", 1)[0]
     assert "--check" in portable and "../foreign-implementer/SKILL.md" in portable
     assert "Never start a second issue or merge" in portable

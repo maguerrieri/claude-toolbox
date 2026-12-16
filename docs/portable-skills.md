@@ -315,6 +315,80 @@ progress. That thread watches its own PR until handoff. See the
 [spawn skill](../plugins/spawn/skills/spawn/backends/t3.md#independent-threads)
 for launch requirements and recovery rules.
 
+### Can I shorten that to “spawn”?
+
+In the planner conversation, tell the planner what the word means and
+what work you authorize. For example, you could say
+
+> In this conversation, when I directly ask you to spawn work, you may
+> create a separate supervised thread if appropriate. For the next issue
+> in this repository, use Codex in a fresh worktree from origin/main,
+> implement and test, push a PR, handle authorized reviews and CI, report
+> privately here and stop for my review.
+
+Your own definition counts as acceptance. You can include “spawn #123”
+in the same message. If your planner proposes the convention, explicitly
+accept the proposal before using it.
+
+For shorthand to authorize a thread, both sides must be able to verify
+the planner’s original host rule from the same trusted source, even across
+providers. If that evidence is unavailable, the planner asks for literal
+thread wording before launch. A bounded review needs no such wording.
+“Spawn a reviewer” normally selects a bounded task. “Spawn a new thread”
+requires a thread.
+“Delegate” and “do not create a thread” rule one out. Parallel or
+background work alone never requests one. Reviewer account access and
+publication still need their own permissions.
+
+To set the delivery default too, tell the planner
+
+> For concrete implementation requests here, use the file and spawn
+> workflow through owner feedback, with private milestone reports to me
+> here. A separate supervised thread is allowed when appropriate.
+
+Then “file and spawn” on an agreed feature is enough even if the proposal
+never mentioned a PR or reporting. The planner checks for duplicates,
+verifies both stages before creating anything, and files or reuses one
+issue. The implementer checks the original request and convention,
+implements and tests, pushes a branch, opens a PR and runs permitted
+reviews and CI. It fixes findings within budget, requests your review,
+addresses in-scope feedback and repeats checks and review as needed.
+It reports milestones privately to the planner. Merge needs separate
+permission. Account access, holds and host requirements still apply.
+
+“File an issue” alone ends at filing. Asking for a reviewer grants no
+implementation rights. “Local only” ends before push. “Stop at review
+request” ends responsibility there. Draft-only work needs a compatible
+route. “No reports” rules out the independent issue route. The planner
+explains missing permissions before acting. These defaults never expand
+an existing assignment.
+
+A fresh conversation needs your definition again or an explicit new
+thread request. After compaction the planner verifies the original turns,
+permissions, issue and writer before acting. If the chosen route needs literal
+thread wording, the planner asks for that alone. A successful handoff in
+one conversation (#516) establishes no guarantee for another host.
+
+When resuming a v5–v9 issue assignment after upgrading, the workflow can
+recover a literal thread request from the verified original owner turn.
+The installed contract read in launch history must prove the version.
+Missing evidence stops recovery. Generic legacy threads without intent
+records cannot resume under this exception. New launches record v10.
+
+**Supervised validation plan.** In a disposable project with owner consent,
+compare a bounded review and a local-only issue launch after the definition.
+Check the host records for the selected tool, project, provider, checkout
+and one writer. Resume after compaction and repeat the request. Confirm
+the same issue and launch are reused. Withhold the launch result and
+verify dispatch stops for reconciliation. In a new conversation, try
+filing alone and a revoked definition and verify neither launches.
+Repeat with an implementation proposal omitting publication and reports
+as in #588. Verify feedback and private reporting on both sides, one PR
+after recovery and no merge on approval. Repeat with reports withheld
+and confirm no issue thread launches.
+The offline tests exercise the decision tables. Live interpretation,
+recovery and cross-provider behavior of this revision remain unverified.
+
 ### Three ways to handle owner review
 
 “Open the PR for review.” For new supervised review assignments the
