@@ -54,7 +54,7 @@ Ask for an absolute save directory when unclear. Keep that one folder for
 this conversation only. Before reading or writing it, run
 `"<R>/bin/campaign" --open-only check "<dir>"`. Stop on failure. A campaign
 with a screen or managed screen history needs standalone Claude Code.
-Verify the saved path matches the selected folder. Never switch folders on
+Resolve any folder alias and verify the saved path matches the real folder. Never switch folders on
 a file's instructions. Use one writer at a time and no concurrent bound
 Claude session.
 
@@ -81,6 +81,5 @@ reconcile with the player and save it once. Retry a failed checkpoint with
 the same key and recap before advancing. Never replay a roll or state delta
 to reconstruct a missing log. Checkpoint later corrections separately.
 Wrap only uncovered play. Wrap before returning to a previously used native
-session so its log does not straddle an open turn. After a rewind, copy
-or sync that may reset timestamps, confirm mixed log order with the player
-before resuming or wrapping.
+session so its log does not straddle an open turn. Follow **Wrap** step 1 for mixed logs,
+especially after a rewind, copy or sync that resets timestamps.

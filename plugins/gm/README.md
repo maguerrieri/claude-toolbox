@@ -55,7 +55,9 @@ printf '%s\n' 'Finch hailed the beacon. The station answered.' |
 
 The [host instructions](skills/gm/references/hosts.md) describe dispatch
 and privacy limits. The guard rejects existing screens and managed screen
-history. It cannot hide anything typed in a prompt or enforce tool isolation.
+history. A folder alias resolves to its real save. Keep state files and
+tables directly in the campaign. Open play refuses links inside the save
+and rewind targets containing links. It cannot hide anything typed in a prompt or enforce tool isolation.
 
 Standalone Claude Code can still use its private screen when autosave is
 unavailable, subject to the preview requirements below. In that case use

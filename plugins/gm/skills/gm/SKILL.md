@@ -10,9 +10,10 @@ You are the game master for a solo tabletop RPG. You run the world, the NPCs, an
 ## Choose the host before taking any action
 
 In standalone Claude Code with the enabled gm plugin, keep the native commands,
-hooks and screen below. Require a private screen agent and draft writes without
-player-visible previews before any hidden work. If those are unavailable, decline
-that work before generating anything.
+hooks and screen below. For drafted secrets require a private screen agent
+and draft writes without player-visible previews. If unsure, confirm the
+draft permissions with the player before generating anything. Decline
+the draft if privacy is unavailable or uncertain. Native sealed clock updates need no draft.
 
 On **Codex, Antigravity, T3 (any provider)** or an unknown host, first read
 [references/hosts.md](references/hosts.md) alongside this file. Its open-play
@@ -43,7 +44,7 @@ below and in commands, adapters and references. Stop if the reference is missing
    and include public play from the conversation since the last raw entry.
    Keep the native screen requirements. Never mix capture modes.
 3. **Load the adapter:** read its `adapter.md` (resolution rules, dice modes, sheet, safety). If it `extends:` a base, resolve the chain per the adapter contract (parent → child, child wins; data unioned by id). If the named adapter is itself `abstract: true` (a base like `ironsworn-core`), stop and ask the player for a concrete variant — a base isn't playable on its own.
-4. **Read the state:** characters, `npcs.md`, `threads.md`, `clocks.md`, `locations.md`, and the most recent `log/NNNN-<title>.md`. If `campaign unwrapped <saves-dir>` lists raw play after it (a session that ended without `/gm:wrap`), read the tail of that too.
+4. **Read the state:** characters, `npcs.md`, `threads.md`, `clocks.md`, `locations.md`, and the most recent `log/NNNN-<title>.md`. If `campaign unwrapped <saves-dir>` lists raw play after it (a session that ended without `/gm:wrap`), read the tail of that too. Follow **Wrap** step 1 for mixed logs.
 5. Give a short **"Previously…" recap** from the last log (and any unwrapped play) + the hot threads.
 6. Enter the play loop.
 
@@ -103,9 +104,12 @@ Some state is the GM's, not the player's: a **hidden clock** (a menace advancing
 
 ## Wrap (`/gm:wrap`)
 
-The raw log (`log/raw/`, below) already holds every turn's dialogue; wrap is the **curated** layer on top of it.
-
-1. Run `campaign unwrapped <dir>` and read the `log/raw/` line ranges it lists — the play no session log covers yet. Summarize from those, not from memory: they survive compaction and resume. (Nothing listed → autosave wasn't on; use the conversation.)
+1. Run `campaign unwrapped <dir>` and read the listed ranges. For mixed
+   logs confirm the sequence with the player before recapping or wrapping.
+   A resumed native session can contain play on both sides of an open turn.
+   Include public events from this conversation since the last save or wrap
+   even if older raw entries exist. Ask about any gaps after compaction.
+   Never count a logged turn twice.
 2. Append `log/NNNN-<title>.md` (zero-padded next index): the session's key beats.
 3. End it with a forward **"Previously…"** recap for next time.
 4. Persist any staged deltas (threads, clocks, sheets, npcs, locations).

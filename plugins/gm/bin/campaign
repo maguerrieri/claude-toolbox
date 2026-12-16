@@ -845,6 +845,7 @@ def cmd_unwrapped(a):
     kinds = {"-open-" in os.path.basename(p) for p, _ in pending}
     if len(kinds) == 2:
         pending.sort(key=lambda item: os.stat(item[0]).st_mtime_ns)
+        print("gm: mixed logs can interleave, confirm play order before recap or wrap", file=sys.stderr)
     for p, (first, last) in pending:
         print(f"{p}:{first}-{last}")
     if not pending:
@@ -894,8 +895,6 @@ def check_open(a):
     sid = _cli_session(None)
     if sid and _load_binding(sid):
         sys.exit("gm: native autosave is active, start a fresh unbound session for open play")
-    if os.path.islink(os.path.normpath(os.path.expanduser(a.dir))):
-        sys.exit("gm: choose a direct campaign path for open play")
     a.dir = _campaign_path(a.dir)
     if os.path.lexists(os.path.join(a.dir, gm_screen.SCREEN_DIR)):
         sys.exit("gm: private campaign unavailable in open play")
@@ -918,9 +917,13 @@ def check_open(a):
                "--", gm_screen.SCREEN_DIR).stdout:
             sys.exit("gm: private history unavailable in open play")
         if a.cmd == "rewind":
-            if not re.fullmatch(r"[0-9a-f]{40}", a.to) or git(
-                    a.dir, "merge-base", "--is-ancestor", a.to, "HEAD", check=False).returncode:
-                sys.exit("gm: choose a full commit ID from this campaign in open play")
+            # Resolve once before the pre-rewind checkpoint can move HEAD.
+            target = git(a.dir, "rev-parse", "--verify", "--quiet", "--end-of-options",
+                         f"{a.to}^{{commit}}", check=False)
+            if target.returncode or git(a.dir, "merge-base", "--is-ancestor",
+                                       target.stdout.strip(), "HEAD", check=False).returncode:
+                sys.exit("gm: choose a checkpoint from this campaign in open play")
+            a.to = target.stdout.strip()
             entries = git(a.dir, "ls-tree", "-rz", a.to).stdout.split("\0")
             if any(entry.startswith("120000 ") for entry in entries):
                 sys.exit("gm: cannot restore a checkpoint containing links in open play")
@@ -959,7 +962,8 @@ def cmd_save_turn(a):
         if retry and git(a.dir, "ls-tree", "--name-only", "HEAD", "--", dest).stdout:
             print("gm: turn already saved, checkpoint any later changes separately")
             return
-        _commit_all(a.dir, "open turn " + a.turn)
+        label = " ".join(recap.splitlines()[0].split())[:60]
+        _commit_all(a.dir, f"open turn {a.turn}: {label}")
         print("gm: turn saved and checkpointed")
     else:
         print("gm: turn logged, history deferred")
