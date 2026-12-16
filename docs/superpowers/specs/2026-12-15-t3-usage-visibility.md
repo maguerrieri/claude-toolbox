@@ -5,6 +5,9 @@
 **Where:** the owner's Mac, as the macOS user the sessions run as. The thread ran on Claude
 Code 2.1.347 under T3 (Agent SDK 0.3.321, entrypoint `t3-code`). Also checked: codex-cli
 0.177.4 and agy 1.5.31. `<root>` below means a Claude config root (`$CLAUDE_CONFIG_DIR`).
+Every Claude figure below is from the provider instance, and so the root and account, the
+thread started on. Late on the review day the thread was moved to a second Claude instance
+(finding 6); "this thread's root" means the first throughout.
 **Status:** findings and a recommendation for the owner. Nothing is built.
 
 ## Summary
@@ -99,7 +102,8 @@ whoever drives the session, here T3.
 
 **In T3's provider logs.** For a Claude thread, T3 writes the provider events, this one
 included, to `~/.t3/userdata/logs/provider/events.<thread>.log`, one log per thread, each
-line carrying the provider instance ID (`claudeAgent_<instance>`). (Codex's figures went to
+line carrying the provider instance ID (`claudeAgent_<instance>`, inside its
+`providerSessionId`). A thread finds its own log from `T3CODE_THREAD_ID` in its environment. (Codex's figures went to
 a shared log instead, below.) This thread's log had 16 such events
 after a few minutes, the newest a few seconds old, and 19 by the end of the review step.
 A thread can read its own log, but the format is T3's internal one, undocumented and free
@@ -131,9 +135,9 @@ one. A still-running session from before an account switch can do so too, so whe
 rollouts can't all be tied to one account, headroom is unknown. T3's
 Codex app-server stream carries the same as `rateLimits` (camel case), logged to
 `events._global.log`, which T3 shares across threads and so holds other threads' text.
-Whether T3's own Codex runs write to `~/.codex/sessions/` (rather than to a separate
-`CODEX_HOME`) wasn't checked, so those files are known to reflect only the runs that wrote
-them. On this account only a 7-day window was reported (`window_minutes`
+T3's own Codex runs were seen writing to `~/.codex/sessions/` on this machine: the six
+newest rollouts' `session_meta` all named `T3 Code` as originator (that one field was
+projected with `jq`, nothing else read). Whether every T3 Codex instance does wasn't checked. On this account only a 7-day window was reported (`window_minutes`
 10080, `secondary` null). `~/.codex/auth.json` sits beside the sessions and must not be
 read. Codex has no usage subcommand (`codex --help` lists none).
 
@@ -166,8 +170,13 @@ file beside its state, so nothing there is read by hand.
 
 ### 6. Which account a figure belongs to
 
-- A Claude thread's own events describe the account it is actually running on, and name
-  its provider instance. That is normally the one its `$CLAUDE_CONFIG_DIR` is signed in to,
+- A Claude thread's own events describe the account it was running on when each was
+  written, and name its provider instance. A thread can be moved between instances: this one
+  was, after a usage limit cut it off, and its log then showed a different account's figures
+  15 seconds after the last event of the first (7-day 17%, then 60%). So one thread's log
+  can hold more than one account's figures, and only the events that name the thread's
+  current instance count. The thread resumed from a summary of its history, not all of it.
+  The account is normally the one its `$CLAUDE_CONFIG_DIR` is signed in to,
   but an authentication override (an API key in the environment, say) can differ, so
   another session's figures on the same root count only once the owner confirms both use
   the same login. A call made on another root reads that root's account, when no
@@ -218,7 +227,11 @@ unknown beyond "as of the call". A figure older than about 15 minutes says nothi
 observation keep their age). Report a stale figure with its age and say headroom is unknown.
 Under T3 today a fresh one is in reach only for Antigravity (`agy usage --json`, where the
 owner has confirmed its account), or for Claude by a `claude -p` call once the owner has
-named the root and agreed to spend it. No cheap Codex call was tested. A recent observation
+named the root and agreed to spend it. No cheap Codex call was tested. A thread's own
+events date only its own turns, so they can't warn an idle thread: this thread's last event
+read 48% of the 5-hour window, the account's other threads used the rest over the next
+three hours, and its next turn was rejected at 100% before it ran anything. Only the host
+can catch that case. A recent observation
 passes this rule without proving the measurement is recent, so a report says "observed",
 never "measured".
 The status line cache should be treated as stale always, since its age can't be told.
@@ -257,7 +270,9 @@ owner's choice, as #526 already holds for model tiers.
    costs no model usage, for Antigravity, where the owner has said the CLI's account is the
    instance's. Codex's session files are as undocumented as T3's logs and hold other
    sessions' transcripts, and they weren't shown to reflect T3's Codex runs, so the note
-   leaves Codex headroom unknown on T3 until T3 exposes it.
+   leaves Codex headroom unknown on T3 until T3 exposes it. (They were seen to carry T3's
+   Codex runs here, so a `jq` projection of them is a possible stopgap, with the same
+   objections as recommendation 3.)
 3. **Leave** parsing T3's internal logs: it is undocumented, holds transcripts, and would
    break silently. A small script that makes one cheap call per root
    (`claude -p … --model haiku`) is possible, but it costs usage on every check and only
@@ -269,6 +284,9 @@ owner's choice, as #526 already holds for model tiers.
   sends T3 requests.
 - claude-config: correct *Checking Your Own Usage* (recommendation 2).
 - claude-toolbox: a planner note on unknown headroom before a fan-out (recommendation 2).
+- #526 (model tiers): a comment proposing that a usage warning suggest the same tier on
+  another instance or family, at a break in the work and never as a switch a session makes
+  unasked. Whether a thread can switch itself (`t3_thread_configure`) is untested.
 
 ## Open
 
@@ -276,5 +294,8 @@ owner's choice, as #526 already holds for model tiers.
 - **Whether `agy usage` reads a cache**, and whether T3's Antigravity driver receives quota
   data at all.
 - **Whether every Claude turn emits exactly one `rate_limit_event`.**
+- **What sets the Claude event's `allowed_warning` status.** It appeared three times on
+  the thread's second instance (5-hour 46% to 49%, 7-day 66%, `rateLimitType`
+  `seven_day_overage_included`), where earlier events at similar figures read `allowed`.
 - **Whether a Claude call with no model turn** can return a `rate_limit_event`, which would
   make the per-root check free.
