@@ -60,7 +60,9 @@ Claude session.
 
 After persisting state deltas and before returning each play outcome, log
 the public choice, visible result and consequence as plain text on stdin.
-Use a unique UTC time key per turn, retained across retries. For example:
+Read the clock with `date -u +%Y%m%d-%H%M%S` for each new turn. Keep the
+same key on retry. If already used, wait for a fresh second for new play.
+For example:
 
 ```sh
 "<R>/bin/campaign" --open-only save-turn "<dir>" 20261215-120001 <<'PUBLIC_TURN'
@@ -75,4 +77,6 @@ maintenance or wrap itself. On interruption check the latest public state,
 raw entries and `unwrapped` before continuing. If the outcome is missing,
 reconcile with the player and save it once. Retry a failed checkpoint with
 the same key and recap before advancing. Never replay a roll or state delta
-to reconstruct a missing log. Wrap only uncovered play.
+to reconstruct a missing log. Checkpoint later corrections separately.
+Wrap only uncovered play. Wrap before returning to a previously used native
+session so its log does not straddle an open turn.

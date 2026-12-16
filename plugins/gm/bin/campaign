@@ -125,7 +125,8 @@ def _stage_all(d):
     if os.path.isdir(screen):
         with gm_screen.locked(screen):
             pass
-    git(d, "add", "-A")
+    # A killed atomic turn write can leave an unpublished temporary file.
+    git(d, "add", "-A", "--", ".", ":(exclude)log/raw/.tmp-*")
 
 
 def _commit_all(d, label):
@@ -836,7 +837,12 @@ def _unwrapped_range(p):
 
 def cmd_unwrapped(a):
     found = False
-    for p in _raw_logs(os.path.expanduser(a.dir)):
+    paths = _raw_logs(os.path.expanduser(a.dir))
+    # Native filenames carry session IDs, not times. In a mixed save use
+    # the last append to place each file, retaining name order on ties.
+    if any("-open-" in os.path.basename(p) for p in paths):
+        paths.sort(key=lambda p: os.stat(p).st_mtime_ns)
+    for p in paths:
         r = _unwrapped_range(p)
         if r:
             found = True
@@ -885,18 +891,25 @@ def check_open(a):
     if a.cmd not in {"check", "init", "save-turn", "log", "checkpoint", "rewind",
                      "backup", "unwrapped", "mark-wrapped"}:
         sys.exit("gm: operation unavailable in open play")
-    if os.path.islink(os.path.expanduser(a.dir)):
+    if os.path.islink(os.path.normpath(os.path.expanduser(a.dir))):
         sys.exit("gm: choose a direct campaign path for open play")
     a.dir = _campaign_path(a.dir)
-    # Check paths before unwrapped or mark-wrapped can follow a redirected log.
-    for name in ("campaign.md", MARKER, "log", RAW_DIR):
-        if os.path.islink(os.path.join(a.dir, name)):
-            sys.exit("gm: redirected save unavailable in open play")
-    if any(os.path.islink(p) for p in _raw_logs(a.dir)):
-        sys.exit("gm: redirected log unavailable in open play")
     if os.path.lexists(os.path.join(a.dir, gm_screen.SCREEN_DIR)):
         sys.exit("gm: private campaign unavailable in open play")
+    # Reject links before reading a table, character, log or forge reservoir.
+    # Do not descend into Git metadata or unrelated vault directories.
+    def unreadable(error):
+        sys.exit("gm: cannot verify save paths for open play")
+
+    if os.path.isdir(a.dir):
+        for root, dirs, files in os.walk(a.dir, onerror=unreadable):
+            if any(os.path.islink(os.path.join(root, n)) for n in dirs + files):
+                sys.exit("gm: redirected save unavailable in open play")
+            if root == a.dir:
+                dirs[:] = [n for n in dirs if n in ("characters", "tables", "log", "docs")]
     if is_managed(a.dir):
+        if not os.path.isdir(os.path.join(a.dir, ".git")):
+            sys.exit("gm: open play needs a dedicated campaign repository")
         # Rewind can restore old drafts. Backup can send them even after deletion.
         if git(a.dir, "log", "--all", "--full-history", "-1", "--format=%H",
                "--", gm_screen.SCREEN_DIR).stdout:
@@ -920,24 +933,21 @@ def cmd_save_turn(a):
     directory = os.path.join(a.dir, RAW_DIR)
     os.makedirs(directory, exist_ok=True)
     dest = os.path.join(directory, f"{a.turn[:4]}-{a.turn[4:6]}-{a.turn[6:8]}-open-{a.turn[9:]}.md")
-    # An interrupted write must never leave a partial .md for wrap to consume.
-    retry = False
-    with tempfile.NamedTemporaryFile(dir=directory, mode="w", encoding="utf-8") as f:
-        f.write(text)
-        f.flush()
-        try:
-            os.link(f.name, dest)
-        except FileExistsError:
-            retry = True
-            with open(dest, encoding="utf-8") as existing:
-                saved = existing.read().split("<!-- gm:wrapped", 1)[0]
-            if saved != text:
-                sys.exit("gm: turn key already used for different play")
+    # Open play has one writer. Publish complete entries by rename, including
+    # on volumes without hard links, with the same umask as native logs.
+    retry = os.path.exists(dest)
+    if retry:
+        with open(dest, encoding="utf-8") as existing:
+            saved = existing.read().split("<!-- gm:wrapped", 1)[0]
+        if saved != text:
+            sys.exit("gm: turn key already used for different play")
+    else:
+        gm_screen.write_atomic(dest, text)
     if is_managed(a.dir):
         if git(a.dir, "check-ignore", "-q", "--", dest, check=False).returncode == 0:
             sys.exit("gm: turn logged but Git ignores the raw file, checkpoint unavailable")
-        if retry and not git(a.dir, "status", "--porcelain", "--", dest).stdout:
-            print("gm: turn already saved")
+        if retry and git(a.dir, "ls-tree", "--name-only", "HEAD", "--", dest).stdout:
+            print("gm: turn already saved, checkpoint any later changes separately")
             return
         _commit_all(a.dir, "open turn " + a.turn)
         print("gm: turn saved and checkpointed")
