@@ -85,8 +85,8 @@ against a missing frame; that's how you get samey output.
 
 A frame's **tag syntax** says what goes on an entry's tag line (its axis-values, and
 any per-type anchor it puts there). An **entry layout** says how an entry's parts sit
-on the page. A frame that spells out a complete entry layout (where the body and
-notes go, not only the tag line) keeps it. Otherwise, including a frame that gives
+on the page. A frame that spells out a complete entry layout (at least where the
+body goes, not only the tag line) keeps it. Otherwise, including a frame that gives
 only tag syntax, every entry takes this default:
 
 ```markdown
@@ -203,9 +203,10 @@ For a type that has no reservoir yet:
    layout. Otherwise write out the default [entry layout](#an-entrys-layout) for
    this type in a fenced code block, with its tag syntax on the title and tag line
    (with no tag syntax given, every axis-value in brackets, `[<a> × <b> × …]`).
-   For each axis the tag syntax leaves out, and for any per-type anchor it leaves
-   out, add an indented `- *<Label>:* <note>` placeholder in the notes list, below
-   the body. If it leaves nothing out, add one such placeholder. Below that block,
+   In place of the template's two generic note lines, the notes list below the body
+   holds one indented placeholder named for each axis the tag syntax leaves out,
+   and for any per-type anchor it leaves out (`- *<Axis or anchor>:* <note>`), or
+   one generic `- *<Label>:* <note>` if it leaves nothing out. Below that block,
    say in a sentence that anything beyond the body goes in a labeled note, and long
    supporting material in a companion file that a note links to. Write the block
    with placeholders only, never a sample title, gist or note: every pass reads the
