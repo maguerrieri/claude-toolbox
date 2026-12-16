@@ -121,6 +121,12 @@ The names and models are an example only. The plugin ships no table
   skips. The resolver prints `instance` only in that case. A
   launch on the spawner's own driver keeps the spawner's instance, and a
   launch with no bound harness keeps `backends/t3.md`'s rows as they are.
+  With no `instances` key for the bound harness (or no file), the launch
+  keeps `backends/t3.md`'s rows too, which ask the owner when the
+  instance isn't clear; only a key that is present but invalid skips.
+  A harness line, committed or not, already picks the provider today;
+  `instances` only answers which of the owner's instances runs it, and
+  the owner wrote that answer (decision 5 has the narrower alternative).
   `instances` never applies to reviews (see 2). Instance IDs are local
   to the host, which is fine for a per-user file.
 - **Trust.** The file is accepted only as #514 accepts `reviews.json`: an
@@ -139,8 +145,10 @@ The names and models are an example only. The plugin ships no table
   off. Only the local Antigravity runner, which takes no model, reports
   the problem and goes ahead, as model words never skip it today.
   Reviews fall back to today's routes with the same report (see 2). The
-  resolver runs as the spawner's own unsandboxed command and tells a
-  denied read from a missing file (see 5).
+  resolver runs as the spawner's own unsandboxed command, and only a
+  clean "no such file" on the path counts as missing: any other error,
+  such as a sandbox's permission error that hides whether the file
+  exists, counts as unreadable (see 5).
 - **Validation** is whole-file and structural, before any host or
   catalog check: `version` is the number 1; `tiers` is a non-empty array
   of rows with unique names matching the tier pattern (see 5); each
@@ -169,7 +177,7 @@ in either pass. Otherwise a role line left in Claude's file would beat
 `roles["*"]` in the role pass for a Claude spawner only, and the
 harnesses would diverge. A Claude spawner still scans source 5 for
 diagnostics: each `Session model` line skipped this way is named in the
-report, and `check` mode (see 7) warns about them, so a role that
+report, and `check` mode (see 5) warns about them, so a role that
 `roles` leaves out (say `epic-coordinator`) never loses its old line
 without a word. Without `roles`, Claude's file stays a legacy source for
 owners who haven't moved their lines.
@@ -189,15 +197,16 @@ the T3 caller before the lines, as `backends/t3.md` says now:
   for it; a direct provider instance binds its own driver as the
   harness, above any harness line, and stops the launch only if it
   conflicts with a direct harness or can't run threads;
-- a direct model, or a direct `tier:<name>`, wins the model passes; a
-  direct model carries no tier options, and a malformed direct value
+- a direct model, a direct `tier:<name>` or a direct `default` wins the
+  model passes and ends them (`default` meaning no model, as in a line);
+  a direct model carries no tier options, and a malformed direct value
   stops the launch rather than falling through;
 - direct options replace the resolved options whole, never merged, and
-  are checked against the model that will run; with no model resolved,
-  that is the spawner's own model when the launch stays on the
-  spawner's provider, and otherwise the bound provider's verified
-  default model, or the caller asks, as `backends/t3.md` requires for a
-  provider-alone launch;
+  are checked against the model that will run; with no model resolved
+  and the launch on the spawner's provider, the caller passes the
+  spawner's own verified instance and model with them, so the model
+  checked is the model that runs; on another provider the caller asks
+  for a model, as `backends/t3.md` requires for a provider-alone launch;
 - a direct provider instance beats `instances` and the spawner's own
   instance.
 
@@ -219,8 +228,17 @@ one. Its standalone note that `codex` has no backend is dropped under
 - no model keeps the inherit row.
 
 Without `--spawner`, the script keeps today's output (`claude` when
-absent), so standalone callers don't change. The epic coordinator stays
-on Claude Code everywhere, as now.
+absent), so standalone callers don't change. On standalone Claude Code
+the epic coordinator stays on Claude Code, as now. T3 launches no
+coordinator work (`backends/t3.md`), so a coordinator role's tier
+applies only to standalone launches.
+
+**Repo sources stay in the checkout.** A repo source (root `AGENTS.md`,
+the `CLAUDE.md` fallbacks) is read only when its path resolves inside
+the checkout, and from a pinned commit only as a regular file, never a
+symbolic link. Otherwise a committed link could point a Codex or
+Antigravity spawner at another harness's private config, or at
+`tiers.json` under a repo's name.
 
 **Source order for the table itself.** A repo overrides tiers with one
 `Model tiers:` line, read from the same repo sources as the model lines
@@ -236,13 +254,16 @@ picks models through `Session model` lines. Options (effort,
 adds them (see 3).
 
 **Line errors and entry errors differ.** A `Model tiers:` value that
-isn't a JSON array of rows with unique, well-formed names and `entries`
-objects keyed by known harnesses is a malformed line: it counts as
-absent with a report, and the next source's line can win. In a
-well-formed line, an entry that carries `options`, or whose `model`
-fails the table's own syntax (as in *Validation*; `null` is the removal
-marker, not a missing model), is refused alone with a report: the line
-still wins, and the user's entry for that harness stays. Host and
+isn't a JSON array of objects, each with exactly a well-formed unique
+`name` and an `entries` object keyed by known harnesses, is a malformed
+line: it counts as absent with a report, and the next source's line can
+win. `[]` is well-formed and changes nothing, though it still shadows
+lower sources' lines. In a well-formed line, an entry value is `null`
+(which removes the entry) or an object holding exactly a `model`. Any
+other value, a key besides `model` (`options` included), or a `model`
+that fails the table's own syntax (as in *Validation*) is refused alone
+with a report: the line still wins, and the user's entry for that
+harness stays. Host and
 catalog checks come only after the overlay, on the entry that won, so a
 repo model a host can't run skips the launch rather than reverting to
 the owner's model.
@@ -254,7 +275,10 @@ each named harness entry setting only the model:
   repeating a model can't clear an effort;
 - a different model runs at the provider's defaults (on T3, with
   `options: {}`), and the report says the repo row changed the model and
-  that no owner options apply to it (a decision for the owner below);
+  that no owner options apply to it (a decision for the owner below).
+  Until Stage 2 shows that `options: {}` clears on a thread launch (see
+  3), such a child may inherit the spawner's own options, which the
+  owner set, never a repo's; the report says so;
 - `null` removes the entry, and entries the row leaves out stay the
   user's.
 
@@ -319,7 +343,10 @@ that family on driver, model and options, the T3 routes that don't
 match drop out. Every route keeps its own place and CLI routes are
 untouched, so a CLI route listed ahead of the matching T3 route still
 wins, as the owner's order says. The selector then picks the first
-eligible route as it does today. So two matching routes on
+eligible route as it does today. A route counts as matching only if
+it is eligible on its own: granted, offered by this host and current in
+its catalog. A stale or ungranted entry is no match, so it filters
+nothing. So two matching routes on
 different instances aren't ambiguous: the earlier one wins, and
 ambiguity stays what the profile calls it now, an account binding that
 can't be resolved. Antigravity can run Claude models, so an entry's
@@ -327,6 +354,13 @@ family comes from its model ID (or #511's `canonicalModel` for an
 opaque ID), never from its harness key. A #514 private choice keeps the
 place #514 gives it and isn't filtered, since the owner made it for
 this repository.
+
+Filtering can move a family off the account the owner listed first:
+when an earlier T3 route on one account doesn't match the tier and a
+later one on another account does, the later one runs. That is the
+tier doing its job, but it overrides the order's account preference,
+so it is a decision for the owner (9); the alternative filters only
+within the first-listed account of each family.
 
 Tiers propose, they never authorize:
 
@@ -366,6 +400,9 @@ Tiers propose, they never authorize:
 - *A hard-coded "top" name.* Owners name tiers freely. Rank by order
   instead.
 - *Tiers as grants.* Authorization stays with `Review routes:` and #514.
+- *A separate review key in `tiers.json`.* Row order already says which
+  tier reviews use; a key can come later if the owner wants reviews
+  off the top row by default.
 
 ## 3. Entries carry options
 
@@ -377,10 +414,11 @@ own option names and values (`effort`, `reasoningEffort`,
   entries counts as the owner asking for it, whichever source named the
   tier: the owner's tiers are a menu, and a repo's `Session model` line
   may pick any item on it for any role, options included. An owner who
-  wants a costly tier kept from repos leaves it out of the table and
-  names its model in a direct choice instead. (This is a decision for
-  the owner; the alternative is to honor a tier's options only when an
-  owner source, `roles` or a direct choice, named it.)
+  wants a costly tier kept from repos can only leave it out of the
+  table, which also takes it away from `roles` and, if it was the top
+  row, from reviews. That cost is the case for the alternative: honor
+  a tier's options only when an owner source, `roles` or a direct
+  choice, named it. (This is a decision for the owner.)
   `backends/t3.md`'s rule ("options only when the user asked") gains
   that one source. Options in a repo row don't count and are refused
   (see 1).
@@ -410,10 +448,16 @@ own option names and values (`effort`, `reasoningEffort`,
   option is never
   dropped and a value never rounded to a neighbor, because the result
   would be a tier nobody defined.
-- So a cloud launch of an entry with options skips. An owner who wants
-  cloud launches can give that tier an entry with no options. (This is a
-  decision for the owner; the alternative is to drop options on cloud
-  with a report.)
+- So a cloud launch of an entry with options skips. A tier has one
+  `claude` entry for local and cloud alike, so dropping its options for
+  cloud drops them locally too; an owner who wants both can add a
+  second tier without options for cloud use. (This is a decision for
+  the owner; the alternative is to drop options on cloud with a report.)
+- A cloud session usually has no `tiers.json`, since it lives in this
+  machine's home directory. There a committed `tier:<name>` line names
+  an undefined tier and stops that role's launches, so a repo that wants
+  cloud launches keeps plain model lines, or relies on the owner's
+  table only where it exists.
 
 **Rejected.**
 
@@ -447,8 +491,9 @@ so it uses the tier's `claude` entry.
 
 **Unverified.** Whether `claude --bg` accepts `--effort` and keeps it
 across a resume. Stage 2 must show this from the CLI's own help or
-source before relying on it. If it doesn't hold, local launches of an
-entry with options skip, as cloud does.
+source before relying on it, since a live probe is out of scope. If
+those don't show it, local launches of an entry with options skip, as
+cloud does, until the owner verifies it.
 
 ## 5. Syntax and validation
 
@@ -474,22 +519,26 @@ entry with options skip, as cloud does.
 - **Resolved values.** Table fields are read by `jq` from the file,
   never interpolated. On T3 the model ID and options go as JSON values
   and must match the catalog exactly, option keys included. Only values
-  that reach a shell get the shell patterns: a local `--model` passes
-  the model pattern again after expansion, and a local `--effort` value
+  that reach a shell or a launch field off T3 get the standalone
+  patterns: a local `--model` or a cloud `"model"` passes the model
+  pattern above again after expansion, and a local `--effort` value
   must match `^[A-Za-z0-9._-]+$` and the CLI's list.
 - **One script, `scripts/launch-model.sh`**, like `launch-harness.sh`:
   one JSON object on stdout, the report lines on stderr. Stage 2 settles
   its flags; the design fixes what it decides:
   - **Inputs.** The role; the spawner's harness (required) and the
     host (`t3`, `local` or `cloud`), since the value rules and option
-    passing differ per host; the bound child harness, if any; the owner's
+    passing differ per host; on T3, the spawner's own verified instance
+    and model; the bound child harness, if any; the owner's
     direct choice; the sources, with the repo read from a checkout's
     working tree or, for reviews, a pinned commit in that checkout; and
     on T3 a catalog file the caller writes from
     `orchestrator_capabilities`, so the catalog checks live in the
     script and are tested offline. When the file came from the short
-    list and lacks the resolved model, the script asks for a lookup
-    (`{"lookup":{"harness":…,"model":…}}`) instead of skipping; the
+    list and lacks the resolved model, tier or plain, the script asks
+    for a lookup (`{"lookup":{"harness":…,"model":…}}`, naming the
+    harness the model will run on, the spawner's when none is bound)
+    instead of skipping; the
     caller runs `search` for it and calls again, and only a model the
     full catalog lacks skips as stale. Only with a Claude spawner does it
     read sources 1 and 5, and it refuses their paths for any other.
@@ -498,7 +547,9 @@ entry with options skip, as cloud does.
     whenever there is anything to pass: a tier entry's (`{}` when it has
     none) or the owner's direct options. It is absent only for a plain
     or absent model with no direct options, which passes nothing, as
-    today. `{"skip":"<reason>"}` skips.
+    today. `{"skip":"<reason>"}` skips, and `{"ask":"<reason>"}` stops
+    for the owner where `backends/t3.md` asks today (an instance it can't
+    pick, options with no model on another provider).
     A no-expand mode prints the winning value as ignored, for the local
     foreign launch in 4, and never stops on a tier problem.
   - **Review output.** A review mode prints the effective review tier's
@@ -537,8 +588,8 @@ entry with options skip, as cloud does.
 **Migration.** The owner's current lines become, in `tiers.json`,
 `"roles": {"implementer": "standard", "epic-coordinator": "deep"}` with
 those tiers' `claude` entries set to Opus and Fable. Once `tiers.json`
-has `roles`, the old lines in Claude's `CLAUDE.md` stop being read (see
-1), so the owner can remove them at leisure. Changing live config is the
+has `roles`, the old lines in Claude's `CLAUDE.md` stop affecting
+resolution (see 1), so the owner can remove them at leisure. Changing live config is the
 owner's step, outside this issue.
 
 **Rejected.** *A small alias table in the T3 backend.* It solves only the
@@ -558,8 +609,8 @@ models depend on the owner's accounts.
   report names the model each session got, which is where a typo shows.
 - `launch-model.sh check` (see 5) validates the table and every
   source's lines offline, for the owner to run after editing.
-- Reviews report a stale review-tier entry the same way, then fall back
-  as in 2.
+- Reviews report a stale review-tier entry the same way. It is no
+  match, so its family's routes stay unfiltered, as in 2.
 
 **Rejected.** *Auto-updating the table to the newest model of a family.*
 That substitutes a model, which the launch rules forbid.
@@ -627,7 +678,8 @@ temporary repository for the pinned-commit reads. No live launches.
    that its `roles` switch off the legacy lines in Claude's `CLAUDE.md`.
 5. A per-harness `instances` default in that file, so a Codex or
    Antigravity planner can launch Claude children without asking which of
-   the three Claude instances to use.
+   the three Claude instances to use, whatever source bound the harness
+   (recommended), or only when the owner's direct choice bound it.
 6. Splitting Stage 2 into launches now and reviewers after #511 and #514.
 7. A repo row that changes a tier's model: run the new model at the
    provider's defaults with a report (recommended), or refuse a repo
@@ -635,3 +687,6 @@ temporary repository for the pinned-commit reads. No live launches.
 8. A repo line naming one of the owner's tiers: the tier's options
    apply, the table being a menu (recommended), or only when an owner
    source named the tier.
+9. A review tier that matches only a later-listed account's T3 route:
+   filter to it, moving the family off the first-listed account
+   (recommended), or filter only within the first-listed account.
