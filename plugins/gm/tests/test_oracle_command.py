@@ -153,5 +153,5 @@ def test_ironsworn_ask_the_oracle_matches_upstream():
                                                 odds + ".json")))
         assert fixture["id"] == upstream["_id"]
         assert fixture["die"] == upstream["dice"]
-        assert fixture["rows"] == [{"max": r["roll"]["max"], "result": r["text"]}
-                                   for r in upstream["rows"]]
+        rows = importer.checked_rows(upstream["rows"], upstream["dice"], upstream["_id"])
+        assert fixture["rows"] == [{"max": r["roll"]["max"], "result": r["text"]} for r in rows]
