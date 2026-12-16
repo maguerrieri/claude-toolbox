@@ -273,8 +273,10 @@ class Assignment(unittest.TestCase):
                        "Silence about child launches restricts nothing",
                        # An earlier hold outlives a later request that doesn't name the unit.
                        "So does an earlier item that withheld this unit's launch or reports, "
-                       "unless the later request expressly names this unit",
+                       "unless the later request expressly asks to launch this unit or every approved unit, "
+                       "or lifts that item", "Naming the unit for another purpose, such as filing, lifts nothing",
                        "Withheld reports hold a unit not yet launched",
+                       "a restriction on upward reports alone is t3-return.md's and holds nothing",
                        "naming the coordinator thread as the place to make one",
                        # A later owner item settles an earlier ambiguity, and a later
                        # local request keeps an earlier local-delivery limit.
@@ -286,7 +288,7 @@ class Assignment(unittest.TestCase):
         for phrase in ("as of its own launch",
                        "withholds this unit's launch or withdraws the request stops the child's work, "
                        "after it releases any PR watch it owns and, unless its reports are withheld, "
-                       "reports the stop",
+                       "reports **blocked** with the stop as its reason",
                        "stops only the effects it withholds",
                        "makes local the delivery that operation selection and START use",
                        "withheld reports end its reports",
@@ -297,14 +299,8 @@ class Assignment(unittest.TestCase):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
-        # A child limited to local work keeps terminal PR events.
-        returns = (Path(self.entry_path).parent / "t3-return.md").read_text()
-        def event(facts):
-            return next(result for required, result in self.rows("PR facts", returns)
-                        if set(required.split()) <= set(facts.split()))
-        for facts, expected in [("local merged", "merged"), ("local closed", "closed"),
-                                ("local ready", "blocked")]:
-            self.assertEqual(event(facts), expected, facts)
+        self.assertIn("still leaves its one report of the stop authorized, unless it withholds its reports",
+                      reports)
         for phrase in ("upward reporting mandate covers each approved unit unless it excludes "
                        "that unit or a later item, ordered as t3-dispatch.md's *Child launch request* "
                        "orders items, withholds that unit's reports",

@@ -763,6 +763,11 @@ class HostContract(unittest.TestCase):
             ("ready", "ready"), ("ready cleanupFailed", "blocked"),
             ("released", "none"), ("resumed merged cleanupFailed", "merged"),
             ("resumed closed", "closed"),
+            # A child limited to local work, or stopped by a later hold, keeps
+            # terminal PR events and is otherwise blocked.
+            ("local merged", "merged"), ("local closed", "closed"), ("local ready", "blocked"),
+            ("local monitor approved ready", "blocked"),
+            ("blocked", "blocked"), ("blocked ready", "blocked"), ("blocked merged", "merged"),
         ]:
             self.assertEqual(decide(doc, "PR facts", facts.split()), expected, facts)
         # An ended run with no receipt must never cause another send.
