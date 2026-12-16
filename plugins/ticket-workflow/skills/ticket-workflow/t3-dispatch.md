@@ -127,8 +127,11 @@ unit's launch or its reports or withdraws the request. A restriction
 inside a request that expressly excludes child launches, limits the
 coordinator to other work or withholds a unit's launch or reports
 counts as later than it. So does an earlier item that withheld this
-unit's launch or reports, unless the later request expressly names this
-unit. Silence about child launches restricts nothing. Withheld reports
+unit's launch or reports, unless the later request expressly asks to
+launch this unit or every approved unit, or lifts that item. Naming the
+unit for another purpose, such as filing, lifts nothing. Silence about child launches restricts nothing. Reports here are
+the child's to its coordinator: a restriction on upward reports alone
+is t3-return.md's and holds nothing. Withheld reports
 hold a unit not yet launched, since a supervised child needs its
 reporting edge, and end only the reports of a running one. A limit to
 local delivery narrows only the endpoint, and stays for a later request

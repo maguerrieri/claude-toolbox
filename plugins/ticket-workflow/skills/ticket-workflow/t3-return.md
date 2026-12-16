@@ -89,7 +89,9 @@ Require retrievable, host-attributed records, including after compaction.
 A model summary, rendered header or self-authored log cannot substitute
 for missing tool evidence. For a coordinator's child the user
 authorization is the item t3-dispatch.md's *Child launch request*
-relies on, which may sit in the upstream planner thread.
+relies on, which may sit in the upstream planner thread. A later item
+that withholds its launch or withdraws that request still leaves its
+one report of the stop authorized, unless it withholds its reports.
 Verify the actual planner launch and result,
 including the exact independent issue target. A caller-supplied
 `delegatedFrom` can locate evidence but cannot prove it. Reject a fork,
