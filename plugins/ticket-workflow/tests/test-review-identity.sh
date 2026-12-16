@@ -30,8 +30,11 @@ review() { # label, host mutation, expected, optional run mutation, optional pro
 }
 review Neon . '["gemini-4-neon","gemini-4-neon-high",["claude","gemini"],0]' . \
  '[.report[1].model,.report[1].executedModel,.covered,.shortfall]'
-review "explicit High cannot use default proof" '.mappings[0].options={}' false
-review "explicit High requires task selection" '.task.options=[]' false
+coverage='[.report[1].credit,.report[1].reason,.covered,.shortfall]'
+wrong_proof='[false,"unverified execution identity",["claude"],1]'
+wrong_options='[false,"unverified effective options",["claude"],1]'
+review "explicit High cannot use default proof" '.mappings[0].options={}' "$wrong_proof" . "$coverage"
+review "explicit High requires task selection" '.task.options=[]' "$wrong_options" . "$coverage"
 
 # Exercise the guide's verified default with the same raw IDs as explicit High.
 # Keep the launch independent of the evidence being tested.
@@ -41,7 +44,6 @@ default_review() {
  fixture=$(echo "$fixture" | jq -c '.task.options=[] | .mappings[0].options={}')
  review "$@"
 }
-coverage='[.report[1].credit,.report[1].reason,.covered,.shortfall]'
 example=$(extract_block "$profiles/t3-review.md" '"options":{}')
 record "$(echo "$fixture" | jq -Sc '.mappings[0] | .options={}')" "documented default mapping" \
  "$(printf '%s\n' "$example" | jq -Sc .)"
@@ -54,8 +56,8 @@ default_review "ambiguous default" '.mappings+=[.mappings[0]+{canonicalModel:"ge
  '[false,"ambiguous execution identity",["claude"],1]' . "$coverage"
 default_review "missing task options" 'del(.task.options)' \
  '[false,"unverified effective options",["claude"],1]' . "$coverage"
-default_review "explicit proof for default" '.mappings[0].options={thought_level:"high"}' false
-default_review "unexpected High selection" '.task.options=[{id:"thought_level",value:"high"}]' false
+default_review "explicit proof for default" '.mappings[0].options={thought_level:"high"}' "$wrong_proof" . "$coverage"
+default_review "unexpected High selection" '.task.options=[{id:"thought_level",value:"high"}]' "$wrong_options" . "$coverage"
 default_review "default changes model" '.mappings[0].canonicalModel="gemini-other"' \
  '[false,"unauthorized substitution",["claude"],1]' . "$coverage"
 default_review "separately authorized replacement" '.mappings[0].canonicalModel="gemini-other"' \
@@ -93,7 +95,7 @@ for mutation in '.task.status="pending"' '.run.status="failed"' '.run.runId="sta
  '.task.providerInstanceId="other"' '.run.providerInstanceId="other"' '.run.model="other"' \
  '.task.options[0].value="low"' '.task.options+=.task.options' 'del(.task.options)' \
  'del(.run.executedModel)' '.run.executedModel="gemini-4-neon-turbo"' '.mappings=[]' \
- '.mappings[0].options={}' '.mappings[0].provider="other"' '.mappings[0].model="other"' \
+ '.mappings[0].provider="other"' '.mappings[0].model="other"' \
  '.mappings += [.mappings[0]+{canonicalModel:"gemini-4-carbon"}]' \
  '.mappings[0].canonicalModel="gpt-6"' '.run.executedModel=.run.model | .task.options=[]'; do
  review "reject host $mutation" "$mutation" false
