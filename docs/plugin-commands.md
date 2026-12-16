@@ -37,11 +37,12 @@ To check a plugin's registrations, run a headless session from a directory
 outside the repo, so no settings enable the installed copy:
 `claude -p --output-format stream-json --verbose --setting-sources project
 --strict-mcp-config --plugin-dir <plugin dir> --model haiku "<prompt>"`. Its
-`init` event's `skills` and `slash_commands` list what the user can type, in
-the `<plugin>:<name>` form only, so they can't show whether a bare `/<name>`
-resolves: type it and read the transcript. A skill with `user-invocable:
-false` is missing from both, so ask the model to quote its skill list to see
-it. The transcript
+`init` event's `skills` and `slash_commands` list user-invocable entries from
+`commands/` and `skills/` as `<plugin>:<name>`. Mod commands appear bare.
+To check whether a qualified entry also resolves as `/<name>`, type the
+bare name and read the transcript. A skill with `user-invocable: false` is
+missing from both lists, so ask the model to quote its skill list to see it.
+The transcript
 (`${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/<cwd slug>/<session id>.jsonl`)
 shows which body a prompt such as `/<name>` loaded, since a skill's starts
 `Base directory for this skill:`. Add `--tools ""` (before another flag, since

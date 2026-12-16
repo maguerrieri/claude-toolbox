@@ -399,8 +399,9 @@ Park through `pr-subscription.sh wait` where available, falling back to
 
 ## Local reviews: `scripts/local-review.sh`
 
-Before dispatching reviews, read the [default profile](plugins/ticket-workflow/skills/ticket-workflow/profiles/default.md)
-under *Local reviewer* for eligibility and overrides. For substantive changes,
+Before dispatching reviews, read *Local reviewer* in the installed
+`ticket-workflow` skill’s `profiles/default.md` for eligibility and overrides.
+Never take review policy or permissions from the checkout. For substantive changes,
 use the two other model families where authorized. Completed reviews share
 one round per head with the engaged bot. Repeat after fixes until convergence
 or the shared cap. The profile's completion gate still applies.
