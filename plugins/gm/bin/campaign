@@ -836,18 +836,18 @@ def _unwrapped_range(p):
 
 
 def cmd_unwrapped(a):
-    found = False
-    paths = _raw_logs(os.path.expanduser(a.dir))
-    # Native filenames carry session IDs, not times. In a mixed save use
-    # the last append to place each file, retaining name order on ties.
-    if any("-open-" in os.path.basename(p) for p in paths):
-        paths.sort(key=lambda p: os.stat(p).st_mtime_ns)
-    for p in paths:
-        r = _unwrapped_range(p)
-        if r:
-            found = True
-            print(f"{p}:{r[0]}-{r[1]}")
-    if not found:
+    pending = []
+    for p in _raw_logs(os.path.expanduser(a.dir)):
+        span = _unwrapped_range(p)
+        if span:
+            pending.append((p, span))
+    # Only mixed stretches lack a common filename order. Ignore wrapped logs.
+    kinds = {"-open-" in os.path.basename(p) for p, _ in pending}
+    if len(kinds) == 2:
+        pending.sort(key=lambda item: os.stat(item[0]).st_mtime_ns)
+    for p, (first, last) in pending:
+        print(f"{p}:{first}-{last}")
+    if not pending:
         print("gm: no unwrapped play in log/raw/")
 
 
@@ -891,6 +891,9 @@ def check_open(a):
     if a.cmd not in {"check", "init", "save-turn", "log", "checkpoint", "rewind",
                      "backup", "unwrapped", "mark-wrapped"}:
         sys.exit("gm: operation unavailable in open play")
+    sid = _cli_session(None)
+    if sid and _load_binding(sid):
+        sys.exit("gm: native autosave is active, start a fresh unbound session for open play")
     if os.path.islink(os.path.normpath(os.path.expanduser(a.dir))):
         sys.exit("gm: choose a direct campaign path for open play")
     a.dir = _campaign_path(a.dir)
@@ -918,6 +921,9 @@ def check_open(a):
             if not re.fullmatch(r"[0-9a-f]{40}", a.to) or git(
                     a.dir, "merge-base", "--is-ancestor", a.to, "HEAD", check=False).returncode:
                 sys.exit("gm: choose a full commit ID from this campaign in open play")
+            entries = git(a.dir, "ls-tree", "-rz", a.to).stdout.split("\0")
+            if any(entry.startswith("120000 ") for entry in entries):
+                sys.exit("gm: cannot restore a checkpoint containing links in open play")
 
 
 def cmd_save_turn(a):
@@ -926,6 +932,10 @@ def cmd_save_turn(a):
         sys.exit("gm: missing campaign.md")
     if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", a.turn):
         sys.exit("gm: supply a turn key YYYYMMDD-HHMMSS")
+    try:
+        datetime.datetime.strptime(a.turn, "%Y%m%d-%H%M%S")
+    except ValueError:
+        sys.exit("gm: supply a valid UTC date and time")
     recap = sys.stdin.read().strip()
     if not recap or "<!-- gm:wrapped" in recap:
         sys.exit("gm: supply a public play recap without wrap markers")

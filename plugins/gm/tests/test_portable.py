@@ -92,7 +92,7 @@ def test_private_campaign_stops_before_output_or_changes(tmp_path, operation):
 
 def test_bad_turn(tmp_path):
     (tmp_path / "campaign.md").touch()
-    for key, text in [("../escape", BEAT), (TURN, ""), (TURN, "<!-- gm:wrapped x -->")]:
+    for key, text in [("../escape", BEAT), ("20269999-999999", BEAT), (TURN, ""), (TURN, "<!-- gm:wrapped x -->")]:
         run(ROOT, tmp_path, "campaign", "save-turn", tmp_path, key, stdin=text, ok=False)
     assert not (tmp_path / "log").exists()
 
@@ -228,3 +228,41 @@ def test_mixed_log_order(tmp_path):
         os.utime(raw / name, (100 + i, 100 + i))
     output = run(ROOT, tmp_path, "campaign", "unwrapped", tmp_path)
     assert [Path(line.split(":")[0]).name for line in output.splitlines()] == names
+
+
+def test_native_binding_blocks_manual_capture(tmp_path):
+    d = tmp_path / "camp"
+    d.mkdir()
+    (d / "campaign.md").touch()
+    env = dict(GM_SESSION_ID="native", GM_DATA_DIR=str(tmp_path / "bindings"))
+    run(ROOT, tmp_path, "campaign", "bind", d, extra=env)
+    for args in [("check", d), ("save-turn", d, TURN)]:
+        result = run(ROOT, tmp_path, "campaign", "--open-only", *args,
+                     extra=env, stdin=BEAT, ok=False)
+        assert "native autosave" in result
+    assert not (d / "log").exists()
+
+
+def test_open_order_survives_edit(tmp_path):
+    raw = tmp_path / "log/raw"
+    raw.mkdir(parents=True)
+    names = ["2026-12-15-open-120001.md", "2026-12-15-open-120002.md"]
+    for i, name in enumerate(names):
+        (raw / name).write_text("### GM\n\nBeat\n")
+        os.utime(raw / name, (100 - i, 100 - i))
+    output = run(ROOT, tmp_path, "campaign", "unwrapped", tmp_path)
+    assert [Path(line.split(":")[0]).name for line in output.splitlines()] == names
+
+
+def test_rewind_refuses_old_link_before_restore(tmp_path):
+    d = tmp_path / "camp"
+    d.mkdir()
+    link = d / "npcs.md"
+    link.symlink_to(tmp_path / "other")
+    run(ROOT, tmp_path, "campaign", "init", d)
+    before = git(d, "rev-parse", "HEAD").strip()
+    link.unlink()
+    link.write_text("Public")
+    run(ROOT, tmp_path, "campaign", "checkpoint", d)
+    run(ROOT, tmp_path, "campaign", "--open-only", "rewind", d, "--to", before, ok=False)
+    assert not link.is_symlink() and link.read_text() == "Public"
