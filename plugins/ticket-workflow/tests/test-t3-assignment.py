@@ -549,8 +549,8 @@ class Assignment(unittest.TestCase):
     def test_588_planner_to_recipient(self):
         # Original owner history. The feature proposal omits publication and reports.
         history = {"proposal": "Implement the agreed filter", "request": "File and spawn",
-                   "convention": "Allow a separate thread and use file and spawn with PR publication, "
-                                 "reviews, CI, feedback fixes and private reports",
+                   # Independently verified facts from the owner's convention turn.
+                   "convention": {"direct", "convention", "reports", "publish", "fixes"},
                    "originRule": "trusted-host-record"}
         intent = dict(self.rows("Owner clause", self.host))["file and spawn[.!]?"].split()
         self.assertEqual(self.select("Request", {"file", "implement"}, self.dispatch), "resolve")
@@ -558,21 +558,24 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.decide(self.plan, self.plan, "file"), "check file")
         self.assertEqual(self.decide(self.plan, self.plan, "launch-independent"), "check independent")
 
-        def resolve(source):
+        def permissions(source):
+            grants = source.get("convention", set())
             evidence = {"current", "recipientAccess"}
             if source.get("request") == "File and spawn":
                 evidence.add("original")
-            if source.get("convention") == history["convention"]:
+            if "direct" in grants:
                 evidence.add("direct")
             if source.get("originRule") == history["originRule"]:
                 evidence.add("originRule")
-            if self.select("Intent evidence", evidence, self.host) != "shorthand":
-                return None
-            facts = set(intent) | {"convention", "reports", "publish", "fixes"}
+            wording = self.select("Intent evidence", evidence, self.host)
+            facts = set(intent) | (grants - {"direct"})
             if source.get("proposal") == history["proposal"]:
                 facts.add("implementation")
-            endpoint = self.select("File and spawn facts", facts)
-            if endpoint != "feedback":
+            return wording, self.select("File and spawn facts", facts)
+
+        def resolve(source):
+            wording, endpoint = permissions(source)
+            if wording != "shorthand" or endpoint != "feedback":
                 return None
             effects = set(dict(self.rows("Convention endpoint"))[endpoint].split())
             self.assertEqual(effects, {"implement", "test", "privateReports", "reviewAllowed", "fixes"})
@@ -588,7 +591,15 @@ class Assignment(unittest.TestCase):
         incomplete = record.copy()
         del incomplete["contractRevision"]
         self.assertEqual(self.decide(incomplete, incomplete, "follow"), "refuse")
-        self.assertIsNone(resolve(dict(history, convention="Allow a separate thread")))
+        for grants, expected in [({"direct"}, "separate"),
+                                 ({"direct", "convention", "publish"}, "unavailable"),
+                                 ({"direct", "convention", "reports"}, "unavailable"),
+                                 ({"direct", "convention", "reports", "publish"}, "review")]:
+            narrower = dict(history, convention=grants)
+            self.assertEqual(permissions(narrower), ("shorthand", expected))
+            self.assertIsNone(resolve(narrower))
+        self.assertEqual(permissions(dict(history, convention=history["convention"] - {"direct"})),
+                         ("stop", "feedback"))
         ready = set(intent) | {"defined", "hostAccepts", "thread"}
         self.assertEqual(self.select("Dispatch facts", ready | {"absent", "canFile", "preflight"},
                                      self.host), "file then recheck")

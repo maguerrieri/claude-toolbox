@@ -194,6 +194,10 @@ class Shorthand(unittest.TestCase):
             self.assertEqual(self.choose("file only", other), "stop")
         self.assertEqual(self.choose("file and spawn", "absent", "existing", "canFile"), "stop")
         self.assertEqual(self.choose("File only", "uncertain"), "stop")
+        self.assertEqual(self.choose("File only", "revoked"), "file only")
+        self.assertEqual(self.choose("File only", "filingRevoked"), "stop")
+        self.assertEqual(self.choose("File and spawn", "filingRevoked", "absent", "explicit",
+                                     "thread", "canFile", "preflight"), "stop")
         self.assertEqual(self.choose("File an issue", "existing"), "file only")
         self.assertEqual(self.choose("Spawn #123", "absent", "launched"), "stop")
 

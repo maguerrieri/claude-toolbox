@@ -248,7 +248,11 @@ exact **existing** issue or verify **absent** by successful search.
 A verified matching assignment is **launched**. Mark **writer** for a
 conflicting writer, **uncertain** for ambiguous matches or unconfirmed
 effects, **conflict** for incompatible instructions or evidence and
-**revoked** for withdrawn dispatch authority.
+**revoked** for withdrawn dispatch authority. Mark **filingRevoked**
+when the owner withdraws filing permission. Stop that filing request
+even if dispatch is still permitted. Recheck current filing authority
+in the filing flow. A dispatch withdrawal alone leaves filing-only
+requests independent.
 
 **CanFile** requires this role's separate FILE permission. For a compound
 with a missing issue also require **preflight** before creating anything. Verify that this same
@@ -274,6 +278,8 @@ of thread support. Keep the portable refusal of compound command flags.
 | filing task | stop |
 | uncertain | stop |
 | writer | stop |
+| filingRevoked filing | stop |
+| filingRevoked compound | stop |
 | filing | file only |
 | revoked | stop |
 | launched | reuse |

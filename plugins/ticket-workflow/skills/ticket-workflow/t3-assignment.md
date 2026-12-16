@@ -278,8 +278,9 @@ authority. Landing always requires its own grant.
 Supplement both Launch record rows for new planner issue launches. Store
 and send these fields privately before launch. Bind contractRevision 10
 to the request ID. In intentSources identify the original owner request,
-feature proposal and convention when used, including any required owner
-acceptance and the originRule locator for thread shorthand. Match the
+any literal clarification question and owner reply, and any feature
+proposal, convention and required owner acceptance used. For thread
+shorthand also include the originRule locator. Match the
 resolved effects and all source references independently on receipt and
 recovery. A briefing, copied rule or planner assertion cannot supply
 permission. Apply host.md’s **recover literal** exception only for
@@ -301,7 +302,7 @@ Use the first matching result only within authorized publication.
 | absent authorized | open |
 | | stop |
 
-### Select the endpoint
+### Delivery, landing and assignment operations
 
 For supervised foreground PR work without landing, choose the first
 matching row at assignment time. Keep local, draft and landing routes
