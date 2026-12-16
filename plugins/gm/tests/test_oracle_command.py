@@ -96,9 +96,9 @@ YES_NO = {
     "starforged": [f"moves/ask-the-oracle/{o}.md" for o in ASK_THE_ORACLE],
 }
 SPARK = {
-    "generic": ["action.md", "theme.md"],
-    "ironsworn": ["action.md", "theme.md"],
-    "starforged": ["action.md", "descriptor.md", "focus.md", "theme.md"],
+    "generic": [("action.md", "theme.md")],
+    "ironsworn": [("action.md", "theme.md")],
+    "starforged": [("action.md", "theme.md"), ("descriptor.md", "focus.md")],
 }
 RULES = [("yes/no", ("yes/no",), YES_NO), ("spark", ("spark", "inspiration"), SPARK)]
 
@@ -113,8 +113,12 @@ def test_rule_names_the_adapters_own_tables(name, kind, words, expected):
     chain = _chain(name)
     rule = _rule(chain, words)
     assert rule, f"{name}: no adapter in its extends: chain states a {kind} rule"
-    refs = sorted(set(validate.ORACLE_REF.findall(rule)))
-    assert refs == sorted(expected[name])
+    refs = validate.ORACLE_REF.findall(rule)
+    if kind == "spark":
+        assert len(refs) % 2 == 0
+        assert sorted(zip(refs[::2], refs[1::2])) == sorted(expected[name])
+    else:
+        assert set(refs) == set(expected[name])
     for ref in refs:
         table = _resolve(chain, ref)
         assert table, f"{name}: its {kind} rule names oracles/{ref}, which isn't in its chain"
