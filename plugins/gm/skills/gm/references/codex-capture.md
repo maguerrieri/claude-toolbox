@@ -54,8 +54,11 @@ with queued messages, concurrent sessions or redirected Git paths.
 
 If either signal is absent, the host changes or play is interrupted,
 check the key before any more play. A new submit replaces the pending
-turn. An invalid date or an existing log does not arm capture. For new
-play, resubmit with a fresh increasing UTC key before changing state.
+turn. Check that the host reports the exact physical save root as its
+working directory. Events elsewhere are ignored. For new play, use a
+valid, unused UTC key later than the last key in this binding and all
+unwrapped open turns. If the GM reply lacks the exact header, follow
+the interrupted-play steps below.
 
 For interrupted play, disable both hooks and check the matching raw log.
 If it exists, keep it and checkpoint any unsaved changes separately.
@@ -67,7 +70,8 @@ Disable both hooks before switching writers, rewinding or retiring the
 capture directory. It can contain a public prompt, including in a temporary
 file after an interrupted first write. After such an interruption, a
 future-dated key, a session change or a remount that changes the save's
-device ID, reconcile play first. Verify the save and clock, configure
+device ID, reconcile play first. Wrap any future-dated play before
+returning to the correct clock. Verify the save and clock, configure
 both hooks with a fresh empty capture directory and repeat the smoke
 check. Never point an existing binding at a different save. On volumes
 without directory locking, keep both hooks disabled and use one manual

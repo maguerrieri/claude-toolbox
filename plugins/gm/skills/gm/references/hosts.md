@@ -69,8 +69,8 @@ play with a matching submit signal. Check the previous key before each
 turn. If the signal is missing, check the key before changing state.
 For a new outcome with an invalid or occupied key, ask for a fresh key.
 For an interrupted turn, reconcile the existing entry before retrying.
-Use the manual procedure below for missing capture. Never combine the two saves. All other hosts stay manual.
-
+Use the manual procedure below for missing capture. Never combine the
+two saves. All other hosts stay manual.
 
 After persisting state deltas and before returning each play outcome, log
 the public choice, visible result and consequence as plain text on stdin.

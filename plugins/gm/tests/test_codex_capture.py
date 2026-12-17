@@ -14,13 +14,13 @@ def test_capture(tmp_path):
     def campaign(*args, **kwargs):
         return run(ROOT, tmp_path, "campaign", "--open-only", *args, **kwargs)
 
-    def hook(event="UserPromptSubmit", **changes):
+    def hook(event="UserPromptSubmit", ok=True, save=game, **changes):
         data = dict(session_id="sid", turn_id="one", cwd=str(game),
                     hook_event_name=event, prompt=f"GM play {TURN}\nHail!",
                     last_assistant_message=f"GM turn {TURN}\nAn echo.",
                     stop_hook_active=False, tool_output="CHATTER")
         data.update(changes)
-        return campaign("codex-hook", game, "sid", state, stdin=json.dumps(data))
+        return campaign("codex-hook", save, "sid", state, stdin=json.dumps(data), ok=ok)
 
     campaign("init", game)
     initial = git(game, "rev-parse", "HEAD")
@@ -29,7 +29,10 @@ def test_capture(tmp_path):
     hook("Stop", session_id="other")
     hook("Stop", turn_id="other")
     hook("Stop", cwd=str(tmp_path))
-    hook("Stop", last_assistant_message="maintenance")
+    hook("Stop", agent_id="child")
+    hook("Stop", stop_hook_active=True)
+    assert "physical" in hook(save=str(game) + "/", ok=False)
+    assert TURN in hook("Stop", last_assistant_message="maintenance", ok=False)
     assert git(game, "rev-parse", "HEAD") == initial
     hook("Stop")
     saved = git(game, "rev-parse", "HEAD")
@@ -105,6 +108,10 @@ def test_invalid_submit_disarms_previous_turn(tmp_path):
     fresh.mkdir(mode=0o700)
     assert "pending" not in send("three", TURN, private=fresh)
     assert "player" not in json.loads((fresh / "turn.json").read_text())
+    older = "20261214-120000"
+    assert "pending" not in send("older", older, private=fresh)
+    run(ROOT, tmp_path, "campaign", "--open-only", "mark-wrapped", game, "0001")
+    assert "pending" in send("after-wrap", older, private=fresh)
 
     other = tmp_path / "other"
     other.mkdir(mode=0o700)
@@ -123,6 +130,10 @@ def test_unsupported_directory_lock_preserves_manual_save(tmp_path, monkeypatch)
     import pytest
 
     fcntl = pytest.importorskip("fcntl")
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                 "GIT_OBJECT_DIRECTORY", "GM_SESSION_ID", "GM_DATA_DIR", "CLAUDE_PLUGIN_DATA"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
     main = runpy.run_path(str(ROOT / "bin/campaign"))["main"]
     game = tmp_path / "game"
     game.mkdir()

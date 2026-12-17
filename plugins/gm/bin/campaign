@@ -963,6 +963,19 @@ def open_turn_path(directory, key):
     return os.path.join(directory, RAW_DIR, f"{key[:4]}-{key[4:6]}-{key[6:8]}-open-{key[9:]}.md")
 
 
+def fresh_open_turn(directory, dest):
+    """Keep unwrapped play in filename order across bindings and manual saves."""
+    if os.path.lexists(dest):
+        return False
+    for log in reversed(_raw_logs(directory)):
+        if log <= dest:
+            break
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-open-[0-9]{6}\.md", os.path.basename(log)):
+            if _unwrapped_range(log):
+                return False
+    return True
+
+
 def cmd_codex_hook(a):
     """Opt-in, single-session open play. Never read the host transcript."""
     event = _hook_payload()
@@ -972,8 +985,11 @@ def cmd_codex_hook(a):
     turn = event.get("turn_id")
     if (kind not in ("UserPromptSubmit", "Stop") or not _valid_session(turn)
             or not _valid_session(a.session) or event.get("session_id") != a.session
-            or event.get("cwd") != a.dir or _campaign_path(a.dir) != a.dir
             or event.get("agent_id") or event.get("agent_type")):
+        return
+    if _campaign_path(a.dir) != a.dir:
+        sys.exit("gm: configure the physical campaign path without a trailing slash")
+    if event.get("cwd") != a.dir:
         return
     if (_campaign_path(a.state) != a.state or not os.path.isdir(a.state)
             or os.path.commonpath([a.dir, a.state]) in (a.dir, a.state)
@@ -1015,7 +1031,7 @@ def cmd_codex_hook(a):
                 except ValueError:
                     pass  # Still retire the previous prompt on an invalid date.
                 else:
-                    if not os.path.lexists(dest):
+                    if fresh_open_turn(a.dir, dest):
                         data.update(key=match[1], player=match[2].strip())
             gm_screen.write_atomic(pending, json.dumps(data))
             if "player" in data:
@@ -1027,7 +1043,7 @@ def cmd_codex_hook(a):
         reply = event.get("last_assistant_message")
         prefix = "GM turn " + record["key"] + "\n"
         if not isinstance(reply, str) or not reply.startswith(prefix):
-            return
+            sys.exit(f"gm: missing public reply header for {record['key']}, check the log and save manually")
         a.turn = record["key"]
         publish_turn(a, reply[len(prefix):].strip(), record["player"])
         del record["player"]
