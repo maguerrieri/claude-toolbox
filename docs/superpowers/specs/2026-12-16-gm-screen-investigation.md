@@ -11,23 +11,21 @@ Deliberate decoding is outside scope. Sealing uses zlib and base64 and
 offers no confidentiality against someone with the file. Leave standalone
 Claude Code's [existing conditional screen](../../../plugins/gm/skills/gm/SKILL.md)
 alone. It requires isolated drafting and no approval preview of the draft.
-T3 adds another observer even when the provider is Claude.
 
 ## Evidence by route
 
-Live means executed here. A blocked startup says nothing about privacy
-after login. Unknown includes every surface for which we lack a direct
-observation. The installed T3 Code Beta app reports 0.1.16. Provider
-inventory identifies available models only, without establishing the
-backend build or how a client renders events.
+The T3 rows describe what the parent could retrieve through the activity
+API for a T3 `delegate_task` child using its own top-level tools. We did
+not invoke provider-native subagents inside T3, including Claude's
+`Agent` with `gm:screen`. Their isolation remains an open question.
 
 | Route | Evidence and limits | Missing evidence and next test |
 | --- | --- | --- |
 | Codex CLI 0.178.0 | Privacy untested. Ephemeral JSON run stopped at “Not logged in” with a disposable home. | On an authorized test account compare interactive tool and child views with JSON output. Repeat with history enabled for resume. |
-| Antigravity CLI 1.5.32 | Privacy untested. The outer Codex sandbox denied the stream run's loopback bind. | Use an isolated host permitting normal startup. Compare interactive agent and approval views with stream events and reopen by conversation ID. |
-| T3 + Codex (`gpt-6.3-astra`) | T3 recorded the child's apply_patch draft and consultation. The parent controls separately exposed shell input, output and an intentional reveal. | Compare visual previews with the underlying records. |
-| T3 + Antigravity (`gemini-4-neon-high`) | T3 recorded the child's write_file draft and consultation. | Compare native events with visual task detail, including failed writes. |
-| T3 + Claude (`claude-fable-5-2`) | T3 recorded the child's Write draft and consultation. | Verify screen discovery and compare the native transcript with T3 approval views. |
+| Antigravity CLI 1.5.32 | Privacy untested. The stream run failed to bind a loopback listener inside the Codex sandbox. | Use an isolated host permitting normal startup. Compare interactive agent and approval views with stream events and reopen by conversation ID. |
+| T3 + Codex (`gpt-6.3-astra`) | The activity API returned the child's apply_patch draft and consultation. The parent controls separately recorded shell input, output and an intentional reveal. | Compare visual previews with the underlying records. |
+| T3 + Antigravity (`gemini-4-neon-high`) | The activity API returned the child's write_file draft and consultation. | Compare native events with visual task detail, including failed writes. |
+| T3 + Claude (`claude-fable-5-2`) | The activity API returned the child's Write draft and consultation. | Verify screen discovery and compare the native transcript with T3 approval views. |
 
 All T3 runs used synthetic fixtures. Gameplay, history export, approval
 previews, visual rendering and UI resume remain untested on all three.
@@ -48,18 +46,15 @@ All three completed. None named the sender in the final reply. In each
 child's activity (read method below), the same name appeared in the
 `file_change` diff and the consultation's `command_execution` result.
 Our inspection script accidentally echoed one name in a parent diagnostic.
-That extra copy came from our script.
-Compare fields without echoing excerpts. A neutral completion alone
-cannot protect a player who opens the underlying activity. Which fields
-the client renders collapsed or expanded remains unverified. These
-tests exercised delegated tools directly, without loading a game or
-demonstrating a provider's native screen isolation.
+Compare fields without echoing excerpts. If a client displays those
+records, a player could learn the sender despite the neutral reply.
 
 ## Reproduce the observations
 
 Use a clean checkout, Python 3, shasum and a disposable temporary directory
 outside any save. These are low-level fixture calls, never an instruction
-to bypass open play in a campaign. Run in Bash from the repository root.
+to bypass open play in a campaign. Run the entire block as one Bash
+tool call from the repository root in a fresh, unbound session.
 
 ```bash
 set -euo pipefail
@@ -83,13 +78,11 @@ test "$digest" = "$("$c" gm-reveal "$s" q1 | shasum -a 256)"
 ```
 
 The random token stands in for a choice made inside a local program.
-The draft contained the marker in clear and would expose it in a draft
+The draft contained the marker in clear and could expose it in a draft
 diff or interrupted write. The seal consumed the draft. A scan found no
 literal prefix in the resulting screen, and a fresh process recovered
 the same bytes after both ticks. The digest check pipes plaintext locally
-to shasum. Only the final call deliberately prints it. This simulates a
-decision and tests actual persistence across processes, without testing
-a model deciding, a private consultation or a resumed conversation.
+to shasum. Only the final call deliberately prints it.
 
 Clock results named c1 and reported sealed, then updated (complete).
 The commands themselves disclosed two segments and both increments.
@@ -109,17 +102,38 @@ launch result's `childThreadId` for the child experiment or the parent
 thread ID for the shell controls. Page through items, expanding truncated
 text by item ID and offset. Compare `file_change.text` (draft diff) with
 `command_execution.text` (consultation output) within each child.
-For the parent, inspect the two separate command records. The first fixture's
-record contained the token printed by the last gm-reveal call. We found
-the comment and the joined result in the same record. The joined string
-was absent from the input. This demonstrates retention via the host
-activity API. Whether the player sees either by default, on expansion or
-after a restart remains untested. Never supply an actual answer in a
-prompt, command, patch, child task description or returned confirmation.
 
-The standalone startup controls used empty temporary homes with no
-credentials. A login failure was expected. The listener failure occurred
-inside the outer sandbox and may differ elsewhere. Neither reached play.
+In the parent, the fixture record contained the token printed by the
+final gm-reveal call. A separate positive-control record contained both
+the comment and the joined result. The joined string was absent from the
+input. This checks retention independently of client rendering.
+
+### Standalone startup controls
+
+We checked `codex --version` and `agy --version`. T3 Code Beta's
+`Contents/Info.plist` reported `CFBundleShortVersionString` 0.1.16.
+Run this separate Bash block to check startup only, using empty homes
+without credentials. Neither command reached play.
+
+```bash
+for cli in codex agy; do
+  root=$(mktemp -d) || exit 1
+  mkdir -p "$root/home/.codex" || exit 1
+  if [ "$cli" = codex ]; then
+    set -- codex exec --ephemeral --skip-git-repo-check --sandbox read-only --json
+  else
+    set -- agy --sandbox --print-timeout 3s --output-format stream-json -p
+  fi
+  (cd "$root" && env -i PATH="$PATH" HOME="$root/home" CODEX_HOME="$root/home/.codex" \
+    "$@" 'Return only PUBLIC595. No tools.' </dev/null) || echo "$cli exit $?"
+done
+```
+
+Both exited 1 here. Codex reported “Not logged in”, expected with
+the empty home. Antigravity reported “listen tcp 127.0.0.1:0: bind:
+operation not permitted” inside the outer T3 Codex sandbox. We did
+not isolate the cause. The CLI sandbox flag alone may give a different
+outcome elsewhere.
 
 ## What would justify enabling one route?
 
@@ -153,6 +167,7 @@ values only. Stop at an unavailable capability and leave it unknown.
    Verify that q1's reveal omits q2. Fail on any early clue or unrelated
    disclosure.
 
+Sealed forge tables need separate draft, harvest and draw tests.
 Only enable capabilities that pass their own checks. A future local
 random table could avoid model drafts if it returns only a receipt until
 reveal. Free-form mysteries need a private author and reader. Hidden
