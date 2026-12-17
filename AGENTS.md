@@ -410,18 +410,10 @@ Before editing `local-review.sh` or its sandbox, read [Local reviews](docs/local
 and the [Antigravity install checks](docs/antigravity.md). Sandbox flags alone
 leave other tools available. Never pass Codex `--trust`.
 
-Every review prompt opens with `scripts/review-criteria.sh`'s output (#531):
-the charter's rules unchanged, its severity block, and a criteria block per
-kind of change the diff's paths select (policy, code, design, release), to
-which the caller may add types. Every file is code unless a path rule says
-otherwise, and the blocks name no one repository's rules, since the plugin
-runs wherever its user works. `local-review.sh` calls it, and on T3
-`profiles/t3-review.md` pipes the range's paths into it, so both hosts send
-the same text. The blocks live in `roles/reviewer.md`, after the rules
-block, which the test pins by hash; their total is capped, since every
-prompt carries them. The calling session sets each finding's final
-severity, and a nit never costs a round (the default profile's *Local
-reviewer*). Its tests: `bash plugins/ticket-workflow/tests/test-review-criteria.sh`.
+Before editing the review criteria (`roles/reviewer.md`'s *Review criteria*
+or `scripts/review-criteria.sh`), read [Review criteria](docs/local-review.md#review-criteria).
+They open every review prompt, in any repository, so they name no one
+repository's rules.
 
 ## Plugin commands and skills: one name each
 
