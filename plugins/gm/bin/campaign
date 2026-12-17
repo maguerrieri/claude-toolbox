@@ -190,9 +190,18 @@ def cmd_rewind(a):
     _require_managed(a.dir)
     target = git(a.dir, "rev-parse", "--verify", "--quiet", "--end-of-options",
                  f"{a.to}^{{commit}}", check=False).stdout.strip()
-    if not target or not git(a.dir, "ls-tree", target, "--", MARKER).stdout:
+    if not target or not git(a.dir, "ls-tree", target, "--", MARKER).stdout.startswith("100"):
         print(f"no such checkpoint: {a.to}")
         return
+    # An exact Git pathspec can also match a whole directory in an older tree.
+    candidates = git(a.dir, "ls-files", "-z", "--with-tree=" + target,
+                     "--", *SAVES).stdout.split("\0")[:-1]
+    if any(not _owned(name) for name in candidates):
+        sys.exit("gm: checkpoint overlaps a campaign file with a directory")
+    for entry in git(a.dir, "ls-tree", "-rz", target).stdout.split("\0")[:-1]:
+        meta, name = entry.split("\t", 1)
+        if _owned(name) and not meta.startswith("100"):
+            sys.exit("gm: cannot restore a checkpoint containing links or submodules")
     _commit_all(a.dir, "checkpoint before rewind")
     # Restore the union so files added since the target disappear too.
     owned = git(a.dir, "ls-files", "-z", "--with-tree=" + target,
@@ -218,16 +227,24 @@ def cmd_rewind(a):
 
 def cmd_backup(a):
     _require_managed(a.dir)
-    if not git(a.dir, "remote").stdout.strip():
+    remotes = git(a.dir, "remote").stdout.splitlines()
+    if not remotes:
         print("no remote configured; add one with: "
               f"git -C {a.dir} remote add origin <url>")
         return
     # Keep the configured push destination, but never push other refs or submodules.
-    branch = git(a.dir, "symbolic-ref", "--short", "HEAD").stdout.strip()
-    remote = git(a.dir, "for-each-ref", "--format=%(push:remotename)",
-                 "refs/heads/" + branch).stdout.strip()
+    branch = git(a.dir, "symbolic-ref", "-q", "HEAD", check=False).stdout.strip()
+    if not branch:
+        sys.exit("gm: switch to a branch before backing up a detached HEAD")
+    fields = "%(push:remotename)%00%(upstream:remotename)%00%(upstream:remoteref)"
+    push, upstream, ref = git(a.dir, "for-each-ref", "--format=" + fields,
+                              branch).stdout.rstrip("\n").split("\0")
+    remote = push or upstream or (remotes[0] if len(remotes) == 1 else "origin")
+    if remote not in remotes:
+        sys.exit("gm: configure a push remote for this branch before backup")
+    destination = ref if upstream == remote and ref else branch
     git(a.dir, "push", "--no-follow-tags", "--recurse-submodules=no", "--",
-        remote or "origin", "HEAD", capture=False)
+        remote, "HEAD:" + destination, capture=False)
     print("backup pushed")
 
 
@@ -949,7 +966,8 @@ def check_open(a):
             if root == a.dir:
                 dirs[:] = [n for n in dirs if n in ("characters", "tables", "log", "docs", ".git")
                            or _owned(n)]
-                files = [n for n in files if _owned(n) or n == ".git"]
+                files = [n for n in files if _owned(n) or n in
+                         ("characters", "tables", "log", "docs", ".git")]
             elif root == os.path.join(a.dir, "docs"):
                 dirs[:] = [n for n in dirs if n == "generation"]
                 files = [n for n in files if n == "generation"]
@@ -970,10 +988,6 @@ def check_open(a):
                                        target.stdout.strip(), "HEAD", check=False).returncode:
                 sys.exit("gm: choose a checkpoint from this campaign in open play")
             a.to = target.stdout.strip()
-            entries = git(a.dir, "ls-tree", "-rz", a.to).stdout.split("\0")
-            if any(entry.startswith(("120000 ", "160000 ")) and _owned(entry.split("\t", 1)[1])
-                   for entry in entries):
-                sys.exit("gm: cannot restore a checkpoint containing links in open play")
 
 
 def cmd_save_turn(a):

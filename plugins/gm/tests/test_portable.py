@@ -279,3 +279,30 @@ def test_rewind_refuses_old_link_before_restore(tmp_path):
     run(ROOT, tmp_path, "campaign", "checkpoint", d)
     run(ROOT, tmp_path, "campaign", "--open-only", "rewind", d, "--to", before, ok=False)
     assert not link.is_symlink() and link.read_text() == "Public"
+
+
+@pytest.mark.parametrize("name", ["characters", "tables", "log", "docs"])
+def test_dangling_save_directory(tmp_path, name):
+    (tmp_path / name).symlink_to(tmp_path / "missing")
+    run(ROOT, tmp_path, "campaign", "--open-only", "check", tmp_path, ok=False)
+
+
+def test_rewind_rejects_overlapping_tree_before_checkpoint(tmp_path):
+    d = tmp_path / "camp"
+    run(ROOT, tmp_path, "campaign", "init", d)
+    card = d / "campaign.md"
+    card.mkdir()
+    (card / "other").touch()
+    git(d, "add", "campaign.md")
+    git(d, "commit", "-qm", "overlap")
+    target = git(d, "rev-parse", "HEAD").strip()
+    git(d, "rm", "-qr", "campaign.md")
+    card.write_text("current")
+    git(d, "add", "campaign.md")
+    git(d, "commit", "-qm", "restore card")
+    head = git(d, "rev-parse", "HEAD")
+    card.write_text("unsaved")
+    for mode in ([], ["--open-only"]):
+        run(ROOT, tmp_path, "campaign", *mode, "rewind", d, "--to", target, ok=False)
+        assert git(d, "rev-parse", "HEAD") == head
+        assert card.read_text() == "unsaved"

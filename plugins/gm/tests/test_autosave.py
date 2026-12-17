@@ -820,6 +820,11 @@ def test_adopt_repository(campaign_path, tmp_path):
         assert repo("status", "--porcelain") == state
         remote = tmp_path / (d.name + ".git")
         repo("init", "--bare", str(remote))
-        repo("remote", "add", "origin", str(remote))
+        repo("remote", "add", "archive", str(remote))
         command("backup")
-        assert repo("rev-parse", "HEAD") in repo("ls-remote", "origin")
+        assert repo("rev-parse", "HEAD") in repo("ls-remote", "archive")
+        branch = repo("symbolic-ref", "--short", "HEAD")
+        repo("config", f"branch.{branch}.remote", "archive")
+        repo("config", f"branch.{branch}.merge", "refs/heads/saves")
+        command("backup")
+        assert repo("rev-parse", "HEAD") in repo("ls-remote", "archive", "refs/heads/saves")
