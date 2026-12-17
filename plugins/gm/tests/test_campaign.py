@@ -2,6 +2,8 @@ import json
 import os
 import subprocess
 
+import pytest
+
 import gm_screen
 
 
@@ -220,10 +222,12 @@ def test_failed_init_and_ignored_saves_leave_index_alone(campaign_path, tmp_path
     before = git(d, "ls-files", "--stage")
     (d / "campaign.md").write_text("start")
     hook = d / ".git/hooks/pre-commit"
-    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.write_text("#!/bin/sh\necho private-output >&2\nexit 1\n")
     hook.chmod(0o755)
     git(d, "config", "core.hooksPath", str(hook.parent))
-    assert run(campaign_path, "init", d).returncode
+    result = run(campaign_path, "init", d)
+    assert result.returncode and "hooks" in result.stderr
+    assert "private-output" not in result.stderr
     assert git(d, "ls-files", "--stage") == before
     assert not (d / ".gm-campaign").exists()
     hook.unlink()
@@ -316,3 +320,44 @@ def test_backup_needs_a_commit_on_current_branch(campaign_path, tmp_path):
     git(d, "checkout", "--orphan", "empty")
     result = run(campaign_path, "backup", d)
     assert result.returncode and "create a checkpoint" in result.stderr
+
+
+def test_root_identity_uses_filesystem_case(campaign_path, tmp_path):
+    d = tmp_path / "Campaign"
+    alias = tmp_path / "campaign"
+    d.mkdir()
+    if not alias.exists():
+        pytest.skip("case-sensitive filesystem")
+    git(d, "init", "-q")
+    assert run(campaign_path, "init", alias).returncode == 0
+    assert (d / ".gm-campaign").exists()
+    (d / "campaign.md").write_text("opening")
+    assert "checkpoint:" in run(campaign_path, "checkpoint", alias).stdout
+    assert git(d, "show", "HEAD:campaign.md") == "opening"
+
+
+def test_legacy_campaign_identity_and_scoped_rewind(campaign_path, tmp_path):
+    d = tmp_path / "legacy"
+    d.mkdir()
+    git(d, "init", "-q")
+    git(d, "config", "user.name", "Legacy Keeper")
+    git(d, "config", "user.email", "keeper@example.test")
+    git(d, "config", "commit.gpgsign", "false")
+    (d / ".gm-campaign").write_text("gm campaign\n")
+    (d / "campaign.md").write_text("old")
+    (d / "notes.md").write_text("old notes")
+    git(d, "add", ".")
+    git(d, "commit", "-qm", "legacy save")
+    target = git(d, "rev-parse", "HEAD").strip()
+    (d / "campaign.md").write_text("new")
+    (d / "notes.md").write_text("new notes")
+    git(d, "add", "notes.md")
+    assert "checkpoint:" in run(campaign_path, "checkpoint", d).stdout
+    assert git(d, "show", "HEAD:campaign.md") == "new"
+    assert "rewound to" in run(campaign_path, "rewind", d, "--to", target).stdout
+    assert git(d, "log", "-2", "--format=%an <%ae>").splitlines() == [
+        "Legacy Keeper <keeper@example.test>"] * 2
+    assert (d / "campaign.md").read_text() == "old"
+    assert (d / "notes.md").read_text() == "new notes"
+    assert git(d, "show", ":notes.md") == "new notes"
+    assert git(d, "show", "HEAD:notes.md") == "old notes"

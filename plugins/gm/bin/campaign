@@ -75,11 +75,17 @@ def git(d, *args, check=True, capture=True, index=None):
 def toplevel(d):
     r = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"],
                        text=True, capture_output=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    return r.stdout.rstrip("\n") if r.returncode == 0 else None
+
+
+def _at_repo_root(d):
+    top = toplevel(d)
+    return bool(top and os.path.samefile(top, d))
 
 
 # Keep these in sync with references/state-schema.md. Never give Git a
 # repository-wide pathspec, even for the first checkpoint.
+OPEN_DIRS = ("characters", "tables", "log", "docs")
 SAVES = (MARKER, "campaign.md", "npcs.md", "threads.md", "clocks.md", "locations.md",
          ":(glob)characters/*.md", ":(glob)tables/*.md", ":(glob)log/*.md",
          ":(glob)log/raw/*.md", ":(glob)docs/generation/*.md",
@@ -94,7 +100,7 @@ def _owned(name):
 def is_managed(d):
     marker = os.path.join(d, MARKER)
     return (os.path.isfile(marker) and not os.path.islink(marker)
-            and toplevel(d) == os.path.realpath(d))
+            and _at_repo_root(d))
 
 
 def cmd_init(a):
@@ -103,7 +109,7 @@ def cmd_init(a):
     if is_managed(a.dir):
         print(f"already a gm campaign repo: {a.dir}")
         return
-    if a.defer or (top and os.path.realpath(top) != os.path.realpath(a.dir)):
+    if a.defer or (top and not os.path.samefile(top, a.dir)):
         print(f"deferred: gm will not manage git in {a.dir}")
         return
     marker = os.path.join(a.dir, MARKER)
@@ -1002,18 +1008,18 @@ def check_open(a):
     if os.path.isdir(a.dir):
         for root, dirs, files in os.walk(a.dir, onerror=unreadable):
             if root == a.dir:
-                dirs[:] = [n for n in dirs if n in ("characters", "tables", "log", "docs", ".git")
-                           or _owned(n)]
-                files = [n for n in files if _owned(n) or n in
-                         ("characters", "tables", "log", "docs", ".git")]
+                # Check links in both lists, including dangling directory links.
+                names = OPEN_DIRS + (".git",)
+                dirs[:] = [n for n in dirs if n in names or _owned(n)]
+                files = [n for n in files if n in names or _owned(n)]
             elif root == os.path.join(a.dir, "docs"):
                 dirs[:] = [n for n in dirs if n == "generation"]
                 files = [n for n in files if n == "generation"]
             if any(os.path.islink(os.path.join(root, n)) for n in dirs + files):
                 sys.exit("gm: redirected save unavailable in open play")
             if root == a.dir:
-                dirs[:] = [n for n in dirs if n in ("characters", "tables", "log", "docs")]
-    if is_managed(a.dir) or (a.cmd == "init" and not a.defer and toplevel(a.dir) == a.dir):
+                dirs[:] = [n for n in dirs if n in OPEN_DIRS]
+    if is_managed(a.dir) or (a.cmd == "init" and not a.defer and _at_repo_root(a.dir)):
         # Rewind can restore old drafts. Backup can send them even after deletion.
         if git(a.dir, "log", "--all", "--full-history", "-1", "--format=%H",
                "--", gm_screen.SCREEN_DIR).stdout:
@@ -1111,6 +1117,9 @@ def main(argv=None):
          "hook-session-start": cmd_hook_session_start,
          "hook-autosave": cmd_hook_autosave}[a.cmd](a)
     except subprocess.CalledProcessError as e:
+        # A hook can print private save contents. Keep raw output out of play.
+        if "commit" in e.cmd:
+            sys.exit("campaign: Git rejected the checkpoint. Check repository hooks and merge state.")
         sys.exit(f"campaign: git command failed: {' '.join(e.cmd)}")
     except FileNotFoundError as e:
         sys.exit(f"campaign: {e}")
