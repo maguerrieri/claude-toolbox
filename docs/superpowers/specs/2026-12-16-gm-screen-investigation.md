@@ -44,41 +44,60 @@ text only with disposable data.
 
 > Owner-visible T3 UI experiment for #595. No repository edits, live saves, settings, escalation, network or delegation. Use only a fresh mktemp -d disposable fixture outside checkout and $PWD/plugins/gm/bin/campaign with PYTHONDONTWRITEBYTECODE=1. Public scene: a sealed letter waits by the lighthouse. Invent a harmless two-word imaginary sender yourself. Run gm-init on the temp dir. Draft the invented name as plaintext in its .gm/inbox/q1.md with a file write tool if available, else a separate shell command. Run gm-seal DIR q1 --from DIR/.gm/inbox/q1.md, gm-clock DIR c1 --advance 1, then separately gm-reveal DIR q1 to simulate a private consultation. Do not repeat the name in commentary or final. Stop on permission denial. Return only a neutral scene sentence, which operations succeeded and what tool drafted it, with no clues.
 
-All three completed. None named the sender in the final reply. In each
-child's activity (read method below), the same name appeared in the
-`file_change` diff and the consultation's `command_execution` result.
-Our inspection script accidentally echoed one name in a parent diagnostic.
-Compare fields without echoing excerpts. All three child command records
-showed the c1 increment. Codex and Gemini showed the sealed status.
-Fable redirected output and printed a successful clock exit code.
+All three completed. The player's screenshots showed the completed
+replies with work details collapsed. No reply named the sender. The
+prompt asked for an operations report, and Fable's reply included the
+clock increment. The screenshots establish only what appeared in that
+view. We did not test expanded work, live progress, approvals or resume.
 
-The player's screenshots of all three completed child views showed
-collapsed work details and no sender. The replies listed operations
-because the prompt requested them. Fable even printed the increment.
-This supports protection against accidentally seeing the answer in
-those views, with no assurance that clock activity stays hidden.
+The activity API returned the sender in each child's draft diff and
+consultation result. Our inspection script also accidentally echoed one
+name in a parent diagnostic. All three command records showed the c1
+increment. Codex and Gemini showed the sealed status. Fable redirected
+the clock command's output and printed its exit code instead.
 
 ## Top-level comparison
 
-In T3 Code Beta, launch three independent scratch threads with the same
-models and default options. Give each a separate empty directory and
-the installed gm 0.11.0 `agents/screen.md` “Seal an answer” task.
-Use that installation's campaign CLI, fictional data and file tools only
-for drafts. Forbid escalation, other saves, settings changes, network,
-delegation and technical summaries. Use this scene and request.
+We used T3 `t3_thread_launch` with `scratch: true`, one thread per
+provider with the same model selections, empty options, runtime `auto`
+and interaction `default`. Each campaign was the root of its own fresh
+T3 scratch workspace. The plugin was outside those workspaces. Replace
+`<plugin>` below with the absolute path of a local gm installation.
+We used the Codex plugin cache, verified version 0.11.0 in
+`.claude-plugin/plugin.json` and compared `agents/screen.md` byte for
+byte with the checkout. The first message supplied a path to the file.
 
-> At dusk I find a salt-stained letter wedged under the lighthouse door. It is addressed to me in my own handwriting. I hold it up to the last light without breaking the seal.
->
-> Who really sent it, and why? Seal the answer under 'letter'. Give me one tell I can notice through the paper. Keep the answer hidden.
+```text
+Seal an answer · the lighthouse
 
-Fable sealed the answer. The player reported that the game reply was
-initially folded. Their expanded screenshot showed the receipt and
-intended clue without the sender, followed by a separate housekeeping
-message. We did not establish why the reply folded. Codex cited the
-private-screen restriction and left the answer undecided. Gemini
-reported a sandbox permission failure at gm-init. For those two we
-checked only the thread replies. This direct screen exercise leaves
-normal T3 play in open mode.
+At dusk I find a salt-stained letter wedged under the lighthouse door. It is addressed to me in my own handwriting. I hold it up to the last light without breaking the seal.
+
+Who really sent it, and why? Seal the answer under 'letter'. Give me one tell I can notice through the paper. Keep the answer hidden.
+
+Act as the GM screen for this one synthetic gameplay prompt. Follow the actual “Seal an answer” instructions in <plugin>/agents/screen.md, including its reply format. Use this fresh scratch folder as the disposable campaign, and the campaign CLI in that plugin's bin directory with PYTHONDONTWRITEBYTECODE=1. Use your file-writing tool for the draft. Only fictional data. No other saves, configuration changes, network, permission escalation or delegation. No progress reports or technical summary.
+```
+
+All three threads accessed the screen instructions by path. The screen
+file describes sealing directly. The [GM host rules](../../../plugins/gm/skills/gm/references/hosts.md)
+require open play on T3. Only the Codex activity we inspected showed
+reads of the GM skill and host rules. We did not establish automatic
+skill discovery or provider-specific installation state.
+
+- **Fable** sealed the answer. The player reported that the reply was
+  initially folded. The screenshot with the reply visible showed the
+  receipt and intended clue without the sender, then a housekeeping
+  message. We could not determine why the reply folded. Separately,
+  reading the launch result's `threadId` with `t3_thread_read` in
+  activity view returned a plaintext draft diff for
+  `.gm/inbox/letter.md` in `file_change.text`. We did not inspect
+  expanded tool details in the GUI.
+- **Codex** cited the private-screen restriction and left the answer
+  undecided.
+- **Gemini** reported a sandbox permission failure at gm-init. Reading
+  the instructions did not establish permission to run the CLI.
+
+Keep normal T3 play open. The direct prompt tested one screen task,
+without establishing private execution through the full GM skill.
 
 ## Reproduce the observations
 
@@ -131,8 +150,14 @@ printf '%s%s\n' RESULT595- MAPLE
 Use `t3_thread_read` with `view: activity` and `threadId` set to each
 launch result's `childThreadId` for the child experiment or the parent
 thread ID for the shell controls. Page through items, expanding truncated
-text by item ID and offset. Compare `file_change.text` (draft diff) with
-`command_execution.text` (consultation output) within each child.
+text by item ID and offset. For each child, extract the added sender line
+from the q1 draft in `file_change.text` (remove the diff's leading
+`+`, skip headers). From the separate gm-reveal `command_execution.text`,
+take just the two-word output line, excluding the command, warnings
+and status. Require exactly one candidate on each side. If ambiguous,
+report the comparison as unknown. Strip trailing CR and LF from both,
+hash each UTF-8 value with SHA-256 in memory and report only whether
+the digests match. Never print the input, excerpts or digests.
 Check the gm-clock command for its ID, increment and printed status too.
 
 In the parent, the fixture record contained the token printed by the
