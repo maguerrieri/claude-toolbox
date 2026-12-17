@@ -106,7 +106,13 @@ If you play in a permission mode that asks before file writes, also allow the `g
 
 New campaigns default to the current repository root. Pick
 another directory or use `campaign init <dir> --defer` for a shared vault.
-Repository subfolders defer automatically. Checkpoints and rewinds touch
+Repository subfolders defer automatically. Initialization refuses tracked or
+staged project files at campaign paths. Check for unrelated untracked files
+before scaffolding. Checkpoints follow the current branch and refuse a
+detached HEAD. Switching to a branch without the marker disables automatic
+commits. Switch back to the campaign branch before resuming play.
+
+Checkpoints and rewinds touch
 only campaign paths listed in the state schema. This also applies to
 older campaigns. Commit extra notes or artwork yourself. Git hooks still
 run, and ignored save files block a checkpoint until you adjust the rules.

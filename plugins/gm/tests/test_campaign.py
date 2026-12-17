@@ -246,7 +246,7 @@ def test_failed_init_and_ignored_saves_leave_index_alone(campaign_path, tmp_path
 def test_orphan_marker_does_not_initialize_git(campaign_path, tmp_path):
     (tmp_path / ".gm-campaign").write_text("gm campaign\n")
     result = run(campaign_path, "init", tmp_path)
-    assert result.returncode and "Traceback" not in result.stderr
+    assert result.returncode and "move .gm-campaign aside" in result.stderr
     assert not (tmp_path / ".git").exists()
 
 
@@ -408,3 +408,57 @@ def test_rejected_rewind_explains_recovery(campaign_path, tmp_path):
     result = run(campaign_path, "rewind", d, "--to", target)
     assert result.returncode and "rewound" in result.stderr and before in result.stderr
     assert git(d, "rev-parse", "HEAD").strip() == before
+
+
+@pytest.mark.parametrize("state", ["tracked", "staged", "deleted"])
+def test_adoption_refuses_project_paths(campaign_path, tmp_path, state):
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "config", "user.name", "Player")
+    git(tmp_path, "config", "user.email", "player@example.test")
+    (tmp_path / "tables").mkdir()
+    schema = tmp_path / "tables/schema.md"
+    schema.write_text("project")
+    git(tmp_path, "add", ".")
+    if state != "staged":
+        git(tmp_path, "-c", "commit.gpgsign=false", "commit", "-qm", "project")
+    if state == "deleted":
+        git(tmp_path, "rm", "tables/schema.md")
+    else:
+        schema.write_text("pending")
+    before = git(tmp_path, "status", "--porcelain")
+    result = run(campaign_path, "init", tmp_path)
+    assert result.returncode and "project" in result.stderr
+    assert not (tmp_path / ".gm-campaign").exists()
+    assert git(tmp_path, "status", "--porcelain") == before
+
+
+def test_init_validates_before_creating_git(campaign_path, tmp_path):
+    assert run(campaign_path, "init", tmp_path, "--author", "  ").returncode
+    assert not (tmp_path / ".git").exists()
+    (tmp_path / "threads.md").symlink_to("missing")
+    result = run(campaign_path, "init", tmp_path)
+    assert result.returncode and "repository remains" in result.stderr
+    assert not (tmp_path / ".gm-campaign").exists()
+
+
+def test_detached_checkpoint_refused(campaign_path, tmp_path):
+    run(campaign_path, "init", tmp_path)
+    head = git(tmp_path, "rev-parse", "HEAD")
+    git(tmp_path, "checkout", "--detach")
+    (tmp_path / "campaign.md").write_text("later")
+    result = run(campaign_path, "checkpoint", tmp_path)
+    assert result.returncode and "detached" in result.stderr
+    assert git(tmp_path, "rev-parse", "HEAD") == head
+
+
+def test_marker_case_mismatch_never_stages_everything(campaign_path, tmp_path):
+    run(campaign_path, "init", tmp_path)
+    git(tmp_path, "mv", ".gm-campaign", "temporary")
+    git(tmp_path, "mv", "temporary", ".GM-CAMPAIGN")
+    if not (tmp_path / ".gm-campaign").exists():
+        pytest.skip("case-sensitive filesystem")
+    (tmp_path / "unrelated").touch()
+    before = git(tmp_path, "status", "--porcelain")
+    result = run(campaign_path, "checkpoint", tmp_path)
+    assert result.returncode and "exact .gm-campaign" in result.stderr
+    assert git(tmp_path, "status", "--porcelain") == before

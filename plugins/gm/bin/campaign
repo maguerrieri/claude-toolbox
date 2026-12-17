@@ -114,22 +114,39 @@ def cmd_init(a):
         return
     marker = os.path.join(a.dir, MARKER)
     if os.path.lexists(marker):
-        sys.exit("gm: existing campaign marker without a matching repository")
+        sys.exit("gm: existing campaign marker without a matching repository. Restore the original "
+                 "repository or move .gm-campaign aside before running init to start new history.")
     name, email = a.author or "gm", a.email or "gm@localhost"
-    if not top:
+    if not name.strip() or not email.strip():
+        sys.exit("gm: supply a nonempty campaign author and email")
+    if top:
+        # Include staged additions and files staged for deletion, even on an unborn branch.
+        has_head = git(a.dir, "rev-parse", "--verify", "-q", "HEAD", check=False).returncode == 0
+        history = ["--with-tree=HEAD"] if has_head else []
+        conflicts = git(a.dir, "ls-files", *history, "--", *SAVES).stdout
+        if conflicts:
+            sys.exit("gm: project files overlap campaign paths. Choose another directory "
+                     "or use --defer:\n" + conflicts)
+    else:
         git(a.dir, "init", "-q")
-        git(a.dir, "config", "user.name", name)
-        git(a.dir, "config", "user.email", email)
-        git(a.dir, "config", "commit.gpgsign", "false")
-    with open(marker, "x") as f:
-        json.dump({"author": name, "email": email}, f)
-        f.write("\n")
+    created = False
     try:
+        if not top:
+            git(a.dir, "config", "user.name", name)
+            git(a.dir, "config", "user.email", email)
+            git(a.dir, "config", "commit.gpgsign", "false")
+        with open(marker, "x") as f:
+            created = True
+            json.dump({"author": name, "email": email}, f)
+            f.write("\n")
         _commit_all(a.dir, "gm: start campaign")
     except Exception:
         # A rejected first commit must leave init retryable.
-        if not git(a.dir, "ls-tree", "HEAD", "--", MARKER, check=False).stdout:
+        if created and not git(a.dir, "ls-tree", "HEAD", "--", MARKER, check=False).stdout:
             os.unlink(marker)
+        if not top:
+            print("gm: the new Git repository remains in place. Check its settings and retry init "
+                  "after fixing the error.", file=sys.stderr)
         raise
     print(f"initialised gm campaign repo: {a.dir}")
 
@@ -159,6 +176,8 @@ def _identity(marker):
 
 def _commit_all(d, label):
     """Checkpoint all campaign paths, keeping the rest of the index intact."""
+    if git(d, "symbolic-ref", "-q", "HEAD", check=False).returncode:
+        raise CheckpointError("switch to a branch before checkpointing a detached HEAD")
     screen = os.path.join(d, gm_screen.SCREEN_DIR)
     if os.path.isdir(screen):
         with gm_screen.locked(screen):
@@ -171,13 +190,15 @@ def _commit_all(d, label):
     # An uninitialized submodule can have no working directory at all.
     staged = git(d, "ls-files", "--stage", "-z", "--", *SAVES).stdout
     if any(entry.startswith("160000 ") for entry in staged.split("\0")):
-        raise ValueError("campaign file overlaps a cached submodule")
+        raise CheckpointError("campaign file overlaps a cached submodule")
     files = git(d, "ls-files", "-z", "--cached", "--others", "--exclude-standard",
                 "--", *SAVES).stdout.split("\0")[:-1]
+    if MARKER not in files:
+        raise CheckpointError("missing exact .gm-campaign marker in Git paths")
     if any(os.path.islink(os.path.join(d, name)) for name in files):
-        raise ValueError("cannot checkpoint a linked campaign file")
+        raise CheckpointError("cannot checkpoint a linked campaign file")
     if any(not _owned(name) or os.path.isdir(os.path.join(d, name)) for name in files):
-        raise ValueError("campaign file overlaps a directory or submodule")
+        raise CheckpointError("campaign file overlaps a directory or submodule")
     # Keep new paths out of the player's index until hooks accept the commit.
     # --only also excludes unrelated staged work from the temporary index.
     current = git(d, "rev-parse", "--git-path", "index").stdout.rstrip("\n")
@@ -193,9 +214,9 @@ def _commit_all(d, label):
                    "--", *SAVES, index=index).stdout.split("\0")[:-1]
         changes = diff[1::2]
         if any(header.startswith(":160000 ") for header in diff[::2]):
-            raise ValueError("campaign file overlaps a staged submodule change")
+            raise CheckpointError("campaign file overlaps a staged submodule change")
         if any(not _owned(name) for name in changes):
-            raise ValueError("campaign file overlaps a staged directory deletion")
+            raise CheckpointError("campaign file overlaps a staged directory deletion")
         if changes:
             try:
                 git(d, *identity, "--literal-pathspecs", "commit", "--no-gpg-sign", "--only",
@@ -235,10 +256,11 @@ def cmd_rewind(a):
     # An exact Git pathspec can also match a whole directory in an older tree.
     candidates = git(a.dir, "ls-files", "-z", "--with-tree=" + target,
                      "--", *SAVES).stdout.split("\0")[:-1]
-    if any(not _owned(name) for name in candidates):
+    if MARKER not in candidates or any(not _owned(name) for name in candidates):
         sys.exit("gm: checkpoint overlaps a campaign file with a directory")
     missing = []
-    for entry in git(a.dir, "ls-tree", "-rz", target).stdout.split("\0")[:-1]:
+    entries = git(a.dir, "--literal-pathspecs", "ls-tree", "-z", target, "--", *candidates)
+    for entry in entries.stdout.split("\0")[:-1]:
         meta, name = entry.split("\t", 1)
         if _owned(name) and not meta.startswith("100"):
             sys.exit("gm: cannot restore a checkpoint containing links or submodules")
@@ -294,15 +316,32 @@ def cmd_backup(a):
     branch = git(a.dir, "symbolic-ref", "-q", "HEAD", check=False).stdout.strip()
     if not branch:
         sys.exit("gm: switch to a branch before backing up a detached HEAD")
-    fields = "%(push:remotename)%00%(upstream:remotename)%00%(upstream:remoteref)"
-    record = git(a.dir, "for-each-ref", "--format=" + fields, branch).stdout
-    if not record:
+    if git(a.dir, "rev-parse", "--verify", "-q", "HEAD", check=False).returncode:
         sys.exit("gm: create a checkpoint on this branch before backup")
-    push, upstream, ref = record.rstrip("\n").split("\0")
-    remote = push or upstream or (remotes[0] if len(remotes) == 1 else "origin")
+
+    # Upstream atoms disappear when the fetch refspec excludes the merge ref.
+    def config(key):
+        option = "--get-all" if key.endswith(".merge") else "--get"
+        result = git(a.dir, "config", option, key, check=False)
+        if result.returncode == 1:
+            return ""
+        values = result.stdout.splitlines()
+        if result.returncode or len(values) != 1 or not values[0]:
+            sys.exit(f"gm: ambiguous or unreadable backup setting: {key}")
+        return values[0]
+
+    prefix = "branch." + branch[len("refs/heads/"):] + "."
+    upstream = config(prefix + "remote")
+    ref = config(prefix + "merge")
+    if ref and not ref.startswith("refs/"):
+        ref = "refs/heads/" + ref
+    if ref and not ref.startswith("refs/heads/"):
+        sys.exit("gm: backup requires a branch upstream")
+    remote = (config(prefix + "pushRemote") or config("remote.pushDefault") or upstream
+              or (remotes[0] if len(remotes) == 1 else "origin"))
     if remote not in remotes:
         sys.exit("gm: configure a push remote for this branch before backup")
-    policy = git(a.dir, "config", "--get", "push.default", check=False).stdout.strip() or "simple"
+    policy = config("push.default").lower() or "simple"
     if policy == "nothing":
         sys.exit("gm: automatic backup disabled by push.default")
     destination = branch
@@ -875,7 +914,7 @@ def cmd_hook_autosave(a):
         _log_hook_error("hook-autosave")
         if payload.get("hook_event_name") == "Stop":
             print(json.dumps({"systemMessage": "gm: checkpoint failed. Check autosave.log "
-                              "for ignored files or Git errors, then run /gm:checkpoint."}))
+                              "for save conflicts or Git errors, then run /gm:checkpoint."}))
     except Exception:
         _log_hook_error("hook-autosave")
 

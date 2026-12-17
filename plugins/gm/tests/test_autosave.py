@@ -824,7 +824,7 @@ def test_adopt_repository(campaign_path, tmp_path):
         assert repo("status", "--porcelain") == state
         remote = tmp_path / (d.name + ".git")
         repo("init", "--bare", str(remote))
-        repo("remote", "add", "archive", str(remote))
+        repo("remote", "add", "-t", "main", "archive", str(remote))
         command("backup")
         assert repo("rev-parse", "HEAD") in repo("ls-remote", "archive")
         branch = repo("symbolic-ref", "--short", "HEAD")
@@ -867,4 +867,16 @@ def test_stop_warns_when_new_save_is_ignored(campaign_path, tmp_path):
     assert list(warning) == ["systemMessage"]
     assert "checkpoint" in warning["systemMessage"] and "private contents" not in result.stdout
     assert "threads.md" in (tmp_path / "data/autosave.log").read_text()
+    assert git(d, "rev-parse", "HEAD") == before
+
+
+def test_stop_warns_about_linked_save(campaign_path, tmp_path):
+    env = gm_env(tmp_path, GM_SESSION_ID=SID)
+    d = new_campaign(campaign_path, tmp_path, env)
+    run(campaign_path, "bind", d, env=env)
+    os.symlink("campaign.md", os.path.join(d, "npcs.md"))
+    before = git(d, "rev-parse", "HEAD")
+    result = hook(campaign_path, env, copy_fixture(tmp_path))
+    assert result.returncode == 0 and raw_files(d)
+    assert "checkpoint" in json.loads(result.stdout)["systemMessage"]
     assert git(d, "rev-parse", "HEAD") == before
