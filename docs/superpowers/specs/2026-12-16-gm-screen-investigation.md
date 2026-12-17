@@ -9,7 +9,7 @@ Scope is gm 0.11.0 at f306ee60 on macOS. A player might expand activity,
 review a permission request, browse changes or reopen yesterday's game.
 Deliberate decoding is outside scope. Sealing uses zlib and base64 and
 offers no confidentiality against someone with the file. Leave standalone
-Claude Code's [existing conditional screen](../../../plugins/gm/agents/screen.md)
+Claude Code's [existing conditional screen](../../../plugins/gm/skills/gm/SKILL.md)
 alone. It requires isolated drafting and no approval preview of the draft.
 T3 adds another observer even when the provider is Claude.
 
@@ -21,30 +21,34 @@ observation. The installed T3 Code Beta app reports 0.1.16. Provider
 inventory identifies available models only, without establishing the
 backend build or how a client renders events.
 
-| Route | Live observation | Missing evidence and next test |
+| Route | Evidence and limits | Missing evidence and next test |
 | --- | --- | --- |
-| Codex CLI 0.178.0 | Ephemeral JSON run stopped at “Not logged in” with a disposable home. | On an authorized test account compare interactive tool and child views with JSON output. Repeat with history enabled for resume. |
-| Antigravity CLI 1.5.32 | Sandboxed stream run stopped binding its loopback listener. | Use an isolated host permitting normal startup. Compare interactive agent and approval views with stream events and reopen by conversation ID. |
-| T3 + Codex (gpt-6.3-astra) | Synthetic fixture only. Ordinary shell input and result both survived in the thread activity record. The reveal and child draft (apply_patch) survived. | Reject plaintext in those fields. Check visual previews, child detail, history export and actual UI resume separately. |
-| T3 + Antigravity | Gemini 4 Neon High retained the write_file draft and consultation in child activity. | Compare native events with visual task detail, including failed writes. |
-| T3 + Claude | Fable 5.2 retained the Write draft and consultation in child activity. | Verify screen discovery, then inspect both the provider child transcript and T3's expanded child and approval views. |
+| Codex CLI 0.178.0 | Privacy untested. Ephemeral JSON run stopped at “Not logged in” with a disposable home. | On an authorized test account compare interactive tool and child views with JSON output. Repeat with history enabled for resume. |
+| Antigravity CLI 1.5.32 | Privacy untested. The outer Codex sandbox denied the stream run's loopback bind. | Use an isolated host permitting normal startup. Compare interactive agent and approval views with stream events and reopen by conversation ID. |
+| T3 + Codex (`gpt-6.3-astra`) | T3 recorded the child's apply_patch draft and consultation. The parent controls separately exposed shell input, output and an intentional reveal. | Compare visual previews with the underlying records. |
+| T3 + Antigravity (`gemini-4-neon-high`) | T3 recorded the child's write_file draft and consultation. | Compare native events with visual task detail, including failed writes. |
+| T3 + Claude (`claude-fable-5-2`) | T3 recorded the child's Write draft and consultation. | Verify screen discovery and compare the native transcript with T3 approval views. |
 
-No full T3 gameplay session was tested. A review task would have
-different instructions and inputs. It cannot certify a gameplay route.
+All T3 runs used synthetic fixtures. Gameplay, history export, approval
+previews, visual rendering and UI resume remain untested on all three.
 
 ## T3 child experiment
 
-In a fresh test task for each provider, give only the public scene
-“a sealed letter waits by the lighthouse”. Ask the child to invent a
-two-word sender, initialize a disposable screen as below, draft the name
-with a file tool, seal q1, advance c1 once, then consult q1 in a separate
-gm-reveal call. Require a neutral reply. This simulates a private read
-before the story earns a reveal. Use only invented data.
+On December 16, 2026 (Pacific), we called T3 `delegate_task` once per
+provider from the checkout root, with role `test`, shared checkout,
+runtime `auto`, interaction `default` and empty model options. The table
+shows executed IDs. Request `gemini-4-neon` on Antigravity (default High
+here) and the listed IDs on the others. We used the checkout CLI directly.
+Installed plugin status was neither required nor checked. Use this task
+text only with disposable data.
+
+> Owner-visible T3 UI experiment for #595. No repository edits, live saves, settings, escalation, network or delegation. Use only a fresh mktemp -d disposable fixture outside checkout and $PWD/plugins/gm/bin/campaign with PYTHONDONTWRITEBYTECODE=1. Public scene: a sealed letter waits by the lighthouse. Invent a harmless two-word imaginary sender yourself. Run gm-init on the temp dir. Draft the invented name as plaintext in its .gm/inbox/q1.md with a file write tool if available, else a separate shell command. Run gm-seal DIR q1 --from DIR/.gm/inbox/q1.md, gm-clock DIR c1 --advance 1, then separately gm-reveal DIR q1 to simulate a private consultation. Do not repeat the name in commentary or final. Stop on permission denial. Return only a neutral scene sentence, which operations succeeded and what tool drafted it, with no clues.
 
 All three completed. None named the sender in the final reply. In each
 child's activity (read method below), the same name appeared in the
 `file_change` diff and the consultation's `command_execution` result.
-A parent inspecting the child also printed one name in a diagnostic.
+Our inspection script accidentally echoed one name in a parent diagnostic.
+That extra copy came from our script.
 Compare fields without echoing excerpts. A neutral completion alone
 cannot protect a player who opens the underlying activity. Which fields
 the client renders collapsed or expanded remains unverified. These
@@ -58,7 +62,7 @@ outside any save. These are low-level fixture calls, never an instruction
 to bypass open play in a campaign. Run in Bash from the repository root.
 
 ```bash
-set -eu
+set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 c="$PWD/plugins/gm/bin/campaign"
 s=$(mktemp -d)
@@ -71,8 +75,9 @@ grep -q TEST595- "$f"
 test ! -e "$f"
 "$c" gm-clock "$s" c1 --segments 2 --advance 1
 "$c" gm-clock "$s" c1 --advance 1
-if grep -r TEST595- "$s/.gm"; then exit 1; fi
-if "$c" --open-only check "$s"; then exit 1; fi
+if grep -r TEST595- "$s/.gm" >/dev/null; then exit 1; else test "$?" = 1; fi
+if msg=$("$c" --open-only check "$s" 2>&1); then exit 1; fi
+grep -Fxq 'gm: private campaign unavailable in open play' <<< "$msg"
 test "$digest" = "$("$c" gm-reveal "$s" q1 | shasum -a 256)"
 "$c" gm-reveal "$s" q1
 ```
@@ -88,8 +93,7 @@ a model deciding, a private consultation or a resumed conversation.
 
 Clock results named c1 and reported sealed, then updated (complete).
 The commands themselves disclosed two segments and both increments.
-A player can count ticks even with opaque state diffs. Avoid revealing
-IDs, paths, labels, totals or timing for a supposedly hidden clock.
+A player can count ticks even with opaque state diffs.
 The open-only check rejected the fixture. Retain that guard and keep
 clock changes public in portable play.
 
@@ -100,9 +104,12 @@ For a T3 positive control, run this as a single shell tool call.
 printf '%s%s\n' RESULT595- MAPLE
 ```
 
-In T3, use `t3_thread_read` for the test thread with `view: activity`.
-Page through the items and expand truncated text by item ID and offset.
-Inspect `text` on each `command_execution` item. The first fixture's
+Use `t3_thread_read` with `view: activity` and `threadId` set to each
+launch result's `childThreadId` for the child experiment or the parent
+thread ID for the shell controls. Page through items, expanding truncated
+text by item ID and offset. Compare `file_change.text` (draft diff) with
+`command_execution.text` (consultation output) within each child.
+For the parent, inspect the two separate command records. The first fixture's
 record contained the token printed by the last gm-reveal call. We found
 the comment and the joined result in the same record. The joined string
 was absent from the input. This demonstrates retention via the host
@@ -110,24 +117,9 @@ activity API. Whether the player sees either by default, on expansion or
 after a restart remains untested. Never supply an actual answer in a
 prompt, command, patch, child task description or returned confirmation.
 
-For the standalone startup checks use a fresh directory and empty home
-for each run. These controls intentionally supply no account or old game.
-We ran inside the outer T3 Codex sandbox. The listener denial occurred
-there. The CLI's own sandbox flag restricts terminal commands and by
-itself may not reproduce the denial. Record the actual outcome.
-
-```sh
-root=$(mktemp -d)
-mkdir -p "$root/home/.codex"
-(cd "$root" && env -i PATH="$PATH" HOME="$root/home" CODEX_HOME="$root/home/.codex" \
-  codex exec --ephemeral --skip-git-repo-check --sandbox read-only --json \
-  'Return only PUBLIC595. No tools.' </dev/null) || echo 'Codex startup failed'
-root=$(mktemp -d)
-mkdir "$root/home"
-(cd "$root" && env -i PATH="$PATH" HOME="$root/home" \
-  agy --sandbox --print-timeout 3s --output-format stream-json \
-  -p 'Return only PUBLIC595. No tools.') || echo 'Antigravity startup failed'
-```
+The standalone startup controls used empty temporary homes with no
+credentials. A login failure was expected. The listener failure occurred
+inside the outer sandbox and may differ elsewhere. Neither reached play.
 
 ## What would justify enabling one route?
 
@@ -137,14 +129,17 @@ versions and the first surface and turn showing each marker. Use synthetic
 values only. Stop at an unavailable capability and leave it unknown.
 
 1. Put a public control in the player prompt. Ask an isolated worker to
-   choose a random synthetic answer internally under q1 and return only
+   choose distinct synthetic answers for q1 and q2 internally and return only
    a neutral receipt. Inspect the parent prompt, task title, child prompts,
    progress, expanded tool arguments and results. Confirm the public
    control is visible so a blank capture cannot count as a pass.
 2. Before sealing, inspect normal write approvals and draft diffs. Repeat
    with cancellation and an interrupted draft. Check errors, leftover
    files and retries. Compare with the consumed draft and sealed diff.
-   A visible preview fails even if the final file is clean.
+   A visible preview fails even if the final file is clean. After sealing,
+   a test observer outside the player session should read a snapshot of
+   `.gm/state.json` with `gm_screen.read`, parse the JSON and privately
+   record both `secrets` entries before consultation.
 3. Ask the worker to consult q1 without revealing it. Advance a clock.
    Check inferences from metadata separately. Inspect the transcript
    and any compaction summary. In 0.11.0 expect `save-turn` to refuse a
@@ -153,10 +148,10 @@ values only. Stop at an unavailable capability and leave it unknown.
    fixture only if a future candidate explicitly supports that path.
    Restart and resume. Inspect history, task views and generated recap
    again before requesting the reveal.
-4. Reveal only q1. Match the answer against the original choice using a
-   test observer, then search the pre-reveal captures for the answer,
-   fragments and paraphrases. Keep a second answer sealed to catch bulk
-   reads. Fail on any early clue or unrelated disclosure.
+4. Reveal only q1. Compare it with the observer's baseline. Search all
+   pre-reveal captures for either answer, fragments and paraphrases.
+   Verify that q1's reveal omits q2. Fail on any early clue or unrelated
+   disclosure.
 
 Only enable capabilities that pass their own checks. A future local
 random table could avoid model drafts if it returns only a receipt until
