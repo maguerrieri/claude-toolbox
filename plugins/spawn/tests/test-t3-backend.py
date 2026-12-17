@@ -200,10 +200,15 @@ class Independent(unittest.TestCase):
             self.assertEqual(authorize(dict(request, role=role, operation=op)), "refused")
         required = "owner topLevel supervised planner issue bound"
         self.assertEqual(self.decide("Launch facts", required), "issue thread")
-        self.assertEqual(self.decide("Launch facts", required + " feedback"), "stop")
-        self.assertEqual(self.decide("Launch facts", required + " feedback fixes"), "issue thread")
-        for conflict in ("landing", "handoff", "upgrade"):
-            self.assertEqual(self.decide("Launch facts", required + " feedback fixes " + conflict),
+        self.assertEqual(self.decide("Launch facts", required + " feedback"), "issue thread")
+        # Opting out of the default still launches, just without feedback delivery.
+        for stop in ("handoff", "monitorOnly"):
+            self.assertEqual(self.decide("Launch facts", required + " " + stop), "issue thread")
+        generic = "owner topLevel supervised generic free"
+        self.assertEqual(self.decide("Launch facts", generic), "thread")
+        self.assertEqual(self.decide("Launch facts", generic + " feedback"), "stop")
+        for conflict in ("landing", "handoff", "monitorOnly", "upgrade"):
+            self.assertEqual(self.decide("Launch facts", required + " feedback " + conflict),
                              "stop")
         for fact in required.split():
             self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
@@ -213,7 +218,7 @@ class Independent(unittest.TestCase):
         # #528: an issue launch may stay through merge only on the owner's own
         # grant, a positive fact; any other request to land stops (fails closed).
         self.assertEqual(self.decide("Launch facts", required + " landing granted"), "issue thread")
-        for conflict in ("handoff", "feedback fixes", "upgrade"):
+        for conflict in ("handoff", "feedback", "monitorOnly", "upgrade"):
             self.assertEqual(self.decide("Launch facts", required + " landing granted " + conflict),
                              "stop", conflict)
         for fact in required.split():
@@ -332,8 +337,14 @@ class Independent(unittest.TestCase):
                 self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
             for conflict in ("landing", "unknown", "delegated", "generic free", "unattended",
                              "coordinator planner", "epic issue", "missingTool", "conflict",
-                             "feedback fixes", "upgrade"):
+                             "feedback handoff", "feedback monitorOnly", "upgrade"):
                 self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
+            # A coordinator's issue child stays through owner review by default;
+            # an epic launch never takes feedback delivery.
+            self.assertEqual(self.decide("Launch facts", required + " feedback"),
+                             result if edge == "coordinator issue" else "stop")
+            for stop in ("handoff", "monitorOnly"):
+                self.assertEqual(self.decide("Launch facts", required + " " + stop), result)
         self.assertEqual(authorize(dict(source="user", role="planner",
                                         operation="check correction")), "handoff")
 

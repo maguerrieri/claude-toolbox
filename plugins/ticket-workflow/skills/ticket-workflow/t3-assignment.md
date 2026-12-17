@@ -136,10 +136,6 @@ takes no grant.
 | independent | ownerRequest projectId provider model originRole originCheck reporting |
 | granted | ownerRequest projectId provider model originRole originCheck reporting landingGrant grantAuthor |
 
-For coordinator-origin children narrow delivery to local or review,
-even on recovery. Feedback is available only on direct or planner-origin
-implementer assignments.
-
 Require the exact edge below. For an implementer launched by a
 coordinator, also match the upstream facts below before any operation.
 
@@ -166,7 +162,23 @@ and a limit to local delivery makes local the delivery that operation
 selection and START use from then on. Under that limit a child that
 already has a PR pushes nothing more to it, releases the watch it owns
 and reports that PR under t3-return.md's PR facts, **blocked** while it
-is open. The
+is open. A later stop at the review request, or request to watch only,
+narrower than the child's current endpoint, makes **review** the
+delivery that operation selection and START use from then on, with
+Review monitoring's **handoff** for a stop and **monitor** for watch
+only (a stop wins over watch only). So it narrows feedback to either,
+and monitor to handoff. The child continues under START's review
+rules from where it is: it pushes nothing after the review request,
+then hands back, or keeps watching and notifies the owner of requested
+changes. A child narrowed to handoff after it has already requested
+review starts no further wait and makes no new owner request. It
+releases its watch, verifies the release, then hands back under
+t3-return.md's PR facts: **ready** only if the current head still has
+the owner's review request and passes its gates, otherwise **blocked**
+while the PR is open, a terminal PR keeping its event. A child narrowed
+to monitor after a push that followed its review request treats
+**requested** as unset until it requests review on the current head.
+The
 launch record keeps its original delivery and reporting, which recovery
 still matches.
 Missing, stale or conflicting facts refuse the child operation.
@@ -187,10 +199,13 @@ For supervised foreground PR work without landing, choose the first
 matching row at assignment time. Keep local, draft and landing routes
 separate. **Existing** includes every resume, even after a plugin update.
 Retain only the verified original endpoint. **ReviewAllowed** requires
-permission through PR publication, checks and owner request. **Fixes**
-also requires owner permission to continue addressing feedback after
-that request, including further pushes and re-review. **Handoff** is an
-explicit stop at the request. A narrower stop always wins. Reject
+permission through PR publication, checks and owner request. By default
+it also covers staying through owner review: fixes for that review,
+pushes, restacks and re-review, within the budget, holds and any tighter
+limit the owner set (a bounded number of pushes, say), which START's
+*Fix budget* enforces. **Handoff** is an explicit stop at the request.
+**MonitorOnly** is a request to watch through review and report with no
+edits or pushes after the request. A narrower stop always wins. Reject
 conflicting endpoints or an ambiguous required effect.
 
 | Delivery facts | Endpoint |
@@ -198,8 +213,8 @@ conflicting endpoints or an ambiguous required effect.
 | conflict | stop |
 | existing | retain |
 | new supervised reviewAllowed handoff | review |
-| new supervised reviewAllowed fixes | feedback |
-| new supervised reviewAllowed | review |
+| new supervised reviewAllowed monitorOnly | review |
+| new supervised reviewAllowed | feedback |
 | | stop |
 
 Record the selected endpoint and limits in the original binding and
@@ -208,10 +223,15 @@ point within authorized work. Keep SPAWN_CAP's review budget and holds.
 For feedback, monitored review, and landing delivery whose grant is verified,
 apply supervised START's release rules, keeping the budget, holds and
 approval requirements.
+On a provider without the watch that feedback or monitoring needs,
+supervised START's capability check stops before edits and names what
+is missing. An explicit stop at the request needs only the watch
+through checks and that request, so it can proceed where that much is
+available.
 
 For the **review** endpoint only, bind monitoring separately at assignment
 time. Before matching rows, apply the narrower stop. An explicit stop
-at the review request (**handoff**) overrides the monitoring default.
+at the review request (**handoff**) overrides a monitoring request.
 Set **conflict** only if the instructions still contradict each other.
 Then use the first matching row. **Stop** means pause the assignment
 decision and ask the owner for clarification. A conflict alone does
@@ -226,7 +246,7 @@ older assignments without monitoring. Never infer permission from a watch.
 | existing | retain |
 | handoff | handoff |
 | delegate | handoff |
-| new supervised review | monitor |
+| new supervised review monitorOnly | monitor |
 | | handoff |
 
 Record the result in the assignment and launch limits. **Monitor** keeps
@@ -290,8 +310,9 @@ and an approval still triggers a merge only under `phases/t3-start.md`.
 
 Bind **delivery** to the original authorized stopping point. Use
 `local` for local work only. Require explicit permission for every
-additional effect. A delegated `draftPR` requires a verified assignment
-from the responsible implementer that permits a push and a new draft PR.
+effect beyond the selected endpoint. A delegated `draftPR` requires a
+verified assignment from the responsible implementer that permits a push
+and a new draft PR.
 Only a foreground implementer assigned through review handoff can use
 `review`. Use `landing` only for an independent foreground implementer
 directly assigned by the user in this same issue thread to stay through approval and land

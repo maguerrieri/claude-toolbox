@@ -158,12 +158,17 @@ class HostContract(unittest.TestCase):
         assignment = (self.skill / "t3-assignment.md").read_text()
         reports = (self.skill / "t3-return.md").read_text()
         for facts, expected in [
-            ("new supervised review", "monitor"),
-            ("new supervised review coordinator", "monitor"),
+            ("new supervised review monitorOnly", "monitor"),
+            ("new supervised review coordinator monitorOnly", "monitor"),
+            ("new supervised review", "handoff"),
             ("new supervised review coordinator handoff", "handoff"),
             ("new supervised review handoff", "handoff"),
             ("existing review", "retain"), ("delegate review", "handoff"),
             ("new supervised review conflict", "stop"),
+            # An explicit stop, a delegate or an existing assignment outranks monitorOnly.
+            ("new supervised review handoff monitorOnly", "handoff"),
+            ("delegate new supervised review monitorOnly", "handoff"),
+            ("existing review monitorOnly", "retain"),
         ]:
             self.assertEqual(decide(assignment, "Review monitoring", facts.split()), expected)
 
@@ -217,14 +222,16 @@ class HostContract(unittest.TestCase):
     def test_feedback_lifetime(self):
         phase = (self.skill / "phases/t3-start.md").read_text()
         assignment = (self.skill / "t3-assignment.md").read_text()
-        for extra, result in [("", "feedback"), ("handoff", "review"),
+        # Staying through owner review is the default; a stop or watch-only opts out.
+        for extra, result in [("", "feedback"), ("coordinator", "feedback"),
+                              ("handoff", "review"), ("monitorOnly", "review"),
+                              ("handoff monitorOnly", "review"),
                               ("existing", "retain"), ("conflict", "stop")]:
-            facts = "new supervised reviewAllowed fixes " + extra
+            facts = "new supervised reviewAllowed " + extra
             self.assertEqual(decide(assignment, "Delivery facts", facts.split()), result)
-        self.assertEqual(decide(assignment, "Delivery facts",
-                                "new supervised reviewAllowed".split()), "review")
-        for facts, expected in [("new supervised fixes", "stop"),
-                                ("new reviewAllowed fixes", "stop"),
+        self.assertNotIn("fixes", assignment.split("| Delivery facts |", 1)[1].split("\n\n", 1)[0])
+        for facts, expected in [("new supervised", "stop"),
+                                ("new reviewAllowed", "stop"),
                                 ("existing handoff", "retain")]:
             self.assertEqual(decide(assignment, "Delivery facts", facts.split()), expected)
         for extra in ("", "plannerLaunched", "delegate", "landing", "draftPR",
@@ -954,6 +961,9 @@ class HostContract(unittest.TestCase):
             # terminal PR events and is otherwise blocked.
             ("local merged", "merged"), ("local closed", "closed"), ("local ready", "blocked"),
             ("local monitor approved ready", "blocked"),
+            # #548: coordinator children default to feedback, which a local limit also blocks.
+            ("local feedback approved ready", "blocked"),
+            ("local feedback approved ready undecided", "blocked"),
             ("blocked", "blocked"), ("blocked ready", "blocked"), ("blocked merged", "merged"),
         ]:
             self.assertEqual(decide(doc, "PR facts", facts.split()), expected, facts)

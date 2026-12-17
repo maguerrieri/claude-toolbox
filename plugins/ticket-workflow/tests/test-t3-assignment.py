@@ -156,7 +156,6 @@ class Assignment(unittest.TestCase):
                     allowed += [] if added == "none" else [added]
                     break
             if current.get("originRole") == "epic-coordinator":
-                allowed = ["local", "review"]
                 fields += dict(self.rows("Upstream"))["epic-coordinator"].split()
                 matches = (matches and current.get("plannerCheck") == "check epic"
                            and current.get("unitMap", {}).get(current.get("unit")) == current.get("mappedIssue") == current.get("issue"))
@@ -257,7 +256,7 @@ class Assignment(unittest.TestCase):
                         .split("**Check epic scope**", 1)[0].split())
         for phrase in ("attributes to the owner", "made before that launch",
                        "authoritative host timestamps", "relayed by anyone",
-                       "approved unit", "review delivery",
+                       "approved unit", "review-allowing delivery", "staying through owner review",
                        "never the owner's item", "never stands in for the owner's",
                        # Narrowing is judged against the latest request, includes
                        # mandate-wide items and express restrictions inside a request,
@@ -282,7 +281,10 @@ class Assignment(unittest.TestCase):
                        # local request keeps an earlier local-delivery limit.
                        "provably later launch request or owner narrowing settles is no conflict",
                        "until a later launch request for it",
-                       "unless that request expressly raises the delivery"):
+                       "unless that request expressly raises the delivery",
+                       # #548: review stops and watch-only narrow like a local limit.
+                       "a stop at the review request or a request to watch only narrows only the endpoint",
+                       "whether inside a request or after it"):
             self.assertIn(phrase, rule)
         child = " ".join(self.doc.split()).split("The child evaluates", 1)[1].split("| Origin role", 1)[0]
         for phrase in ("as of its own launch",
@@ -295,7 +297,21 @@ class Assignment(unittest.TestCase):
                        "Under that limit a child that already has a PR pushes nothing more to it, "
                        "releases the watch it owns and reports that PR under t3-return.md's "
                        "PR facts, **blocked** while it is open",
-                       "which recovery still matches"):
+                       "which recovery still matches",
+                       # #548: a running feedback child narrowed to a review stop or
+                       # watch-only moves to review, not to a restricted-fix report.
+                       "narrower than the child's current endpoint, makes **review** the "
+                       "delivery that operation selection and START use",
+                       "**handoff** for a stop and **monitor** for watch only",
+                       "it narrows feedback to either, and monitor to handoff",
+                       "it pushes nothing after the review request",
+                       "keeps watching and notifies the owner of requested changes",
+                       "A child narrowed to handoff after it has already requested review "
+                       "starts no further wait and makes no new owner request",
+                       "releases its watch, verifies the release, then hands back",
+                       "**ready** only if the current head still has the owner's review request",
+                       "otherwise **blocked** while the PR is open",
+                       "treats **requested** as unset until it requests review on the current head"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
@@ -470,7 +486,7 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.decide(work, work, "deliver"), "deliver")
         feedback = dict(work, delivery="feedback", scope="fix owner feedback")
         self.assertIn("Delivery facts", self.backend)
-        self.assertIn("feedback permissions in the binding", self.backend)
+        self.assertIn("Mark **feedback** only for that endpoint, the default", self.backend)
         self.assertEqual(self.decide(feedback, feedback, "follow"), "follow")
         for key in ("scope", "delivery", "ownerRequest"):
             self.assertEqual(self.decide(feedback, dict(feedback, **{key: None}), "follow"), "refuse")
@@ -496,8 +512,11 @@ class Assignment(unittest.TestCase):
         remapped = dict(child, unitMap={"draft A": 485})
         self.assertEqual(self.decide(remapped, remapped, "deliver"), "refuse")
         self.assertEqual(self.decide(child, child, "deliver"), "deliver")
+        # Coordinator-launched children stay through owner review by default,
+        # but an earlier review launch is never upgraded to feedback.
         changed = dict(child, delivery="feedback")
-        self.assertEqual(self.decide(changed, changed, "follow"), "refuse")
+        self.assertEqual(self.decide(changed, changed, "follow"), "follow")
+        self.assertEqual(self.decide(child, changed, "follow"), "refuse")
         wrong = dict(child, originCheck="check epic")
         self.assertEqual(self.decide(wrong, wrong, "deliver"), "refuse")
         remote_child = dict(child, originEnvironmentId="remote")

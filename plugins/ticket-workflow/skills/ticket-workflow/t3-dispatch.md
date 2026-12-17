@@ -120,7 +120,9 @@ coordinator in the planner thread that launched it, made before that
 launch and carried out under this section, or **local**, the owner's
 explicit request in the coordinator thread to launch an approved unit.
 The planner request covers every approved unit and a local one the unit
-it names, each to review delivery with the child's reports to the
+it names, each to review-allowing delivery (by t3-assignment.md's
+Delivery facts, staying through owner review unless the request stops
+at it or asks only to watch) with the child's reports to the
 coordinator. **narrowed** means an item later than the latest
 launch request, from the owner or relayed by anyone, withholds this
 unit's launch or its reports or withdraws the request. A restriction
@@ -134,8 +136,10 @@ the child's to its coordinator: a restriction on upward reports alone
 is t3-return.md's and holds nothing. Withheld reports
 hold a unit not yet launched, since a supervised child needs its
 reporting edge, and end only the reports of a running one. A limit to
-local delivery narrows only the endpoint, and stays for a later request
-unless that request expressly raises the delivery. **conflict** means the latest launch request cannot be
+local delivery, a stop at the review request or a request to watch only
+narrows only the endpoint, whether inside a request or after it, and
+stays for a later request unless that request expressly raises the
+delivery. **conflict** means the latest launch request cannot be
 ordered against a narrowing, or owner items at the same point contradict
 each other. An ambiguity among earlier items that a provably later launch
 request or owner narrowing settles is no conflict.
@@ -370,7 +374,7 @@ unit privately to its actual endpoint, even after a blocker.
 | pr head reviews findings ci owner released | ready |
 | | outstanding |
 
-Use this table for review handoff. For monitored review, separately authorized feedback
+Use this table for review handoff. For monitored review, feedback
 delivery, or landing delivery whose grant is verified, follow supervised START's
 readiness, continued coverage and release rules instead. Never treat its initial ready report as release.
 
