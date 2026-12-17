@@ -30,7 +30,8 @@ def test_capture(tmp_path):
     initial = git(game, "rev-parse", "HEAD")
     assert "pending" in hook()
     assert "pending" in hook()
-    assert "pending" not in hook(prompt=f"GM play {TURN}\nChanged")
+    for changed in ("Changed", "  ", "<!-- gm:wrapped -->"):
+        assert not hook(prompt=f"GM play {TURN}\n{changed}")
     hook("PreCompact")
     hook("Stop", session_id="other")
     hook("Stop", turn_id="other")
@@ -195,10 +196,14 @@ def test_manual_recovery_cannot_backdate_an_outcome(tmp_path, managed):
         campaign("init", game)
     newer = "20261215-120002"
     campaign("save-turn", game, newer, stdin="recovered")
-    assert "newer" in campaign("save-turn", game, TURN, stdin="recovered", ok=False)
+    error = campaign("save-turn", game, TURN, stdin="recovered", ok=False)
+    assert "newer" in error and "wrap future-dated play" in error.lower()
     assert len(list((game / "log/raw").glob("*.md"))) == 1
     campaign("save-turn", game, "20261215-120003", stdin="different play")
     campaign("save-turn", game, newer, stdin="recovered")
+    campaign("mark-wrapped", game, "0001")
+    campaign("save-turn", game, TURN, stdin="after clock correction")
+    assert "open-120001.md" in campaign("unwrapped", game)
 
 
 def test_input_errors_and_redelivery(tmp_path):
@@ -233,8 +238,14 @@ def test_input_errors_and_redelivery(tmp_path):
     for n, body in enumerate(["", "   ", "<!-- gm:wrapped -->"]):
         message = hook(turn=str(n), prompt=f"GM play 20261215-120002\n{body}")
         assert "public prompt" in message and "fresh key" not in message
-    key = "20261215-120003"
-    prompt = f"GM play {key}\nHello"
-    assert "pending" in hook(turn="new", prompt=prompt)
-    run(ROOT, tmp_path, "campaign", "--open-only", "save-turn", game, key, stdin="manual")
-    assert "pending" not in hook(turn="new", prompt=prompt)
+    for turn, key, manual in (("same", "20261215-120003", "20261215-120003"),
+                              ("later", "20261215-120004", "20261215-120005")):
+        prompt = f"GM play {key}\nHello"
+        assert "pending" in hook(turn=turn, prompt=prompt)
+        run(ROOT, tmp_path, "campaign", "--open-only", "save-turn", game, manual, stdin="manual")
+        assert "refused" in hook(turn=turn, prompt=prompt)
+        assert "player" not in json.loads((state / "turn.json").read_text())
+        run(ROOT, tmp_path, "campaign", "--open-only", "mark-wrapped", game, turn)
+        hook("Stop", turn=turn, last_assistant_message=f"GM turn {key}\nHi")
+        assert "pending" not in hook(turn=turn, prompt=prompt)
+    assert len(list((game / "log/raw").glob("*.md"))) == 2

@@ -77,7 +77,11 @@ two saves. All other hosts stay manual.
 After persisting state deltas and before returning each play outcome, log
 the public choice, visible result and consequence as plain text on stdin.
 Read the clock with `date -u +%Y%m%d-%H%M%S` for each new turn. Keep the
-same key on retry. If already used, wait for a fresh second for new play.
+same key on retry. For new play use a key later than all unwrapped open
+entries. If the current second is taken, wait for the next. If a mistaken
+future date blocks new saves, check the newer entries with the player
+and wrap the recorded play first. Then use the correct UTC clock and
+save only missing outcomes.
 For example:
 
 ```sh
