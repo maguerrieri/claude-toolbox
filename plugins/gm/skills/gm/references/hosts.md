@@ -67,7 +67,8 @@ Only in standalone Codex, when the player explicitly opts into the
 [experimental capture protocol](codex-capture.md), follow it for tagged
 play with a matching submit signal. Check the previous key before each
 turn. If the signal is missing, check the key before changing state.
-For a new outcome with an invalid or occupied key, ask for a fresh key.
+On a capture refusal or an invalid, occupied or out-of-order key, ask
+for a fresh key before new play. Never reuse a refused key manually.
 For an interrupted turn, reconcile the existing entry before retrying.
 Use the manual procedure below for missing capture. Never combine the
 two saves. All other hosts stay manual.

@@ -963,9 +963,9 @@ def open_turn_path(directory, key):
     return os.path.join(directory, RAW_DIR, f"{key[:4]}-{key[4:6]}-{key[6:8]}-open-{key[9:]}.md")
 
 
-def fresh_open_turn(directory, dest):
+def fresh_open_turn(directory, dest, *, retry=False):
     """Keep unwrapped play in filename order across bindings and manual saves."""
-    if os.path.lexists(dest):
+    if not retry and os.path.lexists(dest):
         return False
     for log in reversed(_raw_logs(directory)):
         if log <= dest:
@@ -1036,18 +1036,24 @@ def cmd_codex_hook(a):
             gm_screen.write_atomic(pending, json.dumps(data))
             if "player" in data:
                 print("gm: public capture pending " + data["key"])
+            elif match:
+                print(f"gm: public capture refused for {match[1]}, check the log and ask for a fresh key")
             return
-        if (turn != record.get("turn") or "player" not in record
-                or event.get("stop_hook_active") is not False):
+        if turn != record.get("turn") or "player" not in record:
             return
-        reply = event.get("last_assistant_message")
-        prefix = "GM turn " + record["key"] + "\n"
-        if not isinstance(reply, str) or not reply.startswith(prefix):
-            sys.exit(f"gm: missing public reply header for {record['key']}, check the log and save manually")
         a.turn = record["key"]
+        reply = event.get("last_assistant_message")
+        prefix = "GM turn " + a.turn + "\n"
+        if (event.get("stop_hook_active") is not False or not isinstance(reply, str)
+                or not reply.startswith(prefix)):
+            capture_failed(a.turn)
         publish_turn(a, reply[len(prefix):].strip(), record["player"])
         del record["player"]
         gm_screen.write_atomic(pending, json.dumps(record))
+
+
+def capture_failed(key):
+    sys.exit(f"gm: public capture failed for {key}, check the log and save manually")
 
 
 def cmd_save_turn(a):
@@ -1066,7 +1072,12 @@ def publish_turn(a, recap, player=None):
         dest = open_turn_path(a.dir, a.turn)
     except ValueError as error:
         sys.exit(str(error))
+    # A manual recovery can land between submission and Stop.
+    if player and not fresh_open_turn(a.dir, dest, retry=True):
+        capture_failed(a.turn)
     if not recap or "<!-- gm:wrapped" in recap:
+        if player:
+            capture_failed(a.turn)
         sys.exit("gm: supply a public play recap without wrap markers")
     text = _render([("Player", player), ("GM", recap)] if player else [("GM", recap)])
     os.makedirs(os.path.dirname(dest), exist_ok=True)

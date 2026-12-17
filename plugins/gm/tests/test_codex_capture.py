@@ -20,6 +20,8 @@ def test_capture(tmp_path):
                     last_assistant_message=f"GM turn {TURN}\nAn echo.",
                     stop_hook_active=False, tool_output="CHATTER")
         data.update(changes)
+        if data["stop_hook_active"] is None:
+            del data["stop_hook_active"]
         return campaign("codex-hook", save, "sid", state, stdin=json.dumps(data), ok=ok)
 
     campaign("init", game)
@@ -30,7 +32,11 @@ def test_capture(tmp_path):
     hook("Stop", turn_id="other")
     hook("Stop", cwd=str(tmp_path))
     hook("Stop", agent_id="child")
-    hook("Stop", stop_hook_active=True)
+    for active in (True, None):
+        assert TURN in hook("Stop", stop_hook_active=active, ok=False)
+    for invalid in (" ", "<!-- gm:wrapped -->"):
+        error = hook("Stop", last_assistant_message=f"GM turn {TURN}\n{invalid}", ok=False)
+        assert TURN in error and "save manually" in error
     assert "physical" in hook(save=str(game) + "/", ok=False)
     assert TURN in hook("Stop", last_assistant_message="maintenance", ok=False)
     assert git(game, "rev-parse", "HEAD") == initial
@@ -83,6 +89,13 @@ def test_interrupted_deferred_and_manual_recovery(tmp_path):
     assert len(logs) == 2 and "manual" in logs[0].read_text()
     assert "Welcome" in logs[1].read_text() and not (game / ".git").exists()
 
+    late = "20261215-120004"
+    assert "pending" in hook("UserPromptSubmit", "four", late)
+    run(ROOT, tmp_path, "campaign", "--open-only", "save-turn", game,
+        "20261215-120005", stdin="newer")
+    assert late in hook("Stop", "four", late, ok=False)
+    assert not (game / "log/raw/2026-12-15-open-120004.md").exists()
+
 
 def test_invalid_submit_disarms_previous_turn(tmp_path):
     game = tmp_path / "game"
@@ -99,17 +112,17 @@ def test_invalid_submit_disarms_previous_turn(tmp_path):
                    "sid", private, stdin=json.dumps(data), ok=ok)
 
     assert "public capture pending " + TURN in send("one", TURN)
-    assert "pending" not in send("two", "20261232-120001")
+    assert "fresh key" in send("two", "20261232-120001")
     send("one", TURN, "Stop")
     assert not (game / "log").exists()
 
     run(ROOT, tmp_path, "campaign", "--open-only", "save-turn", game, TURN, stdin="manual")
     fresh = tmp_path / "fresh"
     fresh.mkdir(mode=0o700)
-    assert "pending" not in send("three", TURN, private=fresh)
+    assert "fresh key" in send("three", TURN, private=fresh)
     assert "player" not in json.loads((fresh / "turn.json").read_text())
     older = "20261214-120000"
-    assert "pending" not in send("older", older, private=fresh)
+    assert "fresh key" in send("older", older, private=fresh)
     run(ROOT, tmp_path, "campaign", "--open-only", "mark-wrapped", game, "0001")
     assert "pending" in send("after-wrap", older, private=fresh)
 

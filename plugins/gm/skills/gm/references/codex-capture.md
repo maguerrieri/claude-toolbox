@@ -10,7 +10,9 @@ is public. Anyone with access to the campaign can read these words.
 
 Start with a disposable campaign. Run Codex from the physical save root,
 confirm its session ID with the host, and make an empty private directory
-separate from the campaign and its ancestors (`mktemp -d`). Use a separate directory per binding.
+separate from the campaign and its ancestors. Use a fresh directory per
+binding. For example, run `private_dir=$(mktemp -d) && (cd "$private_dir" && pwd -P)`
+and use the printed physical path for PRIVATE.
 Review the command below, replacing SAVE, SESSION, PRIVATE and ROOT with
 the exact physical paths and session ID. Quote paths for the shell and
 escape them for JSON. Merge these entries into the hooks of a dedicated
