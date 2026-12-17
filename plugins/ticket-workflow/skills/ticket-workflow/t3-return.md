@@ -123,7 +123,10 @@ reports, receipts and recovery records off GitHub and out of the checkout.
 
 Reconcile the actual assignment, PR and issue with GitHub first. Report
 an actionable blocker even before a PR exists. Ready requires the current
-head's review gates and owner review request or handoff result. Check terminal outcomes
+head's review gates and owner review request or handoff result.
+A restacked head is no exception: on a carried approval, supervised
+START's **Decision** makes that request, and the one decision event
+after release stands in for a separate ready event. Check terminal outcomes
 before returning, including immediately after a separately authorized
 merge by this very thread. Do not wait for a watch to echo the change.
 
@@ -137,6 +140,7 @@ merge by this very thread. Do not wait for a watch to echo the change.
 | local | blocked |
 | monitor approved ready undecided | decision with findings |
 | monitor approved ready | decision |
+| feedback restacking | restack |
 | feedback approved ready undecided | decision with findings |
 | feedback approved ready | decision |
 | ready | ready |
@@ -148,6 +152,10 @@ verified local head for SHA. On both edges require **evidence** from
 the bound writer's host history of checkout, head, changed files, test
 results and completed handoff. Confirm issue state and PR absence.
 Missing proof blocks completion. Never infer PR readiness or publication.
+
+A **restack** report names the head it restacks and the base key it
+restacks onto, so an attempt onto a moved base is a new event; a later
+head supersedes it as stale, never conflicting.
 
 For feedback and monitored review, report ready once per head at the owner request and
 say whether monitoring is active or still needs registration. A verified
