@@ -149,6 +149,10 @@ def _commit_all(d, label):
         identity = ["-c", "user.name=" + info["author"], "-c", "user.email=" + info["email"]]
     if git(d, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *SAVES).stdout:
         raise ValueError("Git ignores campaign files. Review ignore rules before checkpointing.")
+    # An uninitialized submodule can have no working directory at all.
+    staged = git(d, "ls-files", "--stage", "-z", "--", *SAVES).stdout
+    if any(entry.startswith("160000 ") for entry in staged.split("\0")):
+        raise ValueError("campaign file overlaps a cached submodule")
     files = git(d, "ls-files", "-z", "--cached", "--others", "--exclude-standard",
                 "--", *SAVES).stdout.split("\0")[:-1]
     if any(os.path.islink(os.path.join(d, name)) for name in files):
@@ -204,10 +208,19 @@ def cmd_rewind(a):
                      "--", *SAVES).stdout.split("\0")[:-1]
     if any(not _owned(name) for name in candidates):
         sys.exit("gm: checkpoint overlaps a campaign file with a directory")
+    missing = []
     for entry in git(a.dir, "ls-tree", "-rz", target).stdout.split("\0")[:-1]:
         meta, name = entry.split("\t", 1)
         if _owned(name) and not meta.startswith("100"):
             sys.exit("gm: cannot restore a checkpoint containing links or submodules")
+        if _owned(name) and not os.path.lexists(os.path.join(a.dir, name)):
+            missing.append(name)
+    # A missing tracked file becomes untracked after the pre-rewind checkpoint.
+    # Check the rules that would apply when restore recreates it.
+    if missing:
+        ignored = git(a.dir, "check-ignore", "--no-index", "--", *missing, check=False)
+        if ignored.returncode != 1:
+            sys.exit("gm: check ignore rules before restoring missing saves")
     _commit_all(a.dir, "checkpoint before rewind")
     # Restore the union so files added since the target disappear too.
     owned = git(a.dir, "ls-files", "-z", "--with-tree=" + target,
@@ -243,8 +256,10 @@ def cmd_backup(a):
     if not branch:
         sys.exit("gm: switch to a branch before backing up a detached HEAD")
     fields = "%(push:remotename)%00%(upstream:remotename)%00%(upstream:remoteref)"
-    push, upstream, ref = git(a.dir, "for-each-ref", "--format=" + fields,
-                              branch).stdout.rstrip("\n").split("\0")
+    record = git(a.dir, "for-each-ref", "--format=" + fields, branch).stdout
+    if not record:
+        sys.exit("gm: create a checkpoint on this branch before backup")
+    push, upstream, ref = record.rstrip("\n").split("\0")
     remote = push or upstream or (remotes[0] if len(remotes) == 1 else "origin")
     if remote not in remotes:
         sys.exit("gm: configure a push remote for this branch before backup")

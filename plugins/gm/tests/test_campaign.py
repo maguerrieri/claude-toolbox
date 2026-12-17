@@ -271,3 +271,48 @@ def test_checkpoint_leaves_staged_directory_deletion_alone(campaign_path, tmp_pa
     assert run(campaign_path, "checkpoint", d).returncode
     assert git(d, "rev-parse", "HEAD") == head
     assert git(d, "diff", "--cached", "--name-only") == "clocks.md/notes\n"
+
+
+def test_rewind_preflights_ignored_target_and_repairs_index(campaign_path, tmp_path):
+    d = tmp_path / "repo"
+    assert run(campaign_path, "init", d).returncode == 0
+    (d / "threads.md").write_text("old")
+    assert run(campaign_path, "checkpoint", d).returncode == 0
+    target = git(d, "rev-parse", "HEAD").strip()
+    (d / "threads.md").unlink()
+    (d / "clocks.md").write_text("later")
+    assert run(campaign_path, "checkpoint", d).returncode == 0
+    head = git(d, "rev-parse", "HEAD")
+    (d / ".gitignore").write_text("threads.md\n")
+    (d / "campaign.md").write_text("unsaved")
+    result = run(campaign_path, "rewind", d, "--to", target)
+    assert result.returncode and "ignore" in result.stderr
+    assert git(d, "rev-parse", "HEAD") == head
+    assert (d / "campaign.md").read_text() == "unsaved"
+    assert not (d / "threads.md").exists()
+    (d / ".gitignore").unlink()
+    git(d, "rm", "--cached", "clocks.md")
+    assert run(campaign_path, "rewind", d, "--to", target).returncode == 0
+    assert not (d / "clocks.md").exists()
+    assert (d / "threads.md").read_text() == "old"
+
+
+def test_checkpoint_rejects_index_only_submodule(campaign_path, tmp_path):
+    d = tmp_path / "repo"
+    assert run(campaign_path, "init", d).returncode == 0
+    head = git(d, "rev-parse", "HEAD").strip()
+    git(d, "update-index", "--add", "--cacheinfo", "160000", head, "threads.md")
+    before = git(d, "ls-files", "--stage")
+    assert "160000" in before
+    assert run(campaign_path, "checkpoint", d).returncode
+    assert git(d, "ls-files", "--stage") == before
+    assert git(d, "rev-parse", "HEAD").strip() == head
+
+
+def test_backup_needs_a_commit_on_current_branch(campaign_path, tmp_path):
+    d = tmp_path / "repo"
+    assert run(campaign_path, "init", d).returncode == 0
+    git(d, "remote", "add", "origin", str(tmp_path / "unused"))
+    git(d, "checkout", "--orphan", "empty")
+    result = run(campaign_path, "backup", d)
+    assert result.returncode and "create a checkpoint" in result.stderr

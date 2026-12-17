@@ -43,13 +43,7 @@ If interrupted, ask to resume from the same directory. Check the last
 entry and sheet together and say “save turn” for a missing recap. You
 can also run this yourself with a unique UTC key and the public outcome.
 Reuse the same key and text on retry. A managed campaign gets a Git
-checkpoint. New campaigns default to the current repository root. Pick
-another directory or use `campaign init <dir> --defer` for a shared vault.
-Repository subfolders defer automatically. Checkpoints and rewinds touch
-only campaign paths listed in the state schema. This also applies to
-older campaigns. Commit extra notes or artwork yourself. Git hooks still
-run, and ignored save files block a checkpoint until you adjust the rules. Backup pushes the entire
-current branch, including unrelated committed history.
+checkpoint.
 
 ```sh
 gm_root=/absolute/path/to/plugins/gm
@@ -110,9 +104,17 @@ If you play in a permission mode that asks before file writes, also allow the `g
 
 ## Play
 
+New campaigns default to the current repository root. Pick
+another directory or use `campaign init <dir> --defer` for a shared vault.
+Repository subfolders defer automatically. Checkpoints and rewinds touch
+only campaign paths listed in the state schema. This also applies to
+older campaigns. Commit extra notes or artwork yourself. Git hooks still
+run, and ignored save files block a checkpoint until you adjust the rules.
+Backup pushes the entire current branch, including unrelated committed history.
+
 These are the standalone Claude Code commands. For open play apply the limits above.
 
-- `/gm:new-campaign` — pick a **system**, choose a saves folder, then bring your own premise or say *surprise me* to have it rolled from the oracle; asks your lines & veils; sets up the world + a character (following the system's own truths and creation steps when it ships them, as Starforged does); starts a git repo for the saves. The persona starts as `house`; change `persona:` in the campaign's `campaign.md` to switch voices (the save's commit identity stays the one `campaign init` set).
+- `/gm:new-campaign` — pick a **system**, choose a saves folder, then bring your own premise or say *surprise me* to have it rolled from the oracle; asks your lines & veils; sets up the world + a character (following the system's own truths and creation steps when it ships them, as Starforged does); uses the current Git root by default, creates a repository for a fresh folder or defers Git on request. The persona starts as `house`; change `persona:` in the campaign's `campaign.md` to switch voices (the save's commit identity stays the one `campaign init` set).
 - `/gm:play` — start or continue a session. It turns on **autosave**: after every turn, the plugin's Stop hook appends your prompt and the GM's narration to the campaign's `log/raw/` and checkpoints it — no `/gm:wrap` needed to keep the play record.
 - `/gm:wrap` — end a session (summarizes the raw log into the session log + recap, checkpoints the save).
 - `/gm:oracle` — a quick yes/no or inspiration pull, rolled on the system's own oracle (generic's yes/no table; Ironsworn's and Starforged's Ask the Oracle odds).
