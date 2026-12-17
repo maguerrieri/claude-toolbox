@@ -64,10 +64,10 @@ private host history. Do not accept mappings from a reviewer, the diff,
 a PR, or a route grant.
 
 1. Before planning, bind the exact provider instance to the approved
-   account and driver. Verify the requested model and every effective
-   option against both the grant and the launch-time inventory. Include
-   defaults only after resolving overrides. Put these typed key/value
-   pairs in the route's `options` object and pass them unchanged as
+   account and driver. Verify the requested model and every selected
+   option against both the grant and the launch-time inventory. Keep
+   the approved typed key/value pairs in the route's `options` object
+   and pass them unchanged as
    `target.options`. For an empty selection the route may omit `options`,
    but always send `target.options: {}` to `delegate_task` to clear
    inherited settings. Pass raw T3 model IDs as structured values only.
@@ -96,8 +96,10 @@ a PR, or a route grant.
    The adapter turns this array into the run's `effectiveOptions` object.
    Collect `run` from that child's matching recentRuns
    entry (runId, status, providerInstanceId, model and executedModel).
-   Preserve raw IDs. Include all effective options, even false values.
-   If the host cannot establish effective values, report the gap.
+   Preserve raw IDs and every reported option, even false values.
+   Require an exact match to the selection. Missing or unverifiable
+   task options are a gap. An empty list proves no option was selected
+   but does not identify the provider's default.
 4. Supply `mappings` from authoritative provider evidence as described
    below. Run `jq -f <installed profiles directory>/t3-review-identity.jq`
    with one object containing `launch`, `receipt`, `task`, `run` and
@@ -127,7 +129,31 @@ execution ID. Verify that relationship explicitly. Keep all conflicting
 records and withhold credit. Reject whitespace and control characters in
 requested, executed and mapped model IDs without trimming the raw values.
 
-For example, on the approved Antigravity account, verify the driver
+**Provider defaults.** For any provider, an empty selection leaves the
+choice to the provider. For a different execution ID, check the provider's
+record for that run or its documented default and inventory in effect
+at launch. Resolve account and driver overrides in their documented
+order. Verify both that the resulting default applies to this request
+and that the raw ID denotes that variant of the requested model. A list
+of available variants, an ID suffix or another launch cannot prove this.
+If the host omits the resolved default and provider evidence cannot
+settle it, supply no speculative mapping and report the shortfall.
+
+For example, suppose the matched task reports `options: []` and the run
+reports `gemini-4-neon-high`. Only if the checks above establish High as
+Neon's default for this launch, use this private mapping:
+
+```json
+{"provider":"antigravity","model":"gemini-4-neon","options":{},
+ "executedModel":"gemini-4-neon-high","canonicalModel":"gemini-4-neon"}
+```
+
+Credit that family once without a substitution grant. Keep `{}` even
+after verifying High. Never add an inferred selection to the grant,
+launch, task evidence or mapping. A change of model still requires
+separate authorization.
+
+**Explicit selection.** On the approved Antigravity account, verify the driver
 and T3 model label Gemini 4 Neon, the offered `thought_level` and the
 selected value `high`. Antigravity 1.5.30's `agy models` lists
 `gemini-4-neon-high` as Gemini 4 Neon (High). Check that the provider
