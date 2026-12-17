@@ -672,7 +672,7 @@ hand until a short page).
   round (START Step 8), so a raise needs nothing but that line. This bullet is the raise's one
   definition; START, EPIC, both role charters and `messaging.md` point here.
   - **Who raises:** the owner, or the child's spawner (the session its `Notify:` directive names,
-    or on cloud the session that launched it). A spawner needs no word from the owner: it raises
+    on cloud the session that launched it, on T3 as *A spawner's call*'s *On T3* says). A spawner needs no word from the owner: it raises
     on its own judgment, but only as *A spawner's call* (below) allows: while the review is
     converging (or by the one round a rewrite or split there takes) and no higher than double the
     cap the child was launched with. Past that, the
@@ -746,7 +746,7 @@ hand until a short page).
   - A cap still only goes up: nobody rewrites a line's cap to a lower value (START Step 8).
 
 - **A spawner's call: at a child's cap, or sooner when it turns fiddly.** The child's spawner (the
-  session its `Notify:` names, or on cloud the one that launched it) makes this call on its own
+  session its `Notify:` names, on cloud the one that launched it, on T3 as *On T3* says) makes this call on its own
   judgment, from the PR's reviews and commits and the child's hand-back, with no word from the
   owner. It is prose to judge by, not a script: telling whether a finding is about the PR's own
   earlier fix takes a model's read. Its thresholds are starting values to tune (#359). This
@@ -871,6 +871,49 @@ hand until a short page).
     self-review churn, and three that look like ordinary work continuing after the PR opened
     (#300, #302, #216). That is why a flag is a prompt to look. A PR that churns through rounds
     with few fix commits is the round cap's to stop, not this trigger's.
+  - **On T3.** A planner or epic coordinator makes this call there too, as written, on each
+    implementer whose verified launch record names it as the origin, under `t3-assignment.md`'s
+    *check cap call*, and signs its records with its role (`planner`, `epic-coordinator`), never
+    a T3 thread ID. A thread the owner assigned directly, or one another session launched,
+    isn't its call; the owner's words in the child's own thread outrank it. Four parts read
+    differently:
+    - **When and the ceiling.** A child has handed back once its ready or blocked report for its
+      current head has arrived (`t3-return.md`), and the call runs on that receipt, before any
+      report about it. A child sends that report only after its PR writes for the head
+      (`phases/t3-start.md`, *One native wait*), so the call can't race them, unless a newer run
+      of the child is active: then make one bounded `t3_thread_wait` on that run, and if it is
+      still running at the timeout, report the pending call to the owner instead. No ping or
+      poll reaches a T3 spawner mid-loop, so the too-fiddly look runs only on a blocked report
+      that arrives before the cap. The launch
+      cap is the round budget in the brief of the spawner's own launch call, else the profile
+      default, and an owner's explicit round limit or a coordinator's shared reservation
+      (`t3-dispatch.md`) bounds a raise as the ceiling does.
+    - **A raise buys rounds, not reviewers.** Raise, or make a rewrite or split that takes a round,
+      only when that round has a review route still in force for the child: an engaged review bot,
+      or a local reviewer the *Local reviewer* authorizes for it (a trusted `Review routes:` line,
+      a saved grant in `profiles/private-reviews.md`, or one the owner gave its thread for the
+      whole PR). With none, make no raise: say which route is missing, and the finding that raise
+      would fix is the owner's. A rewrite or split that can't run (no route, or no filing
+      permission for a split) is a `Cap call: stop` naming it, as at the ceiling.
+    - **Telling the child** is one queued cap hint (`t3-dispatch.md`'s `hint`), carrying the
+      `raise:` hint of *Raising the cap* or the `cap call:` line above, in place of SendMessage.
+      The launch the owner approved permits it, and nothing more. The child takes it as a hint
+      and acts on what its PR shows: its `Review rounds:` line and the `Cap call:` comment from
+      the tree's login, so the PR, not the sender, is what it checks. Send it only while the
+      child's verified assignment is live, whatever its watch shows, and its sweep still has a fix
+      route (`phases/t3-start.md`'s PR facts: feedback, or a monitored review before its owner
+      request). Any other child (landing, a monitored review after its owner request, or a
+      released one, which T3 treats as ended) gets no send, and the call is reported instead. A
+      stop goes to no child: on T3 it follows a hand-back, where *Not converging* leaves the
+      child, so it is posted and reported, and the child's sweep reads it from the PR.
+    - **What follows** is the report the PR's state then gives (`t3-return.md`, *Report at the
+      milestone*), through `planner-updates.md` or the coordinator's report upward, and a need in
+      the ledger is that report. Report `ready; needs the owner` only once every held finding is
+      decided and every other gate holds. Otherwise report blocked, naming a stop, a finding left
+      to the owner, the child's own blocker, or a call no child was sent and what the owner must
+      do to continue it. After a send on a ready report, the child's own next report is the one
+      that counts; a blocked report's own blocker is still reported, with the call. A T3 spawner
+      sends no `finish:` clearance or `approval:` hint: merge authority there stays the owner's.
 
 - **Pushes the cap never blocks.** A **CI fix**, a **restack** a `restack:` request asks for (rebase
   onto a new base; START Step 8's *Restack on request*), and a merge of the base that clears a

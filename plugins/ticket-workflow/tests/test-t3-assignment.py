@@ -345,6 +345,15 @@ class Assignment(unittest.TestCase):
             for action in ("edit", "deliver", "land", "watch"):
                 self.assertEqual(self.decide(actor, actor, action), "refuse")
         self.assertEqual(self.decide(self.plan, self.plan, "launch-coordinator"), "check epic")
+        # #543: a T3 planner or coordinator makes the cap call on its own child.
+        for actor in (self.plan, epic):
+            self.assertEqual(self.decide(actor, actor, "cap-call"), "check cap call")
+        self.assertEqual(self.decide(self.task, self.task, "cap-call"), "refuse")
+        implementer = dict(self.plan, role="implementer", issue=543, delivery="feedback",
+                           cleanupOwner="host")
+        self.assertEqual(self.decide(implementer, implementer, "cap-call"), "refuse")
+        self.assertIn("**check cap call** applies only to an implementer whose verified launch\n"
+                      "record names this actor as its immediate origin", self.doc)
         self.assertEqual(self.decide(epic, epic, "cancel-helper"), "refuse")
         self.assertEqual(self.decide(epic, epic, "launch-coordinator"), "refuse")
         for key in "epic units origin mandate launchRecord".split():
@@ -415,6 +424,25 @@ class Assignment(unittest.TestCase):
             self.assertEqual(route("Dispatch", grant + actor + " independent running"), "pause")
             self.assertEqual(route("Dispatch", grant + actor + " stop"), "pause")
         self.assertEqual(route("Dispatch", grant + "independent steerRequest running"), "steer")
+        # A cap call's one hint reaches a live child that may still fix, even a held,
+        # exhausted or busy one. A child that may not fix gets none: the call is reported.
+        # Never a complete one, a second queued send or a lost binding.
+        call = "current bound independent capCall fixable"
+        for state in ("", " held", " exhausted", " busy"):
+            self.assertEqual(route("Dispatch", call + state), "hint")
+            self.assertEqual(route("Dispatch", call.replace(" fixable", "") + state), "report")
+        for child in (call, call.replace(" fixable", "")):
+            # An ended child gets no send, and its call goes to the owner.
+            self.assertEqual(route("Dispatch", child + " complete"), "report")
+        self.assertEqual(route("Dispatch", call + " waiting"), "inspect")
+        # A child with no fix route is reported even with a queued turn.
+        self.assertEqual(route("Dispatch", call.replace(" fixable", "") + " waiting"), "report")
+        self.assertEqual(route("Dispatch", "bound independent capCall fixable waiting held"), "pause")
+        for loss in ("uncertain", "changed", "outOfScope", "revoked", "expired"):
+            self.assertEqual(route("Dispatch", loss + " " + call), "pause")
+        for fact in ("current", "bound", "independent"):
+            self.assertNotIn(route("Dispatch", call.replace(fact, "")), ("hint", "report"))
+        self.assertNotIn(route("Dispatch", "current bound delegated capCall fixable"), ("hint", "report"))
         self.assertEqual(route("Dispatch", grant + "independent resumeRequest stopped outstanding"), "resume")
         self.assertEqual(route("Dispatch", grant + "independent resumeRequest running"), "pause")
         self.assertEqual(route("Dispatch", grant + "delegated active stop cancel"), "cancel task")
