@@ -46,7 +46,9 @@ Reuse the same key and text on retry. A managed campaign gets a Git
 checkpoint. New campaigns default to the current repository root. Pick
 another directory or use `campaign init <dir> --defer` for a shared vault.
 Repository subfolders defer automatically. Checkpoints and rewinds touch
-only campaign paths listed in the state schema. Backup pushes the entire
+only campaign paths listed in the state schema. This also applies to
+older campaigns. Commit extra notes or artwork yourself. Git hooks still
+run, and ignored save files block a checkpoint until you adjust the rules. Backup pushes the entire
 current branch, including unrelated committed history.
 
 ```sh

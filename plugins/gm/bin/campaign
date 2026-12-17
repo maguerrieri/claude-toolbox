@@ -48,6 +48,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -65,9 +66,10 @@ import gm_screen  # noqa: E402
 MARKER = ".gm-campaign"
 
 
-def git(d, *args, check=True, capture=True):
+def git(d, *args, check=True, capture=True, index=None):
     return subprocess.run(["git", "-C", d, *args], text=True,
-                          capture_output=capture, check=check)
+                          capture_output=capture, check=check,
+                          env=dict(os.environ, GIT_INDEX_FILE=index) if index else None)
 
 
 def toplevel(d):
@@ -104,16 +106,25 @@ def cmd_init(a):
     if a.defer or (top and os.path.realpath(top) != os.path.realpath(a.dir)):
         print(f"deferred: gm will not manage git in {a.dir}")
         return
+    marker = os.path.join(a.dir, MARKER)
+    if os.path.lexists(marker):
+        sys.exit("gm: existing campaign marker without a matching repository")
     name, email = a.author or "gm", a.email or "gm@localhost"
     if not top:
         git(a.dir, "init", "-q")
         git(a.dir, "config", "user.name", name)
         git(a.dir, "config", "user.email", email)
         git(a.dir, "config", "commit.gpgsign", "false")
-    with open(os.path.join(a.dir, MARKER), "x") as f:
+    with open(marker, "x") as f:
         json.dump({"author": name, "email": email}, f)
         f.write("\n")
-    _commit_all(a.dir, "gm: start campaign")
+    try:
+        _commit_all(a.dir, "gm: start campaign")
+    except Exception:
+        # A rejected first commit must leave init retryable.
+        if not git(a.dir, "ls-tree", "HEAD", "--", MARKER, check=False).stdout:
+            os.unlink(marker)
+        raise
     print(f"initialised gm campaign repo: {a.dir}")
 
 
@@ -136,21 +147,28 @@ def _commit_all(d, label):
     if marker != "gm campaign":
         info = json.loads(marker)
         identity = ["-c", "user.name=" + info["author"], "-c", "user.email=" + info["email"]]
+    if git(d, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *SAVES).stdout:
+        raise ValueError("Git ignores campaign files. Review ignore rules before checkpointing.")
     files = git(d, "ls-files", "-z", "--cached", "--others", "--exclude-standard",
                 "--", *SAVES).stdout.split("\0")[:-1]
     if any(not _owned(name) or os.path.isdir(os.path.join(d, name)) for name in files):
-        sys.exit("gm: campaign file overlaps a directory or submodule")
-    if MARKER not in files:
-        sys.exit("gm: Git ignores the campaign marker")
-    git(d, "--literal-pathspecs", "add", "-A", "--", *files)
-    # Include staged deletions. --only builds the commit from HEAD and these
-    # working files, leaving unrelated index entries staged for the player.
-    changes = git(d, "diff", "--cached", "--no-renames", "--name-only", "-z",
-                  "--", *SAVES).stdout.split("\0")[:-1]
-    if not changes:
-        return False
-    git(d, *identity, "--literal-pathspecs", "commit", "--no-gpg-sign", "--only",
-        "-q", "-m", label, "--", *changes)
+        raise ValueError("campaign file overlaps a directory or submodule")
+    # Keep new paths out of the player's index until hooks accept the commit.
+    # --only also excludes unrelated staged work from the temporary index.
+    current = git(d, "rev-parse", "--git-path", "index").stdout.rstrip("\n")
+    with tempfile.TemporaryDirectory() as tmp:
+        index = os.path.join(tmp, "index")
+        source = os.path.join(d, current)
+        if os.path.exists(source):
+            shutil.copyfile(source, index)
+        git(d, "--literal-pathspecs", "add", "-A", "--", *files, index=index)
+        changes = git(d, "diff", "--cached", "--no-renames", "--name-only", "-z",
+                      "--", *SAVES, index=index).stdout.split("\0")[:-1]
+        if not changes:
+            return False
+        git(d, *identity, "--literal-pathspecs", "commit", "--no-gpg-sign", "--only",
+            "-q", "-m", label, "--", *changes, index=index)
+    git(d, "--literal-pathspecs", "reset", "-q", "HEAD", "--", *changes)
     return True
 
 
@@ -180,7 +198,7 @@ def cmd_rewind(a):
     owned = git(a.dir, "ls-files", "-z", "--with-tree=" + target,
                 "--", *SAVES).stdout.split("\0")[:-1]
     git(a.dir, "--literal-pathspecs", "restore", "--source", target,
-        "--staged", "--worktree", "--", *owned)
+        "--worktree", "--", *owned)
     # A checkpoint from before sealing restores a plaintext .gm/: seal it within this
     # same command, so the Bash edit-diff shows noise rather than the restored secrets.
     # The tree is already rewound: a sealing failure must not strand it uncommitted.

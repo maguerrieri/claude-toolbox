@@ -209,3 +209,38 @@ def test_gm_works_in_deferred_campaign(campaign_path, tmp_path):
     p = run(campaign_path, "gm-seal", d, "x", "hidden")
     assert "sealed" in p.stdout
     assert _gm_state(d)["secrets"]["x"] == "hidden"
+
+
+def test_failed_init_and_ignored_saves_leave_index_alone(campaign_path, tmp_path):
+    d = tmp_path / "repo"
+    d.mkdir()
+    git(d, "init", "-q")
+    (d / "AGENTS.md").write_text("staged")
+    git(d, "add", "AGENTS.md")
+    before = git(d, "ls-files", "--stage")
+    (d / "campaign.md").write_text("start")
+    hook = d / ".git/hooks/pre-commit"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    git(d, "config", "core.hooksPath", str(hook.parent))
+    assert run(campaign_path, "init", d).returncode
+    assert git(d, "ls-files", "--stage") == before
+    assert not (d / ".gm-campaign").exists()
+    hook.unlink()
+    assert run(campaign_path, "init", d).returncode == 0
+    (d / ".gitignore").write_text("log/\n")
+    (d / "log/raw").mkdir(parents=True)
+    (d / "log/raw/turn.md").write_text("hidden by ignore rule")
+    (d / "campaign.md").write_text("later")
+    head = git(d, "rev-parse", "HEAD")
+    result = run(campaign_path, "rewind", d, "--to", head.strip())
+    assert result.returncode and "ignore" in result.stderr
+    assert git(d, "rev-parse", "HEAD") == head
+    assert (d / "campaign.md").read_text() == "later"
+
+
+def test_orphan_marker_does_not_initialize_git(campaign_path, tmp_path):
+    (tmp_path / ".gm-campaign").write_text("gm campaign\n")
+    result = run(campaign_path, "init", tmp_path)
+    assert result.returncode and "Traceback" not in result.stderr
+    assert not (tmp_path / ".git").exists()
