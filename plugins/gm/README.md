@@ -43,7 +43,7 @@ If interrupted, ask to resume from the same directory. Check the last
 entry and sheet together and say “save turn” for a missing recap. You
 can also run this yourself with a unique UTC key and the public outcome.
 Reuse the same key and text on retry. A managed campaign gets a Git
-checkpoint, while saves inside another repo defer history to that repo.
+checkpoint.
 
 ```sh
 gm_root=/absolute/path/to/plugins/gm
@@ -104,9 +104,23 @@ If you play in a permission mode that asks before file writes, also allow the `g
 
 ## Play
 
+New campaigns default to the current repository root. Pick
+another directory or use `campaign init <dir> --defer` for a shared vault.
+Repository subfolders defer automatically. Initialization refuses tracked or
+staged project files at campaign paths. Check for unrelated untracked files
+before scaffolding. Checkpoints follow the current branch and refuse a
+detached HEAD. Switching to a branch without the marker disables automatic
+commits. Switch back to the campaign branch before resuming play.
+
+Checkpoints and rewinds touch
+only campaign paths listed in the state schema. This also applies to
+older campaigns. Commit extra notes or artwork yourself. Git hooks still
+run, and ignored save files block a checkpoint until you adjust the rules.
+Backup pushes the entire current branch, including unrelated committed history.
+
 These are the standalone Claude Code commands. For open play apply the limits above.
 
-- `/gm:new-campaign` — pick a **system**, choose a saves folder, then bring your own premise or say *surprise me* to have it rolled from the oracle; asks your lines & veils; sets up the world + a character (following the system's own truths and creation steps when it ships them, as Starforged does); starts a git repo for the saves. The persona starts as `house`; change `persona:` in the campaign's `campaign.md` to switch voices (the save's commit identity stays the one `campaign init` set).
+- `/gm:new-campaign` — pick a **system**, choose a saves folder, then bring your own premise or say *surprise me* to have it rolled from the oracle; asks your lines & veils; sets up the world + a character (following the system's own truths and creation steps when it ships them, as Starforged does); uses the current Git root by default, creates a repository for a fresh folder or defers Git on request. The persona starts as `house`; change `persona:` in the campaign's `campaign.md` to switch voices (the save's commit identity stays the one `campaign init` set).
 - `/gm:play` — start or continue a session. It turns on **autosave**: after every turn, the plugin's Stop hook appends your prompt and the GM's narration to the campaign's `log/raw/` and checkpoints it — no `/gm:wrap` needed to keep the play record.
 - `/gm:wrap` — end a session (summarizes the raw log into the session log + recap, checkpoints the save).
 - `/gm:oracle` — a quick yes/no or inspiration pull, rolled on the system's own oracle (generic's yes/no table; Ironsworn's and Starforged's Ask the Oracle odds).
@@ -147,7 +161,7 @@ roll table <campaign>/tables/rumors.md   # campaign table (hand-authored or forg
 - **Personas** (`personas/`) — the GM's voice, orthogonal to the system.
 - **Dice** (`bin/roll`) + **campaign git** (`bin/campaign`) — the things an LLM can't fake: true randomness and durable, versioned state. `lib/gm_screen.py` is their shared seal/unseal for `.gm/`.
 - **Your saves** — git-versioned markdown in your own directory, never in the plugin. Ready-to-play example: `examples/embervale/` (a demo to play; new campaigns never read it or copy from it).
-- **Autosave** (`hooks/hooks.json`) — a session bound to a campaign (`campaign bind`, run by `/gm:play` and `/gm:new-campaign`) gets each turn's dialogue appended to `log/raw/<date>-<session>.md` and committed, so the play history lives in the campaign rather than in Claude Code's transcripts (deleted after 30 days by default). Text only — tool calls and their output never reach it, so the GM screen holds. Unbound sessions are untouched; hook failures go to the plugin's data dir (`autosave.log`), never to the turn.
+- **Autosave** (`hooks/hooks.json`) — a session bound to a campaign (`campaign bind`, run by `/gm:play` and `/gm:new-campaign`) gets each turn's dialogue appended to `log/raw/<date>-<session>.md` and committed, so the play history lives in the campaign rather than in Claude Code's transcripts (deleted after 30 days by default). Text only — tool calls and their output never reach it, so the GM screen holds. Unbound sessions are untouched. If Git rejects a checkpoint or ignores a save, the Stop hook warns you. Check `autosave.log` in the plugin's data directory for details, fix the cause and run `/gm:checkpoint`.
 - **Forge** — bulk-ideate a diverse pool via `generate` into a rollable table; converge-and-seal a canonical secret behind the screen.
 - **The GM screen** — for systems that want one (`visibility: gm`, e.g. generic), hidden state lives in a `.gm/` dir that is sealed on disk (zlib + base64: noise to a glance, not encryption), so Claude Code's diff of a changed file shows nothing a solo player could read. Anything whose text is a secret (a sealed forge's table, a mystery's answer) is composed and sealed by the **`gm:screen` subagent** (`agents/screen.md`), never in the GM's own transcript; hidden clocks tick through `bin/campaign gm-clock`. An older campaign's plaintext `.gm/` is sealed by the plugin's hooks right after `/gm:play` binds it, out of the player's view. Player-facing systems (Ironsworn) keep everything in the open.
 
