@@ -1,6 +1,8 @@
 """Synthetic command hook deliveries, no provider or real campaign needed."""
 import json
 
+import pytest
+
 from test_portable import ROOT, TURN, git, run
 
 
@@ -26,7 +28,9 @@ def test_capture(tmp_path):
 
     campaign("init", game)
     initial = git(game, "rev-parse", "HEAD")
-    hook()
+    assert "pending" in hook()
+    assert "pending" in hook()
+    assert "pending" not in hook(prompt=f"GM play {TURN}\nChanged")
     hook("PreCompact")
     hook("Stop", session_id="other")
     hook("Stop", turn_id="other")
@@ -45,7 +49,7 @@ def test_capture(tmp_path):
     assert saved != initial
     (game / "later").touch()
     hook("Stop")
-    hook()
+    assert "pending" not in hook()
     hook("Stop")
     assert git(game, "rev-parse", "HEAD") == saved
     raw, = (game / "log/raw").glob("*.md")
@@ -140,7 +144,6 @@ def test_unsupported_directory_lock_preserves_manual_save(tmp_path, monkeypatch)
     import runpy
     import sys
 
-    import pytest
 
     fcntl = pytest.importorskip("fcntl")
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
@@ -177,3 +180,61 @@ def test_hook_usage_errors_are_not_decisions(tmp_path):
                              "split", "path", "sid", "state"], cwd=tmp_path, capture_output=True)
     assert result.returncode == 1
     assert not result.stdout
+
+
+@pytest.mark.parametrize("managed", [False, True])
+def test_manual_recovery_cannot_backdate_an_outcome(tmp_path, managed):
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / "campaign.md").touch()
+
+    def campaign(*args, **kwargs):
+        return run(ROOT, tmp_path, "campaign", "--open-only", *args, **kwargs)
+
+    if managed:
+        campaign("init", game)
+    newer = "20261215-120002"
+    campaign("save-turn", game, newer, stdin="recovered")
+    assert "newer" in campaign("save-turn", game, TURN, stdin="recovered", ok=False)
+    assert len(list((game / "log/raw").glob("*.md"))) == 1
+    campaign("save-turn", game, "20261215-120003", stdin="different play")
+    campaign("save-turn", game, newer, stdin="recovered")
+
+
+def test_input_errors_and_redelivery(tmp_path):
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / "campaign.md").touch()
+    state = tmp_path / "capture"
+    state.mkdir(mode=0o700)
+
+    def hook(kind="UserPromptSubmit", turn="one", session="sid", raw=None, ok=True, **fields):
+        data = dict(session_id="sid", cwd=str(game), hook_event_name=kind,
+                    prompt=f"GM play {TURN}\nHello", last_assistant_message=f"GM turn {TURN}\nHi",
+                    stop_hook_active=False)
+        if turn is not None:
+            data["turn_id"] = turn
+        data.update(fields)
+        return run(ROOT, tmp_path, "campaign", "--open-only", "codex-hook", game,
+                   session, state, stdin=json.dumps(data) if raw is None else raw, ok=ok)
+
+    for raw in ('{"prompt":"TRUNCATED"', '[]', 'null', '', '{"x":NaN}'):
+        error = hook(raw=raw, ok=False)
+        assert "JSON" in error and "TRUNCATED" not in error
+    assert "session" in hook(session="bad/id", ok=False)
+    assert not list(state.iterdir())
+    assert "pending" in hook()
+    for invalid in (None, 42, "bad/id", "id\n"):
+        assert TURN in hook("Stop", turn=invalid, ok=False)
+    hook("Stop", turn=None, session_id="other")
+    assert "turn" in hook(turn=None, ok=False)
+    hook("Stop")
+    assert not (game / "log").exists()
+    for n, body in enumerate(["", "   ", "<!-- gm:wrapped -->"]):
+        message = hook(turn=str(n), prompt=f"GM play 20261215-120002\n{body}")
+        assert "public prompt" in message and "fresh key" not in message
+    key = "20261215-120003"
+    prompt = f"GM play {key}\nHello"
+    assert "pending" in hook(turn="new", prompt=prompt)
+    run(ROOT, tmp_path, "campaign", "--open-only", "save-turn", game, key, stdin="manual")
+    assert "pending" not in hook(turn="new", prompt=prompt)

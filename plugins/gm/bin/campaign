@@ -976,17 +976,54 @@ def fresh_open_turn(directory, dest, *, retry=False):
     return True
 
 
+def codex_submit(directory, pending, record, identity, turn, prompt):
+    """Retire old prompts before reporting a refusal. Never rearm completed turns."""
+    match = re.fullmatch(r"GM play ([0-9]{8}-[0-9]{6})\n(.*)",
+                         prompt if isinstance(prompt, str) else "", re.S)
+    duplicate = turn == record.get("turn")
+    data = dict(binding=identity, turn=turn, key=record.get("key", ""))
+    message = None
+    if match:
+        key, player = match[1], match[2].strip()
+        if not player or "<!-- gm:wrapped" in prompt:
+            message = "gm: supply a nonempty public prompt without wrap markers"
+        elif duplicate and (key != data["key"] or player != record.get("player")):
+            return
+        else:
+            message = f"gm: public capture refused for {key}, check the log and ask for a fresh key"
+            try:
+                dest = open_turn_path(directory, key)
+            except ValueError:
+                pass
+            else:
+                if (duplicate or key > data["key"]) and fresh_open_turn(directory, dest):
+                    data.update(key=key, player=player)
+                    message = "gm: public capture pending " + key
+    if not duplicate:
+        gm_screen.write_atomic(pending, json.dumps(data))
+    if message:
+        print(message)
+
+
 def cmd_codex_hook(a):
     """Opt-in, single-session open play. Never read the host transcript."""
-    event = _hook_payload()
-    if not fcntl:
-        return
+    def invalid_constant(value):
+        raise ValueError
+
+    try:
+        event = json.load(sys.stdin, parse_constant=invalid_constant)
+    except ValueError:
+        sys.exit("gm: invalid Codex hook JSON")
+    if not isinstance(event, dict):
+        sys.exit("gm: expected a Codex hook JSON object")
+    if not _valid_session(a.session) or not SESSION_RE.fullmatch(a.session):
+        sys.exit("gm: invalid configured Codex session")
     kind = event.get("hook_event_name")
-    turn = event.get("turn_id")
-    if (kind not in ("UserPromptSubmit", "Stop") or not _valid_session(turn)
-            or not _valid_session(a.session) or event.get("session_id") != a.session
+    if (kind not in ("UserPromptSubmit", "Stop") or event.get("session_id") != a.session
             or event.get("agent_id") or event.get("agent_type")):
         return
+    if not fcntl:
+        sys.exit("gm: capture requires directory locking")
     if _campaign_path(a.dir) != a.dir:
         sys.exit("gm: configure the physical campaign path without a trailing slash")
     if event.get("cwd") != a.dir:
@@ -1018,27 +1055,16 @@ def cmd_codex_hook(a):
                 sys.exit("gm: use a fresh capture directory for each binding")
         elif os.listdir(a.state):
             sys.exit("gm: start with an empty capture directory")
+        turn = event.get("turn_id")
+        if not _valid_session(turn) or not SESSION_RE.fullmatch(turn):
+            if kind == "Stop" and "player" in record:
+                capture_failed(record["key"])
+            if kind == "UserPromptSubmit" and "player" in record:
+                del record["player"]
+                gm_screen.write_atomic(pending, json.dumps(record))
+            sys.exit("gm: missing or invalid Codex turn ID")
         if kind == "UserPromptSubmit":
-            if turn == record.get("turn"):
-                return
-            data = dict(binding=identity, turn=turn, key=record.get("key", ""))
-            prompt = event.get("prompt")
-            match = re.fullmatch(r"GM play ([0-9]{8}-[0-9]{6})\n(.+)",
-                                 prompt if isinstance(prompt, str) else "", re.S)
-            if match and match[1] > data["key"] and match[2].strip() and "<!-- gm:wrapped" not in prompt:
-                try:
-                    dest = open_turn_path(a.dir, match[1])
-                except ValueError:
-                    pass  # Still retire the previous prompt on an invalid date.
-                else:
-                    if fresh_open_turn(a.dir, dest):
-                        data.update(key=match[1], player=match[2].strip())
-            gm_screen.write_atomic(pending, json.dumps(data))
-            if "player" in data:
-                print("gm: public capture pending " + data["key"])
-            elif match:
-                print(f"gm: public capture refused for {match[1]}, check the log and ask for a fresh key")
-            return
+            return codex_submit(a.dir, pending, record, identity, turn, event.get("prompt"))
         if turn != record.get("turn") or "player" not in record:
             return
         a.turn = record["key"]
@@ -1073,8 +1099,10 @@ def publish_turn(a, recap, player=None):
     except ValueError as error:
         sys.exit(str(error))
     # A manual recovery can land between submission and Stop.
-    if player and not fresh_open_turn(a.dir, dest, retry=True):
-        capture_failed(a.turn)
+    retry = os.path.exists(dest)
+    if (player or not retry) and not fresh_open_turn(a.dir, dest, retry=True):
+        sys.exit(f"gm: newer unwrapped play exists after {a.turn}, check for an existing "
+                 "outcome before saving missing play with a fresh key")
     if not recap or "<!-- gm:wrapped" in recap:
         if player:
             capture_failed(a.turn)
@@ -1083,7 +1111,6 @@ def publish_turn(a, recap, player=None):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     # Open play has one writer. Publish complete entries by rename, including
     # on volumes without hard links, with the same umask as native logs.
-    retry = os.path.exists(dest)
     if retry:
         with open(dest, encoding="utf-8") as existing:
             saved = existing.read().split("<!-- gm:wrapped", 1)[0]

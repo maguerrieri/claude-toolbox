@@ -62,11 +62,18 @@ valid, unused UTC key later than the last key in this binding and all
 unwrapped open turns. If the GM reply lacks the exact header, follow
 the interrupted-play steps below.
 
-For interrupted play, disable both hooks and check the matching raw log.
-If it exists, keep it and checkpoint any unsaved changes separately.
-Otherwise agree on the missing outcome and use manual save-turn with
-**the same key**. Never replay state changes. An occupied key rejects
-different text.
+An identical submit can repeat the pending signal while the key is
+still eligible. Never replay a move because of a repeated signal.
+Malformed hook input or an invalid turn ID can prevent capture. Check
+the hook diagnostics and repeat the smoke check before relying on it.
+
+For interrupted play, disable both hooks. Check the matching raw log
+and any newer entries with the player. If the outcome is already there
+under any key, keep it and checkpoint unsaved changes separately.
+Otherwise save the agreed missing outcome once with manual save-turn.
+Use the original key unless newer unwrapped play exists. In that case
+use a fresh key after the latest entry and note the actual play order
+at wrap. Never replay state changes.
 
 Disable both hooks before switching writers, rewinding or retiring the
 capture directory. It can contain a public prompt, including in a temporary
