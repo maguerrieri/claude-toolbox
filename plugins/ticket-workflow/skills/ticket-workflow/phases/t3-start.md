@@ -114,7 +114,9 @@ incompatible installations before reserving the checkout.
 Reject draft publication for an existing PR or when a required stack
 operation cannot wait for the parent. Keep the parent's original
 endpoint, issue, PR and watch responsibility. Delegate one bounded portion
-of Steps 5–6 or, for a new draft, through Step 7. Never delegate a second
+of Steps 5–6 or, for a new draft, through Step 7. Run Step 5's plan step
+(`plan.md`) yourself first; the task carries the settled plan, the delegate
+never runs the step, and it returns any new open point through its completion. Never delegate a second
 issue or start another issue session.
 
 1. Compare the intended write target with the parent's actual binding
@@ -215,7 +217,10 @@ task has sole writing rights for that branch.
    from the first outstanding checkpoint. Run `SUBMODULES`, report the
    path and branch per Step 4 and honor setup only. Skip optional tracker
    transitions. Link the issue with `link_issue` where available.
-4. Run Steps 5–6 including `TESTS`, `DOCS` and commit conventions. Honor
+4. Run Steps 5–6 including Step 5's plan step (`plan.md`: report the plan in
+   this thread; a thread with an origin also sends it a pre-PR `blocked`
+   report while waiting on owner questions; a delegate never runs the step
+   and follows its task's settled plan or scope), `TESTS`, `DOCS` and commit conventions. Honor
    stop before push. Use the actual authoring harness and known model for
    each artifact, including the PR footer. Preserve earlier authors' flags.
 5. Run Step 7's pre-push full-range self-review (manual adversarial read
