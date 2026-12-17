@@ -410,6 +410,11 @@ Before editing `local-review.sh` or its sandbox, read [Local reviews](docs/local
 and the [Antigravity install checks](docs/antigravity.md). Sandbox flags alone
 leave other tools available. Never pass Codex `--trust`.
 
+Before editing the review criteria (`roles/reviewer.md`'s *Review criteria*
+or `scripts/review-criteria.sh`), read [Review criteria](docs/local-review.md#review-criteria).
+They open every review prompt, in any repository, so they name no one
+repository's rules.
+
 ## Plugin commands and skills: one name each
 
 A plugin's `commands/<name>.md` and `skills/<name>/SKILL.md` both register as

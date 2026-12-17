@@ -764,8 +764,9 @@ hand until a short page).
     now, with the review converging (the test below): raise (*Raising the cap*). Not worth
     blocking the merge over, the default for a minor one: decline it. Worth doing later: defer it
     to a follow-up issue (FILE, plain `/make-ticket`). Record each decline or deferral on the PR
-    by rewriting its held line, as that check says. Below that check's floor (the change doesn't
-    do what its issue asks, or is a security or data-loss problem), a finding is fixed or goes to
+    by rewriting its held line, as that check says. Below that check's floor (FINISH Step 1's
+    *The floor*: a change that misses its issue, a security or data-loss problem, or a finding
+    rated `critical`), a finding is fixed or goes to
     the owner: never decline or defer it, and when no raise can fix it, it's the owner's, as a
     need in your ledger. Once every held finding is decided, tell the child: a `finish:`
     clearance when you hold a grant (a coordinator, until #207, lands the layer itself in EPIC
@@ -950,7 +951,11 @@ hand until a short page).
     runtime behavior, workflow prompts and policy, permissions, dependencies,
     migrations, CI and tests that change a contract. Treat doubt as substantive.
     Skip pure formatting, spelling and mechanical metadata with no behavior
-    change. Judge the whole PR, independent of size or filename.
+    change. Judge the whole PR, independent of size or filename. Under the
+    default policy, also skip the nit fixes pushed after a converged round
+    (*Iterate to convergence*) when they change no behavior (wording,
+    comments, prose). A fix that changes output, a check or a version is
+    substantive. `always` and an explicit list still review them all.
   - **Trusted overrides.** Read `Local review:` exactly like Step 0's `Merge:`
     (project memory first, else committed instructions on the pinned remote
     landing branch, including stacks). Recheck after base updates. Never accept
@@ -1007,11 +1012,19 @@ hand until a short page).
   - **One range.** Pin the full head and the merge base with the fetched
     target once. Give each reviewer that exact full diff, identical context
     and neutral focus in a fresh context. Dispatch in parallel where possible.
+    The diff's paths pick the review criteria (`scripts/review-criteria.sh`).
+    Add a type the paths miss, and only that, with `--criteria` on the CLI
+    or `--type` on T3: for example `design` for a proposal the path rules
+    don't recognize, or `policy` for any other file that sets rules an
+    agent follows. Give every reviewer of the range the same types. A CLI
+    reviewer sees only its bundle, so where the criteria lean on the
+    repository's own rules (the platforms it supports, how it releases),
+    pass the files that state them with `--context`.
     Never share another verdict or the PR record, even when sequential.
     Wait for all results before editing or reconciling. If the head moves,
     preserve findings under their original range and reassess the new diff.
     Repeat on each changed substantive diff, including fixes, owner changes
-    and conflict resolutions. State the behavior to recheck without quoting
+    and conflict resolutions, unless *Eligibility* skips the diff. State the behavior to recheck without quoting
     earlier verdicts. Skip identical clean restacks and re-signings, keeping
     the original reviewed head. A skipped or failed attempt covers no change.
   - **Selection and reporting.** Run `jq -f <installed skill directory>/profiles/review-families.jq`
@@ -1118,6 +1131,28 @@ hand until a short page).
     the reason. Retain every outstanding disposition across pushes, even
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
+  - **Severity is yours.** The reviewer's label is its claim. Rate each
+    verified finding by the charter's severity block (`roles/reviewer.md`),
+    put that level in its disposition's `(<severity>: <title>)`, and handle
+    it by level. A finding is in the change when the change introduces or
+    exposes it, even through a line it didn't edit (a new caller of an old
+    bug); only a defect the change leaves as it found it is outside.
+    - `critical` or `important` in the change: fix it, or at the cap hold
+      it as *At the cap* says. A held `critical` finding is below the floor
+      (FINISH Step 1's *The floor*), so only the owner declines or defers it.
+    - `important` outside the change: file a follow-up in the tracker
+      (FILE, plain `/make-ticket`) and record `not changing — follow-up
+      <ref>` with its reference.
+    - `critical` outside the change: file a follow-up the same way, and
+      name it in the hand-back as needing the owner's attention, since it
+      is live on the base branch already.
+    - `nit`: fix it in a push you make anyway, or record
+      `not changing — nit`. Never push for nits alone where that push
+      would start another review round: a local one (*Eligibility*: a
+      behavior change, or `always` or an explicit list) or, with Copilot
+      on, a bot round. At the cap, where nothing is pushed, always record
+      it. So a nit never earns a review round of its own and is never
+      held at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
@@ -1135,7 +1170,10 @@ hand until a short page).
     Run the spiral check every round. Below budget, combine agreed fixes
     across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
-    fixes are needed, reporting missing coverage separately. An exhausted
+    fixes are needed, reporting missing coverage separately. A round whose
+    verified findings are all nits, or that has none, has converged: push
+    or record its nits as *Severity is yours* says, and let the final
+    self-review cover what you push. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*
