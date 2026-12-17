@@ -53,19 +53,25 @@ with queued messages, concurrent sessions or redirected Git paths.
 ## Failure and handoff
 
 If either signal is absent, the host changes or play is interrupted,
-check the key before any more play. An invalid date or an existing log
-does not arm capture. For new play, resubmit with a fresh key before
-changing state. A new submit replaces the pending turn. Keys must
-increase within a binding. If a future date slipped in, reconcile that
-turn, disable both hooks and use a new empty capture directory with the
-correct clock. On volumes without directory locking, keep both hooks
-disabled and use one manual writer. Disable both hooks before switching writers, rewinding or retiring
-the private directory, which can contain one public prompt. If the file
-exists, keep it and checkpoint any unsaved changes separately. Otherwise
-agree on the missing outcome and use manual save-turn with **the same
-key**. Never replay state changes. An occupied key rejects different
-text. Resume with the normal unwrapped check on any host. Reconfigure
-for a new session ID. Never point an existing binding at a different save.
+check the key before any more play. A new submit replaces the pending
+turn. An invalid date or an existing log does not arm capture. For new
+play, resubmit with a fresh increasing UTC key before changing state.
+
+For interrupted play, disable both hooks and check the matching raw log.
+If it exists, keep it and checkpoint any unsaved changes separately.
+Otherwise agree on the missing outcome and use manual save-turn with
+**the same key**. Never replay state changes. An occupied key rejects
+different text.
+
+Disable both hooks before switching writers, rewinding or retiring the
+capture directory. It can contain a public prompt, including in a temporary
+file after an interrupted first write. After such an interruption, a
+future-dated key, a session change or a remount that changes the save's
+device ID, reconcile play first. Verify the save and clock, configure
+both hooks with a fresh empty capture directory and repeat the smoke
+check. Never point an existing binding at a different save. On volumes
+without directory locking, keep both hooks disabled and use one manual
+writer. Resume with the normal unwrapped check on any host.
 
 ## Evidence and reproduction
 
@@ -77,14 +83,6 @@ for a new session ID. Never point an existing binding at a different save.
   ID and different turn IDs. The first run aborted and the resume was
   interrupted. Neither hook delivered. Successful Stop and live compaction
   remain unverified.
-- Antigravity CLI 1.5.32, fresh HOME and disposable workspace plugin
-  with PreInvocation and PostInvocation recorders. `agy -p "Hail the beacon"`
-  failed binding its loopback listener in the sandbox before play.
-  Delivery, transcript, identity and resume remain untested.
-- T3 Codex exposed thread and run metadata here. No disposable provider
-  session or hook configuration was available under the probe limits.
-  Live play events, transcript completeness and resume are untested on
-  both T3 providers. A thread ID alone does not enable capture.
 - From the plugin directory run `python3 -m pytest tests/test_codex_capture.py
   tests/test_portable.py tests/test_autosave.py`. These simulate events,
   retries and host handoff. They do not prove live hook delivery.
