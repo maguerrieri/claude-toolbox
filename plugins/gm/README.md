@@ -43,7 +43,11 @@ If interrupted, ask to resume from the same directory. Check the last
 entry and sheet together and say “save turn” for a missing recap. You
 can also run this yourself with a unique UTC key and the public outcome.
 Reuse the same key and text on retry. A managed campaign gets a Git
-checkpoint, while saves inside another repo defer history to that repo.
+checkpoint. New campaigns default to the current repository root. Pick
+another directory or use `campaign init <dir> --defer` for a shared vault.
+Repository subfolders defer automatically. Checkpoints and rewinds touch
+only campaign paths listed in the state schema. Backup pushes the entire
+current branch, including unrelated committed history.
 
 ```sh
 gm_root=/absolute/path/to/plugins/gm

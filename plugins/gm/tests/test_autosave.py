@@ -757,3 +757,69 @@ def test_hooks_json_registers_fail_safe_commands(campaign_path, tmp_path):
                 p = subprocess.run(["sh", "-c", cmd], input="garbage", capture_output=True,
                                    text=True, env=e)
                 assert p.returncode == 0, (event, cmd, p.stderr)
+
+
+def test_adopt_repository(campaign_path, tmp_path):
+    for mode in ([], ["--open-only"]):
+        d = tmp_path / ("open" if mode else "native")
+        d.mkdir()
+        e = gm_env(tmp_path, GM_DATA_DIR=str(tmp_path / (d.name + "-data")))
+        e["GIT_CONFIG_GLOBAL"] = os.devnull
+
+        def command(*args, stdin=""):
+            p = run(campaign_path, *mode, args[0], str(d), *args[1:], env=e, stdin=stdin)
+            assert p.returncode == 0, p.stderr
+            return p.stdout
+
+        def repo(*args):
+            return subprocess.check_output(["git", "-C", d, *args], env=e, text=True).strip()
+
+        repo("init", "-q")
+        repo("config", "user.name", "Player")
+        repo("config", "user.email", "player@example.test")
+        config = d / ".claude/settings.json"
+        config.parent.mkdir()
+        config.write_text("{}")
+        (d / "alias").symlink_to("AGENTS.md")
+        repo("add", ".")
+        repo("commit", "-qm", "setup")
+        base = repo("rev-parse", "HEAD")
+        repo("update-index", "--add", "--cacheinfo", "160000", base, "vendor")
+        repo("commit", "-qm", "vendor")
+        repo("config", "commit.gpgsign", "true")
+        settings = repo("config", "--local", "--list")
+        config.write_text("staged")
+        repo("add", ".claude")
+        config.write_text("working")
+        (d / "AGENTS.md").write_text("untracked")
+        state = repo("status", "--porcelain")
+        (d / "campaign.md").write_text("start")
+        command("init", "--author", "Keeper")
+        initial = repo("rev-parse", "HEAD")
+        assert repo("log", "-1", "--format=%an") == "Keeper"
+        assert settings == repo("config", "--local", "--list")
+        command("check")
+        command("save-turn", "20261215-120000", stdin="The door opens")
+        assert initial != repo("rev-parse", "HEAD")
+        if not mode:
+            e["GM_SESSION_ID"] = SID
+            command("bind")
+            play_fixture(campaign_path, e, d)
+            assert repo("log", "-1", "--format=%s").startswith("autosave:")
+            assert run(campaign_path, "unbind", env=e).returncode == 0
+            (d / "transcript.jsonl").unlink()
+        (d / "campaign.md").write_text("later")
+        command("checkpoint", "--label", "end")
+        assert "end" in command("log") and "setup" not in command("log")
+        command("rewind", "--to", initial)
+        assert (d / "campaign.md").read_text() == "start"
+        assert not raw_files(d)
+        assert repo("show", ":.claude/settings.json") == "staged"
+        assert config.read_text() == "working"
+        assert (d / "AGENTS.md").read_text() == "untracked"
+        assert repo("status", "--porcelain") == state
+        remote = tmp_path / (d.name + ".git")
+        repo("init", "--bare", str(remote))
+        repo("remote", "add", "origin", str(remote))
+        command("backup")
+        assert repo("rev-parse", "HEAD") in repo("ls-remote", "origin")

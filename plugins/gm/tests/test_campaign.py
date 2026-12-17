@@ -51,7 +51,7 @@ def test_checkpoint_noop_when_clean(campaign_path, tmp_path):
 def test_rewind_restores_past_checkpoint(campaign_path, tmp_path):
     d = str(tmp_path / "camp")
     run(campaign_path, "init", d)
-    f = os.path.join(d, "hp.md")
+    f = os.path.join(d, "clocks.md")
     with open(f, "w") as fh:
         fh.write("HP 5\n")
     run(campaign_path, "checkpoint", d, "--label", "v1")
@@ -75,28 +75,28 @@ def test_checkpoint_defers_silently_outside_managed(campaign_path, tmp_path):
     assert "not a gm-managed repo" in p.stdout
 
 
-def test_init_refuses_existing_nongm_repo(campaign_path, tmp_path):
+def test_init_defers_on_request(campaign_path, tmp_path):
     d = str(tmp_path / "existing")
     os.makedirs(d)
     subprocess.run(["git", "-C", d, "init", "-q"])
-    p = run(campaign_path, "init", d)
-    assert "refusing" in p.stdout
+    p = run(campaign_path, "init", d, "--defer")
+    assert "deferred" in p.stdout
     assert not os.path.isfile(os.path.join(d, ".gm-campaign"))
 
 
 def test_rewind_removes_files_added_after_target(campaign_path, tmp_path):
     d = str(tmp_path / "camp")
     run(campaign_path, "init", d)
-    with open(os.path.join(d, "a.md"), "w") as f:
+    with open(os.path.join(d, "campaign.md"), "w") as f:
         f.write("a\n")
     run(campaign_path, "checkpoint", d, "--label", "has a")
     target = git(d, "rev-parse", "HEAD").strip()
-    with open(os.path.join(d, "b.md"), "w") as f:
+    with open(os.path.join(d, "threads.md"), "w") as f:
         f.write("b\n")
     run(campaign_path, "checkpoint", d, "--label", "has b")
     run(campaign_path, "rewind", d, "--to", target)
-    assert os.path.isfile(os.path.join(d, "a.md"))
-    assert not os.path.isfile(os.path.join(d, "b.md"))  # added after target -> gone
+    assert os.path.isfile(os.path.join(d, "campaign.md"))
+    assert not os.path.isfile(os.path.join(d, "threads.md"))  # added after target -> gone
 
 
 def test_rewind_bad_ref_is_clean(campaign_path, tmp_path):
