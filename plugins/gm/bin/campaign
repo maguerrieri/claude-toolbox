@@ -151,6 +151,8 @@ def _commit_all(d, label):
         raise ValueError("Git ignores campaign files. Review ignore rules before checkpointing.")
     files = git(d, "ls-files", "-z", "--cached", "--others", "--exclude-standard",
                 "--", *SAVES).stdout.split("\0")[:-1]
+    if any(os.path.islink(os.path.join(d, name)) for name in files):
+        raise ValueError("cannot checkpoint a linked campaign file")
     if any(not _owned(name) or os.path.isdir(os.path.join(d, name)) for name in files):
         raise ValueError("campaign file overlaps a directory or submodule")
     # Keep new paths out of the player's index until hooks accept the commit.
@@ -164,12 +166,16 @@ def _commit_all(d, label):
         git(d, "--literal-pathspecs", "add", "-A", "--", *files, index=index)
         changes = git(d, "diff", "--cached", "--no-renames", "--name-only", "-z",
                       "--", *SAVES, index=index).stdout.split("\0")[:-1]
-        if not changes:
-            return False
-        git(d, *identity, "--literal-pathspecs", "commit", "--no-gpg-sign", "--only",
-            "-q", "-m", label, "--", *changes, index=index)
-    git(d, "--literal-pathspecs", "reset", "-q", "HEAD", "--", *changes)
-    return True
+        # Staged deletions can appear only in the diff, including subtrees
+        # removed by the player at a schema filename.
+        if any(not _owned(name) for name in changes):
+            raise ValueError("campaign file overlaps a staged directory deletion")
+        if changes:
+            git(d, *identity, "--literal-pathspecs", "commit", "--no-gpg-sign", "--only",
+                "-q", "-m", label, "--", *changes, index=index)
+    # Also repair a previous interruption between commit and index refresh.
+    git(d, "reset", "-q", "HEAD", "--", *SAVES)
+    return bool(changes)
 
 
 def cmd_checkpoint(a):
@@ -242,7 +248,15 @@ def cmd_backup(a):
     remote = push or upstream or (remotes[0] if len(remotes) == 1 else "origin")
     if remote not in remotes:
         sys.exit("gm: configure a push remote for this branch before backup")
-    destination = ref if upstream == remote and ref else branch
+    policy = git(a.dir, "config", "--get", "push.default", check=False).stdout.strip() or "simple"
+    if policy == "nothing":
+        sys.exit("gm: automatic backup disabled by push.default")
+    destination = branch
+    if upstream == remote and ref and ref != branch:
+        if policy in ("upstream", "tracking"):
+            destination = ref
+        elif policy != "current":
+            sys.exit("gm: upstream name differs from the current branch. Confirm the backup destination in Git.")
     git(a.dir, "push", "--no-follow-tags", "--recurse-submodules=no", "--",
         remote, "HEAD:" + destination, capture=False)
     print("backup pushed")
@@ -476,12 +490,17 @@ def cmd_bind(a):
     d = _campaign_path(a.dir)
     if not os.path.isfile(os.path.join(d, "campaign.md")):
         sys.exit(f"campaign: {d} has no campaign.md — not a gm campaign")
+    managed = is_managed(d)
+    if managed:
+        raw = _raw_path(d, sid, datetime.datetime.now())
+        if git(d, "check-ignore", "-q", "--", raw, check=False).returncode == 0:
+            sys.exit("gm: Git ignores the raw log. Adjust ignore rules before binding autosave.")
     binding = _load_binding(sid) or {}
     # Rebinding keeps the transcript offset, so switching campaigns mid-session
     # doesn't re-log earlier turns into the new one.
     binding.update(campaign=d, bound_at=_now_utc().isoformat())
     _save_binding(sid, binding)
-    how = ("logged to log/raw/ and checkpointed" if is_managed(d)
+    how = ("logged to log/raw/ and checkpointed" if managed
            else "logged to log/raw/ (saves deferred: no commits)")
     print(f"gm: autosave on for {d} — each turn {how}")
 
@@ -678,8 +697,12 @@ def _render(blocks):
     return "".join(f"### {role}\n\n" + "\n\n".join(texts) + "\n\n" for role, texts in merged)
 
 
+def _raw_path(d, sid, now):
+    return os.path.join(d, RAW_DIR, f"{now:%Y-%m-%d}-{sid[:8]}.md")
+
+
 def _append_raw(d, sid, text, now):
-    p = os.path.join(d, RAW_DIR, f"{now:%Y-%m-%d}-{sid[:8]}.md")
+    p = _raw_path(d, sid, now)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     fresh = not os.path.exists(p)
     with open(p, "a", encoding="utf-8") as f:

@@ -244,3 +244,30 @@ def test_orphan_marker_does_not_initialize_git(campaign_path, tmp_path):
     result = run(campaign_path, "init", tmp_path)
     assert result.returncode and "Traceback" not in result.stderr
     assert not (tmp_path / ".git").exists()
+
+
+def test_retry_repairs_index_after_interrupted_checkpoint(campaign_path, tmp_path):
+    d = tmp_path / "repo"
+    assert run(campaign_path, "init", d).returncode == 0
+    (d / "campaign.md").write_text("saved")
+    assert run(campaign_path, "checkpoint", d).returncode == 0
+    # Simulate a completed commit whose index refresh was interrupted.
+    git(d, "reset", "-q", "HEAD^", "--", "campaign.md")
+    (d / "AGENTS.md").write_text("staged")
+    git(d, "add", "AGENTS.md")
+    assert "nothing to checkpoint" in run(campaign_path, "checkpoint", d).stdout
+    assert git(d, "diff", "--cached", "--name-only") == "AGENTS.md\n"
+
+
+def test_checkpoint_leaves_staged_directory_deletion_alone(campaign_path, tmp_path):
+    d = tmp_path / "repo"
+    assert run(campaign_path, "init", d).returncode == 0
+    (d / "clocks.md").mkdir()
+    (d / "clocks.md/notes").touch()
+    git(d, "add", "clocks.md")
+    git(d, "commit", "-qm", "unrelated directory")
+    git(d, "rm", "-qr", "clocks.md")
+    head = git(d, "rev-parse", "HEAD")
+    assert run(campaign_path, "checkpoint", d).returncode
+    assert git(d, "rev-parse", "HEAD") == head
+    assert git(d, "diff", "--cached", "--name-only") == "clocks.md/notes\n"

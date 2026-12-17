@@ -826,5 +826,19 @@ def test_adopt_repository(campaign_path, tmp_path):
         branch = repo("symbolic-ref", "--short", "HEAD")
         repo("config", f"branch.{branch}.remote", "archive")
         repo("config", f"branch.{branch}.merge", "refs/heads/saves")
+        repo("config", "push.default", "simple")
+        assert run(campaign_path, *mode, "backup", str(d), env=e).returncode
+        assert not repo("ls-remote", "archive", "refs/heads/saves")
+        repo("config", "push.default", "upstream")
         command("backup")
         assert repo("rev-parse", "HEAD") in repo("ls-remote", "archive", "refs/heads/saves")
+
+
+def test_bind_checks_future_raw_log(campaign_path, tmp_path):
+    env = gm_env(tmp_path, GM_SESSION_ID=SID)
+    d = new_campaign(campaign_path, tmp_path, env)
+    with open(os.path.join(d, ".gitignore"), "w") as rules:
+        rules.write("log/\n")
+    result = run(campaign_path, "bind", d, env=env)
+    assert result.returncode and "ignore" in result.stderr
+    assert not (tmp_path / "data/sessions" / (SID + ".json")).exists()

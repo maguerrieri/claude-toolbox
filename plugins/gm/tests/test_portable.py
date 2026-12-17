@@ -271,8 +271,12 @@ def test_rewind_refuses_old_link_before_restore(tmp_path):
     d = tmp_path / "camp"
     d.mkdir()
     link = d / "npcs.md"
-    link.symlink_to(tmp_path / "other")
     run(ROOT, tmp_path, "campaign", "init", d)
+    link.symlink_to(tmp_path / "other")
+    run(ROOT, tmp_path, "campaign", "checkpoint", d, ok=False)
+    # Simulate a historical checkpoint created outside the current guard.
+    git(d, "add", "npcs.md")
+    git(d, "commit", "-qm", "legacy link")
     before = git(d, "rev-parse", "HEAD").strip()
     link.unlink()
     link.write_text("Public")
