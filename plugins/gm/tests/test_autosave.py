@@ -799,6 +799,10 @@ def test_adopt_repository(campaign_path, tmp_path):
         assert repo("log", "-1", "--format=%an") == "Keeper"
         assert settings == repo("config", "--local", "--list")
         command("check")
+        if mode:
+            rejected = run(campaign_path, *mode, "rewind", str(d), "--to", base, env=e)
+            assert rejected.returncode and "choose a checkpoint" in rejected.stderr
+            assert repo("rev-parse", "HEAD") == initial
         command("save-turn", "20261215-120000", stdin="The door opens")
         assert initial != repo("rev-parse", "HEAD")
         if not mode:

@@ -227,6 +227,8 @@ def cmd_rewind(a):
     target = git(a.dir, "rev-parse", "--verify", "--quiet", "--end-of-options",
                  f"{a.to}^{{commit}}", check=False).stdout.strip()
     if not target or not git(a.dir, "ls-tree", target, "--", MARKER).stdout.startswith("100"):
+        if a.open_only:
+            sys.exit("gm: choose a checkpoint from this campaign in open play")
         print(f"no such checkpoint: {a.to}")
         return
     _identity(git(a.dir, "show", target + ":" + MARKER).stdout)
@@ -268,6 +270,10 @@ def cmd_rewind(a):
     except CheckpointError as error:
         sys.exit(f"gm: files rewound but not committed. {error} "
                  f"After fixing the problem, checkpoint or rewind to {previous} to undo.")
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        # The commit may have landed before the final index refresh failed.
+        sys.exit("gm: files rewound but checkpoint status is uncertain. Check the campaign log, "
+                 f"then retry checkpoint or rewind to {previous} to undo.")
     if not committed:
         print(f"already at {a.to}; nothing to rewind")
         return
