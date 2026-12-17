@@ -846,3 +846,21 @@ def test_bind_checks_future_raw_log(campaign_path, tmp_path):
     result = run(campaign_path, "bind", d, env=env)
     assert result.returncode and "ignore" in result.stderr
     assert not (tmp_path / "data/sessions" / (SID + ".json")).exists()
+
+
+def test_stop_warns_when_new_save_is_ignored(campaign_path, tmp_path):
+    env = gm_env(tmp_path, GM_SESSION_ID=SID)
+    d = new_campaign(campaign_path, tmp_path, env)
+    run(campaign_path, "bind", d, env=env)
+    with open(os.path.join(d, ".gitignore"), "w") as rules:
+        rules.write("threads.md\n")
+    with open(os.path.join(d, "threads.md"), "w") as save:
+        save.write("private contents")
+    before = git(d, "rev-parse", "HEAD")
+    result = hook(campaign_path, env, copy_fixture(tmp_path))
+    assert result.returncode == 0 and raw_files(d)
+    warning = json.loads(result.stdout)
+    assert list(warning) == ["systemMessage"]
+    assert "checkpoint" in warning["systemMessage"] and "private contents" not in result.stdout
+    assert "threads.md" in (tmp_path / "data/autosave.log").read_text()
+    assert git(d, "rev-parse", "HEAD") == before

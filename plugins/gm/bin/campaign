@@ -140,21 +140,34 @@ def _require_managed(d):
         sys.exit(0)  # deferred is a normal state, not an error
 
 
+class CheckpointError(ValueError):
+    """A checkpoint failure safe to describe without Git hook output."""
+
+
+def _identity(marker):
+    if marker.strip() == "gm campaign":
+        return []  # Older saves configured their dedicated repository directly.
+    try:
+        info = json.loads(marker)
+        name, email = info["author"], info["email"]
+        if not all(isinstance(v, str) and v.strip() and "\0" not in v for v in (name, email)):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise CheckpointError("unreadable campaign marker (.gm-campaign)") from None
+    return ["-c", "user.name=" + name, "-c", "user.email=" + email]
+
+
 def _commit_all(d, label):
     """Checkpoint all campaign paths, keeping the rest of the index intact."""
     screen = os.path.join(d, gm_screen.SCREEN_DIR)
     if os.path.isdir(screen):
         with gm_screen.locked(screen):
             pass
-    with open(os.path.join(d, MARKER)) as f:
-        marker = f.read().strip()
-    # Older saves configured their dedicated repository directly.
-    identity = []
-    if marker != "gm campaign":
-        info = json.loads(marker)
-        identity = ["-c", "user.name=" + info["author"], "-c", "user.email=" + info["email"]]
-    if git(d, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *SAVES).stdout:
-        raise ValueError("Git ignores campaign files. Review ignore rules before checkpointing.")
+    with open(os.path.join(d, MARKER), encoding="utf-8", errors="replace") as f:
+        identity = _identity(f.read())
+    ignored = git(d, "ls-files", "--others", "--ignored", "--exclude-standard", "--", *SAVES)
+    if ignored.stdout:
+        raise CheckpointError("Git ignores campaign files. Review ignore rules for:\n" + ignored.stdout)
     # An uninitialized submodule can have no working directory at all.
     staged = git(d, "ls-files", "--stage", "-z", "--", *SAVES).stdout
     if any(entry.startswith("160000 ") for entry in staged.split("\0")):
@@ -184,8 +197,12 @@ def _commit_all(d, label):
         if any(not _owned(name) for name in changes):
             raise ValueError("campaign file overlaps a staged directory deletion")
         if changes:
-            git(d, *identity, "--literal-pathspecs", "commit", "--no-gpg-sign", "--only",
-                "-q", "-m", label, "--", *changes, index=index)
+            try:
+                git(d, *identity, "--literal-pathspecs", "commit", "--no-gpg-sign", "--only",
+                    "-q", "-m", label, "--", *changes, index=index)
+            except subprocess.CalledProcessError:
+                # Repository hooks can print private save contents.
+                raise CheckpointError("Git rejected the checkpoint. Check repository hooks and merge state.") from None
     # Also repair a previous interruption between commit and index refresh.
     git(d, "reset", "-q", "HEAD", "--", *SAVES)
     return bool(changes)
@@ -212,6 +229,7 @@ def cmd_rewind(a):
     if not target or not git(a.dir, "ls-tree", target, "--", MARKER).stdout.startswith("100"):
         print(f"no such checkpoint: {a.to}")
         return
+    _identity(git(a.dir, "show", target + ":" + MARKER).stdout)
     # An exact Git pathspec can also match a whole directory in an older tree.
     candidates = git(a.dir, "ls-files", "-z", "--with-tree=" + target,
                      "--", *SAVES).stdout.split("\0")[:-1]
@@ -231,6 +249,7 @@ def cmd_rewind(a):
         if ignored.returncode != 1:
             sys.exit("gm: check ignore rules before restoring missing saves")
     _commit_all(a.dir, "checkpoint before rewind")
+    previous = git(a.dir, "rev-parse", "HEAD").stdout.strip()
     # Restore the union so files added since the target disappear too.
     owned = git(a.dir, "ls-files", "-z", "--with-tree=" + target,
                 "--", *SAVES).stdout.split("\0")[:-1]
@@ -244,7 +263,12 @@ def cmd_rewind(a):
         gm_screen.sweep(a.dir)
     except (OSError, ValueError) as e:
         unsealed = e
-    if not _commit_all(a.dir, f"rewind to {a.to}"):
+    try:
+        committed = _commit_all(a.dir, f"rewind to {a.to}")
+    except CheckpointError as error:
+        sys.exit(f"gm: files rewound but not committed. {error} "
+                 f"After fixing the problem, checkpoint or rewind to {previous} to undo.")
+    if not committed:
         print(f"already at {a.to}; nothing to rewind")
         return
     print(f"rewound to {a.to}")
@@ -837,10 +861,15 @@ def _sweep_screen(d, where):
 
 
 def cmd_hook_autosave(a):
-    # Stop (every turn) and SessionEnd. Never fails or blocks the turn: always exit 0
-    # and print nothing, since a Stop hook's stdout can be read as a decision.
+    # Warn the player without sending a Stop decision or exposing file names.
+    payload = _hook_payload()
     try:
-        _autosave(_hook_payload())
+        _autosave(payload)
+    except CheckpointError:
+        _log_hook_error("hook-autosave")
+        if payload.get("hook_event_name") == "Stop":
+            print(json.dumps({"systemMessage": "gm: checkpoint failed. Check autosave.log "
+                              "for ignored files or Git errors, then run /gm:checkpoint."}))
     except Exception:
         _log_hook_error("hook-autosave")
 
@@ -1121,9 +1150,6 @@ def main(argv=None):
          "hook-session-start": cmd_hook_session_start,
          "hook-autosave": cmd_hook_autosave}[a.cmd](a)
     except subprocess.CalledProcessError as e:
-        # A hook can print private save contents. Keep raw output out of play.
-        if "commit" in e.cmd:
-            sys.exit("campaign: Git rejected the checkpoint. Check repository hooks and merge state.")
         sys.exit(f"campaign: git command failed: {' '.join(e.cmd)}")
     except FileNotFoundError as e:
         sys.exit(f"campaign: {e}")

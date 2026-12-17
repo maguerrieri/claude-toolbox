@@ -374,3 +374,37 @@ def test_checkpoint_preserves_staged_submodule_deletion(campaign_path, tmp_path)
     assert run(campaign_path, "checkpoint", d).returncode
     assert git(d, "rev-parse", "HEAD") == before
     assert git(d, "diff", "--cached", "--name-status") == "D\tthreads.md\n"
+
+
+@pytest.mark.parametrize("marker", ["", "{}", "[]", '{"author":false,"email":"x"}'])
+def test_malformed_marker_rejected_before_restore(campaign_path, tmp_path, marker):
+    d = tmp_path / "camp"
+    run(campaign_path, "init", d)
+    good = git(d, "rev-parse", "HEAD").strip()
+    (d / ".gm-campaign").write_text(marker)
+    result = run(campaign_path, "checkpoint", d)
+    assert "unreadable campaign marker" in result.stderr and "Traceback" not in result.stderr
+    git(d, "commit", "-qam", "broken marker")
+    bad = git(d, "rev-parse", "HEAD").strip()
+    git(d, "checkout", good, "--", ".gm-campaign")
+    git(d, "commit", "-qm", "repair")
+    (d / "campaign.md").write_text("unsaved")
+    head = git(d, "rev-parse", "HEAD")
+    assert "unreadable campaign marker" in run(campaign_path, "rewind", d, "--to", bad).stderr
+    assert git(d, "rev-parse", "HEAD") == head
+
+
+def test_rejected_rewind_explains_recovery(campaign_path, tmp_path):
+    d = tmp_path / "camp"
+    run(campaign_path, "init", d)
+    target = git(d, "rev-parse", "HEAD").strip()
+    (d / "campaign.md").write_text("new")
+    run(campaign_path, "checkpoint", d)
+    before = git(d, "rev-parse", "HEAD").strip()
+    hook = d / ".git/hooks/pre-commit"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    git(d, "config", "core.hooksPath", str(hook.parent))
+    result = run(campaign_path, "rewind", d, "--to", target)
+    assert result.returncode and "rewound" in result.stderr and before in result.stderr
+    assert git(d, "rev-parse", "HEAD").strip() == before
