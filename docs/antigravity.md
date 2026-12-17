@@ -144,3 +144,33 @@ lessons from the runs bear on every foreign child:
   quiet (shown by #434's tests, not yet in a live run). A spawner watching a
   run still reads the child's launch record itself rather than relying on the
   wake alone.
+
+## Antigravity under T3
+
+T3 runs Antigravity as `antigravity acp --gemini-dir
+~/.t3/userdata/providers/antigravity/<hash> --app-data-dir antigravity-acp`,
+so a T3 thread loads plugins from `<that folder>/config/plugins/`, not from
+`~/.gemini/config/plugins/` where `agy plugin install` puts them, and reads
+its approval rules from `<that folder>/antigravity-acp/settings.json`
+(checked on agy 1.5.31, #560). [Antigravity threads under T3](portable-skills.md#antigravity-threads-under-t3)
+has the tests and the owner's steps. A thread with no loaded copy can
+still read an installed one by path, which is how a Codex planner's own
+cache path ended up in an Antigravity thread's brief and then vanished
+under it.
+
+To test what a T3 Antigravity thread would do without a T3 thread, drive
+`agy acp` with the same two flags over stdio: `initialize`, `session/new`,
+`session/set_mode` with `auto`, then `session/prompt`, answering each
+`session/request_permission`. Two things make a test misleading:
+
+- **In ACP mode `default` even `git status` asked, and in `auto` a sandboxed
+  one never does.** Only a command run with `BypassSandbox` set reaches the
+  reviewer, so a prompt has to tell the model to run it that way, as a real
+  run's `gh` calls are.
+- **The reviewer isn't deterministic.** The same command asked 2 times in
+  5. Repeat each case before drawing a conclusion.
+
+T3 records each approval request in `~/.t3/userdata/statev2.sqlite`, table
+`orchestration_v2_projection_runtime_requests`, with no command text. Match
+a row's time to the conversation's transcript under the instance's
+`antigravity-acp/brain/` to see which command it was.
