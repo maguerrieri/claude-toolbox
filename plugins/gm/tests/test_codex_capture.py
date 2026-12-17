@@ -79,3 +79,36 @@ def test_interrupted_deferred_and_manual_recovery(tmp_path):
     logs = sorted((game / "log/raw").glob("*.md"))
     assert len(logs) == 2 and "manual" in logs[0].read_text()
     assert "Welcome" in logs[1].read_text() and not (game / ".git").exists()
+
+
+def test_invalid_submit_disarms_previous_turn(tmp_path):
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / "campaign.md").touch()
+    state = tmp_path / "private"
+    state.mkdir(mode=0o700)
+
+    def send(turn, key, event="UserPromptSubmit", private=state, ok=True):
+        data = dict(session_id="sid", turn_id=turn, cwd=str(game), hook_event_name=event,
+                    prompt=f"GM play {key}\nHail!", stop_hook_active=False,
+                    last_assistant_message=f"GM turn {key}\nEcho")
+        return run(ROOT, tmp_path, "campaign", "--open-only", "codex-hook", game,
+                   "sid", private, stdin=json.dumps(data), ok=ok)
+
+    assert "public capture pending " + TURN in send("one", TURN)
+    assert "pending" not in send("two", "20261232-120001")
+    send("one", TURN, "Stop")
+    assert not (game / "log").exists()
+
+    run(ROOT, tmp_path, "campaign", "--open-only", "save-turn", game, TURN, stdin="manual")
+    fresh = tmp_path / "fresh"
+    fresh.mkdir(mode=0o700)
+    assert "pending" not in send("three", TURN, private=fresh)
+    assert "player" not in json.loads((fresh / "turn.json").read_text())
+
+    other = tmp_path / "other"
+    other.mkdir(mode=0o700)
+    (other / "unrelated").touch()
+    for folder in (tmp_path, other):
+        send("four", "20261215-120002", private=folder, ok=False)
+        assert not (folder / "turn.json").exists()

@@ -10,7 +10,7 @@ is public. Anyone with access to the campaign can read these words.
 
 Start with a disposable campaign. Run Codex from the physical save root,
 confirm its session ID with the host, and make an empty private directory
-outside the campaign (`mktemp -d`). Use a separate directory per binding.
+separate from the campaign and its ancestors (`mktemp -d`). Use a separate directory per binding.
 Review the command below, replacing SAVE, SESSION, PRIVATE and ROOT with
 the exact physical paths and session ID. Quote paths for the shell and
 escape them for JSON. Merge these entries into the hooks of a dedicated
@@ -53,7 +53,9 @@ with queued messages, concurrent sessions or redirected Git paths.
 ## Failure and handoff
 
 If either signal is absent, the host changes or play is interrupted,
-check the key before any more play. A new submit replaces the pending
+check the key before any more play. An invalid date or an existing log
+does not arm capture. For new play, resubmit with a fresh key before
+changing state. A new submit replaces the pending
 turn. Disable both hooks before switching writers, rewinding or retiring
 the private directory, which can contain one public prompt. If the file
 exists, keep it and checkpoint any unsaved changes separately. Otherwise

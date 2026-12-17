@@ -943,6 +943,16 @@ def open_lock(directory):
         os.close(fd)
 
 
+def open_turn_path(directory, key):
+    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", key):
+        raise ValueError("gm: supply a turn key YYYYMMDD-HHMMSS")
+    try:
+        datetime.datetime.strptime(key, "%Y%m%d-%H%M%S")
+    except ValueError:
+        raise ValueError("gm: supply a valid UTC date and time") from None
+    return os.path.join(directory, RAW_DIR, f"{key[:4]}-{key[4:6]}-{key[6:8]}-open-{key[9:]}.md")
+
+
 def cmd_codex_hook(a):
     """Opt-in, single-session open play. Never read the host transcript."""
     event = _hook_payload()
@@ -956,7 +966,7 @@ def cmd_codex_hook(a):
             or event.get("agent_id") or event.get("agent_type")):
         return
     if (_campaign_path(a.state) != a.state or not os.path.isdir(a.state)
-            or os.path.commonpath([a.dir, a.state]) == a.dir
+            or os.path.commonpath([a.dir, a.state]) in (a.dir, a.state)
             or os.stat(a.state).st_uid != os.getuid() or os.stat(a.state).st_mode & 0o077):
         sys.exit("gm: need a private capture directory outside the save")
     if any(name in os.environ for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
@@ -972,13 +982,16 @@ def cmd_codex_hook(a):
         stat = os.stat(a.dir)
         identity = [a.session, a.dir, stat.st_dev, stat.st_ino]
         pending = os.path.join(a.state, "turn.json")
-        try:
+        record = {}
+        if os.path.lexists(pending):
+            if os.path.islink(pending) or not os.path.isfile(pending):
+                sys.exit("gm: invalid capture record")
             with open(pending, encoding="utf-8") as f:
                 record = json.load(f)
-        except FileNotFoundError:
-            record = {}
-        if record and record.get("binding") != identity:
-            sys.exit("gm: use a fresh capture directory for each binding")
+            if not isinstance(record, dict) or record.get("binding") != identity:
+                sys.exit("gm: use a fresh capture directory for each binding")
+        elif os.listdir(a.state):
+            sys.exit("gm: start with an empty capture directory")
         if kind == "UserPromptSubmit":
             if turn == record.get("turn"):
                 return
@@ -987,8 +1000,13 @@ def cmd_codex_hook(a):
             match = re.fullmatch(r"GM play ([0-9]{8}-[0-9]{6})\n(.+)",
                                  prompt if isinstance(prompt, str) else "", re.S)
             if match and match[1] > data["key"] and match[2].strip() and "<!-- gm:wrapped" not in prompt:
-                datetime.datetime.strptime(match[1], "%Y%m%d-%H%M%S")
-                data.update(key=match[1], player=match[2].strip())
+                try:
+                    dest = open_turn_path(a.dir, match[1])
+                except ValueError:
+                    pass  # Still retire the previous prompt on an invalid date.
+                else:
+                    if not os.path.lexists(dest):
+                        data.update(key=match[1], player=match[2].strip())
             gm_screen.write_atomic(pending, json.dumps(data))
             if "player" in data:
                 print("gm: public capture pending " + data["key"])
@@ -1016,18 +1034,11 @@ def publish_turn(a, recap, player=None):
     """Publish a single complete raw entry. Retry the checkpoint after interruption."""
     if not os.path.isfile(os.path.join(a.dir, "campaign.md")):
         sys.exit("gm: missing campaign.md")
-    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", a.turn):
-        sys.exit("gm: supply a turn key YYYYMMDD-HHMMSS")
-    try:
-        datetime.datetime.strptime(a.turn, "%Y%m%d-%H%M%S")
-    except ValueError:
-        sys.exit("gm: supply a valid UTC date and time")
+    dest = open_turn_path(a.dir, a.turn)
     if not recap or "<!-- gm:wrapped" in recap:
         sys.exit("gm: supply a public play recap without wrap markers")
     text = _render([("Player", player), ("GM", recap)] if player else [("GM", recap)])
-    directory = os.path.join(a.dir, RAW_DIR)
-    os.makedirs(directory, exist_ok=True)
-    dest = os.path.join(directory, f"{a.turn[:4]}-{a.turn[4:6]}-{a.turn[6:8]}-open-{a.turn[9:]}.md")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
     # Open play has one writer. Publish complete entries by rename, including
     # on volumes without hard links, with the same umask as native logs.
     retry = os.path.exists(dest)
