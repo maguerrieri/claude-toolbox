@@ -837,6 +837,10 @@ def test_adopt_repository(campaign_path, tmp_path):
 def test_bind_checks_future_raw_log(campaign_path, tmp_path):
     env = gm_env(tmp_path, GM_SESSION_ID=SID)
     d = new_campaign(campaign_path, tmp_path, env)
+    assert run(campaign_path, "bind", d, env=env).returncode == 0
+    play_fixture(campaign_path, env, tmp_path)
+    assert git(d, "ls-files", "log/raw")
+    assert run(campaign_path, "unbind", env=env).returncode == 0
     with open(os.path.join(d, ".gitignore"), "w") as rules:
         rules.write("log/\n")
     result = run(campaign_path, "bind", d, env=env)

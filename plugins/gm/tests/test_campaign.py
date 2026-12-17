@@ -361,3 +361,16 @@ def test_legacy_campaign_identity_and_scoped_rewind(campaign_path, tmp_path):
     assert (d / "notes.md").read_text() == "new notes"
     assert git(d, "show", ":notes.md") == "new notes"
     assert git(d, "show", "HEAD:notes.md") == "old notes"
+
+
+def test_checkpoint_preserves_staged_submodule_deletion(campaign_path, tmp_path):
+    d = tmp_path / "repo"
+    assert run(campaign_path, "init", d).returncode == 0
+    head = git(d, "rev-parse", "HEAD").strip()
+    git(d, "update-index", "--add", "--cacheinfo", "160000", head, "threads.md")
+    git(d, "commit", "-qm", "submodule")
+    before = git(d, "rev-parse", "HEAD")
+    git(d, "rm", "--cached", "threads.md")
+    assert run(campaign_path, "checkpoint", d).returncode
+    assert git(d, "rev-parse", "HEAD") == before
+    assert git(d, "diff", "--cached", "--name-status") == "D\tthreads.md\n"

@@ -174,10 +174,13 @@ def _commit_all(d, label):
         if os.path.exists(source):
             shutil.copyfile(source, index)
         git(d, "--literal-pathspecs", "add", "-A", "--", *files, index=index)
-        changes = git(d, "diff", "--cached", "--no-renames", "--name-only", "-z",
-                      "--", *SAVES, index=index).stdout.split("\0")[:-1]
-        # Staged deletions can appear only in the diff, including subtrees
-        # removed by the player at a schema filename.
+        # With renames disabled each raw record is a mode/header and one path.
+        # Inspect the old mode too, as staged deletions are absent from ls-files.
+        diff = git(d, "diff", "--cached", "--no-renames", "--raw", "-z",
+                   "--", *SAVES, index=index).stdout.split("\0")[:-1]
+        changes = diff[1::2]
+        if any(header.startswith(":160000 ") for header in diff[::2]):
+            raise ValueError("campaign file overlaps a staged submodule change")
         if any(not _owned(name) for name in changes):
             raise ValueError("campaign file overlaps a staged directory deletion")
         if changes:
@@ -513,8 +516,8 @@ def cmd_bind(a):
         sys.exit(f"campaign: {d} has no campaign.md — not a gm campaign")
     managed = is_managed(d)
     if managed:
-        raw = _raw_path(d, sid, datetime.datetime.now())
-        if git(d, "check-ignore", "-q", "--", raw, check=False).returncode == 0:
+        raw = _raw_path(sid, datetime.datetime.now())
+        if git(d, "check-ignore", "--no-index", "-q", "--", raw, check=False).returncode != 1:
             sys.exit("gm: Git ignores the raw log. Adjust ignore rules before binding autosave.")
     binding = _load_binding(sid) or {}
     # Rebinding keeps the transcript offset, so switching campaigns mid-session
@@ -718,12 +721,12 @@ def _render(blocks):
     return "".join(f"### {role}\n\n" + "\n\n".join(texts) + "\n\n" for role, texts in merged)
 
 
-def _raw_path(d, sid, now):
-    return os.path.join(d, RAW_DIR, f"{now:%Y-%m-%d}-{sid[:8]}.md")
+def _raw_path(sid, now):
+    return os.path.join(RAW_DIR, f"{now:%Y-%m-%d}-{sid[:8]}.md")
 
 
 def _append_raw(d, sid, text, now):
-    p = _raw_path(d, sid, now)
+    p = os.path.join(d, _raw_path(sid, now))
     os.makedirs(os.path.dirname(p), exist_ok=True)
     fresh = not os.path.exists(p)
     with open(p, "a", encoding="utf-8") as f:
@@ -1062,9 +1065,10 @@ def cmd_save_turn(a):
     else:
         gm_screen.write_atomic(dest, text)
     if is_managed(a.dir):
-        if git(a.dir, "check-ignore", "-q", "--", dest, check=False).returncode == 0:
+        relative = os.path.relpath(dest, a.dir)
+        if git(a.dir, "check-ignore", "-q", "--", relative, check=False).returncode != 1:
             sys.exit("gm: turn logged but Git ignores the raw file, checkpoint unavailable")
-        if retry and git(a.dir, "ls-tree", "--name-only", "HEAD", "--", dest).stdout:
+        if retry and git(a.dir, "ls-tree", "--name-only", "HEAD", "--", relative).stdout:
             print("gm: turn already saved, checkpoint any later changes separately")
             return
         label = " ".join(recap.splitlines()[0].split())[:60]
