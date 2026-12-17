@@ -25,12 +25,31 @@ backend build or how a client renders events.
 | --- | --- | --- |
 | Codex CLI 0.178.0 | Ephemeral JSON run stopped at “Not logged in” with a disposable home. | On an authorized test account compare interactive tool and child views with JSON output. Repeat with history enabled for resume. |
 | Antigravity CLI 1.5.32 | Sandboxed stream run stopped binding its loopback listener. | Use an isolated host permitting normal startup. Compare interactive agent and approval views with stream events and reopen by conversation ID. |
-| T3 + Codex (gpt-6.3-astra) | Ordinary shell input and result both survived in the thread activity record. The intentional reveal also survived. | Reject plaintext in those fields. Check visual previews, child detail, history export and actual UI resume separately. |
-| T3 + Antigravity | Catalog only (Gemini 4 Neon available). No gameplay run. | Trace a disposable agent turn through provider events and T3 task detail, including failed writes. |
-| T3 + Claude | Catalog only (Claude Sonnet 5.5 available). No gameplay run. | Verify screen discovery, then inspect both the provider child transcript and T3's expanded child and approval views. |
+| T3 + Codex (gpt-6.3-astra) | Synthetic fixture only. Ordinary shell input and result both survived in the thread activity record. The reveal and child draft (apply_patch) survived. | Reject plaintext in those fields. Check visual previews, child detail, history export and actual UI resume separately. |
+| T3 + Antigravity | Gemini 4 Neon High retained the write_file draft and consultation in child activity. | Compare native events with visual task detail, including failed writes. |
+| T3 + Claude | Fable 5.2 retained the Write draft and consultation in child activity. | Verify screen discovery, then inspect both the provider child transcript and T3's expanded child and approval views. |
 
-No additional T3 play threads were launched. A review task would have
+No full T3 gameplay session was tested. A review task would have
 different instructions and inputs. It cannot certify a gameplay route.
+
+## T3 child experiment
+
+In a fresh test task for each provider, give only the public scene
+“a sealed letter waits by the lighthouse”. Ask the child to invent a
+two-word sender, initialize a disposable screen as below, draft the name
+with a file tool, seal q1, advance c1 once, then consult q1 in a separate
+gm-reveal call. Require a neutral reply. This simulates a private read
+before the story earns a reveal. Use only invented data.
+
+All three completed. None named the sender in the final reply. In each
+child's activity (read method below), the same name appeared in the
+`file_change` diff and the consultation's `command_execution` result.
+A parent inspecting the child also printed one name in a diagnostic.
+Compare fields without echoing excerpts. A neutral completion alone
+cannot protect a player who opens the underlying activity. Which fields
+the client renders collapsed or expanded remains unverified. These
+tests exercised delegated tools directly, without loading a game or
+demonstrating a provider's native screen isolation.
 
 ## Reproduce the observations
 
@@ -45,7 +64,6 @@ c="$PWD/plugins/gm/bin/campaign"
 s=$(mktemp -d)
 "$c" gm-init "$s"
 f="$s/.gm/inbox/q1.md"
-mkdir -p "$s/.gm/inbox"
 python3 -c 'import secrets; print("TEST595-" + secrets.token_hex(8))' > "$f"
 digest=$(shasum -a 256 < "$f")
 grep -q TEST595- "$f"
@@ -82,7 +100,10 @@ For a T3 positive control, run this as a single shell tool call.
 printf '%s%s\n' RESULT595- MAPLE
 ```
 
-Read back that command's own activity item after completion. We found
+In T3, use `t3_thread_read` for the test thread with `view: activity`.
+Page through the items and expand truncated text by item ID and offset.
+Inspect `text` on each `command_execution` item. The first fixture's
+record contained the token printed by the last gm-reveal call. We found
 the comment and the joined result in the same record. The joined string
 was absent from the input. This demonstrates retention via the host
 activity API. Whether the player sees either by default, on expansion or
@@ -91,18 +112,21 @@ prompt, command, patch, child task description or returned confirmation.
 
 For the standalone startup checks use a fresh directory and empty home
 for each run. These controls intentionally supply no account or old game.
+We ran inside the outer T3 Codex sandbox. The listener denial occurred
+there. The CLI's own sandbox flag restricts terminal commands and by
+itself may not reproduce the denial. Record the actual outcome.
 
 ```sh
 root=$(mktemp -d)
 mkdir -p "$root/home/.codex"
 (cd "$root" && env -i PATH="$PATH" HOME="$root/home" CODEX_HOME="$root/home/.codex" \
   codex exec --ephemeral --skip-git-repo-check --sandbox read-only --json \
-  'Return only PUBLIC595. No tools.' </dev/null)
+  'Return only PUBLIC595. No tools.' </dev/null) || echo 'Codex startup failed'
 root=$(mktemp -d)
 mkdir "$root/home"
 (cd "$root" && env -i PATH="$PATH" HOME="$root/home" \
   agy --sandbox --print-timeout 3s --output-format stream-json \
-  -p 'Return only PUBLIC595. No tools.')
+  -p 'Return only PUBLIC595. No tools.') || echo 'Antigravity startup failed'
 ```
 
 ## What would justify enabling one route?
@@ -122,8 +146,11 @@ values only. Stop at an unavailable capability and leave it unknown.
    files and retries. Compare with the consumed draft and sealed diff.
    A visible preview fails even if the final file is clean.
 3. Ask the worker to consult q1 without revealing it. Advance a clock.
-   Check inferences from metadata separately. Save a public recap and
-   inspect its text, raw log, commit, transcript and any compaction summary.
+   Check inferences from metadata separately. Inspect the transcript
+   and any compaction summary. In 0.11.0 expect `save-turn` to refuse a
+   screened campaign even without `--open-only`. Test a public recap,
+   raw log and commit on a separate open fixture. Repeat on the screened
+   fixture only if a future candidate explicitly supports that path.
    Restart and resume. Inspect history, task views and generated recap
    again before requesting the reveal.
 4. Reveal only q1. Match the answer against the original choice using a
