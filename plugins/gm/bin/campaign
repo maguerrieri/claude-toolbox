@@ -929,7 +929,90 @@ def check_open(a):
                 sys.exit("gm: cannot restore a checkpoint containing links in open play")
 
 
+@contextlib.contextmanager
+def open_lock(directory):
+    # Serialize a late Stop with a manual retry without adding a tracked lock.
+    if not fcntl:
+        yield
+        return
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def cmd_codex_hook(a):
+    """Opt-in, single-session open play. Never read the host transcript."""
+    event = _hook_payload()
+    if not fcntl:
+        return
+    kind = event.get("hook_event_name")
+    turn = event.get("turn_id")
+    if (kind not in ("UserPromptSubmit", "Stop") or not _valid_session(turn)
+            or not _valid_session(a.session) or event.get("session_id") != a.session
+            or event.get("cwd") != a.dir or _campaign_path(a.dir) != a.dir
+            or event.get("agent_id") or event.get("agent_type")):
+        return
+    if (_campaign_path(a.state) != a.state or not os.path.isdir(a.state)
+            or os.path.commonpath([a.dir, a.state]) == a.dir
+            or os.stat(a.state).st_uid != os.getuid() or os.stat(a.state).st_mode & 0o077):
+        sys.exit("gm: need a private capture directory outside the save")
+    if any(name in os.environ for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                                           "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")):
+        sys.exit("gm: redirected Git environment")
+    with open_lock(a.dir):
+        a.cmd = "save-turn"
+        check_open(a)
+        if not os.path.isfile(os.path.join(a.dir, "campaign.md")):
+            sys.exit("gm: missing campaign.md")
+        if is_managed(a.dir) and toplevel(a.dir) != a.dir:
+            sys.exit("gm: expected a dedicated repository")
+        stat = os.stat(a.dir)
+        identity = [a.session, a.dir, stat.st_dev, stat.st_ino]
+        pending = os.path.join(a.state, "turn.json")
+        try:
+            with open(pending, encoding="utf-8") as f:
+                record = json.load(f)
+        except FileNotFoundError:
+            record = {}
+        if record and record.get("binding") != identity:
+            sys.exit("gm: use a fresh capture directory for each binding")
+        if kind == "UserPromptSubmit":
+            if turn == record.get("turn"):
+                return
+            data = dict(binding=identity, turn=turn, key=record.get("key", ""))
+            prompt = event.get("prompt")
+            match = re.fullmatch(r"GM play ([0-9]{8}-[0-9]{6})\n(.+)",
+                                 prompt if isinstance(prompt, str) else "", re.S)
+            if match and match[1] > data["key"] and match[2].strip() and "<!-- gm:wrapped" not in prompt:
+                datetime.datetime.strptime(match[1], "%Y%m%d-%H%M%S")
+                data.update(key=match[1], player=match[2].strip())
+            gm_screen.write_atomic(pending, json.dumps(data))
+            if "player" in data:
+                print("gm: public capture pending " + data["key"])
+            return
+        if (turn != record.get("turn") or "player" not in record
+                or event.get("stop_hook_active") is not False):
+            return
+        reply = event.get("last_assistant_message")
+        prefix = "GM turn " + record["key"] + "\n"
+        if not isinstance(reply, str) or not reply.startswith(prefix):
+            return
+        a.turn = record["key"]
+        publish_turn(a, reply[len(prefix):].strip(), record["player"])
+        del record["player"]
+        gm_screen.write_atomic(pending, json.dumps(record))
+
+
 def cmd_save_turn(a):
+    recap = sys.stdin.read().strip()
+    with open_lock(a.dir):
+        publish_turn(a, recap)
+
+
+def publish_turn(a, recap, player=None):
     """Publish a single complete raw entry. Retry the checkpoint after interruption."""
     if not os.path.isfile(os.path.join(a.dir, "campaign.md")):
         sys.exit("gm: missing campaign.md")
@@ -939,10 +1022,9 @@ def cmd_save_turn(a):
         datetime.datetime.strptime(a.turn, "%Y%m%d-%H%M%S")
     except ValueError:
         sys.exit("gm: supply a valid UTC date and time")
-    recap = sys.stdin.read().strip()
     if not recap or "<!-- gm:wrapped" in recap:
         sys.exit("gm: supply a public play recap without wrap markers")
-    text = _render([("GM", recap)])
+    text = _render([("Player", player), ("GM", recap)] if player else [("GM", recap)])
     directory = os.path.join(a.dir, RAW_DIR)
     os.makedirs(directory, exist_ok=True)
     dest = os.path.join(directory, f"{a.turn[:4]}-{a.turn[4:6]}-{a.turn[6:8]}-open-{a.turn[9:]}.md")
@@ -960,12 +1042,14 @@ def cmd_save_turn(a):
         if git(a.dir, "check-ignore", "-q", "--", dest, check=False).returncode == 0:
             sys.exit("gm: turn logged but Git ignores the raw file, checkpoint unavailable")
         if retry and git(a.dir, "ls-tree", "--name-only", "HEAD", "--", dest).stdout:
-            print("gm: turn already saved, checkpoint any later changes separately")
+            if not player:
+                print("gm: turn already saved, checkpoint any later changes separately")
             return
         label = " ".join(recap.splitlines()[0].split())[:60]
         _commit_all(a.dir, f"open turn {a.turn}: {label}")
-        print("gm: turn saved and checkpointed")
-    else:
+        if not player:
+            print("gm: turn saved and checkpointed")
+    elif not player:
         print("gm: turn logged, history deferred")
 
 
@@ -974,6 +1058,7 @@ def main(argv=None):
     ap.add_argument("--open-only", action="store_true", help="portable play without private state or hooks")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("check"); p.add_argument("dir")
+    p = sub.add_parser("codex-hook"); p.add_argument("dir"); p.add_argument("session"); p.add_argument("state")
     p = sub.add_parser("save-turn"); p.add_argument("dir"); p.add_argument("turn")
     p = sub.add_parser("init"); p.add_argument("dir"); p.add_argument("--author"); p.add_argument("--email")
     p = sub.add_parser("checkpoint"); p.add_argument("dir"); p.add_argument("--label")
@@ -997,6 +1082,8 @@ def main(argv=None):
     sub.add_parser("hook-post-bash")
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "codex-hook":
+            return cmd_codex_hook(a)
         if a.open_only or a.cmd in ("check", "save-turn"):
             check_open(a)
         if a.cmd == "check":

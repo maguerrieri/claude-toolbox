@@ -37,7 +37,11 @@ route. Use a folder it can write outside the plugin. For example, ask
 oracle likely: Is the beacon still active?” All eight operations under
 **Play** below work by name without the slash prefix. Forge is public only.
 
-Open play has no verified transcript hook. Before play the GM announces
+For a disposable standalone Codex smoke test, see the
+[opt-in capture protocol and probe results](skills/gm/references/codex-capture.md).
+No host in the manual rows above has verified automatic delivery by default.
+
+Before play the GM announces
 the limit and during play saves a short public recap with each outcome.
 If interrupted, ask to resume from the same directory. Check the last
 entry and sheet together and say “save turn” for a missing recap. You

@@ -60,6 +60,13 @@ Claude session.
 
 ## Turn boundary
 
+Only in standalone Codex, when the player explicitly opts into the
+[experimental capture protocol](codex-capture.md), follow it for tagged
+play with a matching submit signal. Check the previous key before each
+turn. If the signal is missing use the manual procedure below with that
+same key. Never combine the two saves. All other hosts stay manual.
+
+
 After persisting state deltas and before returning each play outcome, log
 the public choice, visible result and consequence as plain text on stdin.
 Read the clock with `date -u +%Y%m%d-%H%M%S` for each new turn. Keep the
