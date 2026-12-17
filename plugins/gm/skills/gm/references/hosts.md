@@ -6,8 +6,10 @@ or tool called “agent” establishes neither capture nor privacy.
 
 ## Before play
 
-Tell the player **“Open play only. No automatic transcript or private GM
+By default tell the player **“Open play only. No automatic transcript or private GM
 screen. I'll save a short public recap each turn. Say ‘save turn’ to retry.”**
+For the opt-in Codex protocol below, explain instead that only tagged
+public turns can be captured, with manual recovery and no private screen.
 Explain that interruptions can leave the last turn incomplete. Confirm open
 play before using a GM-visibility adapter such as generic. Keep mysteries
 undecided until a visible roll resolves them, or pause for a private host.
@@ -30,8 +32,9 @@ root is ambiguous or incomplete. Read all references relative to this skill.
 In every recipe replace `${CLAUDE_PLUGIN_ROOT}` with R, never an environment
 value. Invoke the absolute quoted paths `"<R>/bin/roll"`, `"<R>/bin/forge"`
 and **`"<R>/bin/campaign" --open-only`** for every campaign call. No PATH
-lookup or hook binding. Use a fresh session without a native gm binding.
-If a hook announces an active campaign, stop and start fresh even if the
+lookup. Never bind the Claude hooks here. Use a fresh session without a
+Claude gm binding. Only the opt-in Codex submit signal below is expected.
+If a Claude hook announces an active campaign, stop and start fresh even if the
 shell cannot see the binding. Never clear another session’s binding.
 
 Use the operation requested in ordinary text or after the skill name.

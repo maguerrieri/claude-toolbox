@@ -112,3 +112,44 @@ def test_invalid_submit_disarms_previous_turn(tmp_path):
     for folder in (tmp_path, other):
         send("four", "20261215-120002", private=folder, ok=False)
         assert not (folder / "turn.json").exists()
+
+
+def test_unsupported_directory_lock_preserves_manual_save(tmp_path, monkeypatch):
+    import errno
+    import io
+    import runpy
+    import sys
+
+    import pytest
+
+    fcntl = pytest.importorskip("fcntl")
+    main = runpy.run_path(str(ROOT / "bin/campaign"))["main"]
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / "campaign.md").touch()
+    state = tmp_path / "capture"
+    state.mkdir(mode=0o700)
+
+    def unsupported(fd, mode):
+        raise OSError(errno.ENOTSUP, "unsupported directory lock")
+
+    monkeypatch.setattr(fcntl, "flock", unsupported)
+    event = dict(session_id="sid", turn_id="one", cwd=str(game),
+                 hook_event_name="UserPromptSubmit", prompt=f"GM play {TURN}\nHello")
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(event)))
+    with pytest.raises(SystemExit, match="lock"):
+        main(["--open-only", "codex-hook", str(game), "sid", str(state)])
+    assert not list(state.iterdir())
+    monkeypatch.setattr(sys, "stdin", io.StringIO("manual"))
+    main(["--open-only", "save-turn", str(game), TURN])
+    raw, = (game / "log/raw").glob("*.md")
+    assert "manual" in raw.read_text()
+
+
+def test_hook_usage_errors_are_not_decisions(tmp_path):
+    import subprocess
+
+    result = subprocess.run([ROOT / "bin/campaign", "--open-only", "codex-hook",
+                             "split", "path", "sid", "state"], cwd=tmp_path, capture_output=True)
+    assert result.returncode == 1
+    assert not result.stdout

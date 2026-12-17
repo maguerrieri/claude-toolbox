@@ -45,6 +45,7 @@ subagent composes it and seals it (`gm-seal --from <draft>`), out of the player'
 import argparse
 import contextlib
 import datetime
+import errno
 import hashlib
 import json
 import os
@@ -930,17 +931,26 @@ def check_open(a):
 
 
 @contextlib.contextmanager
-def open_lock(directory):
+def open_lock(directory, *, manual=False):
     # Serialize a late Stop with a manual retry without adding a tracked lock.
     if not fcntl:
         yield
         return
-    fd = os.open(directory, os.O_RDONLY)
+    fd = None
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            fd = os.open(directory, os.O_RDONLY)
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        except OSError as error:
+            # On a volume without directory locks only the single manual
+            # writer can proceed. Never retry a failure from publish_turn.
+            if not manual or error.errno not in (errno.ENOTSUP, errno.ENOLCK, errno.ENOSYS,
+                                                  errno.EOPNOTSUPP, errno.EINVAL, errno.EISDIR):
+                sys.exit("gm: cannot lock campaign directory")
         yield
     finally:
-        os.close(fd)
+        if fd is not None:
+            os.close(fd)
 
 
 def open_turn_path(directory, key):
@@ -1026,7 +1036,9 @@ def cmd_codex_hook(a):
 
 def cmd_save_turn(a):
     recap = sys.stdin.read().strip()
-    with open_lock(a.dir):
+    if not os.path.isfile(os.path.join(a.dir, "campaign.md")):
+        sys.exit("gm: missing campaign.md")
+    with open_lock(a.dir, manual=True):
         publish_turn(a, recap)
 
 
@@ -1034,7 +1046,10 @@ def publish_turn(a, recap, player=None):
     """Publish a single complete raw entry. Retry the checkpoint after interruption."""
     if not os.path.isfile(os.path.join(a.dir, "campaign.md")):
         sys.exit("gm: missing campaign.md")
-    dest = open_turn_path(a.dir, a.turn)
+    try:
+        dest = open_turn_path(a.dir, a.turn)
+    except ValueError as error:
+        sys.exit(str(error))
     if not recap or "<!-- gm:wrapped" in recap:
         sys.exit("gm: supply a public play recap without wrap markers")
     text = _render([("Player", player), ("GM", recap)] if player else [("GM", recap)])
@@ -1066,7 +1081,7 @@ def publish_turn(a, recap, player=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="campaign")
-    ap.add_argument("--open-only", action="store_true", help="portable play without private state or hooks")
+    ap.add_argument("--open-only", action="store_true", help="public campaign operations without a private GM screen")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("check"); p.add_argument("dir")
     p = sub.add_parser("codex-hook"); p.add_argument("dir"); p.add_argument("session"); p.add_argument("state")
@@ -1091,7 +1106,14 @@ def main(argv=None):
     sub.add_parser("hook-session-start")
     sub.add_parser("hook-autosave")
     sub.add_parser("hook-post-bash")
-    a = ap.parse_args(argv)
+    args = sys.argv[1:] if argv is None else argv
+    try:
+        a = ap.parse_args(args)
+    except SystemExit as error:
+        # Codex interprets exit 2 as a block or a request to continue.
+        if error.code == 2 and (args[:1] == ["codex-hook"] or args[:2] == ["--open-only", "codex-hook"]):
+            sys.exit(1)
+        raise
     try:
         if a.cmd == "codex-hook":
             return cmd_codex_hook(a)

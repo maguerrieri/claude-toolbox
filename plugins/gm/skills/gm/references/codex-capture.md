@@ -55,8 +55,11 @@ with queued messages, concurrent sessions or redirected Git paths.
 If either signal is absent, the host changes or play is interrupted,
 check the key before any more play. An invalid date or an existing log
 does not arm capture. For new play, resubmit with a fresh key before
-changing state. A new submit replaces the pending
-turn. Disable both hooks before switching writers, rewinding or retiring
+changing state. A new submit replaces the pending turn. Keys must
+increase within a binding. If a future date slipped in, reconcile that
+turn, disable both hooks and use a new empty capture directory with the
+correct clock. On volumes without directory locking, keep both hooks
+disabled and use one manual writer. Disable both hooks before switching writers, rewinding or retiring
 the private directory, which can contain one public prompt. If the file
 exists, keep it and checkpoint any unsaved changes separately. Otherwise
 agree on the missing outcome and use manual save-turn with **the same
