@@ -5,16 +5,24 @@ here=$(cd "$(dirname "$0")" && pwd)
 profile="$here/../skills/ticket-workflow/profiles/review-families.jq"
 base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 head=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-check() {
-	local result
-	result=$(jq -nc --arg base "$base" --arg head "$head" '
+selector_input() { # selector_input <filter>: the fixture's input, with <filter> applied
+	jq -nc --arg base "$base" --arg head "$head" '
 		{base:$base,head:$head,authors:["gpt"],substantive:true,
 		 routes:[{reviewer:"claude",provider:"seat-a",model:"claude-opus-5",allowed:true},
 		         {reviewer:"codex",provider:"seat-b",model:"gpt-6",allowed:true},
 		         {reviewer:"t3",provider:"seat-c",model:"gemini-4",allowed:true}]}
 		| .runs=[.routes[] | . + {base:$base,head:$head,executedModel:.model,outcome:"reviewed",taskId:.provider,runId:.model,effectiveOptions:{}}]
-		| '"$2" | jq -cf "$profile" | jq -c "${4:-.covered}")
+		| '"$1"
+}
+check() {
+	local result
+	result=$(selector_input "$2" | jq -cf "$profile" | jq -c "${4:-.covered}")
 	record "$3" "$1" "$result"
+}
+rejects() { # rejects <label> <filter> <message>: the selector fails, saying <message>
+	local err
+	if err=$(selector_input "$2" | jq -cf "$profile" 2>&1 >/dev/null); then err=accepted; fi
+	record yes "$1" "$(printf '%s' "$err" | grep -qF "$3" && echo yes || printf '%s' "$err")"
 }
 check "CLI options" '.routes[0].options={}' '["gemini"]'
 check "CLI canonical" '.routes[0].model="opaque" | .routes[0].canonicalModel="claude-opus-5"' '["t3"]' '[.launch[].reviewer]'
@@ -70,6 +78,23 @@ check "authorized but author family" '.authors=["claude"] | .policy="claude" | .
 check "unknown pinned CLI" '.policy="claude (claude-opus-5)" | .runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
 check "unknown automatic CLI" '.runs[0].executedModel="unknown"' '[false,"unknown executed model"]' '.report[0] | [.credit,.reason]'
 check "pin mismatch reason" '.policy="claude (claude-opus-5)" | .runs[0].substitutionAllowed=true | .runs[0].executedModel="claude-sonnet-5"' '"model mismatch"' '.report[0].reason'
+# A document subject: no base, the session's own family as author, runs keyed on the id.
+doc='del(.base) | .subject={kind:"document",id:("c"*40)} | .runs |= map(del(.base) + {subject:{kind:"document",id:("c"*40)}})'
+check document "$doc" '["claude","gemini"]'
+check "document run on another head" "$doc | .head=(\"a\"*40)" '[]' '.covered'
+check "document at its base, before any commit" "$doc | .head=(\"a\"*40) | .runs |= map(.head=(\"a\"*40))" '["claude","gemini"]'
+check "document launch" "$doc" '[["head","model","provider","reviewer","subject"],false]' '[(.launch[0]|keys),has("base")]'
+check "document run for another draft" "$doc | .runs[0].subject.id=(\"d\"*40)" '["gemini"]'
+check "document run with a base" "$doc | .runs[0].base=(\"a\"*40)" '["gemini"]'
+check "a document's unmatched run names the document" "$doc | .runs[0].subject.id=(\"d\"*40)" '"no matching launch and document"' '.report[0].reason'
+check "a change's unmatched run names the range" '.runs[0].head=("a"*40)' '"no matching launch and range"' '.report[0].reason'
+check "change run for a document" "$doc | .runs[0]|=(del(.subject)+{base:(\"a\"*40)})" '["gemini"]'
+check "document skipped by the caller" "$doc | .substantive=false" '[]' '.launch'
+check "document under always" "$doc | .substantive=false | .policy=\"always\"" '["claude","gemini"]'
+for bad in '.subject=null' '.subject.kind="change"' '.subject.id="C"' '.subject+={extra:1}' '.base=.head' 'del(.head)'; do
+	rejects "invalid document $bad" "$doc | $bad" 'expected a document subject and a pinned head, without a base'
+done
+rejects "change with base equal to head" '.base=.head' 'expected distinct pinned commit ids'
 # Exercise the adapter and selector together, including the actual launch projection.
 bash "$here/test-review-identity.sh" || exit 1
 # Exercise the documented Antigravity launch fields, independent of the seat.

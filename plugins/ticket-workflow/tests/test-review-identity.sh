@@ -89,6 +89,24 @@ review "unrecognized canonical family" '.mappings[0].canonicalModel="opaque"' '"
 review "suffix plus grant alone" '.mappings=[]' false '.runs[1].substitutionAllowed=true'
 review "unknown selector ID" . '[false,"unknown executed model"]' '.runs[1].executedModel="unknown"' '.report[1] | [.credit,.reason]'
 review "unknown variant reason" '.mappings=[]' '"unverified execution identity"' . '.report[1].reason'
+# A document subject: the same joins, keyed on the document's id instead of a range.
+change_plan=$plan
+plan=$(echo "$plan" | jq -c 'del(.base) | .subject={kind:"document",id:("c"*40)}')
+review "document variant" . '[["claude","gemini"],{"kind":"document","id":"'"$(printf 'c%.0s' $(seq 40))"'"},false]' . \
+ '[.covered,.subject,has("base")]'
+review "document launch keys" . '["head","model","options","provider","reviewer","subject"]' . '.launch[1]|keys'
+review "document proof for another draft" . false '.runs[1].identity.subject.id=("d"*40)'
+review "document proof with a range" . false '.runs[1].identity.base=("a"*40)'
+review "document run for another draft" . false '.runs[1].subject.id=("d"*40)'
+review "document run with a base" . false '.runs[1].base=("a"*40)'
+review "document malformed receipt" '.receipt=[]' '"unverified launch or reviewed document"' . '.report[1].outcome'
+for change in '.subject=null' '.subject.kind="change"' '.subject.id="short"' '.subject.extra=1' \
+ '.base=("a"*40)' '.head="bad"'; do
+ record 'invalid launch fields' "invalid document launch $change" "$(echo "$fixture" | jq -c --argjson p "$plan" '
+   .launch=($p.routes[1]+{subject:$p.subject,head:$p.head} | del(.allowed) | '"$change"') |
+   .receipt={launch:.launch,taskId:"task",runId:"turn",reviewed:true}' | jq -cf "$adapter" | jq -r .outcome)"
+done
+plan=$change_plan
 # Unrelated provider, opaque requested and executed IDs, typed options.
 plan=$(echo "$plan" | jq -c '.routes[1] |= . + {provider:"lab",model:"slot/42",canonicalModel:"gemini-test",options:{depth:3,fast:false}}')
 fixture=$(echo "$fixture" | jq -c '
@@ -170,4 +188,8 @@ for change in '.model="bad id" | .canonicalModel="gemini-other"' '.model="bad\ni
 done
 plan=$(echo "$plan" | jq -c '.routes[1].options={}')
 review "explicit empty options" '.run.executedModel=.run.model | .mappings=[]' true
+# Both files define the subject helpers, which must stay the same, comments aside.
+subject_helpers() { awk '/^def hex40:/{on=1} /^def (families|valid_t3_id)/{on=0} on && !/^#/' "$1"; }
+record yes "subject helpers match the selector's" \
+	"$([ -n "$(subject_helpers "$adapter")" ] && [ "$(subject_helpers "$adapter")" = "$(subject_helpers "$selector")" ] && echo yes || echo no)"
 finish
