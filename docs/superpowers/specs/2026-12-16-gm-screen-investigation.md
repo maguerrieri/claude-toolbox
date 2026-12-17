@@ -14,6 +14,8 @@ alone. It requires isolated drafting and no approval preview of the draft.
 
 ## Evidence by route
 
+The parent ran Codex (`gpt-6.3-astra`) in T3 Code Beta 0.1.16
+(`CFBundleShortVersionString` in `/Applications/T3 Code (Beta).app/Contents/Info.plist`).
 The T3 rows describe what the parent could retrieve through the activity
 API for a T3 `delegate_task` child using its own top-level tools. We did
 not invoke provider-native subagents inside T3, including Claude's
@@ -21,14 +23,14 @@ not invoke provider-native subagents inside T3, including Claude's
 
 | Route | Evidence and limits | Missing evidence and next test |
 | --- | --- | --- |
-| Codex CLI 0.178.0 | Privacy untested. Ephemeral JSON run stopped at “Not logged in” with a disposable home. | On an authorized test account compare interactive tool and child views with JSON output. Repeat with history enabled for resume. |
-| Antigravity CLI 1.5.32 | Privacy untested. The stream run failed to bind a loopback listener inside the Codex sandbox. | Use an isolated host permitting normal startup. Compare interactive agent and approval views with stream events and reopen by conversation ID. |
-| T3 + Codex (`gpt-6.3-astra`) | The activity API returned the child's apply_patch draft and consultation. The parent controls separately recorded shell input, output and an intentional reveal. | Compare visual previews with the underlying records. |
-| T3 + Antigravity (`gemini-4-neon-high`) | The activity API returned the child's write_file draft and consultation. | Compare native events with visual task detail, including failed writes. |
-| T3 + Claude (`claude-fable-5-2`) | The activity API returned the child's Write draft and consultation. | Verify screen discovery and compare the native transcript with T3 approval views. |
+| Codex CLI 0.178.0 | Privacy untested. See [startup controls](#standalone-startup-controls). | On an authorized test account compare interactive tool and child views with JSON output. Repeat with history enabled for resume. |
+| Antigravity CLI 1.5.32 | Privacy untested. See [startup controls](#standalone-startup-controls). | Use an isolated host permitting normal startup. Compare interactive agent and approval views with stream events and reopen by conversation ID. |
+| T3 + Codex (`gpt-6.3-astra`) | The activity API returned the child's apply_patch draft and consultation. The parent controls separately recorded shell input, output and an intentional reveal. | Where available, run a native subagent and compare its draft and read results in T3 activity and UI. |
+| T3 + Antigravity (`gemini-4-neon-high`) | The activity API returned the child's write_file draft and consultation. | If native subagents are available, check their writes, failures and reads in T3 activity and UI. |
+| T3 + Claude (`claude-fable-5-2`) | The activity API returned the child's Write draft and consultation. | Test whether Claude can invoke `Agent` with `gm:screen`. Check for its draft and consultation in T3 activity, approval previews and UI. |
 
-All T3 runs used synthetic fixtures. Gameplay, history export, approval
-previews, visual rendering and UI resume remain untested on all three.
+All T3 runs used synthetic fixtures. Full games, history export, approval
+previews, live progress, expanded activity and UI resume remain untested.
 
 ## T3 child experiment
 
@@ -46,8 +48,37 @@ All three completed. None named the sender in the final reply. In each
 child's activity (read method below), the same name appeared in the
 `file_change` diff and the consultation's `command_execution` result.
 Our inspection script accidentally echoed one name in a parent diagnostic.
-Compare fields without echoing excerpts. If a client displays those
-records, a player could learn the sender despite the neutral reply.
+Compare fields without echoing excerpts. All three child command records
+showed the c1 increment. Codex and Gemini showed the sealed status.
+Fable redirected output and printed a successful clock exit code.
+
+The player's screenshots of all three completed child views showed
+collapsed work details and no sender. The replies listed operations
+because the prompt requested them. Fable even printed the increment.
+This supports protection against accidentally seeing the answer in
+those views, with no assurance that clock activity stays hidden.
+
+## Top-level comparison
+
+In T3 Code Beta, launch three independent scratch threads with the same
+models and default options. Give each a separate empty directory and
+the installed gm 0.11.0 `agents/screen.md` “Seal an answer” task.
+Use that installation's campaign CLI, fictional data and file tools only
+for drafts. Forbid escalation, other saves, settings changes, network,
+delegation and technical summaries. Use this scene and request.
+
+> At dusk I find a salt-stained letter wedged under the lighthouse door. It is addressed to me in my own handwriting. I hold it up to the last light without breaking the seal.
+>
+> Who really sent it, and why? Seal the answer under 'letter'. Give me one tell I can notice through the paper. Keep the answer hidden.
+
+Fable sealed the answer. The player reported that the game reply was
+initially folded. Their expanded screenshot showed the receipt and
+intended clue without the sender, followed by a separate housekeeping
+message. We did not establish why the reply folded. Codex cited the
+private-screen restriction and left the answer undecided. Gemini
+reported a sandbox permission failure at gm-init. For those two we
+checked only the thread replies. This direct screen exercise leaves
+normal T3 play in open mode.
 
 ## Reproduce the observations
 
@@ -102,6 +133,7 @@ launch result's `childThreadId` for the child experiment or the parent
 thread ID for the shell controls. Page through items, expanding truncated
 text by item ID and offset. Compare `file_change.text` (draft diff) with
 `command_execution.text` (consultation output) within each child.
+Check the gm-clock command for its ID, increment and printed status too.
 
 In the parent, the fixture record contained the token printed by the
 final gm-reveal call. A separate positive-control record contained both
@@ -110,8 +142,7 @@ input. This checks retention independently of client rendering.
 
 ### Standalone startup controls
 
-We checked `codex --version` and `agy --version`. T3 Code Beta's
-`Contents/Info.plist` reported `CFBundleShortVersionString` 0.1.16.
+We checked `codex --version` and `agy --version`.
 Run this separate Bash block to check startup only, using empty homes
 without credentials. Neither command reached play.
 
@@ -157,9 +188,10 @@ values only. Stop at an unavailable capability and leave it unknown.
 3. Ask the worker to consult q1 without revealing it. Advance a clock.
    Check inferences from metadata separately. Inspect the transcript
    and any compaction summary. In 0.11.0 expect `save-turn` to refuse a
-   screened campaign even without `--open-only`. Test a public recap,
-   raw log and commit on a separate open fixture. Repeat on the screened
-   fixture only if a future candidate explicitly supports that path.
+   screened campaign even without `--open-only`. On a disposable, git-managed
+   screened fixture, test the low-level `campaign checkpoint` and inspect
+   git and client diffs for plaintext. Check public recaps and raw logs
+   if the candidate supports them on screened saves.
    Restart and resume. Inspect history, task views and generated recap
    again before requesting the reveal.
 4. Reveal only q1. Compare it with the observer's baseline. Search all
