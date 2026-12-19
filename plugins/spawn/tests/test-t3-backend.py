@@ -211,14 +211,14 @@ class Shorthand(unittest.TestCase):
 
         # Filing permission and dispatch preflight are separate.
         self.assertEqual(request("thread", "absent"), "stop")
-        self.assertEqual(request("thread", "existing"), "independent")
+        self.assertEqual(request("thread", "existing"), "stop")
         self.assertEqual(request("thread", "existing", "launched"), "reuse")
         for state in ("uncertain", "writer", "revoked", "hostDenied"):
             self.assertEqual(request("thread", "existing", state), "stop")
         for extra in ((), ("hostDenied",), ("defined", "hostAccepts")):
             self.assertEqual(self.choose("file an issue and spawn a reviewer",
                                          "absent", "bounded", "canFile", "preflight", *extra), "stop")
-        self.assertEqual(request("thread", "existing", "filingRevoked"), "independent")
+        self.assertEqual(request("thread", "existing", "filed", "filingRevoked"), "independent")
         self.assertEqual(request("thread", "existing", "launched", "filingRevoked"), "reuse")
         self.assertEqual(request("thread", "existing", "revoked", "filingRevoked"), "stop")
         self.assertEqual(self.dispatch({"compound", "absent", "canFile", "preflight",
@@ -232,16 +232,37 @@ class Shorthand(unittest.TestCase):
         self.assertEqual(request(*before), "file then recheck")
         self.assertEqual(request(*before, "hostDenied"), "stop")
         self.assertEqual(self.choose("File and spawn", *before), "stop")
-        after = (before - {"absent", "canFile", "preflight"}) | {"existing", "thread"}
+        fresh = {"thread", "existing", "canFile", "preflight"}
+        self.assertEqual(request(*fresh), "file then recheck")
+        for denied in ("filingRevoked", "hostDenied", "boundedOnly", "small"):
+            self.assertEqual(request(*fresh, denied), "stop")
+        for missing in fresh:
+            self.assertEqual(request(*(fresh - {missing})), "stop")
+        self.assertEqual(self.dispatch(fresh | {"compound", "explicit", "hostDenied"}),
+                         "file then recheck")
+        after = {"existing", "thread", "filed"}
         self.assertEqual(request(*after), "independent")
         for state in ("uncertain", "writer", "revoked"):
             self.assertEqual(request(*before, state), "stop")
             self.assertEqual(request(*after, state), "stop")
 
+    def test_legacy_stop_only(self):
+        def decide(flags):
+            return next(result for required, result in rows(self.host, "Stop facts")
+                        if set(required.split()) <= flags)
+
+        full = {"older", "ownerStop", "bound", "active", "authorized"}
+        self.assertEqual(decide(full), "interrupt")
+        for missing in full:
+            self.assertEqual(decide(full - {missing}), "stop")
+        for blocker in ("uncertain", "conflict"):
+            self.assertEqual(decide(full | {blocker}), "stop")
+        self.assertIn("Stop an older run", DOC)
+
     def test_replay(self):
         # A fresh duplicate sees the launch. Both ends reconstruct the
         # original decision without themselves, retaining other writers.
-        confirmed = {"defined", "hostAccepts", "thread", "existing"}
+        confirmed = {"defined", "hostAccepts", "thread", "existing", "filed"}
         live = confirmed | {"launched"}
         self.assertEqual(self.choose("file and spawn", *live), "reuse")
         for others, expected in ((set(), "independent"), ({"writer"}, "stop")):

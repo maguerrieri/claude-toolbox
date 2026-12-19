@@ -210,7 +210,8 @@ before submission with no intervening version change. A missing field,
 today's install or a planner assertion proves no revision. Stop on
 unknown or contradictory evidence. Mark **legacyIssue** only for a
 verified v5–v9 planner-to-implementer issue assignment. Generic threads
-from those versions without intent evidence stop on upgrade.
+from those versions without intent evidence cannot resume or be steered.
+For a stop alone use *Stop an older run* below.
 **Omitted** means intentSources was absent from the original launch record.
 Never mark omitted on a new request before recording it. Mark
 **conflict** for mismatched records, incompatible facts or changed evidence,
@@ -240,6 +241,28 @@ the omitted intentSources from the single verified original owner turn
 explicitly requesting that thread, matching ownerRequest and the actual
 launch. Never repair changed fields or apply defaults to older work.
 
+### Stop an older run
+
+For an explicit current owner request to interrupt only, missing pre-v10
+intent fields or a missing contract read need not block cancellation.
+Require trusted launch activity proving an older launch (for example,
+a launch before the verified v10 installation), never missing fields alone.
+Verify the original request, launch arguments and result, origin, target
+thread and current active run ID independently. Check current host rules,
+role, scope and stop authority. Conflicts, changed evidence or an uncertain
+target stop the operation. Apply the first matching row in place of
+*Intent evidence* only for this interruption. Keep all other backend checks.
+
+| Stop facts | Result |
+| --- | --- |
+| conflict | stop |
+| uncertain | stop |
+| older ownerStop bound active authorized | interrupt |
+| | stop |
+
+Confirm the outcome against that run. This grants no send, resume,
+replacement launch, cleanup or further work.
+
 ### Reconcile before acting
 
 Verify permissions and capabilities for each route. **Thread** requires
@@ -266,7 +289,11 @@ filing authority before any outstanding filing effect. A dispatch withdrawal alo
 requests independent.
 
 **CanFile** requires this role's separate FILE permission. For a compound
-with a missing issue also require **preflight** before creating anything. Verify that this same
+require **preflight** before creating or reusing a tracker match.
+Mark **filed** only with the verified *File once* result for this request
+and exact open issue, including completed linking. A fresh match is only
+**existing**. Mark conflict for filed without existing. If linking failed,
+retain the issue ID and reconcile the outstanding step before dispatch. Returning status for a verified launch is read-only. Verify that this same
 role can perform the requested dispatch once the issue exists, including
 all wording, host, budget and backend checks independent of the new ID.
 If any such check fails or is unknown, omit preflight and stop. A planner
@@ -303,7 +330,14 @@ of thread support. Keep the portable refusal of compound command flags.
 | compound absent explicit thread canFile preflight | file then recheck |
 | compound absent hostDenied | stop |
 | compound absent spawn defined hostAccepts thread canFile preflight | file then recheck |
-| compound existing | route |
+| compound existing filed | route |
+| compound existing filingRevoked | stop |
+| compound existing small | stop |
+| compound existing task | stop |
+| compound existing boundedOnly | stop |
+| compound existing explicit thread canFile preflight | file then recheck |
+| compound existing hostDenied | stop |
+| compound existing spawn defined hostAccepts thread canFile preflight | file then recheck |
 | compound | stop |
 | absent | stop |
 | issue existing | route |
@@ -320,8 +354,10 @@ of thread support. Keep the portable refusal of compound command flags.
 | | stop |
 
 For **file only** use the permitted filing flow (planner *File once*) and end there. For **file
-then recheck** apply *File once* with just the description, verify the returned
-issue, replace absent, canFile and preflight with existing and refresh
+then recheck** apply *File once* with the description and any matched ID, verify the returned
+issue and completed linking. For a fresh match limit *File once* to that exact ID before any
+write. Stop if it no longer matches. Never create a replacement. Replace absent, canFile and preflight
+with existing and filed and refresh
 permissions, launch and writer evidence. Restart from the top with
 the original request in the same turn. Failed verification is uncertain. For **route**
 remove compound and issue, retaining existing, and restart. Never pass a

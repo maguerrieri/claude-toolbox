@@ -381,6 +381,8 @@ recover a literal thread request from the verified original owner turn.
 The installed contract read in launch history must prove the version.
 Missing evidence stops recovery. Generic legacy threads without intent
 records cannot resume under this exception. New launches record v10.
+You can still explicitly stop a verified older active run when the
+original binding and current stop permission are clear.
 
 **Supervised validation plan.** In a disposable project with owner consent,
 compare a bounded review and a local-only issue launch after the definition.

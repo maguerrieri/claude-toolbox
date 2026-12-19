@@ -195,7 +195,7 @@ For one planner-to-implementer issue, both ends apply host.md’s *T3
 dispatch intent* and *Intent evidence*. At launch, receipt and recovery
 read the actual local owner turns in the origin and any intervening
 restrictions. Replay the decision immediately before launch using the
-confirmed issue as existing after filing. Exclude only this launch and
+confirmed issue as existing and filed after verifying the original File once result. Exclude only this launch and
 its writer from launched and writer. Keep competing attempts. Separately
 reconcile the current issue, checkout, writer, PR, review budget, holds
 and withdrawals before each effect. Reuse confirmed results, including
@@ -439,7 +439,9 @@ limits apply to receipt, follow-up and recovery.
 Use the first matching operation row. **verified** requires all checks
 above, including matching scope and remaining limits. For stop-independent,
 cancel-helper and cancel-correction evaluate the separate current stop grant and its
-limits against the original verified binding. Work-only holds, expiry,
+limits against the original verified binding. For stop-independent alone,
+host.md’s *Stop an older run* may replace the launch intent check.
+Verify all other original binding fields under the launch-time rules. Work-only holds, expiry,
 revocation or exhausted work budget do not consume that grant. **local** covers
 only explicitly assigned work on that one issue in the assigned checkout,
 such as edits and tests, returned to the caller at delivery. For a compound

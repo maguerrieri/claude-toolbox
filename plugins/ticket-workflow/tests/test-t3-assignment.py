@@ -551,7 +551,8 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.select("Dispatch facts", combined | {"absent"}, self.host), "stop")
         self.assertEqual(self.select("Dispatch facts", combined | {"absent", "canFile", "preflight"},
                                      self.host), "file then recheck")
-        self.assertEqual(self.select("Dispatch facts", combined | {"existing"}, self.host), "route")
+        self.assertEqual(self.select("Dispatch facts", combined | {"existing"}, self.host), "stop")
+        self.assertEqual(self.select("Dispatch facts", combined | {"existing", "filed"}, self.host), "route")
         self.assertEqual(self.select("Dispatch facts", combined - {"compound"} | {"existing"},
                                      self.host), "independent")
         grants = {"implementation", "convention", "reports", "publish", "fixes"}
@@ -602,12 +603,16 @@ class Assignment(unittest.TestCase):
                         cleanupOwner="host", branch="feature", delivery=delivery, scope=source["proposal"],
                         originEnvironmentId="local", originRole="planner", originCheck="check independent",
                         launch="independent", ownerRequest="request", provider="codex", model="chosen",
-                        intentSources=tuple(source), verifiedRevision=10, contractRevision=10,
+                        intentSources=tuple(sorted((k, frozenset(v) if isinstance(v, set) else v)
+                                                   for k, v in source.items())), verifiedRevision=10, contractRevision=10,
                         reporting="privateReports" in effects)
 
         record = resolve(history)
-        incomplete = record.copy()
-        for missing in ("contractRevision", "verifiedRevision", "intentSources"):
+        fields = ("contractRevision", "verifiedRevision", "intentSources")
+        stripped = {k: v for k, v in record.items() if k not in fields}
+        self.assertEqual(self.decide(stripped, stripped, "follow"), "refuse")
+        for missing in fields:
+            incomplete = record.copy()
             del incomplete[missing]
             self.assertEqual(self.decide(incomplete, incomplete, "follow"), "refuse")
         for grants, expected in [({"direct"}, "separate"),
@@ -649,6 +654,10 @@ class Assignment(unittest.TestCase):
         del clarified["originRule"]
         literal = resolve(clarified)
         self.assertEqual(self.decide(literal, resolve(clarified.copy()), "follow"), "follow")
+        for key in ("question", "reply"):
+            changed = resolve(dict(clarified, **{key: "another turn"}))
+            self.assertIsNotNone(changed)
+            self.assertEqual(self.decide(literal, changed, "follow"), "refuse")
         self.assertEqual(self.decide(literal, record, "follow"), "refuse")
         self.assertIsNone(resolve(dict(clarified, clarification=clarified["clarification"] | {"revoked"})))
         choice, origin, launch = launch_facts(clarified)
@@ -665,7 +674,7 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.select("Launch facts", no_owner, self.backend), "stop")
         self.assertEqual(self.select("Dispatch facts", ready | {"absent", "canFile", "preflight"},
                                      self.host), "file then recheck")
-        self.assertEqual(self.select("Dispatch facts", ready | {"existing"}, self.host), "route")
+        self.assertEqual(self.select("Dispatch facts", ready | {"existing", "filed"}, self.host), "route")
         self.assertEqual(self.select("Dispatch facts", ready - {"compound"} | {"existing"},
                                      self.host), "independent")
         self.assertEqual(self.select("Dispatch", planner,
