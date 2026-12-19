@@ -42,12 +42,21 @@ Advice includes requested research, planning or draft text only.
 A question about filing six proposed tickets grants no filing. A later
 request to file a bug about this plugin selects just that bug. **Concrete**
 means one unambiguous implementation proposal or enumerated batch with
-scope and endpoint. “Sounds good, go ahead” accepts that proposal, including
+scope and endpoint. For a new single-issue “file and spawn” implementation
+the verified convention under t3-assignment.md’s *File and spawn delivery*
+can supply the endpoint even when the proposal omits it. Set file and
+implement for that concrete request. “Sounds good, go ahead” accepts that proposal, including
 filing when proposed or required by the agreed tracking workflow. It adds
-no host permission. “File and spawn” requests both stages. Resolve an
-existing issue first or run the authorized filing stage below, then
-evaluate dispatch separately. Honor explicit local, draft and review
-stops. Ask only about missing effects. Never infer push or reporting.
+no host permission. “File and spawn” requests both stages. Look for a
+matching open issue first. If absent, require successful dispatch
+preflight under host.md before creating anything. Honor explicit local, draft and review
+stops. Ask only about missing effects. Never infer push or reporting from silence.
+
+For single-issue filing and spawn requests apply host.md’s *T3 dispatch
+intent* alongside these checks. Resolve delivery and reporting before
+preflight. Use *File once* below for filing, then repeat the checks on
+the confirmed ID. For a new independent launch require both independent
+and launch from the respective tables. Apply the host results before dispatch.
 
 ## File once
 
@@ -315,8 +324,9 @@ requires separate stop permission and the verified active run. Use the
 backend's Inspect, steer and recover and Attempt rules. Never replace,
 reset, broaden access or perform destructive actions on this authority.
 **Fresh** means only a new thread can satisfy the request. **Explicit**
-requires the owner's own request for this separate thread, for a
-coordinator's child a launch under *Child launch request*. Ask once
+requires the owner's own request for this separate thread, including
+verified shorthand or a literal clarification under host.md’s *Intent
+evidence*. For a coordinator's child require a launch under *Child launch request*. Ask once
 for that missing permission. Never rely on a standing grant alone.
 
 “Do the fixes, continue the review loop” for known findings on an existing

@@ -4,8 +4,8 @@ description: >-
   Use to start or pick up an issue/ticket, or for an untracked change
   request (fix a bug, add or change a feature) in a repo whose
   instructions or memory set a tracker; to finish, land, merge, or close out a reviewed
-  PR/ticket; to file or create a new issue/ticket from the discussion, including create-and-run
-  compounds ("make a ticket for this and spawn it"); to work tickets in parallel or in the
+  PR/ticket; to file or create a new issue/ticket from the discussion, including "file and spawn"
+  or "make a ticket for this and spawn it"; to work tickets in parallel or in the
   background; or to run an epic and its child issues, in any phrasing. In planner or coordinator sessions
   use for status, what next, steer, resume, stop or cancel requests. Use
   whenever /make-ticket, /start-ticket, /finish-ticket, /spawn-tickets, /start-epic, or
@@ -57,6 +57,8 @@ rules below. A skill listing or a typed command conveys no role or merge grant.
 - On T3, for a supervised planner or epic coordinator, including filing,
   compound requests, epic assignment, corrections and recovery, read
   `t3-assignment.md`, the applicable charter and `t3-dispatch.md` whole.
+  For direct filing or spawn requests apply host.md’s *T3 dispatch intent*
+  and t3-assignment.md’s *File and spawn delivery* for a single issue.
   Apply their verified operations only. File only stops before dispatch.
   For explicit supervised planning or, in an existing planner
   assignment, status questions (“what next?”), verify

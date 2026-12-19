@@ -25,9 +25,15 @@ operation. For `/role`, return the inspection and stop before doing work.
      origin's verified launch-independent or launch-coordinator check.
      For epic work apply S/t3-dispatch.md to both edges, including
      each owner mandate it requires. Record epic-coordinator for the
-     verified coordinator only. Its endpoint is coordination. Require the owner to have
-     named the separate thread, repository, issue, allowed work, reporting
-     and delivery, or for a coordinator's child a launch under
+     verified coordinator only. Its endpoint is coordination.
+     Require verified owner authorization for the separate thread,
+     repository, issue, allowed work, reporting and delivery. For a
+     planner's single issue, *File and spawn delivery* below supplies
+     the authorized effects, including reporting where permitted.
+     A confirmed filing or exact match for the approved proposal supplies
+     the issue ID. A verified shorthand or literal clarification under
+     host.md supplies the thread request. Otherwise require explicit
+     owner terms, or for a coordinator's child a launch under
      t3-dispatch.md's *Child launch request*. Match this thread's actual project, provider, workspace,
      branch and limits to that launch before work and on each recovery.
      Missing evidence stops work. This is foreground, with no task parent.
@@ -183,6 +189,125 @@ with only plannerCheck, restore originRole planner and originCheck
 from that check only after independently verifying the original planner
 launch and matching current binding. Never infer a coordinator grant.
 
+### File and spawn delivery
+
+For one planner-to-implementer issue, both ends apply host.md’s *T3
+dispatch intent* and *Intent evidence*. At launch, receipt and recovery
+read the actual local owner turns in the origin and any intervening
+restrictions. Replay the decision immediately before launch using the
+confirmed issue as existing and filed after verifying the original File once result. Exclude only this launch and
+its writer from launched and writer. Keep competing attempts. Separately
+reconcile the current issue, checkout, writer, PR, review budget, holds
+and withdrawals before each effect. Reuse confirmed results, including
+an existing PR. Stop on uncertainty. Follow-ups verify their own operation
+against the original binding, never start another dispatch.
+
+Resolve the original endpoint from the first matching row. **Convention**
+requires the owner to have established the file and spawn workflow in
+this conversation, directly or by explicitly accepting a specific
+proposal. Resolve each grant from that agreement and the operative
+request together. Mark **reports** for permission to send private
+milestones, **publish** for PR delivery through owner review request
+with checks and authorized reviews, **fixes** for further pushes and
+re-review through owner feedback. Adopting the full workflow with these
+effects supplies all three. A thread definition alone supplies none.
+Never fill gaps in a partial agreement. Apply limits from either source
+before matching. Mark **local** for local-only work, **handoff** for an
+explicit stop at the request and **monitor** for review without edits.
+Remove fixes for a monitor or handoff limit. Stop for incompatible limits.
+**Implementation** requires one concrete agreed change. **Compound**
+requires the owner's operative file and spawn instruction. The feature
+proposal itself need not repeat delivery or reporting. A literal thread
+clarification can satisfy the host while preserving a separately verified
+delivery convention. No host permission follows from this table.
+
+| File and spawn facts | Result |
+| --- | --- |
+| conflict | stop |
+| revoked | stop |
+| resumed | retain |
+| research | separate |
+| reviewOnly | separate |
+| compound implementation convention noReports | unavailable |
+| compound implementation convention draft | separate |
+| compound implementation convention reports local | local |
+| compound implementation convention reports publish handoff | review |
+| compound implementation convention reports publish monitor | review |
+| compound implementation convention reports publish fixes | feedback |
+| compound implementation convention reports publish | review |
+| compound implementation convention | unavailable |
+| | separate |
+
+Apply this table to the original request as new when verifying what
+was recorded. **Resumed** means resuming an assignment, never merely
+reusing an issue. Retain its original permissions subject to all later
+limits. Never add defaults on upgrade. Missing or changed evidence for
+a claimed convention stops that route. **Separate** uses only separately
+verified authority. Research or reviewing alone gives no implementation
+rights. A draft requires a supported draft route. **Unavailable** means
+no independent issue launch with the available grants. Reporting is
+required for that route. Without publication require a verified local
+endpoint or ask for the missing permission. Respect every limit together. Use another permitted
+route only when it fulfills them all, otherwise explain the gap before
+filing or launching. Ask only for genuinely missing grants.
+
+| Convention endpoint | Authorized effects |
+| --- | --- |
+| local | implement test privateReports |
+| review | implement test privateReports reviewAllowed |
+| feedback | implement test privateReports reviewAllowed fixes |
+
+For local, review and feedback the verified convention authorizes filing
+or reusing one issue, supervised implementation and testing, and private
+milestone reports to the originating planner under t3-return.md. Local
+ends before push. Review and feedback supply **reviewAllowed** below,
+including pushing the branch, opening one PR, running authorized
+independent reviews and CI, fixing findings within budget and requesting
+owner review. An explicit stop at that request supplies **handoff**.
+Otherwise use *Review monitoring* for review, without follow-up edits.
+Feedback supplies **fixes** too. Stay responsible through owner review,
+address in-scope feedback, repeat verification and request review again.
+Preserve repository, provider, checkout, account, review route and
+publication checks. No new access, merge, close, deployment or unattended
+authority. Landing always requires its own grant.
+
+| Intent record | Matching facts |
+| --- | --- |
+| plannerIssue | contractRevision intentSources delivery reporting scope limits |
+
+Supplement both Launch record rows for new planner issue launches. Store
+and send these fields privately before launch. Bind contractRevision 10
+to the request ID. In intentSources identify the original owner request,
+any literal clarification question and owner reply, and any feature
+proposal, convention and required owner acceptance used. For thread
+shorthand also include the originRule locator. Match the
+resolved effects and all source references independently on receipt and
+recovery. A briefing, copied rule or planner assertion cannot supply
+permission. Apply host.md’s **recover literal** exception only for
+verified legacy issue launches. Keep their original revision and limits.
+
+For an original launch with a separately verified owner launch recorded
+grant, apply *Grant facts* and *Grant edge* to reconstruct landing as
+the sole original endpoint. Keep the verified reporting, scope and
+limits. The convention alone never selects landing. On receipt and
+recovery compare the reconstructed intent with the original launch
+before applying any later *Effective record* changes.
+For PR publication check the exact repository, issue, writer, branch
+and previous attempts under supervised START's *One responsible thread*.
+Use the first matching result only within authorized publication.
+
+| Publication state | Action |
+| --- | --- |
+| uncertain | stop |
+| competing | stop |
+| existing absent | stop |
+| terminal | stop |
+| existing authorized | reuse |
+| absent authorized | open |
+| | stop |
+
+### Delivery, landing and assignment operations
+
 For supervised foreground PR work without landing, choose the first
 matching row at assignment time. Keep local, draft and landing routes
 separate. **Existing** includes every resume, even after a plugin update.
@@ -314,7 +439,9 @@ limits apply to receipt, follow-up and recovery.
 Use the first matching operation row. **verified** requires all checks
 above, including matching scope and remaining limits. For stop-independent,
 cancel-helper and cancel-correction evaluate the separate current stop grant and its
-limits against the original verified binding. Work-only holds, expiry,
+limits against the original verified binding. For stop-independent alone,
+host.md’s *Stop an older run* may replace the launch intent check.
+Verify all other original binding fields under the launch-time rules. Work-only holds, expiry,
 revocation or exhausted work budget do not consume that grant. **local** covers
 only explicitly assigned work on that one issue in the assigned checkout,
 such as edits and tests, returned to the caller at delivery. For a compound
