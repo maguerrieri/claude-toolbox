@@ -49,3 +49,15 @@ expanded = original + [dict(extra, first_review_lines=154, first_review_files=7)
 report("with 557", expanded)
 report("with 557 and 12 heads for 511",
        [dict(r, rounds=12) if r["pr"].endswith("/511") else r for r in expanded])
+report("490 own delta", [
+    dict(r, first_review_lines=372, first_review_files=11, latest_diff_lines=853)
+    if r["pr"].endswith("/490") else r for r in original
+])
+# First heads descending from 2fe08acd in the original sample.
+report("487 policy in tree", [r for r in original if r["pr"].split("/")[-1]
+                              not in {"480", "487", "501", "496", "490"}])
+for long in (True, False):
+    group = [r for r in original if (int(r["rounds"]) > 5) == long]
+    print("above 1.25x and 2x", "long" if long else "short",
+          *(sum(4 * int(r["latest_diff_lines"]) > k * int(r["first_review_lines"])
+                for r in group) for k in (5, 8)))
