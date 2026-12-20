@@ -7,12 +7,15 @@
 # text from one definition.
 #
 #   review-criteria.sh [--type <type>]... [-z] [--types-only] < paths
+#   review-criteria.sh --document [--type <type>]... [--types-only]
 #
 # stdin        the change's paths, one per line (with -z, NUL-separated, as
 #              `git diff --name-only -z` prints them), deletions included
 # --type <t>   add a type the paths didn't select (repeatable); the paths'
 #              types are a floor the caller can add to but never remove from
 # --types-only print only the selected types, one per line
+# --document   the subject is a document, such as a plan, not a change: read
+#              no paths, and select design, which --type can add to
 #
 # Types, in the order they print: policy, code, design, release. Every file
 # is code unless a rule below says otherwise, so a language or a kind of
@@ -40,14 +43,15 @@
 # Callers list paths with `git diff --name-only --no-renames`, so a rename
 # gives both names.
 #
-# Exit 0 with the text on stdout; 2 for a usage error, no path on stdin, or a
+# Exit 0 with the text on stdout; 2 for a usage error, no path on stdin (but
+# with --document, which reads none), -z with --document, or a
 # charter missing a block or holding an empty one, with nothing on stdout.
 set -u
 
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 here=$(cd "$here" && pwd)
 charter="$here/../skills/ticket-workflow/roles/reviewer.md"
-usage="usage: review-criteria.sh [--type policy|code|design|release]... [-z] [--types-only] < paths"
+usage="usage: review-criteria.sh [--type policy|code|design|release]... [-z] [--types-only] < paths, or --document [--type <type>]... [--types-only]"
 all='policy code design release'
 
 die() {
@@ -55,7 +59,7 @@ die() {
 	exit 2
 }
 
-added='' nul=0 only=0
+added='' nul=0 only=0 doc=0
 while [ $# -gt 0 ]; do
 	case $1 in
 	--type)
@@ -72,9 +76,14 @@ while [ $# -gt 0 ]; do
 		only=1
 		shift
 		;;
+	--document)
+		doc=1
+		shift
+		;;
 	*) die "unexpected argument '$1'; $usage" ;;
 	esac
 done
+[ "$doc" = 0 ] || [ "$nul" = 0 ] || die "--document reads no paths, so it takes no -z; $usage"
 
 classify() { # classify <path>: the path's types, or nothing
 	local b=${1##*/} l
@@ -140,14 +149,18 @@ add() { # add <path>: counts it and adds its type
 	npaths=$((npaths + 1))
 	found="$found $(classify "$1") "
 }
-if [ "$nul" = 1 ]; then
+if [ "$doc" = 1 ]; then
+	# A document under review (local-review.sh --document) is a proposal
+	# with no paths of its own: the design criteria are its floor.
+	found="$found design "
+elif [ "$nul" = 1 ]; then
 	while IFS= read -r -d '' p || [ -n "$p" ]; do add "$p"; done
 else
 	while IFS= read -r p || [ -n "$p" ]; do add "$p"; done
 fi
 # No path means the listing failed (a git diff that printed nothing), never a
 # change with no criteria: refuse rather than print a prompt without them.
-[ "$npaths" -gt 0 ] || die "no paths on stdin: list the change's paths as git diff --name-only prints them"
+[ "$doc" = 1 ] || [ "$npaths" -gt 0 ] || die "no paths on stdin: list the change's paths as git diff --name-only prints them"
 selected=''
 for t in $all; do
 	case $found in *" $t "*) selected="$selected $t" ;; esac
@@ -170,6 +183,8 @@ block() { # block <name>: the charter's text between <name>'s markers; fails unl
 	case $t in *[![:space:]]*) ;; *) die "the charter's '$1' block is empty" ;; esac
 	printf '%s\n' "$t"
 }
+subject=change
+[ "$doc" = 0 ] || subject=document
 # Build the whole text first, so a missing block prints nothing.
 text=$(block reviewer-rules) || exit 2
 b=$(block review-criteria:severity) || exit 2
@@ -179,14 +194,16 @@ text="$text
 
 $b
 
-## Criteria for this change
+## Criteria for this $subject
 "
 if [ -z "$selected" ]; then
 	text="$text
 No criteria list matches this change's files, so use the rules' default order."
 else
+	touches="This change touches"
+	[ "$doc" = 0 ] || touches="This document gets the criteria for"
 	text="$text
-This change touches: $(echo "$selected" | sed 's/ /, /g')."
+$touches: $(echo "$selected" | sed 's/ /, /g')."
 	for t in $selected; do
 		b=$(block "review-criteria:$t") || exit 2
 		text="$text

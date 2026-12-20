@@ -206,11 +206,14 @@ pins the rules block with it.
   three lands later re-bumps above `main`.
 - **Since the review.** #511, #514 and #532 landed first, and this branch is
   restacked on them with no conflict but the version.
-- **#546** separates the review action from its subject and rewrites
+- **#546** separated the review action from its subject and rewrote
   `roles/reviewer.md` and `scripts/local-review.sh`. The owner chose to land
-  it first (2026-12-14); this change stacks on its branch once its interface
-  is stable.
-- **#544** adds a plan review before implementation, through #546's
-  document subject. A plan has no paths, which this script refuses, so
-  whichever of #544 and this change lands second decides what a plan review
-  gets (likely severity and the design block).
+  it first (2026-12-14). It landed on 2026-12-20, and this branch is rebased
+  on it. Its rules block changed there, not here, so the test's pin follows
+  `main`.
+- **A document subject.** #546's `local-review.sh --document` reviews a
+  document, such as a plan, which has no paths for this script to read.
+  `review-criteria.sh --document` reads none: it gives the rules, severity
+  and the design block, and `--criteria`/`--type` add to that as they do
+  for a change. #544's plan review, still open, gets it through
+  `--document` and the T3 adapter's document brief.

@@ -62,7 +62,10 @@ their local execution path. The profile decides eligibility and credit.
    For a document subject (the profile's *Subjects*), the private directory
    is the transport, not a fallback. Write the document and what it is for
    to neutral text files there, and verify the document's bytes with
-   `git hash-object --no-filters` against `subject.id`. In place of the
+   `git hash-object --no-filters` against `subject.id`. The brief opens with
+   the output of `bash "<resolved plugin root>/scripts/review-criteria.sh"
+   --document [--type <type>]...` in place of the range's listing, with the
+   same refusal rule. In place of the
    commit IDs, the brief carries the task as `local-review.sh` words it for
    a document, the pinned head, the document id and pointers to those files
    and to any context read at the head; the rules and prohibitions above

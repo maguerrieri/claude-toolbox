@@ -52,8 +52,9 @@
 #                    never sits in a command line's quotes. For a document,
 #                    also what it is for (for a plan, the issue's text)
 #   --criteria <type> add a criteria type (policy, code, design or release)
-#                    to those the change's paths select (repeatable);
-#                    scripts/review-criteria.sh says how paths select them
+#                    to those the change's paths select, or to design for
+#                    a document (repeatable); scripts/review-criteria.sh
+#                    says how paths select them
 #   --max <n>        the most findings to report (default 10)
 #   --model <name>   the reviewer's model (default: its own configured one)
 #   --effort <level> its reasoning effort (default high; `default` passes
@@ -1372,8 +1373,11 @@ if [ -n "$from" ]; then
 		refuse "git diff failed for $from..$head_sha"
 	}
 fi
-criteria_for() { # criteria_for: review-criteria.sh's text for the change's paths
-	if [ -n "$from" ]; then
+criteria_for() { # criteria_for: review-criteria.sh's text for the change's paths, or a document's
+	if [ -n "$document" ]; then
+		# shellcheck disable=SC2086
+		"$BASH" "$here/review-criteria.sh" --document $criteria </dev/null
+	elif [ -n "$from" ]; then
 		# shellcheck disable=SC2086
 		"$BASH" "$here/review-criteria.sh" -z $criteria <"$out/paths"
 	else

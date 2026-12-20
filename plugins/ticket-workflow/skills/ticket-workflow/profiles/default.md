@@ -1039,7 +1039,9 @@ hand until a short page).
     Add a type the paths miss, and only that, with `--criteria` on the CLI
     or `--type` on T3: for example `design` for a proposal the path rules
     don't recognize, or `policy` for any other file that sets rules an
-    agent follows. Give every reviewer of the range the same types. A CLI
+    agent follows. Give every reviewer of the range the same types. A
+    document (*Subjects*) has no paths: it gets the design criteria
+    (`review-criteria.sh --document`), plus any type added the same way. A CLI
     reviewer sees only its bundle, so where the criteria lean on the
     repository's own rules (the platforms it supports, how it releases),
     pass the files that state them with `--context`.
