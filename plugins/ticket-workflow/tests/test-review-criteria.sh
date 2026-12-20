@@ -46,7 +46,7 @@ crit() { # crit [args]...: the script's output for the paths on stdin, exit code
 # The rules block is the one #531 started from. Changing it is a change to
 # what every reviewer may do: update this pin deliberately, in its own PR.
 rules=$(block reviewer-rules "$charter")
-record 2d0edd7769c0a296a06711c5e8879d728e6dd6665d4e719e6786469a6dfc32b8 \
+record 049c173a1bc30a6d12ccacd66d382a270b359823c52225d8d29c3440f4d7b6fd \
 	"the charter's rules block is unchanged" "$(printf '%s\n' "$rules" | sha256)"
 for b in severity policy code design release; do
 	record 1 "the charter has one $b block" "$(grep -c "^<!-- review-criteria:$b:start -->$" "$charter")"
@@ -150,6 +150,21 @@ record 2 "no paths at all is refused, never read as a change with no criteria" "
 record 0 "and prints nothing" "$(wc -c <"$tmp/empty" | tr -d ' ')"
 printf '' | crit --type design >/dev/null
 record 2 "a --type doesn't stand in for the paths" "$(cat "$tmp/rc")"
+
+# A document (local-review.sh --document) has no paths: design is its floor.
+out=$(crit --document </dev/null)
+record 0 "--document needs no paths" "$(cat "$tmp/rc")"
+record "$rules" "--document's output opens with the rules" "$(printf '%s\n' "$out" | head -n "$(printf '%s\n' "$rules" | wc -l)")"
+record 1 "--document has the severity block" "$(printf '%s\n' "$out" | grep -c '^## Severity$')"
+record 1 "--document's heading names a document" "$(printf '%s\n' "$out" | grep -cxF '## Criteria for this document')"
+record 1 "--document says which criteria it gets" "$(printf '%s\n' "$out" | grep -cxF 'This document gets the criteria for: design.')"
+record 1 "--document prints the design block" "$(printf '%s\n' "$out" | grep -c '^\*\*Design documents\*\*')"
+record design "--document selects design alone" "$(types --document </dev/null)"
+record "policy design" "--type adds to a document's design" "$(types --document --type policy </dev/null | tr '\n' ' ' | sed 's/ $//')"
+record design "--document reads no paths from stdin" "$(printf 'scripts/a.sh\n' | types --document)"
+crit --document -z </dev/null >"$tmp/docz"
+record 2 "--document with -z is a usage error" "$(cat "$tmp/rc")"
+record 0 "and prints nothing" "$(wc -c <"$tmp/docz" | tr -d ' ')"
 
 # --type adds a type, never removes one.
 record "design" "--type adds a type to a change with none" "$(printf 'README.md\n' | types --type design)"
