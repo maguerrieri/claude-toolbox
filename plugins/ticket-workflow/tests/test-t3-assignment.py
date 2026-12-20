@@ -61,7 +61,7 @@ class Assignment(unittest.TestCase):
         facts = {author, claim["via"], *claim.get("also", ())}
         if claim.get("withdrawn"):
             facts.add("withdrawn")
-        if claim["via"] == "launch" and claim.get("recorded"):
+        if claim["via"] in ("launch", "ordinary") and claim.get("recorded"):
             facts.add("recorded")
         if claim["via"] == "thread" and claim.get("direct"):
             facts.add("direct")
@@ -79,7 +79,7 @@ class Assignment(unittest.TestCase):
             edge = {original.get("originRole"), original.get("role"), "granted"}
             adds = next(added for required, added in self.rows("Grant edge")
                         if set(required.split()) <= edge)
-            launch_valid = ((original.get("landingGrant") or {}).get("via") == "launch"
+            launch_valid = ((original.get("landingGrant") or {}).get("via") in ("launch", "ordinary")
                             and self.grant(original) == "granted" and adds == "landing"
                             and original.get("harness") in ("claude", "codex")
                             and original.get("environmentId") == "local")
@@ -534,6 +534,45 @@ class Assignment(unittest.TestCase):
             for project in (None, "other"):
                 current = dict(self.plan, projectId=project)
                 self.assertEqual(self.decide(self.plan, current, operation), "refuse")
+
+    def test_ordinary_landing(self):
+        def select(table, facts, doc=None):
+            return next(result for required, result in self.rows(table, doc)
+                        if set(required.split()) <= set(facts.split()))
+
+        common = "new supervised foreground implementer localHarness implementation "
+        for source in ("direct", "planner"):
+            facts = common + source
+            self.assertEqual(select("Default facts", facts), "ordinary")
+            for stop in ("restricted", "existing", "conflict", "delegate", "coordinator"):
+                self.assertNotEqual(select("Default facts", facts + " " + stop), "ordinary")
+            for token in facts.split():
+                self.assertNotEqual(select("Default facts", facts.replace(token, "")), "ordinary")
+
+        # #555: green, owner request, wake with approval, recovery on the same head.
+        claim = dict(via="ordinary", recorded=True, item=42, words="Implement this issue")
+        work = dict(self.plan, role="implementer", cleanupOwner="host", issue=605,
+                    delivery="landing", launch="independent", originEnvironmentId="local",
+                    ownerRequest=claim["words"], provider="codex", model="gpt",
+                    originRole="planner", originCheck="check independent", reporting=True,
+                    harness="codex", scope="implement+land", landingGrant=claim, grantAuthor="owner")
+        self.assertEqual(self.decide(work, dict(work, runId="resume"), "land"), "land")
+        for bad in (dict(claim, recorded=False), dict(claim, withdrawn=True)):
+            self.assertEqual(self.decide(work, dict(work, landingGrant=bad), "land"), "refuse")
+        legacy = dict(work, delivery="review", scope="implement", landingGrant=None, grantAuthor=None)
+        self.assertEqual(self.decide(legacy, work, "land"), "refuse")
+        self.assertEqual(self.decide(work, dict(legacy, landingGrant=dict(claim, withdrawn=True)),
+                                     "deliver"), "deliver")
+        for state, action in [("ready", "await owner"), ("ready reported", "until: merged"),
+                              ("checks candidate", "until: merged"), ("ready candidate", "verify"),
+                              ("pending", "until: merged"), ("terminal", "release")]:
+            self.assertEqual(select("PR facts", "landing " + state, self.phase), action)
+        full = "landing owner current clean ready gate pinned"
+        self.assertEqual(select("Final facts", full, self.phase), "finish")
+        for veto in ("released", "unknown", "moved", "hold", "changes", "failed", "parent"):
+            self.assertEqual(select("Final facts", full + " " + veto, self.phase), "stop")
+        for missing in ("owner", "current", "gate"):
+            self.assertEqual(select("Final facts", full.replace(missing, ""), self.phase), "stop")
 
     def test_landing_grant(self):
         """#528: a planner-launched implementer lands only on the owner's own grant."""

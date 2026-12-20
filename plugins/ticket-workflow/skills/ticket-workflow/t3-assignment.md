@@ -183,6 +183,49 @@ with only plannerCheck, restore originRole planner and originCheck
 from that check only after independently verifying the original planner
 launch and matching current binding. Never infer a coordinator grant.
 
+**Default for new implementation work (#605).** Before selecting delivery,
+apply the first matching row below to the owner's original request. A
+planner does this before composing a launch. The implementer checks the
+same facts independently. Only classify the original assignment once.
+
+| Default facts | Result |
+| --- | --- |
+| conflict | stop |
+| existing | retain |
+| restricted | narrower |
+| delegate | narrower |
+| coordinator | narrower |
+| new supervised foreground implementer localHarness implementation direct | ordinary |
+| new supervised foreground implementer localHarness implementation planner | ordinary |
+| | narrower |
+
+**Implementation** requires an owner assignment to implement one issue
+through PR delivery, including permission for push, checks, owner review
+and in-scope fixes. Keep all separate launch and reporting permissions.
+**Direct** means assigned here by the owner, **planner** a verified
+independent planner launch. Require local Codex or Claude Code for
+**localHarness**. A reviewer, helper or coordinator-origin child never
+qualifies. **Restricted** includes no merge or close, review-only,
+watch-only, a separate decision, local or draft work, a handoff or any
+earlier endpoint. Follow the narrower scope, including any explicit stop.
+Ask on unresolved ambiguity. Keep temporary holds as FINISH vetoes.
+
+For **ordinary**, select landing including its required FINISH effects
+by default. Record the original owner's implementation words verbatim
+and item position in `landingGrant` with mode `ordinary` and
+`grantAuthor` `owner`. Include these in the original launch arguments
+or direct assignment history along with scope and delivery. This records
+the basis for evaluating a future approval. Never attribute an explicit
+merge instruction to the owner. Use the explicit route below instead
+when the owner explicitly requests landing. If the installed plugins
+disagree on the contract revision, stop before dispatch.
+
+**Existing** includes every recovery. Verify an ordinary record against
+the original facts and installed rules at assignment time, then apply
+later withdrawals under *Effective record*. Missing or changed evidence
+stops landing. Never synthesize this record on resume, upgrade a legacy
+assignment by default or reapply the default after withdrawal.
+
 For supervised foreground PR work without landing, choose the first
 matching row at assignment time. Keep local, draft and landing routes
 separate. **Existing** includes every resume, even after a plugin update.
@@ -237,7 +280,11 @@ activity. It grants no follow-up edits, pushes, restacks or landing.
 grant's words are a host-attributed user item (the owner's own message),
 never the planner's text, even a faithful paraphrase. **planner** means
 the planner wrote them. **relayed** means they reached this thread in a
-peer message, report, wake or task result. **launch recorded** requires
+peer message, report, wake or task result. **ordinary recorded** requires the verified
+ordinary result and matching original record above, including the
+owner item in the immediate origin for a planner launch. Before launch
+verify the same facts except the record about to be written.
+**launch recorded** requires
 the owner's item in the origin planner thread before the launch, quoted
 verbatim in the actual launch arguments with its item position
 (`landingGrant`, with `grantAuthor` `owner`), asking that this issue's
@@ -256,14 +303,15 @@ the planner or a report passes on. Check it again on every recovery.
 | withdrawn | refuse |
 | planner | refuse |
 | relayed | refuse |
+| owner ordinary recorded | granted |
 | owner launch recorded | granted |
 | owner thread direct | granted |
 | | refuse |
 
-**granted** selects the `granted` launch record and *Grant edge* row. A `launch recorded` grant
+**granted** selects the `granted` launch record and *Grant edge* row. An `ordinary recorded` or `launch recorded` grant
 is part of the launch and is matched on every check like its other facts.
 
-**Effective record.** Match a planner launch against its launch record
+**Effective record.** Match a planner launch or direct assignment against its original record
 as changed by later grant items, in order, and by nothing else:
 
 - An `owner thread direct` grant on a `review` or `feedback` launch
@@ -289,13 +337,13 @@ It supplies no approval, passes to no delegate, planner or later launch,
 and an approval still triggers a merge only under `phases/t3-start.md`.
 
 Bind **delivery** to the original authorized stopping point. Use
-`local` for local work only. Require explicit permission for every
-additional effect. A delegated `draftPR` requires a verified assignment
+`local` for local work only. The ordinary route includes approval-driven FINISH. Require explicit
+permission for every additional effect. A delegated `draftPR` requires a verified assignment
 from the responsible implementer that permits a push and a new draft PR.
 Only a foreground implementer assigned through review handoff can use
 `review`. Use `landing` only for an independent foreground implementer
-directly assigned by the user in this same issue thread to stay through approval and land
-this issue's PR, or a planner-launched one whose verified grant is `granted`
+directly assigned by the user here with an ordinary or explicit landing grant
+for this issue's PR, or a planner-launched one whose verified grant is `granted`
 above, with the required FINISH effects in scope. Verify local
 Codex or Claude Code, excluding cloud, Projects and foreign runners.
 For landing, verified requires local execution in this environment.

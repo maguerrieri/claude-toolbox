@@ -28,8 +28,9 @@ identity, resources and capabilities. Use only trusted assignment facts.
 - **feedback** requires the verified `follow` result. It ends at a separate
   owner decision and never enters FINISH, even on approval.
 - **landing** includes any requirement to stay through merge. **eligible**
-  requires a direct owner assignment to land in this issue thread, or for
-  a planner launch the owner's verified landing grant (**granted**,
+  requires an ordinary or explicit landing assignment under
+  `t3-assignment.md` in this issue thread, or for
+  a planner launch the owner's verified ordinary or explicit landing grant (**granted**,
   `t3-assignment.md`'s *Grant facts*), never a coordinator launch, and a
   verified local harness under `t3-assignment.md`. **plannerLaunched**
   covers planner and coordinator launches. An `owner thread direct`
@@ -738,6 +739,8 @@ Then stop. New work requires a fresh assignment.
 
 ## Approval-driven landing only
 
+For either grant mode keep **landing** through readiness and recovery.
+Never release at a separate decision on approval (#555).
 Apply FINISH's *The owner's approval* items 1–5 in order. Use the final
 check below inside item 5 before any merge. Keep
 `owner-approval.sh`, owner/editor checks, retry and replay rules. Reject
