@@ -63,7 +63,7 @@ class Assignment(unittest.TestCase):
             facts.add("withdrawn")
         if claim["via"] in ("launch", "ordinary") and claim.get("recorded"):
             facts.add("recorded")
-        if claim["via"] == "thread" and claim.get("direct"):
+        if claim["via"] == "thread" and claim.get("direct") and claim.get("item") is not None:
             facts.add("direct")
         for required, result in self.rows("Grant facts"):
             if set(required.split()) <= facts:
@@ -612,6 +612,8 @@ class Assignment(unittest.TestCase):
             check("refuse", grantHistory=[first, withdrawal, first])
             check("refuse", grantHistory=[dict(first, ordered=False), withdrawal, restore])
             check("land", grantHistory=[first, withdrawal, restore])
+            with self.subTest(source=record["originalFacts"], transition="restore"):
+                check("refuse", grantHistory=[first, withdrawal, dict(restore, item=None)])
             check("refuse", landingGrant=None)
             check("refuse", grantAuthor="planner")
             check("refuse", landingGrant=dict(claim, via="relayed"))
@@ -640,12 +642,16 @@ class Assignment(unittest.TestCase):
                 self.assertEqual(self.decide(legacy, record, "land"), "refuse")
                 upgrade = dict(record, landingGrant=dict(via="thread", direct=True, item=43))
                 self.assertEqual(self.decide(legacy, upgrade, "land"), "land")
+                with self.subTest(source=record["originalFacts"], transition=endpoint):
+                    missing = dict(upgrade, landingGrant=dict(via="thread", direct=True))
+                    self.assertEqual(self.decide(legacy, missing, "land"), "refuse")
                 back = dict(legacy, grantHistory=[restore, withdrawal])
                 self.assertEqual(self.decide(legacy, back, op), op)
         child = dict(work, originRole="epic-coordinator")
         self.assertEqual(self.decide(child, child, "land"), "refuse")
         self.assertEqual(select("Review monitoring", "existing withdrawal review unbound"), "handoff")
         self.assertEqual(select("Review monitoring", "existing withdrawal review"), "retain")
+        self.assertIn("Only on the landing route with grant mode `ordinary`", " ".join(self.phase.split()))
         for doc in (self.doc, self.phase, self.backend):
             self.assertIn("“do not merge” to opt out", " ".join(doc.split()))
         self.assertIn("original *Default facts*", (self.entry_path.parent / "t3-return.md").read_text())
@@ -769,7 +775,7 @@ class Assignment(unittest.TestCase):
                       "planner epic-coordinator granted"):
             self.assertEqual(edge(facts), "none", facts)
         # Withdrawal and the refusing authors outrank any positive grant fact.
-        for positive in (dict(via="launch", recorded=True), dict(via="thread", direct=True)):
+        for positive in (dict(via="launch", recorded=True), dict(via="thread", direct=True, item=12)):
             for author, also in (("owner", ("withdrawn",)), ("owner", ("planner",)),
                                  ("owner", ("relayed",)), ("planner", ())):
                 claim = dict(positive, also=also)
