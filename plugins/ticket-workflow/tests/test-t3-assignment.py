@@ -98,6 +98,11 @@ class Assignment(unittest.TestCase):
                             and original.get("environmentId") == "local")
         history = current.get("grantHistory")
         if history is not None:
+            # Check the original evidence before a later item can replace it.
+            if initial.get("via") in ("ordinary", "launch"):
+                first = {k: v for k, v in history[0].items() if k != "ordered"} if history else {}
+                if first != dict(initial, grantAuthor="owner") or self.grant(original) != "granted":
+                    return "refuse"
             # Effective record: fold grant items in their proven order. Only
             # the launch's own recorded grant (first) or a later owner thread
             # direct grant gives landing; a withdrawal takes it away; other
@@ -138,7 +143,7 @@ class Assignment(unittest.TestCase):
             current = dict(current, landingGrant=None, grantAuthor=None)
             granted = None
         elif (granted == "granted" and claim["via"] == "thread"
-              and (ordinary or original.get("launch") == "independent")
+              and original["source"] == "foreground"
               and original.get("delivery") in ("review", "feedback", "landing")):
             # Effective record: the owner's item here sets landing delivery and
             # adds landing to the launch's scope, and nothing else.
@@ -587,6 +592,10 @@ class Assignment(unittest.TestCase):
                 self.assertEqual(self.decide(record, resumed, "land"), expected, changes)
 
             check("land", grantHistory=[first])
+            self.assertEqual(self.decide(record, record, "follow"), "refuse")
+            for invalid in ([], [dict(first, recorded=False)], [dict(first, grantAuthor="planner")],
+                            [dict(first, words="changed"), withdrawal, restore]):
+                check("refuse", grantHistory=invalid)
             check("refuse", grantHistory=[dict(first, words="changed")])
             check("refuse", grantHistory=[first, withdrawal, first])
             check("refuse", grantHistory=[dict(first, ordered=False), withdrawal, restore])
@@ -594,15 +603,31 @@ class Assignment(unittest.TestCase):
             check("refuse", landingGrant=None)
             check("refuse", grantAuthor="planner")
             check("refuse", landingGrant=dict(claim, via="relayed"))
-            for change in (dict(originalFacts=record["originalFacts"] + " restricted"),
+            other = "planner" if record is direct else "direct"
+            for change in (dict(ownerRequest="other"), dict(landingGrant=dict(claim, item=None)),
+                           dict(originalFacts=common + other), dict(originalFacts=record["originalFacts"] + " restricted"),
                            dict(landingGrant=dict(claim, recorded=False)), dict(harness="agy"),
                            dict(environmentId="remote"), dict(source="delegated")):
+                check("refuse", **change)
                 bad = dict(record, **change)
                 self.assertEqual(self.decide(bad, bad, "land"), "refuse")
             gone = dict(record, delivery="feedback", scope="implement", grantHistory=[first, withdrawal])
             self.assertEqual(self.decide(record, gone, "follow"), "follow")
-            legacy = dict(record, delivery="review", scope="implement", landingGrant=None, grantAuthor=None)
-            self.assertEqual(self.decide(legacy, record, "land"), "refuse")
+            self.assertEqual(self.decide(record, gone, "land"), "refuse")
+            self.assertEqual(self.decide(record, dict(gone, delivery="review"), "deliver"), "refuse")
+            twice = dict(gone, grantHistory=[first, withdrawal, restore, withdrawal])
+            self.assertEqual(self.decide(record, twice, "follow"), "follow")
+            self.assertEqual(self.decide(record, twice, "land"), "refuse")
+            for endpoint, op in (("review", "deliver"), ("feedback", "follow")):
+                legacy = dict(record, delivery=endpoint, scope="implement", landingGrant=None, grantAuthor=None)
+                self.assertEqual(self.decide(legacy, legacy, op), op)
+                self.assertEqual(self.decide(legacy, record, "land"), "refuse")
+                upgrade = dict(record, landingGrant=dict(via="thread", direct=True, item=43))
+                self.assertEqual(self.decide(legacy, upgrade, "land"), "land")
+                back = dict(legacy, grantHistory=[restore, withdrawal])
+                self.assertEqual(self.decide(legacy, back, op), op)
+        child = dict(work, originRole="epic-coordinator")
+        self.assertEqual(self.decide(child, child, "land"), "refuse")
         self.assertIn("original *Default facts*", (self.entry_path.parent / "t3-return.md").read_text())
         for state, action in [("ready", "await owner"), ("ready reported", "until: merged"),
                               ("checks candidate", "until: merged"), ("ready candidate", "verify"),
@@ -667,7 +692,7 @@ class Assignment(unittest.TestCase):
                        "An earlier review handoff is no stop"):
             self.assertIn(phrase, " ".join(self.doc.split()))
         self.assertIn("register or reuse a merged-mode watch", " ".join(self.phase.split()))
-        self.assertIn("an upgraded review launch, before or after its handoff, sets no **reviewHandoff** fact",
+        self.assertIn("an upgraded review assignment, before or after its handoff, sets no **reviewHandoff** fact",
                       " ".join(self.phase.split()))
         reports = (Path(self.entry_path).parent / "t3-return.md").read_text()
         self.assertIn("never the binding", " ".join(reports.split()))

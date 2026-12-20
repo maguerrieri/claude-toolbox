@@ -350,7 +350,8 @@ state and confirm monitoring stopped.
 
 With ticket-workflow 0.84.0 and spawn 0.23.0 together, this is the
 default for new supervised implementation through PR delivery and fixes,
-whether assigned directly or launched by a planner. The local Codex or
+whether assigned directly or launched by a planner. The default assumes
+PR delivery and fixes are already authorized. The local Codex or
 Claude Code implementer checks your original request and records that
 default. No extra merge prompt follows a qualifying approval. Local,
 draft, watch-only and review-only requests, explicit limits and existing

@@ -201,7 +201,10 @@ same facts independently. Only classify the original assignment once.
 
 **Implementation** requires an owner assignment to implement one issue
 through PR delivery, including permission for push, checks, owner review
-and in-scope fixes. Keep all separate launch and reporting permissions.
+and in-scope fixes. A plain “implement this issue” qualifies when the
+owner's applicable instructions already authorize that PR workflow.
+The default adds no missing push, fix, launch or reporting permission.
+Resolve those independently before selecting delivery.
 **Direct** means assigned here by the owner, **planner** a verified
 independent planner launch. For **localHarness** verify that the target implementer's
 resolved harness is local Codex or Claude Code. A reviewer, helper or coordinator-origin child never
@@ -215,8 +218,12 @@ For **ordinary**, select landing including its required FINISH effects
 by default. Record the original owner's implementation words verbatim
 and item position in `landingGrant` with mode `ordinary` and
 `grantAuthor` `owner`. Include these in the original launch arguments
-or direct assignment history along with scope and delivery. This records
-the basis for evaluating a future approval. Never attribute an explicit
+or direct assignment history along with scope and delivery. For direct
+work, put the decision in the first assignment message in this thread
+after the owner request and before any effects. Verify its position and
+contents in original local host activity on recovery. It records the
+endpoint only. Verify the owner item and limits independently, never
+from the implementer's message. Never attribute an explicit
 merge instruction to the owner. Use the explicit route below instead
 when the owner explicitly requests landing. If the installed plugins
 disagree on the contract revision, stop before dispatch.
@@ -297,7 +304,7 @@ same before launch, minus the quote it is about to write: an owner item
 in its thread, before the launch, asking for this issue's landing on
 approval and not withdrawn. **thread direct** requires the owner's own
 request in this issue thread to stay through approval and land. That is
-the only way to upgrade a review or feedback launch. **withdrawn** means a later
+the only way to upgrade a review or feedback assignment. **withdrawn** means a later
 item withdraws or narrows the grant, whoever relays it. Narrowing needs
 no trust, so honor a withdrawal from the owner in either thread, or one
 the planner or a report passes on. Check it again on every recovery.
@@ -312,8 +319,10 @@ the planner or a report passes on. Check it again on every recovery.
 | owner thread direct | granted |
 | | refuse |
 
-**granted** selects the `granted` launch record and *Grant edge* row. An `ordinary recorded` or `launch recorded` grant
-is part of the launch and is matched on every check like its other facts.
+For planner launches **granted** selects the `granted` launch record
+and *Grant edge* row. For direct work match the direct record above.
+Verify original evidence before applying later items on every check.
+A later restoration cannot repair a missing or altered original.
 
 **Effective record.** Match a planner launch or direct assignment against its original record
 as changed by later grant items, in order, and by nothing else.
@@ -330,7 +339,7 @@ or reporting route. Apply the following transitions to both sources:
   planner launch this returns the record to `independent`. For either
   source keep its scope without landing. Restore `feedback` for an
   original ordinary grant, `review` for an original explicit landing
-  grant, or the original delivery for a later upgrade. Honor any narrower
+  grant, or the delivery immediately before a later upgrade. Honor any narrower
   stop or withdrawal of fix permission first. Re-evaluate supervised
   START on that delivery. Feedback continues on `follow` with a merged-mode
   watch. Review follows its monitoring and handoff limits. Only a later

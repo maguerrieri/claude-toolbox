@@ -50,8 +50,8 @@ identity, resources and capabilities. Use only trusted assignment facts.
 Use the first matching row (all named facts required, blank matches anything).
 Keep any earlier stop or narrower permission from the assignment, except
 that an owner upgrade on either a direct assignment or a launch is evaluated on `t3-assignment.md`'s *Effective
-record*: an upgraded review launch, before or after its handoff, sets no
-**reviewHandoff** fact, and an upgraded feedback launch sets no
+record*: an upgraded review assignment, before or after its handoff, sets no
+**reviewHandoff** fact, and an upgraded feedback assignment sets no
 **feedback** fact.
 
 | Assignment facts | Route |
