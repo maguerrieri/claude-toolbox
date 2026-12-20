@@ -615,6 +615,8 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   Use only a supplied private thread link in place of a Claude header.
   For an explicit handoff stop release before the final report, even if approved.
   Never offer a standalone FINISH invocation on this route.
+  At ordinary readiness tell the owner that approving this head triggers
+  FINISH and merge if all gates pass. They can say “do not merge” to opt out.
   For landing say when awaiting owner review, retain responsibility and
   wait with `until: merged`. If approval is impossible (shared account,
   opt-out), name the blocker and ask for direction. Never promise landing.
