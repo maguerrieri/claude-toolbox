@@ -224,6 +224,8 @@ class Independent(unittest.TestCase):
             self.assertEqual(self.decide("Launch facts", generic), "stop")
         for phrase in ("For landing use its *Grant facts* and *Grant edge* instead",
                        "owner ordinary recorded", "resolved target harness",
+                       "Resolve the target provider read-only", "Preserve the ordinary mode",
+                       "Recheck it before launch and stop on uncertainty or change",
                        "Never add a review stop", "owner launch recorded", "landing delivery with the owner's grant",
                        "verbatim", "The planner never adds one", "and not withdrawn",
                        "or FINISH except a granted landing",
