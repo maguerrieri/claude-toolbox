@@ -34,7 +34,7 @@ identity, resources and capabilities. Use only trusted assignment facts.
   `t3-assignment.md`'s *Grant facts*), never a coordinator launch, and a
   verified local harness under `t3-assignment.md`. **plannerLaunched**
   covers planner and coordinator launches. An `owner thread direct`
-  grant on a review or feedback launch resumes this thread on the landing
+  grant on a review or feedback assignment resumes this thread on the landing
   route: sweep and decide under *Decide after every sweep*, so an approval
   already on the current head is verified at once, and register or
   reuse a merged-mode watch under *One native wait* whenever that
@@ -49,7 +49,7 @@ identity, resources and capabilities. Use only trusted assignment facts.
 
 Use the first matching row (all named facts required, blank matches anything).
 Keep any earlier stop or narrower permission from the assignment, except
-that an owner upgrade is evaluated on `t3-assignment.md`'s *Effective
+that an owner upgrade on either a direct assignment or a launch is evaluated on `t3-assignment.md`'s *Effective
 record*: an upgraded review launch, before or after its handoff, sets no
 **reviewHandoff** fact, and an upgraded feedback launch sets no
 **feedback** fact.

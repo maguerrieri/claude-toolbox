@@ -223,7 +223,8 @@ class Independent(unittest.TestCase):
                         "owner topLevel supervised generic free landing granted"):
             self.assertEqual(self.decide("Launch facts", generic), "stop")
         for phrase in ("For landing use its *Grant facts* and *Grant edge* instead",
-                       "owner launch recorded", "landing delivery with the owner's grant",
+                       "owner ordinary recorded", "resolved target harness",
+                       "Never add a review stop", "owner launch recorded", "landing delivery with the owner's grant",
                        "verbatim", "The planner never adds one", "and not withdrawn",
                        "or FINISH except a granted landing",
                        "any owner landing grant verbatim",
