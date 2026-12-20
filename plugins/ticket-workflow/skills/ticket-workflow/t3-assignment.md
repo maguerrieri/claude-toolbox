@@ -28,7 +28,10 @@ operation. For `/role`, return the inspection and stop before doing work.
      verified coordinator only. Its endpoint is coordination. Require the owner to have
      named the separate thread, repository, issue, allowed work, reporting
      and delivery, or for a coordinator's child a launch under
-     t3-dispatch.md's *Child launch request*. Match this thread's actual project, provider, workspace,
+     t3-dispatch.md's *Child launch request*. For a planner launch,
+     *Default facts* below can establish ordinary delivery from the
+     owner's authorized implementation scope without a separate request
+     to land. Match this thread's actual project, provider, workspace,
      branch and limits to that launch before work and on each recovery.
      Missing evidence stops work. This is foreground, with no task parent.
      Record a planner for planning, or an
@@ -186,7 +189,10 @@ launch and matching current binding. Never infer a coordinator grant.
 **Default for new implementation work (#605).** Before selecting delivery,
 apply the first matching row below to the owner's original request. A
 planner does this before composing a launch. The implementer checks the
-same facts independently. Only classify the original assignment once.
+same facts independently. A verified narrower launch governs even if
+the implementer would have selected ordinary delivery. Never infer a
+missing launch grant or accept a wider launch than the owner authorized.
+Only classify the original assignment once.
 
 | Default facts | Result |
 | --- | --- |
@@ -203,6 +209,7 @@ same facts independently. Only classify the original assignment once.
 through PR delivery, including permission for push, checks, owner review
 and in-scope fixes. A plain “implement this issue” qualifies when the
 owner's applicable instructions already authorize that PR workflow.
+A bare start-ticket command alone supplies none of those permissions.
 The default adds no missing push, fix, launch or reporting permission.
 Resolve those independently before selecting delivery.
 **Direct** means assigned here by the owner, **planner** a verified
@@ -221,7 +228,9 @@ and item position in `landingGrant` with mode `ordinary` and
 `grantAuthor` `owner`. Include these in the original launch arguments
 or direct assignment history along with scope and delivery. For direct
 work, put the decision in the first assignment message in this thread
-after the owner request and before any effects. Verify its position and
+after the owner request and before any effects. Tell the owner in that
+message that approval triggers merge if all gates pass and they can
+say “do not merge” to opt out. Verify its position and
 contents in original local host activity on recovery. It records the
 endpoint only. Verify the owner item and limits independently, never
 from the implementer's message. Never attribute an explicit
@@ -274,10 +283,13 @@ not authorize releasing an existing watch.
 
 Retain the original limit on recovery, including
 older assignments without monitoring. Never infer permission from a watch.
+On withdrawal to review, **unbound** means this assignment never had a
+review monitoring or handoff agreement. Preserve any explicit earlier stop.
 
 | Review monitoring | Result |
 | --- | --- |
 | conflict | stop |
+| withdrawal review unbound | handoff |
 | existing | retain |
 | handoff | handoff |
 | delegate | handoff |
@@ -348,7 +360,10 @@ or reporting route. Apply the following transitions to both sources:
   to review even across later landing grants and withdrawals. A landing
   grant alone never restores fixes. Honor earlier stops. Re-evaluate supervised
   START on that delivery. Feedback continues on `follow` with a merged-mode
-  watch. Review follows its monitoring and handoff limits. Only a later
+  watch. For review retain the original monitoring or handoff limit.
+  Without one, apply *Review monitoring* with withdrawal review unbound.
+  For that handoff only, keep coverage until ready, then release the watch
+  and hand back for review. Never restart a released watch on replay. Only a later
   `owner thread direct` grant can restore landing. Replaying the original
   record or a previously processed owner item never restores it.
 

@@ -85,21 +85,21 @@ class Assignment(unittest.TestCase):
                             and original["delivery"] == "landing"
                             and original.get("source") == "foreground"
                             and initial.get("words") == original.get("ownerRequest")
-                            and initial.get("item") and original.get("harness") in ("claude", "codex")
-                            and original.get("environmentId") == "local"
+                            and initial.get("item") is not None
                             and ("planner" if original.get("launch") else "direct") in facts)
         if original.get("launch") == "independent" and original.get("delivery") == "landing":
             edge = {original.get("originRole"), original.get("role"), "granted"}
             adds = next(added for required, added in self.rows("Grant edge")
                         if set(required.split()) <= edge)
             launch_valid = (launch_valid and initial.get("via") in ("launch", "ordinary")
-                            and self.grant(original) == "granted" and adds == "landing"
-                            and original.get("harness") in ("claude", "codex")
-                            and original.get("environmentId") == "local")
+                            and self.grant(original) == "granted" and adds == "landing")
         began_landing = original.get("delivery") == "landing"
         if began_landing and not original.get("launch") and not ordinary:
             launch_valid = (initial.get("via") == "thread" and initial.get("item") is not None
                             and self.grant(original) == "granted")
+        if began_landing:
+            launch_valid = (launch_valid and original.get("harness") in ("claude", "codex")
+                            and original.get("environmentId") == "local")
         history = current.get("grantHistory")
         if history is not None:
             # Check the original evidence before a later item can replace it.
@@ -644,6 +644,10 @@ class Assignment(unittest.TestCase):
                 self.assertEqual(self.decide(legacy, back, op), op)
         child = dict(work, originRole="epic-coordinator")
         self.assertEqual(self.decide(child, child, "land"), "refuse")
+        self.assertEqual(select("Review monitoring", "existing withdrawal review unbound"), "handoff")
+        self.assertEqual(select("Review monitoring", "existing withdrawal review"), "retain")
+        for doc in (self.doc, self.phase, self.backend):
+            self.assertIn("“do not merge” to opt out", " ".join(doc.split()))
         self.assertIn("original *Default facts*", (self.entry_path.parent / "t3-return.md").read_text())
         for state, action in [("ready", "await owner"), ("ready reported", "until: merged"),
                               ("checks candidate", "until: merged"), ("ready candidate", "verify"),
@@ -973,8 +977,13 @@ class Assignment(unittest.TestCase):
         renewed = dict(landing, grantHistory=[first, withdrawal, restore])
         self.assertEqual(self.decide(landing, renewed, "land"), "land")
         self.assertEqual(self.decide(landing, landing, "land"), "land")
+        def withdrawn(record):
+            return dict(record, scope="implement", delivery="review", grantHistory=[first, withdrawal])
+
+        self.assertEqual(self.decide(landing, withdrawn(landing), "deliver"), "deliver")
         for bad in (dict(landing, harness="agy"), dict(landing, environmentId="remote")):
             self.assertEqual(self.decide(bad, bad, "land"), "refuse")
+            self.assertEqual(self.decide(bad, withdrawn(bad), "deliver"), "refuse")
         for original, current in [(owner, owner), (owner, landing), (landing, owner),
                                   (self.task, self.task), (landing, dict(landing, active=False))]:
             self.assertEqual(self.decide(original, current, "land"), "refuse")
