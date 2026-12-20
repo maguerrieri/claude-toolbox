@@ -363,8 +363,9 @@ issue thread itself. The planner quotes your words verbatim in the
 launch, and the thread checks them against your message in the planner’s
 history. Words the planner wrote, or a merge request relayed by another
 thread, grant nothing. Withdraw a grant the same way, or through the
-planner: the thread drops back to the delivery it was launched with
-(review, where the launch itself carried the grant). The trigger is still
+planner. Withdrawing ordinary landing keeps feedback fixes unless you
+also limit them. Withdrawing an explicit upgrade restores the previous
+delivery. An assignment that began with explicit landing returns to review. The trigger is still
 your approval of the PR’s current head on GitHub. The explicit grant design is in
 [the spec](superpowers/specs/2026-12-13-t3-planner-launch-landing-grant.md).
 

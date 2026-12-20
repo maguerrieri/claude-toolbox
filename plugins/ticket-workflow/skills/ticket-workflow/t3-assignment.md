@@ -203,11 +203,12 @@ same facts independently. Only classify the original assignment once.
 through PR delivery, including permission for push, checks, owner review
 and in-scope fixes. Keep all separate launch and reporting permissions.
 **Direct** means assigned here by the owner, **planner** a verified
-independent planner launch. Require local Codex or Claude Code for
-**localHarness**. A reviewer, helper or coordinator-origin child never
+independent planner launch. For **localHarness** verify that the target implementer's
+resolved harness is local Codex or Claude Code. A reviewer, helper or coordinator-origin child never
 qualifies. **Restricted** includes no merge or close, review-only,
 watch-only, a separate decision, local or draft work, a handoff or any
-earlier endpoint. Follow the narrower scope, including any explicit stop.
+earlier endpoint. Include all applicable unwithdrawn owner limits in
+the origin and issue threads, even outside the quoted request. Follow the narrower scope, including any explicit stop.
 Ask on unresolved ambiguity. Keep temporary holds as FINISH vetoes.
 
 For **ordinary**, select landing including its required FINISH effects
@@ -220,9 +221,12 @@ merge instruction to the owner. Use the explicit route below instead
 when the owner explicitly requests landing. If the installed plugins
 disagree on the contract revision, stop before dispatch.
 
-**Existing** includes every recovery. Verify an ordinary record against
-the original facts and installed rules at assignment time, then apply
-later withdrawals under *Effective record*. Missing or changed evidence
+**Existing** includes every recovery. **Retain** keeps the original result.
+Only for an original ordinary record, replay *Default facts* on the
+original host evidence with `new` in place of `existing`. Require
+`ordinary` again and match the original `landingGrant` and `grantAuthor`
+even for direct assignments. Then apply later items under *Effective
+record* and check current limits. Missing or changed evidence
 stops landing. Never synthesize this record on resume, upgrade a legacy
 assignment by default or reapply the default after withdrawal.
 
@@ -312,21 +316,26 @@ the planner or a report passes on. Check it again on every recovery.
 is part of the launch and is matched on every check like its other facts.
 
 **Effective record.** Match a planner launch or direct assignment against its original record
-as changed by later grant items, in order, and by nothing else:
+as changed by later grant items, in order, and by nothing else.
+Keep direct assignments direct throughout. They need no launch fields
+or reporting route. Apply the following transitions to both sources:
 
-- An `owner thread direct` grant on a `review` or `feedback` launch
+- An `owner thread direct` grant on a `review` or `feedback` assignment
   (never `local`) sets `delivery` to `landing`, adds
   landing (approval-driven FINISH on this PR) to `scope`, and supplies
   `landingGrant` and `grantAuthor`. Nothing else in scope may grow, and
-  every other fact must match the launch unchanged. An earlier review
+  every other fact must match the original assignment unchanged. An earlier review
   handoff is no stop against it: evaluate the upgraded record afresh.
-- A withdrawal returns the record to `independent` with the launch's
-  delivery (`review` where the launch itself carried the grant), its
-  scope without landing and no grant facts. Re-evaluate `phases/t3-start.md` on that
-  restored delivery: `feedback` keeps its merged-mode watch and continues
-  on `follow`, and `review` keeps adequate coverage until ready, then
-  releases the watch and hands back for review. A later `owner thread
-  direct` grant can restore landing.
+- A withdrawal removes landing and the effective grant facts. For a
+  planner launch this returns the record to `independent`. For either
+  source keep its scope without landing. Restore `feedback` for an
+  original ordinary grant, `review` for an original explicit landing
+  grant, or the original delivery for a later upgrade. Honor any narrower
+  stop or withdrawal of fix permission first. Re-evaluate supervised
+  START on that delivery. Feedback continues on `follow` with a merged-mode
+  watch. Review follows its monitoring and handoff limits. Only a later
+  `owner thread direct` grant can restore landing. Replaying the original
+  record never restores it.
 
 Order grant and withdrawal items across the planner thread, the issue
 thread and the merge only by authoritative host or GitHub timestamps,

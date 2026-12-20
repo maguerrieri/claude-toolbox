@@ -74,12 +74,25 @@ class Assignment(unittest.TestCase):
         source = current["source"]
         # A landing launch is valid only with its own recorded owner grant;
         # an upgrade or a withdrawal never rescues one that lacked it.
+        initial = original.get("landingGrant") or {}
+        ordinary = initial.get("via") == "ordinary"
         launch_valid = True
+        if ordinary:
+            facts = set(original.get("originalFacts", "").split())
+            result = next(action for required, action in self.rows("Default facts")
+                          if set(required.split()) <= facts)
+            launch_valid = (result == "ordinary" and self.grant(original) == "granted"
+                            and original["delivery"] == "landing"
+                            and original.get("source") == "foreground"
+                            and initial.get("words") == original.get("ownerRequest")
+                            and initial.get("item") and original.get("harness") in ("claude", "codex")
+                            and original.get("environmentId") == "local"
+                            and ("planner" if original.get("launch") else "direct") in facts)
         if original.get("launch") == "independent" and original.get("delivery") == "landing":
             edge = {original.get("originRole"), original.get("role"), "granted"}
             adds = next(added for required, added in self.rows("Grant edge")
                         if set(required.split()) <= edge)
-            launch_valid = ((original.get("landingGrant") or {}).get("via") in ("launch", "ordinary")
+            launch_valid = (launch_valid and initial.get("via") in ("launch", "ordinary")
                             and self.grant(original) == "granted" and adds == "landing"
                             and original.get("harness") in ("claude", "codex")
                             and original.get("environmentId") == "local")
@@ -100,7 +113,7 @@ class Assignment(unittest.TestCase):
                 # toward its order; a replayed launch grant changes nothing.
                 if (item.get("withdrawn")
                         or (verdict == "granted" and (item["via"] == "thread"
-                                                      or (item["via"] == "launch" and index == 0)))):
+                                                      or (item["via"] in ("launch", "ordinary") and index == 0)))):
                     relevant.append(item)
                     effective = item
             if (any(item.get("withdrawn") for item in relevant)
@@ -115,15 +128,17 @@ class Assignment(unittest.TestCase):
         claim = current.get("landingGrant") or {}
         if claim.get("withdrawn") and granted == "refuse":
             # Effective record: a withdrawal returns the launch to its own
-            # delivery (review where it carried the grant), scope and no grant facts.
+            # delivery without landing, preserving any authorized feedback.
             launch_scope = original["scope"].removesuffix("+land")
             launch_delivery = "review" if original["delivery"] == "landing" else original["delivery"]
+            if ordinary:
+                launch_delivery = "feedback"
             original = dict(original, delivery=launch_delivery, scope=launch_scope,
                             landingGrant=None, grantAuthor=None)
             current = dict(current, landingGrant=None, grantAuthor=None)
             granted = None
         elif (granted == "granted" and claim["via"] == "thread"
-              and original.get("launch") == "independent"
+              and (ordinary or original.get("launch") == "independent")
               and original.get("delivery") in ("review", "feedback", "landing")):
             # Effective record: the owner's item here sets landing delivery and
             # adds landing to the launch's scope, and nothing else.
@@ -133,6 +148,9 @@ class Assignment(unittest.TestCase):
         matches = all(current.get(key) and current[key] == original.get(key)
                       for applies, fields in self.rows("Applies to")
                       if applies in ("both", source, current["role"]) for key in fields.split())
+        if ordinary:
+            matches = matches and all(original.get(k) == current.get(k)
+                                      for k in ("landingGrant", "grantAuthor", "originalFacts", "ownerRequest"))
         if source == "delegated" and current.get("parentRole") == "planner":
             transfer = [current.get(key) for key in
                         ("parentRole", "parentDelivery", "writerTransfer", "delivery")]
@@ -545,7 +563,8 @@ class Assignment(unittest.TestCase):
             facts = common + source
             self.assertEqual(select("Default facts", facts), "ordinary")
             for stop in ("restricted", "existing", "conflict", "delegate", "coordinator"):
-                self.assertNotEqual(select("Default facts", facts + " " + stop), "ordinary")
+                expected = {"existing": "retain", "conflict": "stop"}.get(stop, "narrower")
+                self.assertEqual(select("Default facts", facts + " " + stop), expected)
             for token in facts.split():
                 self.assertNotEqual(select("Default facts", facts.replace(token, "")), "ordinary")
 
@@ -553,25 +572,48 @@ class Assignment(unittest.TestCase):
         claim = dict(via="ordinary", recorded=True, item=42, words="Implement this issue")
         work = dict(self.plan, role="implementer", cleanupOwner="host", issue=605,
                     delivery="landing", launch="independent", originEnvironmentId="local",
-                    ownerRequest=claim["words"], provider="codex", model="gpt",
+                    originalFacts=common + "planner", ownerRequest=claim["words"], provider="codex", model="gpt",
                     originRole="planner", originCheck="check independent", reporting=True,
                     harness="codex", scope="implement+land", landingGrant=claim, grantAuthor="owner")
-        self.assertEqual(self.decide(work, dict(work, runId="resume"), "land"), "land")
-        for bad in (dict(claim, recorded=False), dict(claim, withdrawn=True)):
-            self.assertEqual(self.decide(work, dict(work, landingGrant=bad), "land"), "refuse")
-        legacy = dict(work, delivery="review", scope="implement", landingGrant=None, grantAuthor=None)
-        self.assertEqual(self.decide(legacy, work, "land"), "refuse")
-        self.assertEqual(self.decide(work, dict(legacy, landingGrant=dict(claim, withdrawn=True)),
-                                     "deliver"), "deliver")
+        direct = dict(work, originalFacts=common + "direct")
+        for key in ("launch", "originRole", "originCheck", "originEnvironmentId", "reporting"):
+            del direct[key]
+        first = dict(claim, grantAuthor="owner")
+        withdrawal = dict(via="relayed", withdrawn=True)
+        restore = dict(via="thread", direct=True, item=43, grantAuthor="owner")
+        for record in (work, direct):
+            def check(expected, **changes):
+                resumed = dict(record, runId="resume", **changes)
+                self.assertEqual(self.decide(record, resumed, "land"), expected, changes)
+
+            check("land", grantHistory=[first])
+            check("refuse", grantHistory=[dict(first, words="changed")])
+            check("refuse", grantHistory=[first, withdrawal, first])
+            check("refuse", grantHistory=[dict(first, ordered=False), withdrawal, restore])
+            check("land", grantHistory=[first, withdrawal, restore])
+            check("refuse", landingGrant=None)
+            check("refuse", grantAuthor="planner")
+            check("refuse", landingGrant=dict(claim, via="relayed"))
+            for change in (dict(originalFacts=record["originalFacts"] + " restricted"),
+                           dict(landingGrant=dict(claim, recorded=False)), dict(harness="agy"),
+                           dict(environmentId="remote"), dict(source="delegated")):
+                bad = dict(record, **change)
+                self.assertEqual(self.decide(bad, bad, "land"), "refuse")
+            gone = dict(record, delivery="feedback", scope="implement", grantHistory=[first, withdrawal])
+            self.assertEqual(self.decide(record, gone, "follow"), "follow")
+            legacy = dict(record, delivery="review", scope="implement", landingGrant=None, grantAuthor=None)
+            self.assertEqual(self.decide(legacy, record, "land"), "refuse")
+        self.assertIn("original *Default facts*", (self.entry_path.parent / "t3-return.md").read_text())
         for state, action in [("ready", "await owner"), ("ready reported", "until: merged"),
                               ("checks candidate", "until: merged"), ("ready candidate", "verify"),
-                              ("pending", "until: merged"), ("terminal", "release")]:
+                              ("ready candidate approved", "verify"), ("monitor", "report"),
+                              ("feedback", "report"), ("pending", "until: merged"), ("terminal", "release")]:
             self.assertEqual(select("PR facts", "landing " + state, self.phase), action)
         full = "landing owner current clean ready gate pinned"
         self.assertEqual(select("Final facts", full, self.phase), "finish")
-        for veto in ("released", "unknown", "moved", "hold", "changes", "failed", "parent"):
+        for veto in ("released", "unknown", "moved", "hold", "changes", "failed", "parent", "monitor", "feedback"):
             self.assertEqual(select("Final facts", full + " " + veto, self.phase), "stop")
-        for missing in ("owner", "current", "gate"):
+        for missing in full.split():
             self.assertEqual(select("Final facts", full.replace(missing, ""), self.phase), "stop")
 
     def test_landing_grant(self):
