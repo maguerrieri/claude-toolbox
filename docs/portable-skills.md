@@ -366,7 +366,9 @@ history. Words the planner wrote, or a merge request relayed by another
 thread, grant nothing. Withdraw a grant the same way, or through the
 planner. Withdrawing ordinary landing keeps feedback fixes unless you
 also limit them. Withdrawing an explicit upgrade restores the previous
-delivery. An assignment that began with explicit landing returns to review. The trigger is still
+delivery. An assignment that began with explicit landing returns to review.
+If no review monitoring was agreed, the implementer hands back at readiness
+and stops watching. The trigger for landing is still
 your approval of the PR’s current head on GitHub. The explicit grant design is in
 [the spec](superpowers/specs/2026-12-13-t3-planner-launch-landing-grant.md).
 
