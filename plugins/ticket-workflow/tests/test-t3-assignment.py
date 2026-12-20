@@ -96,10 +96,14 @@ class Assignment(unittest.TestCase):
                             and self.grant(original) == "granted" and adds == "landing"
                             and original.get("harness") in ("claude", "codex")
                             and original.get("environmentId") == "local")
+        began_landing = original.get("delivery") == "landing"
+        if began_landing and not original.get("launch") and not ordinary:
+            launch_valid = (initial.get("via") == "thread" and initial.get("item") is not None
+                            and self.grant(original) == "granted")
         history = current.get("grantHistory")
         if history is not None:
             # Check the original evidence before a later item can replace it.
-            if initial.get("via") in ("ordinary", "launch"):
+            if began_landing:
                 first = {k: v for k, v in history[0].items() if k != "ordered"} if history else {}
                 if first != dict(initial, grantAuthor="owner") or self.grant(original) != "granted":
                     return "refuse"
@@ -110,10 +114,15 @@ class Assignment(unittest.TestCase):
             # withdrawal makes the grant withdrawn.
             effective = None
             relevant = []
+            seen_thread_items = set()
             for index, item in enumerate(history):
                 # Each history item carries its own verified author.
                 verdict = (self.grant(dict(current, landingGrant=item, grantAuthor=item["grantAuthor"]))
                            if item.get("grantAuthor") else "refuse")
+                if verdict == "granted" and item["via"] == "thread":
+                    if item.get("item") in seen_thread_items:
+                        continue
+                    seen_thread_items.add(item.get("item"))
                 # Only items that can change the effective grant count
                 # toward its order; a replayed launch grant changes nothing.
                 if (item.get("withdrawn")
@@ -138,11 +147,14 @@ class Assignment(unittest.TestCase):
             launch_delivery = "review" if original["delivery"] == "landing" else original["delivery"]
             if ordinary:
                 launch_delivery = "feedback"
+            if launch_delivery == "feedback" and any(i.get("noFixes") for i in (history or [claim])):
+                launch_delivery = "review"
             original = dict(original, delivery=launch_delivery, scope=launch_scope,
                             landingGrant=None, grantAuthor=None)
             current = dict(current, landingGrant=None, grantAuthor=None)
             granted = None
         elif (granted == "granted" and claim["via"] == "thread"
+              and (not began_landing or history is not None)
               and original["source"] == "foreground"
               and original.get("delivery") in ("review", "feedback", "landing")):
             # Effective record: the owner's item here sets landing delivery and
@@ -153,7 +165,7 @@ class Assignment(unittest.TestCase):
         matches = all(current.get(key) and current[key] == original.get(key)
                       for applies, fields in self.rows("Applies to")
                       if applies in ("both", source, current["role"]) for key in fields.split())
-        if ordinary:
+        if ordinary or began_landing:
             matches = matches and all(original.get(k) == current.get(k)
                                       for k in ("landingGrant", "grantAuthor", "originalFacts", "ownerRequest"))
         if source == "delegated" and current.get("parentRole") == "planner":
@@ -618,6 +630,10 @@ class Assignment(unittest.TestCase):
             twice = dict(gone, grantHistory=[first, withdrawal, restore, withdrawal])
             self.assertEqual(self.decide(record, twice, "follow"), "follow")
             self.assertEqual(self.decide(record, twice, "land"), "refuse")
+            limited = dict(twice, delivery="review", grantHistory=[
+                first, dict(withdrawal, noFixes=True), restore, withdrawal])
+            self.assertEqual(self.decide(record, limited, "deliver"), "deliver")
+            self.assertEqual(self.decide(record, dict(limited, delivery="feedback"), "follow"), "refuse")
             for endpoint, op in (("review", "deliver"), ("feedback", "follow")):
                 legacy = dict(record, delivery=endpoint, scope="implement", landingGrant=None, grantAuthor=None)
                 self.assertEqual(self.decide(legacy, legacy, op), op)
@@ -634,6 +650,8 @@ class Assignment(unittest.TestCase):
                               ("ready candidate approved", "verify"), ("monitor", "report"),
                               ("feedback", "report"), ("pending", "until: merged"), ("terminal", "release")]:
             self.assertEqual(select("PR facts", "landing " + state, self.phase), action)
+        self.assertNotIn(select("PR facts", "landing ready approved", self.phase),
+                         ("decision", "decision with findings"))
         full = "landing owner current clean ready gate pinned"
         self.assertEqual(select("Final facts", full, self.phase), "finish")
         for veto in ("released", "unknown", "moved", "hold", "changes", "failed", "parent", "monitor", "feedback"):
@@ -935,7 +953,25 @@ class Assignment(unittest.TestCase):
         local = dict(owner, delivery="local", scope="stop before push")
         self.assertEqual(self.decide(local, local, "local"), "local")
         self.assertEqual(self.decide(local, local, "deliver"), "refuse")
-        landing = dict(owner, delivery="landing", scope="stay through approval and land")
+        grant = dict(via="thread", direct=True, item=11)
+        landing = dict(owner, delivery="landing", scope="implement+land",
+                       grantAuthor="owner", landingGrant=grant)
+        first = dict(grant, grantAuthor="owner")
+        withdrawal = dict(via="relayed", withdrawn=True)
+        restore = dict(first, item=12)
+        for change in (dict(landingGrant=None), dict(grantAuthor="planner"),
+                       dict(landingGrant=dict(grant, via="relayed"))):
+            bad = dict(landing, **change)
+            self.assertEqual(self.decide(bad, bad, "land"), "refuse")
+            self.assertEqual(self.decide(landing, bad, "land"), "refuse")
+        self.assertEqual(self.decide(landing, dict(landing, landingGrant=dict(grant, item=99)),
+                                     "land"), "refuse")
+        for history in ([], [dict(first, grantAuthor="planner"), withdrawal, restore],
+                        [first, withdrawal, first]):
+            self.assertEqual(self.decide(landing, dict(landing, grantHistory=history), "land"), "refuse")
+        self.assertEqual(self.decide(landing, dict(landing, grantHistory=[first]), "land"), "land")
+        renewed = dict(landing, grantHistory=[first, withdrawal, restore])
+        self.assertEqual(self.decide(landing, renewed, "land"), "land")
         self.assertEqual(self.decide(landing, landing, "land"), "land")
         for bad in (dict(landing, harness="agy"), dict(landing, environmentId="remote")):
             self.assertEqual(self.decide(bad, bad, "land"), "refuse")

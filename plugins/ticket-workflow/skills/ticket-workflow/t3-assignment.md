@@ -210,8 +210,9 @@ independent planner launch. For **localHarness** verify that the target implemen
 resolved harness is local Codex or Claude Code. A reviewer, helper or coordinator-origin child never
 qualifies. **Restricted** includes no merge or close, review-only,
 watch-only, a separate decision, local or draft work, a handoff or any
-earlier endpoint. Include all applicable unwithdrawn owner limits in
-the origin and issue threads, even outside the quoted request. Follow the narrower scope, including any explicit stop.
+earlier endpoint. Include applicable standing owner and repository limits
+as well as unwithdrawn limits in either thread, even outside the quoted
+request. Follow the narrower scope, including any explicit stop.
 Ask on unresolved ambiguity. Keep temporary holds as FINISH vetoes.
 
 For **ordinary**, select landing including its required FINISH effects
@@ -320,7 +321,10 @@ the planner or a report passes on. Check it again on every recovery.
 | | refuse |
 
 For planner launches **granted** selects the `granted` launch record
-and *Grant edge* row. For direct work match the direct record above.
+and *Grant edge* row. For direct ordinary work match the first
+assignment record above. For explicit direct landing or a later upgrade
+verify the owner's own `thread direct` item and position in local host
+activity. Retain verified legacy endpoints on their original evidence.
 Verify original evidence before applying later items on every check.
 A later restoration cannot repair a missing or altered original.
 
@@ -337,14 +341,16 @@ or reporting route. Apply the following transitions to both sources:
   handoff is no stop against it: evaluate the upgraded record afresh.
 - A withdrawal removes landing and the effective grant facts. For a
   planner launch this returns the record to `independent`. For either
-  source keep its scope without landing. Restore `feedback` for an
-  original ordinary grant, `review` for an original explicit landing
-  grant, or the delivery immediately before a later upgrade. Honor any narrower
-  stop or withdrawal of fix permission first. Re-evaluate supervised
+  source keep its scope without landing. Restore the delivery immediately
+  before the latest upgrade. Without an upgrade restore `feedback` for
+  original ordinary landing or `review` for original explicit landing.
+  Always apply continuing limits first. Withdrawing fixes narrows feedback
+  to review even across later landing grants and withdrawals. A landing
+  grant alone never restores fixes. Honor earlier stops. Re-evaluate supervised
   START on that delivery. Feedback continues on `follow` with a merged-mode
   watch. Review follows its monitoring and handoff limits. Only a later
   `owner thread direct` grant can restore landing. Replaying the original
-  record never restores it.
+  record or a previously processed owner item never restores it.
 
 Order grant and withdrawal items across the planner thread, the issue
 thread and the merge only by authoritative host or GitHub timestamps,
