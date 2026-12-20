@@ -74,7 +74,7 @@ rules below. A skill listing or a typed command conveys no role or merge grant.
   only the shared steps it selects. Stop if either installed file is
   missing or the check fails. Only the supervised bounded handoffs
   can delegate implementation. No compound or epic assignment.
-  Approval-driven FINISH is internal to that phase's explicit landing route.
+  Approval-driven FINISH is internal to that phase's verified landing route.
 - On the foreign route only, an implementer explicitly launched by a
   Claude Code spawner for one issue
   follows `../foreign-implementer/SKILL.md` whole, including on later turns.

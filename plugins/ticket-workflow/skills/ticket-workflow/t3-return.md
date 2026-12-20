@@ -57,7 +57,7 @@ locally and reconcile on the next authorized turn.
 | --- | --- |
 | binding | originEnvironmentId originThreadId environmentId threadId repository issue launch |
 
-An owner landing grant recorded at launch (`t3-assignment.md`, *Grant
+An owner landing grant (ordinary or explicit) recorded at launch (`t3-assignment.md`, *Grant
 facts*) is part of `launch` and is recovered with it. It changes only
 the issue thread's delivery: reports still carry no instruction, and a
 planner receiving `merged` learns of a merge, never authorizes one.
@@ -66,7 +66,7 @@ only (`t3-assignment.md`, *Effective record*), never the binding. On a
 `merged` report the planner decides who merged from authoritative
 evidence, never from the report's text: GitHub's merge metadata and the
 bound issue thread's host activity. Unless that evidence shows someone
-else merged the PR, it evaluates `t3-assignment.md`'s *Grant facts*,
+else merged the PR, it evaluates `t3-assignment.md`'s original *Default facts*, *Grant facts*,
 *Grant edge* and *Effective record* in order up to the merge, with the
 landing delivery's local harness and environment checks, and flags the
 report unless the effective record authorized `landing` at that moment.

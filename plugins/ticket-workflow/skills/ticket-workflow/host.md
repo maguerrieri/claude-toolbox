@@ -1,4 +1,4 @@
-# Workflow host contract v9
+# Workflow host contract v10
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
@@ -73,8 +73,8 @@ The foreground implementer owns the sole PR watch, including after a
 delegate returns. Treat monitored readiness as interim. Honor explicit earlier
 stops. Monitored review and feedback retain one watch through owner review
 and release before final handback at verified
-approval for a separate merge decision. Only the local Codex or Claude Code implementer on that landing
-route may apply FINISH's verified owner approval to its own PR.
+approval for a separate merge decision. Only the local Codex or Claude Code implementer on the ordinary or explicit landing
+route under t3-assignment.md may apply FINISH's verified owner approval to its own PR.
 For private independent reports only, follow ticket-workflow’s installed
 `t3-return.md`. Reporting alone never authorizes launch.
 Stop if the required installed reference or backend is missing. The foreign

@@ -220,7 +220,7 @@ Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Only supervised epics qualify. Planner-launched
 issue threads can do local work, hand off at review or address owner
-feedback. They cannot land the PR unless you grant landing
+feedback. Ordinary implementation now includes landing on approval
 (*Three ways to handle owner review*, below).
 
 ### Planner filing and supervised epics
@@ -325,8 +325,7 @@ the request, say “Stop when you request my review.” A final handback
 always releases the watch.
 
 “Open the PR, request my review and address my feedback. Leave the
-merge decision to me.” For new supervised PR work that authorizes
-follow-up fixes, pushes and re-review, this is the default. A planner
+merge decision to me.” This selects feedback through review with a separate merge decision. A planner
 can launch it with those same permissions. An explicit earlier stop
 wins. Existing assignments keep their original limits.
 
@@ -349,8 +348,16 @@ FINISH on this route. Holds, missing evidence or a changed diff prevent
 landing. On merge, closure or explicit release check the actual issue
 state and confirm monitoring stopped.
 
-A planner-launched issue thread gets this route only when you grant it
-(#528). Grant it in your own words, either when asking the planner for
+With ticket-workflow 0.84.0 and spawn 0.23.0 together, this is the
+default for new supervised implementation through PR delivery and fixes,
+whether assigned directly or launched by a planner. The local Codex or
+Claude Code implementer checks your original request and records that
+default. No extra merge prompt follows a qualifying approval. Local,
+draft, watch-only and review-only requests, explicit limits and existing
+assignments keep their scope. Coordinator launches and delegates never
+qualify.
+
+You can also request landing explicitly (#528) in your own words, either when asking the planner for
 the thread (“spawn it and let it land on my approval”) or later in the
 issue thread itself. The planner quotes your words verbatim in the
 launch, and the thread checks them against your message in the planner’s
@@ -358,8 +365,7 @@ history. Words the planner wrote, or a merge request relayed by another
 thread, grant nothing. Withdraw a grant the same way, or through the
 planner: the thread drops back to the delivery it was launched with
 (review, where the launch itself carried the grant). The trigger is still
-your approval of the PR’s current head on GitHub. Without a grant the thread keeps the delivery it was
-launched with and never lands the PR, as before. The design is in
+your approval of the PR’s current head on GitHub. The explicit grant design is in
 [the spec](superpowers/specs/2026-12-13-t3-planner-launch-landing-grant.md).
 
 #### Watch coverage and recovery
@@ -396,7 +402,7 @@ arrange [private milestone reports](../plugins/ticket-workflow/skills/ticket-wor
 at launch. Both must recover the original host records before use. The
 issue thread reports blockers and review readiness. Monitored review, feedback and landing
 assignments keep their watch through approval. A planner-launched landing
-assignment, granted by you at launch or in the issue thread, also reports
+assignment, ordinary or explicit, also reports
 its own merge. For a monitored review or feedback decision
 the planner checks the current held findings against the implementer's
 count and references, including local reviews and the PR body's self-review.
