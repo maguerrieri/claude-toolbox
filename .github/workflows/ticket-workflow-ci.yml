@@ -107,6 +107,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
       - name: Sub-issue link tests (LINK_CHILD's script, against a stubbed gh)
         run: bash plugins/ticket-workflow/tests/test-link-sub-issue.sh
+      - name: Issue-status tests (Draft holds, capture and promotion, against a stubbed gh)
+        run: bash plugins/ticket-workflow/tests/test-issue-status.sh
       - name: Trusted-author tests (whose text and which PR author a base may come from)
         run: bash plugins/ticket-workflow/tests/test-trusted-author.sh
       - name: Review-round count tests
