@@ -597,7 +597,9 @@ class Entry(unittest.TestCase):
                        "states `Launcher copy: host\n  contract <revision>` alone",
                        "the version with its ticket-workflow\n  copy alone",
                        "reports only in its own thread",
-                       "on a differing revision or a lower version to stop",
+                       "a lower version or a value it\n  can't read to stop",
+                       "that stops this way on entry made no change",
+                       "verify its release and the checkout\nas for any writer",
                        "Never relaunch\nwith a different path"):
             self.assertIn(phrase, rules)
         # Every block and procedure that sends a reader to the workflow points
@@ -605,8 +607,9 @@ class Entry(unittest.TestCase):
         compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n"
                    "Before using your own ticket-workflow copy compare its\n"
                    ".claude-plugin/plugin.json version and host.md revision with that line.\n"
-                   "On a differing revision or a lower version stop, release anything this\n"
-                   "task gave you and return the path, version and revision found. A higher\n"
+                   "On a differing revision, a lower version or a value you can't read\n"
+                   "stop, release anything this task gave you and return the path, version\n"
+                   "and revision found with the checkout's final inventory. A higher\n"
                    "version with the same revision is fine.\n")
         self.assertEqual(launch.count(compare), 2)
         self.assertIn("in your own\nticket-workflow copy's t3-assignment.md", launch)

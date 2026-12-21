@@ -263,22 +263,29 @@ the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15:
 - `agy plugin install` has no switch for that folder, so copy the folder
   from a checkout of `main`, and again after each release. Replace the
   old copy whole, or files a release deleted stay behind. This checks the
-  new copy before it moves the old one aside, into the folder it prints.
+  new copy before it moves the old one aside, into the folder it prints,
+  and puts the old one back if the last step fails.
   Delete that folder once a thread has loaded the new copy:
 
 ```sh
-set -e
-test -d "$instance/antigravity-acp"
-git -C "$toolbox" fetch origin main
-mkdir -p "$instance/config/plugins"
-new=$(mktemp -d "$instance/config/new.XXXXXX")
-git -C "$toolbox" archive origin/main plugins/ticket-workflow |
-  tar -x -C "$new" --strip-components=1
-test -f "$new/ticket-workflow/.claude-plugin/plugin.json"
-old="$instance/config/plugins/ticket-workflow"
-if [ -e "$old" ]; then mv "$old" "$new/old"; fi
-mv "$new/ticket-workflow" "$old"
-echo "$new"
+(
+  set -e
+  test -d "$instance/antigravity-acp"
+  git -C "$toolbox" fetch origin main
+  mkdir -p "$instance/config/plugins"
+  new=$(mktemp -d "$instance/config/new.XXXXXX")
+  echo "working in $new"
+  git -C "$toolbox" archive -o "$new/copy.tar" origin/main plugins/ticket-workflow
+  tar -x -f "$new/copy.tar" -C "$new" --strip-components=1
+  test -f "$new/ticket-workflow/.claude-plugin/plugin.json"
+  old="$instance/config/plugins/ticket-workflow"
+  if [ -e "$old" ] || [ -L "$old" ]; then mv "$old" "$new/old"; fi
+  mv "$new/ticket-workflow" "$old" || {
+    if [ -e "$new/old" ]; then mv "$new/old" "$old"; fi
+    echo "not installed; the old copy is back, or still in $new/old"
+    exit 1
+  }
+)
 ```
 
 Do this while no Antigravity thread is mid-issue. A thread whose copy
@@ -290,15 +297,16 @@ approval rule that names a script keeps matching after an update.
 
 #### Approval prompts on the workflow's scripts
 
-In T3's "auto" mode Antigravity never asks about a command it runs inside
-its sandbox. A command run outside the sandbox goes to its reviewer,
+In T3's "auto" mode on agy 1.5.31, Antigravity asked about no command it
+ran inside its sandbox in these runs. A command run outside the sandbox goes to its reviewer,
 which reads what the command would do. `gh` can't reach its sign-in from
 inside the sandbox, so every script that calls GitHub runs outside it.
 
 The results point to the script's contents, not its name: the real
 script asked under either name, and a print-only script of the same name
 never did. `request` asked more often than `clear`, and no run varied
-the path. In repeated runs against a pull request number that doesn't
+the plugin's folder. The runs drove `agy acp` directly with T3's flags,
+not a live T3 thread. In repeated runs against a pull request number that doesn't
 exist, so nothing was written:
 
 | Command, outside the sandbox | Asked for approval |
@@ -311,7 +319,7 @@ exist, so nothing was written:
 | `owner-review.sh request` with the rule below | 1 of 13 |
 
 `owner-review.sh` adds or removes a review request, and that write is
-what the reviewer stops on. It is the script's purpose, so the script
+the likely trigger: no run isolated it from the script's other calls. It is the script's purpose, so the script
 stays as it is. To stop the prompts, add an allow rule to
 `<instance>/antigravity-acp/settings.json`, beside the keys already
 there:
