@@ -259,10 +259,7 @@ current host restrictions first. No generic fallback.
 | stop | pause |
 | revoked | pause |
 | expired | pause |
-| current bound independent capCall complete | report |
-| current bound independent capCall fixable waiting | inspect |
-| current bound independent capCall fixable | hint |
-| current bound independent capCall | report |
+| current bound independent capHint | hint |
 | held | pause |
 | exhausted | pause |
 | complete | retain |
@@ -310,18 +307,10 @@ Never resume an ended ticket task by send.
 **steerRequest** and **resumeRequest** mean a current explicit owner
 request for that single action on this exact binding, including after
 a launch-only grant. Neither grants the other or ongoing orchestration.
-**capCall** means a cap call of your own on a child you launched, passed
-by t3-assignment.md's check cap call (the profile's `REVIEW_BOT`,
-*A spawner's call*, *On T3*), that the child must act on: a raise, or a
-`Cap call:` rewrite, split, stop or lift. A `converging` call or
-decisions alone send nothing. Its `hint` is the spawn backend's queued
-cap hint to a live child whose assignment still permits fixes
-(**fixable**), even a held, exhausted or busy one, for any call but a
-stop. It starts no work of yours. A stop is never **fixable**: on T3 it
-follows the child's hand-back, where the profile's *Not converging*
-leaves the child, and its sweep reads the stop on its PR. Any other
-child or call gets no hint, and **report** sends the owner that call
-instead.
+**capHint** means the one queued message about a cap call you just
+recorded on your own child's PR (t3-assignment.md's check cap call), sent
+by the spawn backend's `capHint`. Send it even to a held, exhausted or
+busy child, but only when the profile's *On T3* says to.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
