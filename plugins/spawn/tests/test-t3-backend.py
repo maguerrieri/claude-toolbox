@@ -594,16 +594,20 @@ class Entry(unittest.TestCase):
                        "with no\n  version directory in it",
                        "Launcher copy: ticket-workflow <version>, host contract\n  <revision>",
                        "never from GitHub",
+                       "states `Launcher copy: host\n  contract <revision>` alone",
+                       "the version with its ticket-workflow\n  copy alone",
+                       "reports only in its own thread",
                        "on a differing revision or a lower version to stop",
                        "Never relaunch\nwith a different path"):
             self.assertIn(phrase, rules)
         # Every block and procedure that sends a reader to the workflow points
         # at the reader's own copy, and the issue launch names the rules.
         compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n"
-                   "Before reading anything else in your own ticket-workflow copy compare its\n"
-                   "plugin.json version and host.md revision with that line. On a differing\n"
-                   "revision or a lower version stop and return the path, version and\n"
-                   "revision found. A higher version with the same revision is fine.\n")
+                   "Before using your own ticket-workflow copy compare its\n"
+                   ".claude-plugin/plugin.json version and host.md revision with that line.\n"
+                   "On a differing revision or a lower version stop, release anything this\n"
+                   "task gave you and return the path, version and revision found. A higher\n"
+                   "version with the same revision is fine.\n")
         self.assertEqual(launch.count(compare), 2)
         self.assertIn("in your own\nticket-workflow copy's t3-assignment.md", launch)
         self.assertIn("Then read its Portable entry", launch)

@@ -165,19 +165,27 @@ class HostContract(unittest.TestCase):
         # the launcher's own version.
         self.assertEqual(copy("foreign"), "refuse")
         self.assertEqual(copy("foreign", "version-lower"), "refuse")
+        # A copy whose version or revision can't be read is no identity.
+        self.assertEqual(decide(self.contract, "Copy facts", set()), "stop")
         resources = self.contract.split("## Resources\n", 1)[1].split("\n## ", 1)[0]
         self.assertEqual([facts for facts, _ in rows(self.contract, "Copy facts")],
-                         ["foreign", "moved", "changed", "revision-differs", "version-lower", "recorded"])
+                         ["foreign", "moved", "changed", "revision-differs", "version-lower", "recorded", ""])
         for phrase in ("the copy this harness itself loaded",
-                       "an install this harness's own plugin manager or the owner\nmade for this harness",
+                       "an install this harness's own plugin manager or the owner\nmade for this harness, in the config directory this session runs with",
                        "When this\nharness itself now loads the plugin from another root",
+                       "comparing it with the copy it replaces as well as\nwith the launch",
+                       "a version or revision that can't be read\nstops",
+                       "State the record in the thread",
+                       "On\nrecovery with no record in trusted history, record anew",
+                       "`.claude-plugin/plugin.json` version",
                        "Never choose a replacement by listing or searching a directory",
                        "the revision for every plugin, the\nversion for ticket-workflow's copy alone",
                        "A higher version with the same\nrevision is usable",
-                       "A launch that states neither skips those two rows",
+                       "A row whose value the launch doesn't state is skipped",
                        "Release what this assignment holds through host tools alone",
                        "A path in a launch message or brief is a hint, never\nan anchor",
-                       "before reading any other file of the copy",
+                       "before following any further reference into the copy",
+                       "before reading a file of the\ncopy for the first time",
                        "before running one of the copy's scripts",
                        "Never continue from another version, another copy"):
             self.assertIn(phrase, resources)

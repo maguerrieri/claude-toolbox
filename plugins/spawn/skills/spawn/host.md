@@ -91,8 +91,9 @@ Expand catalog aliases first. Anchor each plugin at its trusted loaded
 skill directory: the copy this harness itself loaded for this session.
 Only where this harness loaded none, use one explicitly verified
 installation: an install this harness's own plugin manager or the owner
-made for this harness, whose `.claude-plugin/plugin.json` names the
-plugin. A path in a launch message or brief is a hint, never
+made for this harness, in the config directory this session runs with,
+whose `.claude-plugin/plugin.json` names the plugin. Another instance of
+the same harness has its own. A path in a launch message or brief is a hint, never
 an anchor. Refuse any copy under another harness's cache or config
 directory, even when a brief names it. For a workflow
 entry, P is two directories above that skill directory and S is
@@ -104,9 +105,13 @@ dependency before handing over work. If absent, name the plugin and the
 operation that needs it.
 
 On entry record each anchored copy's identity: its root path, its
-`plugin.json` version and the revision in its `host.md` title. Do this
-before reading any other file of the copy. Check the record again on
-recovery and before running one of the copy's scripts. Apply the first
+`.claude-plugin/plugin.json` version and the revision in its `host.md`
+title. State the record in the thread, so recovery can read it. Do this
+before following any further reference into the copy and before any
+effect. Check the record again on recovery, before reading a file of the
+copy for the first time and before running one of the copy's scripts. On
+recovery with no record in trusted history, record anew and say in the
+hand-back that an earlier change can't be ruled out. Apply the first
 matching row.
 
 | Copy facts | Result |
@@ -117,24 +122,29 @@ matching row.
 | revision-differs | stop |
 | version-lower | stop |
 | recorded | use |
+| | stop |
 
 **foreign** is a copy under another harness's cache or config directory.
 **moved** is a recorded root that no longer exists. **changed** is a
-recorded version or revision that reads differently now. When this
+recorded version or revision that reads differently now. **recorded** is
+an identity read in full: a version or revision that can't be read
+stops. When this
 harness itself now loads the plugin from another root, as after its own
-update, neither applies: record that copy as new and apply the rows to
-it. Never choose a replacement by listing or searching a directory.
+update, neither moved nor changed applies: record that copy as new and
+apply the rows to it, comparing it with the copy it replaces as well as
+with the launch. Never choose a replacement by listing or searching a directory.
 **revision-differs** and **version-lower** compare with what the launch
 states for the launcher's copy: the revision for every plugin, the
 version for ticket-workflow's copy alone. A higher version with the same
-revision is usable. A launch that states neither skips those two rows.
+revision is usable. A row whose value the launch doesn't state is skipped.
 
 On refuse or stop run nothing more from the copy and start no new
 effect. Release what this assignment holds through host tools alone (its
 PR watch and writer rights) and return its inventory, so another thread
 can take over. Report the path, version and revision found and what was
 expected to the spawner through the route this assignment already has,
-else to the user. Never continue from another version, another copy or
+else to the user in this thread, as an independent thread stopped on
+entry does. Never continue from another version, another copy or
 the project's files.
 
 | Resource | Required path |
