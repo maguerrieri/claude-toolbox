@@ -98,7 +98,7 @@ entry, P is two directories above that skill directory and S is
 P/skills/ticket-workflow. For spawn, B is its own installed skills/spawn
 directory. Resolve a dependency from its own catalog entry only when
 needed. Never assume a sibling plugin, a matching version number or a
-project copy. When crossing plugins require the same contract revision. Verify the
+project copy. When crossing between ticket-workflow and spawn require the same contract revision. Verify the
 dependency before handing over work. If absent, name the plugin and the
 operation that needs it.
 
@@ -109,11 +109,12 @@ plugin keeps its own install checks. State the record in the thread, so
 recovery can read it. Do this
 before following any further reference into the copy and before any
 effect. Check the record again on recovery, before reading a file of the
-copy for the first time, before running one of the copy's scripts and
+copy, before running one of the copy's scripts and
 before publishing or merging a pull request. On
-recovery, when trusted history read whole holds no record, record anew
-and say in the hand-back that an earlier change can't be ruled out. When
-that history can't be read whole, stop. Apply the first
+recovery, when no record survives, record anew
+and say in the hand-back that an earlier change can't be ruled out. Where
+the host can read trusted thread history, as T3 can, read it whole for
+the record first and stop if that read fails. Apply the first
 matching row.
 
 | Copy facts | Result |
@@ -127,7 +128,8 @@ matching row.
 | | stop |
 
 **foreign** is a copy under another harness's cache or config directory.
-**moved** is a recorded root that no longer exists. **changed** is a
+**moved** is a recorded root that no longer exists, or a current root
+that differs from it where this harness didn't itself load the new one. **changed** is a
 recorded version or revision that reads differently now. **recorded** is
 an identity read in full: a revision, or a ticket-workflow version,
 that can't be read stops. When this
@@ -144,7 +146,7 @@ doesn't state, is skipped.
 
 On refuse or stop run nothing more from the copy and start no new
 effect. Release what this assignment holds without the copy: its PR
-watch through host tools, its writer rights by stating the release with
+watch through the tools that set it, its writer rights by stating the release with
 the checkout's final inventory, so another thread can take over. Report the path, version and revision found and what was
 expected to the spawner through the route this assignment already has,
 else to the user in this thread, as an independent thread stopped on

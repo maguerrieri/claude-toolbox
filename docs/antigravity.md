@@ -152,7 +152,8 @@ T3 runs Antigravity as `antigravity acp --gemini-dir
 so a T3 thread loads plugins from `<that folder>/config/plugins/`, not from
 `~/.gemini/config/plugins/` where `agy plugin install` puts them, and reads
 its approval rules from `<that folder>/antigravity-acp/settings.json`
-(checked on agy 1.5.31, #560). [Antigravity threads under T3](portable-skills.md#antigravity-threads-under-t3)
+(checked on agy 1.5.31 by driving `agy acp` as below, not from a live
+T3 thread, #560). [Antigravity threads under T3](portable-skills.md#antigravity-threads-under-t3)
 has the tests and the owner's steps. A thread with no loaded copy can
 still read an installed one by path, which is how a Codex planner's own
 cache path ended up in an Antigravity thread's brief and then vanished
@@ -163,10 +164,10 @@ To test what a T3 Antigravity thread would do without a T3 thread, drive
 `session/set_mode` with `auto`, then `session/prompt`, answering each
 `session/request_permission`. Two things make a test misleading:
 
-- **In ACP mode `default` even `git status` asked, and in `auto` a sandboxed
-  one never does.** Only a command run with `BypassSandbox` set reaches the
-  reviewer, so a prompt has to tell the model to run it that way, as a real
-  run's `gh` calls are.
+- **In ACP mode `default` even `git status` asked, and in `auto` no
+  sandboxed command did in these runs.** Only commands run with
+  `BypassSandbox` set reached the reviewer, so a prompt has to tell the
+  model to run it that way, as a real run's `gh` calls are.
 - **The reviewer isn't deterministic.** The same command asked 2 times in
   5. Repeat each case before drawing a conclusion.
 

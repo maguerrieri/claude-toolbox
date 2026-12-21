@@ -281,8 +281,13 @@ the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15:
   old="$instance/config/plugins/ticket-workflow"
   if [ -e "$old" ] || [ -L "$old" ]; then mv "$old" "$new/old"; fi
   mv "$new/ticket-workflow" "$old" || {
-    if [ -e "$new/old" ]; then mv "$new/old" "$old"; fi
-    echo "not installed; the old copy is back, or still in $new/old"
+    if [ ! -e "$new/old" ] && [ ! -L "$new/old" ]; then
+      echo "not installed; there was no old copy"
+    elif mv "$new/old" "$old"; then
+      echo "not installed; the old copy is back"
+    else
+      echo "not installed; the old copy is still in $new/old"
+    fi
     exit 1
   }
 )
