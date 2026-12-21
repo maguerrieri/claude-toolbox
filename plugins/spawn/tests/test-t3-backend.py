@@ -588,42 +588,32 @@ class Entry(unittest.TestCase):
     def test_briefs_never_name_the_launchers_copy(self):
         """#560: a Codex planner put its own cache path into an Antigravity thread's brief."""
         launch = section(DOC, "Launch")
-        rules = launch.split("### Naming the plugin copy\n", 1)[1]
+        rules = " ".join(launch.split("### Naming the plugin copy\n", 1)[1].split())
         for phrase in ("Never write this session's own plugin path into it",
-                       "anchor at the copy its own harness loaded",
-                       "with no\n  version directory in it",
-                       "Launcher copy: ticket-workflow <version>, host contract\n  <revision>",
+                       "use the copy its own harness loaded",
+                       "with no version directory in it",
+                       "`Launcher copy: ticket-workflow <version>, host contract <revision>`",
                        "never from GitHub",
-                       "states `Launcher copy: host\n  contract <revision>` alone",
-                       "with the reader's ticket-workflow and spawn copies, the version with\n  its ticket-workflow copy alone",
-                       "through its verified return route once it has one",
-                       "in its own thread, messaging no one",
-                       "picked up unasked\n  from a project or workspace",
-                       "in the config\n  directory the reader's instance runs with",
-                       "reports only in its own thread",
-                       "a lower version or a value it\n  can't read to stop",
-                       "release any PR watch and writer rights it holds",
-                       "Either way verify\na writer's release and its checkout as for any writer",
-                       "Never relaunch\nwith a different path"):
+                       "states `Launcher copy: host contract <revision>` alone",
+                       "Write the comparison and the stop out in full",
+                       "reports the stop in its own thread and messages no one",
+                       "Verify a stopped writer's release and checkout as for any writer",
+                       "Never relaunch with a different path or tell the reader to continue"):
             self.assertIn(phrase, rules)
-        # Every block and procedure that sends a reader to the workflow points
-        # at the reader's own copy, and the issue launch names the rules.
-        compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n"
-                   "Your own ticket-workflow copy is the one your harness loaded, or where\n"
-                   "it loaded none an install made for it in the config directory this\n"
-                   "session runs with, never one under another harness's or instance's\n"
-                   "directory or picked up unasked from a project. Apply its host.md's\n"
-                   "Resources on entry and recovery. Before using it compare its\n"
-                   ".claude-plugin/plugin.json version and host.md revision with that line,\n"
-                   "and the host.md revision of a spawn copy you use.\n"
-                   "On a differing revision, a lower version or a value you can't read\n"
-                   "stop, release anything this task gave you and return the path, version\n"
-                   "and revision found with the checkout's final inventory. A higher\n"
-                   "version with the same revision is fine.\n")
+        # Both blocks carry the whole comparison, for a reader on an older copy.
+        compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n" + """\
+Use the ticket-workflow copy your own harness loaded, or where it loaded
+none an install made for it in the config directory this session runs
+with. Before using it compare its .claude-plugin/plugin.json version and
+host.md revision with that line. On a differing revision, a lower
+version or a value you can't read, or if the copy goes missing later,
+stop, release anything this task gave you and return the path, version
+and revision found with the checkout's final inventory. Never look for
+another copy. A higher version with the same revision is fine.
+""")
         self.assertEqual(launch.count(compare), 2)
         self.assertIn("in your own\nticket-workflow copy's t3-assignment.md", launch)
         self.assertIn("Then read its Portable entry", launch)
-        self.assertIn("Write this out in\n  full", rules)
         threads = section(DOC, "Independent threads")
         self.assertIn("use its own harness's installed workflow entry", threads)
         self.assertIn("to ticket-workflow or spawn\nfollows *Naming the plugin copy* in *Launch* above", threads)

@@ -395,7 +395,7 @@ run a script that writes to GitHub against GitHub once before it ships.
 Before changing which plugin copy a T3 thread reads, or what a launch
 message says about it, read *Resources* in ticket-workflow's `host.md`
 and *Naming the plugin copy* in spawn's `backends/t3.md`. `host.md` holds
-the one definition of which copy counts and when a moved or mismatched
+the one definition of which copy counts and when a missing or mismatched
 one stops the run: `t3-start.md` only points to it. Never write a
 launcher's own plugin path into a task or message (#560).
 
