@@ -376,8 +376,8 @@ heredoc stopped on approval prompts. Filing on T3 uses the host's
 Antigravity provider under T3 is the instance's
 `antigravity-acp/settings.json` (`permissions.allow`): a `command(bash
 <path>)` rule there was honored by `agy -p` with `--settings` on agy 1.5.30,
-and mostly by `agy acp` run with T3's flags on 1.5.31, where 1 run in 13
-still asked (#560, below). pr-notifier's runner grants every script here to a foreign child
+and, for `owner-review.sh`, mostly by `agy acp` run with T3's flags on
+1.5.31, where 1 run in 13 still asked (#560, below). pr-notifier's runner grants every script here to a foreign child
 unreviewed, so this one, which writes, refuses while `PR_NOTIFIER_AGY_TURN`
 is set (exit 5). Its tests: `bash
 plugins/ticket-workflow/tests/test-link-sub-issue.sh`, which also run the

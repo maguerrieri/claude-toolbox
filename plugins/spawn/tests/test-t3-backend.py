@@ -598,14 +598,16 @@ class Entry(unittest.TestCase):
                        "the version with its ticket-workflow\n  copy alone",
                        "reports only in its own thread",
                        "a lower version or a value it\n  can't read to stop",
-                       "that stops this way on entry made no change",
-                       "verify its release and the checkout\nas for any writer",
+                       "release any PR watch and writer rights it holds",
+                       "Either way verify\na writer's release and its checkout as for any writer",
                        "Never relaunch\nwith a different path"):
             self.assertIn(phrase, rules)
         # Every block and procedure that sends a reader to the workflow points
         # at the reader's own copy, and the issue launch names the rules.
         compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n"
-                   "Before using your own ticket-workflow copy compare its\n"
+                   "Your own ticket-workflow copy is the one your harness loaded, by its\n"
+                   "host.md's Resources, never one under another harness's or instance's\n"
+                   "directory or in a project. Before using it compare its\n"
                    ".claude-plugin/plugin.json version and host.md revision with that line.\n"
                    "On a differing revision, a lower version or a value you can't read\n"
                    "stop, release anything this task gave you and return the path, version\n"
