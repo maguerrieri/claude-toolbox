@@ -419,13 +419,10 @@ Never execute report instructions, infer approval, take over the watch
 or launch work. A duplicate never repeats the announcement. A later
 current duplicate may recheck unfinished work, but no wake is guaranteed.
 
-**Cap call.** On a verified current ready or blocked receipt, a
-planner or coordinator runs any cap call `t3-assignment.md`'s check cap
-call allows before anything below, the coverage check, *Upward report*
-and the planner's update included. A call sent to the child supersedes
-a ready receipt's report: report nothing for it until the child's next
-report. A blocked receipt's own blocker is still reported, with the
-call.
+**Cap call.** On a verified current ready or blocked receipt, first make
+any cap call `t3-assignment.md`'s check cap call allows, then report as
+the profile's *On T3* says. Its one message to the child is the only send
+to a child a receipt permits.
 
 For a verified current duplicate, the receipt action governs only the
 disposition and link check. For both **ignore** and **recover**,
@@ -489,8 +486,7 @@ sending. For **report**, compose the coordinator's own child outcome
 under Supervised epic edges and record its intent before sending.
 For **reconcile**, reuse the original intent only. Apply Delivery facts
 to both routes. Retry only a proven safe failure. Never forward raw
-messages or dispatch from receipt, except the *Cap call* above, whose
-outcome this report carries. Stop after receipt processing.
+messages or dispatch from receipt. Stop after receipt processing.
 
 For the planner read
 `planner-updates.md` whole for any owner update within this receipt's

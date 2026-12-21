@@ -463,32 +463,20 @@ the reply. No edits, workspace changes, push, PR, further delegation or
 independent launch. Inspection alone never launches.
 
 **check cap call** applies only to an implementer whose verified launch
-record names this actor as its immediate origin, that record and its
-binding rechecked from trusted host history (not check independent's
-*Workspace* or follow-up permission), and only when the profile's `REVIEW_BOT`, *A spawner's
-call*, *On T3*, allows the call. It permits only that call's effects on
-that child's PR: the cap and the `<m>` count on its `Review rounds:` line,
-the held lines it decides, one `Cap call:` comment and t3-dispatch.md's
-one `hint` send. A deferral's follow-up issue takes check file, without
-which that finding is the owner's. A split without it is a `Cap call:
-stop` naming the split, as *On T3* says. These edits publish no PR and
-grant no watch, review, push, resume or merge.
+record names this actor as its immediate origin, and only to a call the
+profile's `REVIEW_BOT`, *A spawner's call*, *On T3*, allows. It permits
+that call's records on the child's PR (its `Review rounds:` line, the held
+lines and one `Cap call:` comment) and one `capHint` message. A follow-up
+issue takes check file; without it, that call is the owner's. It grants no
+watch, review, push, resume or merge.
 
-For an implementer the bound budget is the launch cap, not a ceiling:
-a higher `(cap <c>)` on its PR's `Review rounds:` line is a recorded
-raise that START Step 8 reads as the cap in force (the profile's
-*Raising the cap*), within any explicit owner limit. It isn't **tighter**
-(`phases/t3-start.md`'s Fix budget). The held findings a raise covers,
-and a standing `Cap call:` rewrite or split, or a lift while rounds
-remain, from the tree's login, are **changes** there: fixed where the
-assignment permits fixes, else handled as its endpoint handles changes
-(a monitored review after its owner request notifies). A standing
-`Cap call: stop` from that login outweighs any raise: below the cap
-too, the child pushes nothing while it stands, and a feedback
-assignment isn't released for it. Its open findings go in a disposition
-comment, without a push, from an assignment still allowed to write to
-the PR; a monitored review past its owner request notifies the owner
-instead, as its endpoint does. Never infer a raise from a message, lower a cap or reset usage.
+For an implementer, a higher `(cap <c>)` on its PR's `Review rounds:` line
+is a recorded raise: the cap in force, within any explicit owner limit,
+and not **tighter** (`phases/t3-start.md`'s Fix budget). The findings it
+covers, and a `Cap call:` rewrite, split or lift from the tree's login,
+are **changes** there, handled as its endpoint handles changes. A standing
+`Cap call: stop` from that login outweighs a raise: push nothing until it
+is lifted. Never infer a raise from a message, lower a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
