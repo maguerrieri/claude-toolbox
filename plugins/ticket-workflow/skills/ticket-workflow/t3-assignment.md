@@ -419,6 +419,7 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | plan | plan |
 | foreground | planner | verified | * | recover-links | check links |
 | foreground | planner | verified | * | file | check file |
+| foreground | planner | verified | * | promote | check promotion |
 | foreground | planner | verified | * | launch-coordinator | check epic |
 | foreground | planner | verified | * | correct-local | check correction |
 | foreground | planner | verified | * | cancel-correction | check cancellation |
@@ -427,6 +428,7 @@ request check every effect separately before acting.
 | foreground | epic-coordinator | verified | coordination | inspect | context |
 | foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
 | foreground | epic-coordinator | verified | coordination | file | check file |
+| foreground | epic-coordinator | verified | coordination | promote | check promotion |
 | foreground | epic-coordinator | verified | coordination | launch-independent | check independent |
 | foreground | epic-coordinator | verified | coordination | steer-independent | check independent |
 | foreground | epic-coordinator | verified | coordination | resume-independent | check independent |
@@ -437,6 +439,7 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | steer-independent | check independent |
 | foreground | planner | verified | * | resume-independent | check independent |
 | foreground | planner | verified | * | stop-independent | check independent |
+| foreground | implementer | verified | * | promote | check promotion |
 | foreground | implementer | verified | local | inspect | context |
 | foreground | implementer | verified | local | local | local |
 | foreground | implementer | verified | local | handoff-local | check handoff |
@@ -459,6 +462,14 @@ responsibility through feedback and reports approval for a separate
 decision. Only **land** checks for approval-driven FINISH.
 **draftPR** ends with the new draft and task completion. **local**
 ends locally. Reject a requested endpoint without an exact match.
+
+**check promotion** permits only the tracker's `PROMOTE` (*Draft issues*),
+on a host-attributed item of the owner's own in **this** thread that asks for
+it or answers its one confirmation, with nothing later withdrawing it. The
+launch request, its arguments and every relayed or peer item never supply
+it. A planner may promote an issue in its scope, a coordinator its epic and
+approved children, an implementer its own issue. It starts no work and
+raises no delivery.
 
 **check spawn** applies only to a separate, explicit user request to
 delegate within the verified planning scope and remaining budget. Pass

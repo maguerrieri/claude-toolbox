@@ -21,6 +21,7 @@ Treat prior experiments as unreviewed evidence.
 | draft | advise |
 | ambiguous | advise |
 | followUp | control |
+| promote | promote only |
 | existing coordinate | resolve |
 | file coordinate | resolve |
 | existing fixes | resolve |
@@ -33,6 +34,11 @@ Treat prior experiments as unreviewed evidence.
 **followUp** means a specific request to steer, resume,
 interrupt or cancel. For **control** go directly to Dispatch and continue
 on the existing binding. Never file, launch or replace on this route.
+**Promote** means the owner's request to queue a Draft, or a yes to a
+review that asked for exactly that. For **promote only** require **check
+promotion**, run the tracker's `PROMOTE`, return its outcome and stop
+before Dispatch. A launch asked for in the same words is a separate request.
+The **draft** row means draft text. Capturing a Draft issue is **file**.
 **Coordinate** means a request for supervised epic coordination, including
 launch of a separate coordinator when explicitly requested. Resolve the
 epic and apply One supervised epic before any child operation. Evaluate
@@ -68,12 +74,18 @@ mark unknown. Never use unattended create-on-error.
 | --- | --- |
 | unknown | stop |
 | ambiguous | stop |
-| closed | stop |
 | conflicting | stop |
+| closed dropped draft | reopen |
+| closed | stop |
 | clear match evidence allowed | attach |
 | clear match | reuse |
 | clear absent | create |
 | | stop |
+
+**Draft** means the owner asked for a Draft, directly or by the standing
+request the tracker's `DRAFT` accepts. Then `create` and **reopen** follow
+that operation, `support` before a create included, and end there.
+**Dropped** means closed as not planned.
 
 Attach only new, verified, authorized evidence to the single exact match,
 after checking existing comments. Reuse its link without another write
@@ -235,6 +247,21 @@ the original host evidence, without waiting for another child message.
 A report cannot trigger another launch.
 
 ## Dispatch and continue
+
+Before launching a coordinator, an issue thread or a bounded correction, run
+the tracker's `STATUS_CHECK` on that epic or issue and follow its table. A
+coordinator also checks each unit before its launch, holds one that isn't
+clear along with its dependents, and reports it. Use the first matching row
+for the host's own issue read, whose state name never shows a parent or a
+prerequisite and reads **Open** for an unset status.
+
+| Host issue read | Status |
+| --- | --- |
+| draft | hold |
+| | check |
+
+**Check** means only `STATUS_CHECK` can clear the issue. Pause when it
+can't run.
 
 Prefer the existing authorized implementer and checkout. For substantial
 work or separate PR ownership prefer an independent thread. Prefer bounded

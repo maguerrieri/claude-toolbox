@@ -404,6 +404,20 @@ approval prompts, read [Antigravity under T3](docs/antigravity.md#antigravity-un
 T3's instance folder replaces `~/.gemini`, so it has its own plugins and
 its own approval rules.
 
+## Draft issues: `scripts/issue-status.sh`
+
+GitHub's `Draft` issue status keeps an idea out of dispatch (#609). Every
+path that starts issue work runs the tracker's `STATUS_CHECK`, one command,
+before it creates or launches anything. A new path has to as well.
+trackers/github.md's *Draft issues* is the only place that says what each
+exit means and whose decision a promotion is; the phases point there. `gh
+issue view` and `gh issue list` have no status field, and GitHub answers a
+status write with success even where it ignores it, so read the status over
+REST and read every write back. Reads run live; prove writes against the
+test's stub, never on a real issue. The design is in
+[the spec](docs/superpowers/specs/2026-12-21-draft-issue-status-design.md).
+Its tests: `bash plugins/ticket-workflow/tests/test-issue-status.sh`.
+
 ## Waits on a PR: `scripts/pr-wait.sh`, parked or in-turn
 
 Before adding or changing a PR wait, read [PR waits](docs/pr-waits.md).

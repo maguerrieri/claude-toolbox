@@ -125,6 +125,8 @@ available and identify gaps even if nothing can be verified.
 - **Needs your attention** — outstanding asks, most urgent first.
 - **In progress** — active work, who has it and what it awaits.
 - **Recommended next** — pick one action and explain what it unblocks.
+  Leave out Draft issues and work they hold (the tracker's `STATUS_CHECK`).
+  List Drafts only when asked, or name a decision a Draft waits on.
   Say when the owner can wait.
 - **Recently completed** — confirmed outcomes since the last summary,
   or a short recent selection if no baseline survives.
