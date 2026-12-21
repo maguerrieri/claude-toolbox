@@ -151,7 +151,11 @@ echo '{"message":"GitHub GraphQL is not available from Claude Code sessions"}' >
 record 1 'check: blind with GraphQL refused pauses' "$(run check 1)"
 issue 1 unset
 record 0 'check: unset needs no GraphQL' "$(run check 1)"
-for shape in '.status = "Draft"' '.status = {id: 1}' '.status = {name: 7}' '.repository_url = "https://evil.example/repos/o/r"' '.parent_issue_url = "nonsense"' '.number = 2'; do
+for name in On-hold 'QA 2' "Won't do" none 'a|b:Draft' 'Draft?'; do
+	issue 1 Todo ".status.name = $(printf '%s' "$name" | jq -Rs .)"
+	record 0 "check: a status named $name is clear" "$(run check 1)"
+done
+for shape in '.status = "Draft"' '.status = {id: 1}' '.status = {name: 7}' '.status = {name: ""}' '.repository_url = "https://evil.example/repos/o/r"' '.parent_issue_url = "nonsense"' '.number = 2'; do
 	issue 1 Todo "$shape"
 	record 1 "check: an unknown shape pauses ($shape)" "$(run check 1)"
 done
@@ -219,6 +223,30 @@ done <<'BODY_EOF'
 3|```\ncode\n```\nDepends on #5
 0|Depends on abc#5
 0|Depends on #56x
+3|- ```sh\n  foo\n  ```\n\nDepends on #5
+0|- ```\n  Depends on #5\n  ```
+3|```code``` first\n\nDepends on #5
+3|Depends on:\n- #6\n- #5
+3|Depends on:\n\n* [ ] #6.\n* [ ] #5.
+3|## Blocked by\n\n#5
+3|**Depends on:**\n1. PR #6\n2. o/r#5
+0|Depends on:\n- #6\n\nRelated:\n- #5
+0|## Depends on\n\n## Notes\n- #5
+3|Depends on https://github.com/o/r/issues/5
+3|After [the draft](https://github.com/o/r/issues/6), blocked by [it](https://github.com/o/r/issues/5#issuecomment-1)
+3|After [#5](https://github.com/o/r/issues/5)
+0|Depends on https://example.com/o/r/issues/5
+0|Depends on #6\nBlocks #5
+0|Depends on #6\nRelated work: #5
+0|Depends on #6\n  \nand #5
+3|Depends on #6 and\nRelated: #5
+0|#8 depends on #5
+0|- **#8** is blocked by #5
+3|#1 depends on #5
+3|#8 landed, and this depends on #5
+0|- [ ] #6\n- [x] #8: intake. After #5
+3|- [ ] Depends on #5
+0|- [ ] #8 depends on:\n  - #5
 BODY_EOF
 body 1 'Depends on #6'; body 6 'Depends on #5'
 record 3 'check: a prerequisite that is held holds' "$(run check 1)"
@@ -233,6 +261,18 @@ issue 5 Draft; body 1 'Depends on #99 and #5'
 record 3 'check: a hold stands beside a failed read' "$(run check 1)"
 issue 5 Draft "$pull"; body 1 'Depends on #5'
 record 0 'check: a pull request holds nothing' "$(run check 1)"
+
+# check: a missing count is no zero, except on a host that predates statuses.
+reset
+issue 1 Todo; issue 5 Draft
+blocked 1 'o/r#5'
+edit o/r 1 'del(.issue_dependencies_summary, .sub_issues_summary)'
+record 3 'check: no dependency count, so the list is read' "$(run check 1)"
+flag fail-blocked-1; flag fail-subs-1
+record 1 'check: and an unread list pauses' "$(run check 1)"
+planning WRITE
+edit o/r 1 'del(.status)'
+record 0 'check: neither statuses nor counts is an old host' "$(run check 1)"
 
 # check: the same number in another repository is another issue.
 reset
@@ -386,6 +426,16 @@ epic
 flag hook-3 'jq -c ".status.name = \"Draft\"" o/r/2.json >new && mv new o/r/2.json'
 record 4 'promote: a child sent back midway' "$(run promote $confirmed)"
 record 'open Draft' 'promote: keeps the parent a Draft too' "$(status_of 1)"
+
+for how in '.state = \"closed\" | .status.name = \"Not planned\"' '.number = 77'; do
+	epic
+	flag hook-3 "jq -c \"$how\" o/r/1.json >new && mv new o/r/1.json"
+	record 4 "promote: the parent goes away midway ($how)" "$(run promote $confirmed)"
+	record yes 'promote: so it is not ready' "$(says 'incomplete #1')"
+done
+epic
+edit o/r 1 'del(.sub_issues_summary)'
+record 3 'promote: no sub-issue count hides no Draft' "$(run promote 1)"
 
 # promote: sub-issues elsewhere, and below a child.
 epic

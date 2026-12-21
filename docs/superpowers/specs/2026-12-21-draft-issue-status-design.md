@@ -80,12 +80,17 @@ open one, once each. Prerequisites are native `blocked_by` entries and the
   and for EPIC's report.
 
 **Reading directives.** `Depends on`, `Blocked by` and `After` count outside
-fenced code, and each covers every `#<n>` or `owner/repo#<n>` up to the end of
-its sentence (`Depends on #392 (PR #408) and #396`). `After` counts only right
+fenced code, and each covers every `#<n>`, `owner/repo#<n>` or issue URL up to
+the end of its sentence (`Depends on #392 (PR #408) and #396`). `After` counts only right
 before a reference, so prose doesn't match. A directive about the issue's own
 sub-issue is skipped, since an epic's body orders its children (`#610 …
 Depends on #609`) and would otherwise hold itself. A native `blocked_by`
 entry always counts, for a sub-issue too.
+
+A directive that ends its line with no reference takes the list under it. A
+wrapped line belongs to the one before it, unless it starts its own metadata
+(`Blocks #7`, `Related: #7`). What is said of another issue doesn't count:
+`#8 depends on #5`, or a checklist item that leads with a child.
 
 A directive holds whoever wrote it, since a hold grants nothing. Taking a
 **base branch** from that text still needs `trusted-author.sh`, unchanged.

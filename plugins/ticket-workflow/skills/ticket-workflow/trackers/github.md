@@ -66,7 +66,9 @@ On T3 and other hosts the path starts at the verified plugin root (`host.md`).
 **`STATUS_CHECK(id)`** is that `check`. It follows the parent, native
 `blocked_by` entries and the body's dependency lines to every open Draft that
 holds the issue, whoever wrote the line and whether or not its PR exists.
-START Step 2's trust checks still decide what may become a base.
+START Step 2's trust checks still decide what may become a base. In an epic
+whose children are a checklist (`EPIC_CHILDREN`), a line that leads with a
+child is about that child, so check each child by its own number.
 
 | Exit | Means | Do |
 | --- | --- | --- |
@@ -97,7 +99,9 @@ last, reading each back, and touches nothing else. Exit 0 ends in `ready
 #<n>`. Exit 4 ends in `incomplete #<n>`, with a `remaining` line for each
 update still missing: report them, and run the same command again, which does
 only those. Exit 3 wrote nothing: a Draft child nobody named, usually one
-added since, goes back to the owner. Hand the caller the printed outcome, not
+added since, goes back to the owner. Children here are native sub-issues. For
+a checklist epic, promote each confirmed child by its own number first, and
+the epic only once each printed `ready`. Hand the caller the printed outcome, not
 a summary of it. An epic is ready only on `ready`.
 
 **`DRAFT(id)`** puts a new or a dropped issue in Draft:
