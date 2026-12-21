@@ -177,11 +177,14 @@ then hands back, or keeps watching and notifies the owner of requested
 changes. A child narrowed to handoff after it has already requested
 review starts no further wait and makes no new owner request. It
 releases its watch, verifies the release, then hands back under
-t3-return.md's PR facts: **ready** only if the current head still has
-the owner's review request and passes its gates, otherwise **blocked**
-while the PR is open, a terminal PR keeping its event. A child narrowed
-to monitor after a push that followed its review request treats
-**requested** as unset until it requests review on the current head.
+t3-return.md's PR facts: **ready** only if the current head passes its
+gates and Step 9's owner request or handoff result stands for that head,
+which an owner approval that cleared the request or owner review turned
+off still satisfies, otherwise **blocked** while the PR is open, a
+terminal PR keeping its event. A child narrowed to monitor after its
+review request keeps **requested** set, even across a later push, so it
+edits and pushes nothing more, notifies the owner of requested changes
+and makes no new owner request.
 The
 launch record keeps its original delivery and reporting, which recovery
 still matches.

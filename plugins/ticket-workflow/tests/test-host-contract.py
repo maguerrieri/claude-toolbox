@@ -972,6 +972,32 @@ class HostContract(unittest.TestCase):
         ]:
             self.assertEqual(decide(doc, "Receipt facts", facts.split()), expected, facts)
 
+    def test_narrowed_child_after_request(self):
+        """#548 round 6: a coordinator child narrowed after its review request."""
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        reports = (self.skill / "t3-return.md").read_text()
+        assignment = " ".join((self.skill / "t3-assignment.md").read_text().split())
+
+        def sweep(facts):
+            return decide(phase, "PR facts", ("monitor " + facts).split())
+
+        # Watch only after a later push keeps requested set: never fix, always notify or report.
+        self.assertIn("keeps **requested** set, even across a later push", assignment)
+        for facts, expected in [("requested changes permitted", "notify"),
+                                ("requested changes blocked waiting", "notify"),
+                                ("requested exhausted", "report"),
+                                ("requested ready", "until: merged")]:
+            self.assertEqual(sweep(facts), expected, facts)
+        self.assertEqual(sweep("changes permitted"), "fix")  # what losing requested would allow
+        # Narrowed to handoff: ready rests on the head's gates and Step 9's result, which
+        # t3-return.md states; a cleared request (approval, owner review off) still counts.
+        self.assertIn("owner review request or handoff result", " ".join(reports.split()))
+        self.assertIn("an owner approval that cleared the request or owner review turned off "
+                      "still satisfies", assignment)
+        self.assertEqual(decide(reports, "PR facts", ["ready"]), "ready")
+        self.assertEqual(decide(reports, "PR facts", ["blocked", "ready"]), "blocked")
+        self.assertEqual(decide(reports, "PR facts", ["blocked", "merged"]), "merged")
+
     def test_release_and_recovery(self):
         doc = (self.skill / "t3-return.md").read_text()
         # Review handoff releases coverage even if the ready report is pending.
