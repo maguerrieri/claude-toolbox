@@ -395,6 +395,67 @@ class Assignment(unittest.TestCase):
         for key in "epic units origin mandate launchRecord".split():
             self.assertEqual(self.decide(epic, dict(epic, **{key: "other"}), "file"), "refuse")
 
+    def test_issue_status(self):
+        skill = Path(__file__).resolve().parents[1] / "skills"
+        workflow = skill / "ticket-workflow"
+        github = (workflow / "trackers/github.md").read_text()
+
+        # Promotion is a foreground operation. A delegate never holds it.
+        epic = dict(self.plan, role="epic-coordinator", epic=600, units="609 610",
+                    origin="planner", mandate="owner", launchRecord="launch",
+                    launch="independent", delivery="coordination", originEnvironmentId="local",
+                    ownerRequest="request", provider="claude", model="chosen",
+                    originRole="planner", originCheck="check epic", reporting=True)
+        actors = [self.plan, epic] + [
+            dict(self.plan, role="implementer", issue=609, delivery=delivery, cleanupOwner="host")
+            for delivery in ("local", "review", "feedback")]
+        for actor in actors:
+            self.assertEqual(self.decide(actor, actor, "promote"), "check promotion")
+            self.assertEqual(self.decide(actor, dict(actor, repository="other"), "promote"), "refuse")
+        self.assertEqual(self.decide(self.task, self.task, "promote"), "refuse")
+        grant = " ".join(self.doc.split("**check promotion**", 1)[1].split("**check spawn**", 1)[0].split())
+        for rule in ("in **this** thread", "relayed or peer item never supply it", "starts no work"):
+            self.assertIn(rule, grant)
+
+        def route(table, facts, document=self.dispatch):
+            return next(result for required, result in self.rows(table, document)
+                        if set(required.split()) <= set(facts.split()))
+        self.assertEqual(route("Request", "promote"), "promote only")
+        self.assertEqual(route("Request", "question promote"), "advise")
+        for facts, result in [("clear match closed dropped draft", "reopen"), ("clear match closed draft", "stop"),
+                              ("clear match closed dropped", "stop"), ("unknown closed dropped draft", "stop"),
+                              ("conflicting closed dropped draft", "stop"), ("clear absent draft", "create")]:
+            self.assertEqual(route("Duplicate", facts), result)
+
+        # What T3's own read shows for an assigned, unset, disabled or
+        # unreadable status: only a Draft settles anything, and only a hold.
+        for shown, result in [("draft", "hold"), ("todo", "check"), ("open", "check"), ("", "check")]:
+            self.assertEqual(route("Host issue read", shown), result)
+
+        # The one exit table: nothing but 0 goes on.
+        exits = {code: action for code, _, action in self.rows("Exit", github.split("**`STATUS_CHECK(id)`**", 1)[1])}
+        self.assertEqual([code for code, action in exits.items() if action == "go on"], ["0"])
+        self.assertIn("start nothing, ask nothing, change nothing", exits["3"])
+        self.assertIn("confirm once", exits["4"])
+        self.assertIn("pause", exits["1, 2, 5"])
+
+        # Each path that starts issue work checks before its first launch or write.
+        for name, start, effect in [
+                ("ticket-workflow/SKILL.md", "### Step 1 — Read the issue", "### Step 3 — Create the worktree"),
+                ("ticket-workflow/phases/spawn.md", "## Step 1", "## Step 3"),
+                ("ticket-workflow/phases/epic.md", "## Step 1", "## Step 2"),
+                ("ticket-workflow/phases/epic.md", "## Step 5", "claude --bg"),
+                ("ticket-workflow/t3-dispatch.md", "## Dispatch and continue", "| Dispatch |"),
+                ("spawn-epic/SKILL.md", "3. Determine", "4. **Select the backend**"),
+                ("foreign-implementer/SKILL.md", "- **Step 1:**", "- **Step 2:**")]:
+            text = (skill / name).read_text()
+            self.assertIn("STATUS_CHECK", text.split(start, 1)[1].split(effect, 1)[0], name)
+        self.assertIn("status check", self.phase.split("## Apply the shared START policy", 1)[1])
+        self.assertIn("STATUS_CHECK", self.entry.split("### Projects mode", 1)[1].split("### Selecting", 1)[0])
+        for name in ("trackers/jira.md", "github-rest.md"):
+            self.assertIn("STATUS_CHECK", (workflow / name).read_text())
+        self.assertLess(github.index("**`STATUS_CHECK(id)`**"), github.index("--add-assignee"))
+
     def test_correction_receipt(self):
         self.assertEqual(self.decide(self.plan, self.plan, "correct-local"), "check correction")
         self.assertEqual(self.decide(self.plan, self.plan, "cancel-correction"), "check cancellation")

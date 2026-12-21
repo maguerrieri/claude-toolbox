@@ -75,6 +75,11 @@ the base comes from the briefing or the default branch, and the hand-back says w
 unused. The `login` form reads only REST, so it runs here as written wherever a step checks a
 PR's author (SPAWN Step 1's tip walk, say).
 
+**`STATUS_CHECK`, `PROMOTE`, `DRAFT`** — as trackers/github.md writes them:
+`issue-status.sh` reads and writes over REST. Two answers need GraphQL, which the proxy refuses, and
+exit 1 here: `support`, so a new Draft stays private in this session, and a `check` of an issue that
+shows no status at all, which pauses.
+
 **`LINK_CHILD`** — for supervised T3 only, use trackers/github.md's
 LINK_CHILD procedure unchanged. Its script reads and writes through
 REST and reads the epic's sub-issues through gh-rest-list.sh, so its
@@ -402,6 +407,9 @@ tracker ops, `list_pull_requests`, `pull_request_read` (`get`, `get_check_runs`,
 `get_comments`, `get_review_comments`, which returns thread node ids), `create_pull_request`,
 `update_pull_request`, `merge_pull_request`, `add_reply_to_pull_request_comment`,
 `resolve_review_thread` and `request_copilot_review` for the PR ones. `phases/epic.md` Step 6
-spells out the MCP version of the coordinator's poll, including its pagination. START Step 9's
+spells out the MCP version of the coordinator's poll, including its pagination.
+`STATUS_CHECK` there is a read that shows the status of the issue, its parents and its
+prerequisites. Pause when the tools show no status, as the script's exit 1 does, and leave
+`PROMOTE` and `DRAFT` to a session with `gh`. START Step 9's
 owner-review request is skipped here, and the hand-back says so: `owner-check.sh`, which must
 accept the login first, needs `gh` too.

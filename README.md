@@ -32,7 +32,8 @@ The available operations depend on the host.
   plus `/make-ticket`, `/start-ticket`, `/finish-ticket`, `/spawn-tickets`,
   `/start-epic`, and `/spawn-epic`. Files an issue from conversation context and
   takes it from open to a reviewed PR and on to merged, with a pluggable
-  **tracker** (GitHub Issues or Jira) and **profile**. Builds on `spawn` for its
+  **tracker** (GitHub Issues or Jira) and **profile**. An issue in GitHub's
+  `Draft` status, and what it holds, never starts until you promote it. Builds on `spawn` for its
   parallel fan-out. In a repo that sets a tracker, a plain "fix this bug" or "add
   this feature" with no issue named also triggers it: it files the issue, then
   starts it (a pinned planner spawns it instead). New work that overlaps an

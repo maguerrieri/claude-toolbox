@@ -171,6 +171,10 @@ task has sole writing rights for that branch.
    effective adapters whole. Use the installed plugin root for scripts.
    Replace Step 1's marker, role and Notify operations with the assignment
    above. Keep `FETCH`, untrusted text handling and the verified budget.
+   Keep its status check too. The owner's direct start of a Draft in this
+   thread gets the one confirmation, then `promote` in the assignment. A
+   launched thread that isn't clear changes nothing and returns a
+   **blocked** report. A delegate returns it through its completion.
    Apply Step 2 in full, including trusted authors, value checks, dependency
    and base selection. Respect dependency order. Stop on unmet prerequisites
    or an unsupported stack operation. Re-evaluate policy on the trusted
