@@ -595,7 +595,9 @@ class Entry(unittest.TestCase):
                        "Launcher copy: ticket-workflow <version>, host contract\n  <revision>",
                        "never from GitHub",
                        "states `Launcher copy: host\n  contract <revision>` alone",
-                       "the version with its ticket-workflow\n  copy alone",
+                       "with the reader's ticket-workflow and spawn copies, the version with\n  its ticket-workflow copy alone",
+                       "an independent\n  thread in its own thread, messaging no one",
+                       "never at a copy in\n  a project or workspace",
                        "reports only in its own thread",
                        "a lower version or a value it\n  can't read to stop",
                        "release any PR watch and writer rights it holds",
@@ -605,8 +607,9 @@ class Entry(unittest.TestCase):
         # Every block and procedure that sends a reader to the workflow points
         # at the reader's own copy, and the issue launch names the rules.
         compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n"
-                   "Your own ticket-workflow copy is the one your harness loaded, by its\n"
-                   "host.md's Resources, never one under another harness's or instance's\n"
+                   "Your own ticket-workflow copy is the one your harness loaded, or where\n"
+                   "it loaded none an install made for it in the config directory this\n"
+                   "session runs with, never one under another harness's or instance's\n"
                    "directory or in a project. Before using it compare its\n"
                    ".claude-plugin/plugin.json version and host.md revision with that line.\n"
                    "On a differing revision, a lower version or a value you can't read\n"
@@ -619,7 +622,7 @@ class Entry(unittest.TestCase):
         self.assertIn("Write this out in\n  full", rules)
         threads = section(DOC, "Independent threads")
         self.assertIn("use its own harness's installed workflow entry", threads)
-        self.assertIn("follows *Naming\nthe plugin copy* in *Launch* above", threads)
+        self.assertIn("to ticket-workflow or spawn\nfollows *Naming the plugin copy* in *Launch* above", threads)
         self.assertNotIn("include the\ninstalled workflow entry", DOC)
         # No example path into a harness's plugin cache.
         self.assertIsNone(re.search(r"plugins/cache/|\.codex/|\.gemini/", DOC))

@@ -249,7 +249,8 @@ while `main` was at 0.80.0.
 T3 starts Antigravity as `antigravity acp --gemini-dir <instance>`, where
 `<instance>` is a folder under `~/.t3/userdata/providers/antigravity/`.
 That folder replaces `~/.gemini` for the thread. The process list shows
-the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15:
+the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15
+by driving `agy acp` with T3's flags, not from a live T3 thread:
 
 - A plugin installed with `agy plugin install` goes to
   `~/.gemini/config/plugins/`, and a T3 thread doesn't load it. A fresh
@@ -275,7 +276,7 @@ the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15:
   mkdir -p "$instance/config/plugins"
   new=$(mktemp -d "$instance/config/new.XXXXXX")
   echo "working in $new"
-  git -C "$toolbox" archive -o "$new/copy.tar" origin/main plugins/ticket-workflow
+  git -C "$toolbox" archive -o "$new/copy.tar" FETCH_HEAD plugins/ticket-workflow
   tar -x -f "$new/copy.tar" -C "$new" --strip-components=1
   test -f "$new/ticket-workflow/.claude-plugin/plugin.json"
   old="$instance/config/plugins/ticket-workflow"
