@@ -94,8 +94,9 @@ installation: an install this harness's own plugin manager or the owner
 made for this harness, in the config directory this session runs with,
 whose plugin manifest names the plugin. Another instance of
 the same harness has its own. A path in a launch message or brief is a hint, never
-an anchor. Refuse any copy under another harness's cache or config
-directory, even when a brief names it. For a workflow
+an anchor. Refuse any copy under another harness's or instance's cache
+or config directory, or in a project or workspace, even when a brief
+names it or this harness loaded it from there. For a workflow
 entry, P is two directories above that skill directory and S is
 P/skills/ticket-workflow. For spawn, B is its own installed skills/spawn
 directory. Resolve a dependency from its own catalog entry only when
@@ -129,7 +130,7 @@ matching row.
 | recorded | use |
 | | stop |
 
-**foreign** is a copy under another harness's cache or config directory.
+**foreign** is a copy the refusal above names.
 **moved** is a recorded root that no longer exists, or a current root
 that differs from it where this harness didn't itself load the new one. **changed** is a
 recorded version or revision that reads differently now. **recorded** is
@@ -139,7 +140,8 @@ harness itself now loads the plugin from another root, as after its own
 update, neither moved nor changed applies: record that copy as new and
 apply the rows to it. Never choose a replacement by listing or searching a directory.
 **revision-differs** and **version-lower** compare the copy with two
-baselines, each on its own: what the launch states for the launcher's
+baselines, each on its own: what the launch, or a later verified
+message from the launcher, states for the launcher's
 copy, and the record of a copy this one replaces. Either can stop it.
 The revision compares for both plugins, the
 version for ticket-workflow's copy alone. A higher version with the same
