@@ -145,17 +145,19 @@ name() { # name <owner/repo> <number>: #<n> here, <owner/repo>#<n> elsewhere
 
 # Shared by every filter below. `facts` prints an issue object as one line:
 # repository|number|kind|state|reason|status|parent|native dependencies|sub-issues.
-# A status that isn't there at all is "?". A shape it doesn't know is an error.
+# A status or a count that isn't there at all is "?". Any status name is taken,
+# less what would break the line. A shape it doesn't know is an error.
 defs='
 	def repo_of: if type == "string" and (ascii_downcase | startswith($api + "/repos/"))
 		then ascii_downcase[($api + "/repos/" | length):] | select(test("\\A[a-z0-9][a-z0-9-]*/[a-z0-9._-]+\\z"))
 		else empty end // error("a repository on another host, or none");
 	def parent_of: if . == null then "-" else
 		capture("\\A(?<r>https://.+)/issues/(?<n>[1-9][0-9]{0,15})\\z") // error("an unknown parent") | "\(.r | repo_of)#\(.n)" end;
-	def count($key; $field): if has($key) then (.[$key] | if type == "object" then .[$field] else null end // 0 | tostring) else "0" end;
+	def count($key; $field): .[$key] | if type == "object" and (.[$field] | type) == "number" then .[$field] | tostring else "?" end;
 	def status_of: if has("status") | not then "?"
 		elif .status == null then "unset"
-		elif (.status | type) == "object" and (.status.name | type) == "string" and (.status.name | test("\\A[A-Za-z][A-Za-z ]*\\z")) then .status.name
+		elif (.status | type) == "object" and (.status.name | type) == "string" and .status.name != "" then
+			.status.name | gsub("[[:cntrl:]|:]"; " ") | if IN("?", "unset", "none") then "status \(.)" else . end
 		else error("an unknown status") end;
 	def facts: if type != "object" or (.number | type) != "number" or (.state != "open" and .state != "closed") then error("not an issue") else
 		[(.repository_url | repo_of), (.number | tostring),
@@ -215,7 +217,13 @@ read_issue() {
 		return 1
 	}
 	IFS='|' read -r at num kind state reason status parent blocked subs <"$tmp/facts"
-	settle "$at"
+	settle "$at" || return 1
+	# A count that isn't there leaves the list to be read. A host that shows
+	# neither statuses nor counts predates both.
+	if [ "$status" = none ]; then
+		[ "$blocked" != "?" ] || blocked=0
+		[ "$subs" != "?" ] || subs=0
+	fi
 }
 
 # read_target: read_issue for <n>, which has to be the issue that was named:
@@ -253,23 +261,48 @@ sub_issues() {
 	done <"$tmp/lines"
 }
 
-# References in the body's dependency lines, as <owner/repo>#<n>. Fenced code
-# is dropped and a wrapped line joined to the one before it, then each
-# directive takes every reference up to the end of its sentence. `After`
-# counts only right before a reference.
-body_refs() { # body_refs <owner/repo>, on $tmp/issue
-	jq -r --arg repo "$1" '
-		def unfenced: reduce .[] as $line ({fence: null, text: []};
-			(first($line | capture("\\A[ \\t>]*(?<f>`{3,}|~{3,})(?<rest>.*)")) // null) as $m
+# References in the body's dependency lines, as <owner/repo>#<n>, `#<n>` and
+# issue URLs alike. Fenced code is dropped. A wrapped line joins the one before
+# it, unless it starts something of its own (a list item, `Label:`, `Blocks`),
+# and a directive that ends its line with no reference takes the list or the
+# reference under it. Each directive then takes every reference up to the end
+# of its sentence. `After` counts only right before a reference. What is said
+# of another issue is no directive of this one: `#8 depends on #5`, and
+# anything in a checklist item that leads with an issue, an epic's child.
+body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
+	jq -r --arg host "$host" --arg repo "$1" --arg own "$2" '
+		"(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z_])" as $ref
+		| "\\A[ \\t>]*(?:[-*+]|[0-9]+[.)])[ \\t]+" as $item
+		| "(?i)\\b(?:depends\\s+on|blocked\\s+by)" as $verb
+		| def unfenced: reduce .[] as $line ({fence: null, text: []};
+			(first($line | capture("\\A(?:[ \\t>]|[-*+][ \\t]|[0-9]+[.)][ \\t])*(?<f>`{3,}|~{3,})(?<rest>.*)")) // null) as $m
 			| if .fence == null then
-				(if $m then .fence = $m.f | .text += [""] else .text += [$line] end)
+				(if $m and (($m.f | startswith("~")) or ($m.rest | contains("`") | not)) then .fence = $m.f | .text += [""] else .text += [$line] end)
 			elif $m and ($m.rest | test("\\A\\s*\\z")) and (.fence as $f | $m.f | startswith($f)) then .fence = null
-			else . end) | .text | join("\n");
-		(.body // "") | gsub("\r"; "") | split("\n") | unfenced
-		| gsub("\\n(?=[^\\n])(?!\\s*(?:[-*+]\\s|[0-9]+[.)]\\s|#+\\s|>|\\|))"; " ")
-		| [splits("\\n|[.;!?](?=\\s|\\z)")][]
-		| (match("(?i)\\b(?:depends\\s+on|blocked\\s+by)\\b(.*)"),
-			match("(?i)\\bafter[\\s*_:]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*((?:[a-z0-9-]+/[a-z0-9._-]+)?#[0-9].*)"))
+			else . end) | .text;
+		def about_another: (capture("\\A[\\s*_\\[]*(?<r>" + $ref + ")") // null) as $m
+			| $m != null and ($m.r | ascii_downcase | if startswith("#") then ($repo | ascii_downcase) + . else . end) != "\($repo | ascii_downcase)#\($own)";
+		def childs: test($item + "\\[[ xX]\\]") and (sub($item + "\\[[ xX]\\]"; "") | about_another);
+		def own_line: test($item) or test("\\A\\s*(?:#+\\s|>|\\|)")
+			or test("\\A\\s*[*_]*[A-Z][A-Za-z -]{0,30}[*_]*:")
+			or test("(?i)\\A\\s*[*_]*(?:blocks|blocking|related|relates|part\\s+of|parent|closes|fixes|resolves|refs|references|see|supersedes|duplicates?)\\b");
+		def waits: test($verb + "[\\s*_:]*\\z") and (childs | not);
+		def joined: reduce .[] as $line ({text: [], wraps: false, waits: false};
+			if $line | test("\\A[ \\t>]*\\z") then .wraps = false
+			elif .waits and ($line | test($item) or test("(?i)\\A[\\s*_>\\[]*(?:(?:prs?|issues?)\\s+)?" + $ref)) then
+				.text += ["Depends on " + ($line | sub($item; ""))] | .wraps = true
+			elif .wraps and (($line | own_line | not) or (.text[-1] | test("(?i)(?:,|&|\\band|\\bor)\\s*\\z")) and ($line | test($item) | not)) then
+				.text[-1] += " " + $line | .waits = (.waits or (.text[-1] | waits))
+			else .text += [$line] | .wraps = true | .waits = ($line | waits) end) | .text;
+		(.body // "") | gsub("\r"; "")
+		| gsub("https?://(?:www\\.)?(?<h>[^/\\s]+)/(?<r>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])";
+			if (.h | ascii_downcase) == $host then "\(.r)#\(.n)" else "elsewhere" end)
+		| split("\n") | unfenced | joined[]
+		| select(childs | not)
+		| splits("[.;!?](?=\\s|\\z)")
+		| select((sub($item; "") | about_another and test("\\A[\\s*_\\[]*" + $ref + "[\\]*_]*(?:\\([^()\\s]*\\))?\\s+(?:(?:is|also|still)\\s+)*(?:depends\\s+on|blocked\\s+by|after)\\b"; "i")) | not)
+		| (match($verb + "\\b(.*)"),
+			match("(?i)\\bafter[\\s*_:]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*(\\[?(?:[a-z0-9-]+/[a-z0-9._-]+)?#[0-9].*)"))
 		| .captures[0].string
 		| scan("(?<![A-Za-z0-9_/.-])(?:([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+))?#([1-9][0-9]{0,15})(?![0-9A-Za-z_])")
 		| "\(.[0] // $repo | ascii_downcase)#\(.[1])"' "$tmp/issue"
@@ -302,7 +335,7 @@ check() {
 		fi
 		from=$(name "$at" "$num")
 		[ "$parent" = - ] || printf '%s|parent of %s\n' "$parent" "$from" >>"$tmp/queue"
-		body_refs "$at" >"$tmp/refs" || {
+		body_refs "$at" "$num" >"$tmp/refs" || {
 			echo "$me: the body of $from can't be read for dependencies" >&2
 			unread=true
 			continue
@@ -416,7 +449,11 @@ to_todo() { # to_todo <number>: writes it only when it is an open Draft
 		remains "$1" "couldn't be read"
 		return
 	}
-	if [ "$at#$num:$kind:$state:$status" != "$repo#$1:issue:open:Draft" ]; then
+	if [ "$at#$num" != "$repo#$1" ]; then
+		remains "$1" "is now $at#$num"
+		return
+	fi
+	if [ "$kind:$state:$status" != issue:open:Draft ]; then
 		echo "unchanged #$1 $state $status"
 		return
 	fi
@@ -486,7 +523,11 @@ promote() {
 	elif $incomplete; then
 		echo "remaining #$n: open $was, waiting for its sub-issues"
 	fi
-	$incomplete || to_todo "$n"
+	if ! $incomplete; then
+		to_todo "$n"
+		# Closed while its children were written, it isn't queued.
+		$incomplete || [ "$state" = open ] || remains "$n" "$state $status"
+	fi
 
 	if $incomplete; then
 		echo "incomplete #$n"

@@ -413,8 +413,9 @@ trackers/github.md's *Draft issues* is the only place that says what each
 exit means and whose decision a promotion is; the phases point there. `gh
 issue view` and `gh issue list` have no status field, and GitHub answers a
 status write with success even where it ignores it, so read the status over
-REST and read every write back. Reads run live; prove writes against the
-test's stub, never on a real issue. The design is in
+REST and read every write back. The tests prove the writes only against a
+stub: nothing has run `draft` or `promote` on GitHub yet, and #600's pilot is
+the first live run the rule above asks for. The design is in
 [the spec](docs/superpowers/specs/2026-12-21-draft-issue-status-design.md).
 Its tests: `bash plugins/ticket-workflow/tests/test-issue-status.sh`.
 
