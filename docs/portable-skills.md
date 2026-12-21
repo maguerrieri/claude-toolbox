@@ -231,7 +231,8 @@ carries one line, `Launcher copy: ticket-workflow <version>, host
 contract <revision>`, and the new thread compares its own copy with it
 before doing anything else. The thread stops when its contract revision
 differs or its version is lower. A delegated task reports that back to
-its launcher. An independent thread reports it in its own thread.
+its launcher. An independent thread reports it in its own thread, or
+through its return route once it has one.
 It also stops if its copy disappears or changes mid-run, unless its own
 harness updated the plugin and now loads the new copy. A stopped thread
 tells you the path, version and revision it found, and it releases its
@@ -272,11 +273,12 @@ by driving `agy acp` with T3's flags, not from a live T3 thread:
 (
   set -e
   test -d "$instance/antigravity-acp"
+  rev=$(git -C "$toolbox" ls-remote origin refs/heads/main | cut -f1)
   git -C "$toolbox" fetch origin main
   mkdir -p "$instance/config/plugins"
   new=$(mktemp -d "$instance/config/new.XXXXXX")
   echo "working in $new"
-  git -C "$toolbox" archive -o "$new/copy.tar" FETCH_HEAD plugins/ticket-workflow
+  git -C "$toolbox" archive -o "$new/copy.tar" "$rev" plugins/ticket-workflow
   tar -x -f "$new/copy.tar" -C "$new" --strip-components=1
   test -f "$new/ticket-workflow/.claude-plugin/plugin.json"
   old="$instance/config/plugins/ticket-workflow"

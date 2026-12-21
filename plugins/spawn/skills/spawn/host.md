@@ -95,8 +95,9 @@ made for this harness, in the config directory this session runs with,
 whose plugin manifest names the plugin. Another instance of
 the same harness has its own. A path in a launch message or brief is a hint, never
 an anchor. Refuse any copy under another harness's or instance's cache
-or config directory, or in a project or workspace, even when a brief
-names it or this harness loaded it from there. For a workflow
+or config directory, and one in a project or workspace that the user
+didn't register with this harness, even when a brief names it or this
+harness picked it up from the workspace unasked. For a workflow
 entry, P is two directories above that skill directory and S is
 P/skills/ticket-workflow. For spawn, B is its own installed skills/spawn
 directory. Resolve a dependency from its own catalog entry only when
@@ -140,9 +141,11 @@ harness itself now loads the plugin from another root, as after its own
 update, neither moved nor changed applies: record that copy as new and
 apply the rows to it. Never choose a replacement by listing or searching a directory.
 **revision-differs** and **version-lower** compare the copy with two
-baselines, each on its own: what the launch, or a later verified
-message from the launcher, states for the launcher's
+baselines, each on its own: what the launch states for the launcher's
 copy, and the record of a copy this one replaces. Either can stop it.
+A later verified
+message from the launcher replaces the values it states and leaves the
+rest.
 The revision compares for both plugins, the
 version for ticket-workflow's copy alone. A higher version with the same
 revision is usable. Only a baseline that is absent, or a value it
