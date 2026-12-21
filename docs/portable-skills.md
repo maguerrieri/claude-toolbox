@@ -229,8 +229,9 @@ Each thread works from the copy of ticket-workflow its own harness
 loaded. A launch message never carries the launcher's plugin path. It
 carries one line, `Launcher copy: ticket-workflow <version>, host
 contract <revision>`, and the new thread compares its own copy with it
-before doing anything else. The thread stops and reports back to its
-launcher when its contract revision differs or its version is lower.
+before doing anything else. The thread stops when its contract revision
+differs or its version is lower. A delegated task reports that back to
+its launcher. An independent thread reports it in its own thread.
 It also stops if its copy disappears or changes mid-run, unless its own
 harness updated the plugin and now loads the new copy. A stopped thread
 tells you the path, version and revision it found, and it releases its
@@ -260,15 +261,24 @@ the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15:
   spawn and conventions, which `agy plugin install` converts from Claude
   format.
 - `agy plugin install` has no switch for that folder, so copy the folder
-  from a checkout of `main`, and again after each release. Remove the old
-  copy first, or files a release deleted stay behind:
+  from a checkout of `main`, and again after each release. Replace the
+  old copy whole, or files a release deleted stay behind. This checks the
+  new copy before it moves the old one aside, into the folder it prints.
+  Delete that folder once a thread has loaded the new copy:
 
 ```sh
+set -e
+test -d "$instance/antigravity-acp"
 git -C "$toolbox" fetch origin main
 mkdir -p "$instance/config/plugins"
-rm -r "$instance/config/plugins/ticket-workflow"  # not on a first install
+new=$(mktemp -d "$instance/config/new.XXXXXX")
 git -C "$toolbox" archive origin/main plugins/ticket-workflow |
-  tar -x -C "$instance/config/plugins" --strip-components=1
+  tar -x -C "$new" --strip-components=1
+test -f "$new/ticket-workflow/.claude-plugin/plugin.json"
+old="$instance/config/plugins/ticket-workflow"
+if [ -e "$old" ]; then mv "$old" "$new/old"; fi
+mv "$new/ticket-workflow" "$old"
+echo "$new"
 ```
 
 Do this while no Antigravity thread is mid-issue. A thread whose copy
@@ -285,8 +295,10 @@ its sandbox. A command run outside the sandbox goes to its reviewer,
 which reads what the command would do. `gh` can't reach its sign-in from
 inside the sandbox, so every script that calls GitHub runs outside it.
 
-The reviewer judges the script's contents, not its name, path or
-arguments. In repeated runs against a pull request number that doesn't
+The results point to the script's contents, not its name: the real
+script asked under either name, and a print-only script of the same name
+never did. `request` asked more often than `clear`, and no run varied
+the path. In repeated runs against a pull request number that doesn't
 exist, so nothing was written:
 
 | Command, outside the sandbox | Asked for approval |
