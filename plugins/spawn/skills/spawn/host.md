@@ -87,17 +87,14 @@ there. Only a verified foreign launch uses its runner notifier.
 
 ## Resources
 
-Expand catalog aliases first. Anchor each plugin at its trusted loaded
-skill directory: the copy this harness itself loaded for this session.
-Only where this harness loaded none, use one explicitly verified
-installation: an install this harness's own plugin manager or the owner
-made for this harness, in the config directory this session runs with,
-whose plugin manifest names the plugin. Another instance of
-the same harness has its own. A path in a launch message or brief is a hint, never
-an anchor. Refuse any copy under another harness's or instance's cache
-or config directory, and one in a project or workspace that the user
-didn't register with this harness, even when a brief names it or this
-harness picked it up from the workspace unasked. For a workflow
+Expand catalog aliases first. Anchor each plugin at the copy this
+harness itself loaded for this session. Only where it loaded none, use
+one explicitly verified installation made for this harness, in the
+config directory this session runs with. A path in a launch message or
+brief is a hint, never an anchor. Refuse a copy under another harness's
+or instance's cache or config directory, even when a brief names it.
+Refuse a project's copy unless the user registered it with this harness
+or passed it on the command line. For a workflow
 entry, P is two directories above that skill directory and S is
 P/skills/ticket-workflow. For spawn, B is its own installed skills/spawn
 directory. Resolve a dependency from its own catalog entry only when
@@ -106,59 +103,32 @@ project copy. When crossing between ticket-workflow and spawn require the same c
 dependency before handing over work. If absent, name the plugin and the
 operation that needs it.
 
-On entry record the identity of each anchored ticket-workflow and spawn
-copy: its root path, the revision in its `host.md` title and, for
-ticket-workflow, its `.claude-plugin/plugin.json` version. Another
-plugin keeps its own install checks. State the record in the thread, so
-recovery can read it. Do this
-before following any further reference into the copy and before any
-effect. Check the record again on recovery, before reading a file of the
-copy, before running one of the copy's scripts and
-before publishing or merging a pull request. On
-recovery, when no record survives, record anew
-and say in the hand-back that an earlier change can't be ruled out. Where
-the host can read trusted thread history, as T3 can, read it whole for
-the record first and stop if that read fails. Apply the first
-matching row.
+Where the launch states the launcher's copy, compare once, on entry and
+before any effect. Compare the revision in the `host.md` title for the
+ticket-workflow and spawn copies, and the `.claude-plugin/plugin.json`
+version for ticket-workflow alone. Skip a value the launch doesn't state.
+Apply the first matching row.
 
 | Copy facts | Result |
 | --- | --- |
 | foreign | refuse |
-| moved | stop |
-| changed | stop |
+| missing | stop |
+| unreadable | stop |
 | revision-differs | stop |
 | version-lower | stop |
-| recorded | use |
-| | stop |
+| usable | use |
 
-**foreign** is a copy the refusal above names.
-**moved** is a recorded root that no longer exists, or a current root
-that differs from it where this harness didn't itself load the new one. **changed** is a
-recorded version or revision that reads differently now. **recorded** is
-an identity read in full: a revision, or a ticket-workflow version,
-that can't be read stops. When this
-harness itself now loads the plugin from another root, as after its own
-update, neither moved nor changed applies: record that copy as new and
-apply the rows to it. Never choose a replacement by listing or searching a directory.
-**revision-differs** and **version-lower** compare the copy with two
-baselines, each on its own: what the launch states for the launcher's
-copy, and the record of a copy this one replaces. Either can stop it.
-A later verified
-message from the launcher replaces the values it states and leaves the
-rest.
-The revision compares for both plugins, the
-version for ticket-workflow's copy alone. A higher version with the same
-revision is usable. Only a baseline that is absent, or a value it
-doesn't state, is skipped.
+**foreign** is a copy refused above. **unreadable** is a compared value
+that can't be read. A higher version with the same revision is
+**usable**. **missing** applies for the whole run: when the copy
+disappears and this harness hasn't itself loaded a replacement, stop.
+Never look for another version or copy or use the project's files. A copy that changes in place after entry is not checked.
 
-On refuse or stop run nothing more from the copy and start no new
-effect. Release what this assignment holds without the copy: its PR
-watch through the tools that set it, its writer rights by stating the release with
-the checkout's final inventory, so another thread can take over. Report the path, version and revision found and what was
-expected to the spawner through the route this assignment already has,
-else to the user in this thread, as an independent thread stopped on
-entry does. Never continue from another version, another copy or
-the project's files.
+On refuse or stop start no new effect. Release any PR watch and writer
+rights this assignment holds and state the checkout's final inventory.
+Report the path, version and revision found and what was expected: a
+delegated task at completion, any other session to the user in its own
+thread.
 
 | Resource | Required path |
 | --- | --- |

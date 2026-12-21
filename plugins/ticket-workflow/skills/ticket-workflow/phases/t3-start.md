@@ -6,7 +6,7 @@ On entry, takeover, resume, compaction and wake require the installed
 `t3-assignment.md` check beside the workflow skill. Stop before even fetching
 the issue on failure, ambiguity or a missing reference. Follow `host.md` for
 identity, resources and capabilities. Its Resources section decides which
-plugin copy counts and when a moved or mismatched copy stops the run. Use only trusted assignment facts.
+plugin copy counts and when a missing or mismatched copy stops the run. Use only trusted assignment facts.
 
 - **verified** requires a successful check for this environment and thread,
   repository, implementer role, one existing issue, scope and limits.

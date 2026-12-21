@@ -229,15 +229,16 @@ Each thread works from the copy of ticket-workflow its own harness
 loaded. A launch message never carries the launcher's plugin path. It
 carries one line, `Launcher copy: ticket-workflow <version>, host
 contract <revision>`, and the new thread compares its own copy with it
-before doing anything else. The thread stops when its contract revision
-differs or its version is lower. A delegated task reports that back to
-its launcher. An independent thread reports it in its own thread, or
-through its return route once it has one.
-It also stops if its copy disappears or changes mid-run, unless its own
-harness updated the plugin and now loads the new copy. A stopped thread
-tells you the path, version and revision it found, and it releases its
-PR watch and its hold on the checkout. Update that harness's install and
-start a fresh thread. Don't tell the stopped thread to continue.
+once, before doing anything else. The thread stops when its contract
+revision differs or its version is lower. It also stops if its copy
+disappears mid-run, and never goes looking for another one. It doesn't
+notice a copy that changes in place after it started.
+
+A stopped thread tells you the path, version and revision it found, and
+releases its PR watch and its hold on the checkout. A delegated task
+reports that to its launcher, and an independent thread in its own
+thread. Update that harness's install and start a fresh thread. Don't
+tell the stopped thread to continue.
 
 This rule came from a run on 2026-12-14 (#560). A planner on Codex wrote
 its own cache path, `~/.codex/plugins/cache/…/ticket-workflow/0.72.0`,
@@ -263,41 +264,27 @@ by driving `agy acp` with T3's flags, not from a live T3 thread:
   spawn and conventions, which `agy plugin install` converts from Claude
   format.
 - `agy plugin install` has no switch for that folder, so copy the folder
-  from a checkout of `main`, and again after each release. Replace the
-  old copy whole, or files a release deleted stay behind. This checks the
-  new copy before it moves the old one aside, into the folder it prints,
-  and puts the old one back if the last step fails.
-  Delete that folder once a thread has loaded the new copy:
+  from a fresh clone of `main`, and again after each release. Replace the
+  old copy whole, or files a release deleted stay behind:
 
 ```sh
 (
   set -e
   test -d "$instance/antigravity-acp"
-  rev=$(git -C "$toolbox" ls-remote origin refs/heads/main | cut -f1)
-  git -C "$toolbox" fetch origin main
   mkdir -p "$instance/config/plugins"
   new=$(mktemp -d "$instance/config/new.XXXXXX")
   echo "working in $new"
-  git -C "$toolbox" archive -o "$new/copy.tar" "$rev" plugins/ticket-workflow
-  tar -x -f "$new/copy.tar" -C "$new" --strip-components=1
-  test -f "$new/ticket-workflow/.claude-plugin/plugin.json"
-  old="$instance/config/plugins/ticket-workflow"
-  if [ -e "$old" ] || [ -L "$old" ]; then mv "$old" "$new/old"; fi
-  mv "$new/ticket-workflow" "$old" || {
-    if [ ! -e "$new/old" ] && [ ! -L "$new/old" ]; then
-      echo "not installed; there was no old copy"
-    elif mv "$new/old" "$old"; then
-      echo "not installed; the old copy is back"
-    else
-      echo "not installed; the old copy is still in $new/old"
-    fi
-    exit 1
-  }
+  git clone -q --depth 1 https://github.com/maguerrieri/claude-toolbox "$new/src"
+  test -f "$new/src/plugins/ticket-workflow/skills/ticket-workflow/SKILL.md"
+  dest="$instance/config/plugins/ticket-workflow"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then mv "$dest" "$new/old"; fi
+  mv "$new/src/plugins/ticket-workflow" "$dest"
 )
 ```
 
-Do this while no Antigravity thread is mid-issue. A thread whose copy
-changes under it stops, as above.
+The folder it prints holds the clone and the old copy. If the last step
+fails, move `old` back from there. Delete the folder once a thread has
+loaded the new copy. Do this while no Antigravity thread is mid-issue.
 
 This leaves `~/.gemini/config/plugins` alone, so it doesn't affect the
 local reviewer account above. The path has no version directory, so an

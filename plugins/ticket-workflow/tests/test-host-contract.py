@@ -154,53 +154,32 @@ class HostContract(unittest.TestCase):
                          "tracker", "profile", "assignment", "supervised START", "link completion"} <= resources.keys())
 
     def test_copy_identity(self):
-        """#560: a thread ran from another harness's versioned cache, which moved under it."""
+        """#560: a thread ran from another harness's versioned cache, which vanished under it."""
         def copy(*facts):
-            return decide(self.contract, "Copy facts", set(facts) | {"recorded"})
+            return decide(self.contract, "Copy facts", set(facts) | {"usable"})
 
         self.assertEqual(copy(), "use")
-        for fact in ("moved", "changed", "revision-differs", "version-lower"):
+        for fact in ("missing", "unreadable", "revision-differs", "version-lower"):
             self.assertEqual(copy(fact), "stop", fact)
-        # A brief naming another harness's cache never makes it usable, even at
-        # the launcher's own version.
+        # A brief naming another harness's cache never makes it usable.
         self.assertEqual(copy("foreign"), "refuse")
         self.assertEqual(copy("foreign", "version-lower"), "refuse")
-        # A copy whose version or revision can't be read is no identity.
-        self.assertEqual(decide(self.contract, "Copy facts", set()), "stop")
-        self.assertEqual(decide(self.contract, "Copy facts", {"foreign"}), "refuse")
-        self.assertEqual(decide(self.contract, "Copy facts", {"moved"}), "stop")
-        resources = self.contract.split("## Resources\n", 1)[1].split("\n## ", 1)[0]
         self.assertEqual([facts for facts, _ in rows(self.contract, "Copy facts")],
-                         ["foreign", "moved", "changed", "revision-differs", "version-lower", "recorded", ""])
-        for phrase in ("the copy this harness itself loaded",
-                       "an install this harness's own plugin manager or the owner\nmade for this harness, in the config directory this session runs with",
-                       "When this\nharness itself now loads the plugin from another root",
-                       "two\nbaselines, each on its own",
-                       "the record of a copy this one replaces. Either can stop it",
-                       "a revision, or a ticket-workflow version,\nthat can't be read stops",
-                       "each anchored ticket-workflow and spawn\ncopy",
-                       "before publishing or merging a pull request",
-                       "read it whole for\nthe record first and stop if that read fails",
-                       "where this harness didn't itself load the new one",
-                       "under another harness's or instance's cache\nor config directory, and one in a project or workspace that the user\ndidn't register with this harness",
-                       "picked it up from the workspace unasked",
-                       "A later verified\nmessage from the launcher replaces the values it states and leaves the\nrest",
-                       "When crossing between ticket-workflow and spawn require the same contract revision",
-                       "its PR\nwatch through the tools that set it",
-                       "its writer rights by stating the release with\nthe checkout's final inventory",
-                       "State the record in the thread",
-                       "when no record survives, record anew",
-                       "its `.claude-plugin/plugin.json` version",
-                       "Never choose a replacement by listing or searching a directory",
-                       "The revision compares for both plugins, the\nversion for ticket-workflow's copy alone",
-                       "A higher version with the same\nrevision is usable",
-                       "Only a baseline that is absent, or a value it\ndoesn't state, is skipped",
-                       "Release what this assignment holds without the copy",
-                       "A path in a launch message or brief is a hint, never\nan anchor",
-                       "before following any further reference into the copy",
-                       "before reading a file of the\ncopy, before running one of the copy's scripts",
-                       "before running one of the copy's scripts",
-                       "Never continue from another version, another copy"):
+                         ["foreign", "missing", "unreadable", "revision-differs", "version-lower", "usable"])
+        resources = self.contract.split("## Resources\n", 1)[1].split("\n## ", 1)[0]
+        resources = " ".join(resources.split())
+        for phrase in ("the copy this harness itself loaded for this session",
+                       "A path in a launch message or brief is a hint, never an anchor",
+                       "Refuse a copy under another harness's or instance's cache or config directory",
+                       "unless the user registered it with this harness or passed it on the command line",
+                       "compare once, on entry and before any effect",
+                       "version for ticket-workflow alone",
+                       "Skip a value the launch doesn't state",
+                       "A higher version with the same revision is **usable**",
+                       "when the copy disappears and this harness hasn't itself loaded a replacement, stop. "
+                       "Never look for another version or copy",
+                       "Release any PR watch and writer rights",
+                       "a delegated task at completion, any other session to the user in its own thread"):
             self.assertIn(phrase, resources)
         self.assertTrue(self.contract.startswith("# Workflow host contract v10\n"))
         start = (self.skill / "phases/t3-start.md").read_text()
