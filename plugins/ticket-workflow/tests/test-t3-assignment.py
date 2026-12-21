@@ -344,10 +344,17 @@ class Assignment(unittest.TestCase):
                        "A child narrowed to handoff after it has already requested review "
                        "starts no further wait and makes no new owner request",
                        "releases its watch, verifies the release, then hands back",
-                       "**ready** only if the current head still has the owner's review request",
+                       "**ready** only if the current head passes its gates and Step 9's owner "
+                       "request or handoff result stands for that head",
+                       "an owner approval that cleared the request or owner review turned off "
+                       "still satisfies",
                        "otherwise **blocked** while the PR is open",
-                       "treats **requested** as unset until it requests review on the current head"):
+                       "keeps **requested** set, even across a later push",
+                       "edits and pushes nothing more"):
             self.assertIn(phrase, child)
+        # #548 round 6: a monitor child must never regain the fix route by losing requested.
+        self.assertNotIn("as unset", child)
+        self.assertNotIn("still has the owner's review request", child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
         self.assertIn("still leaves its one report of the stop authorized, unless it withholds its reports",
