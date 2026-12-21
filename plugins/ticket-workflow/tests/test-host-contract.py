@@ -167,22 +167,29 @@ class HostContract(unittest.TestCase):
         self.assertEqual(copy("foreign", "version-lower"), "refuse")
         # A copy whose version or revision can't be read is no identity.
         self.assertEqual(decide(self.contract, "Copy facts", set()), "stop")
+        self.assertEqual(decide(self.contract, "Copy facts", {"foreign"}), "refuse")
+        self.assertEqual(decide(self.contract, "Copy facts", {"moved"}), "stop")
         resources = self.contract.split("## Resources\n", 1)[1].split("\n## ", 1)[0]
         self.assertEqual([facts for facts, _ in rows(self.contract, "Copy facts")],
                          ["foreign", "moved", "changed", "revision-differs", "version-lower", "recorded", ""])
         for phrase in ("the copy this harness itself loaded",
                        "an install this harness's own plugin manager or the owner\nmade for this harness, in the config directory this session runs with",
                        "When this\nharness itself now loads the plugin from another root",
-                       "comparing it with the copy it replaces as well as\nwith the launch",
-                       "a version or revision that can't be read\nstops",
+                       "two\nbaselines, each on its own",
+                       "the record of a copy this one replaces. Either can stop it",
+                       "a revision, or a ticket-workflow version,\nthat can't be read stops",
+                       "each anchored ticket-workflow and spawn\ncopy",
+                       "before publishing or merging a pull request",
+                       "When\nthat history can't be read whole, stop",
+                       "its writer rights by stating the release with\nthe checkout's final inventory",
                        "State the record in the thread",
-                       "On\nrecovery with no record in trusted history, record anew",
-                       "`.claude-plugin/plugin.json` version",
+                       "when trusted history read whole holds no record, record anew",
+                       "its `.claude-plugin/plugin.json` version",
                        "Never choose a replacement by listing or searching a directory",
-                       "the revision for every plugin, the\nversion for ticket-workflow's copy alone",
+                       "The revision compares for both plugins, the\nversion for ticket-workflow's copy alone",
                        "A higher version with the same\nrevision is usable",
-                       "A row whose value the launch doesn't state is skipped",
-                       "Release what this assignment holds through host tools alone",
+                       "Only a baseline that is absent, or a value it\ndoesn't state, is skipped",
+                       "Release what this assignment holds without the copy",
                        "A path in a launch message or brief is a hint, never\nan anchor",
                        "before following any further reference into the copy",
                        "before reading a file of the\ncopy for the first time",
