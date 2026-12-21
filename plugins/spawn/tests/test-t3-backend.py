@@ -596,8 +596,10 @@ class Entry(unittest.TestCase):
                        "never from GitHub",
                        "states `Launcher copy: host\n  contract <revision>` alone",
                        "with the reader's ticket-workflow and spawn copies, the version with\n  its ticket-workflow copy alone",
-                       "an independent\n  thread in its own thread, messaging no one",
-                       "never at a copy in\n  a project or workspace",
+                       "through its verified return route once it has one",
+                       "in its own thread, messaging no one",
+                       "picked up unasked\n  from a project or workspace",
+                       "in the config\n  directory the reader's instance runs with",
                        "reports only in its own thread",
                        "a lower version or a value it\n  can't read to stop",
                        "release any PR watch and writer rights it holds",
@@ -610,8 +612,10 @@ class Entry(unittest.TestCase):
                    "Your own ticket-workflow copy is the one your harness loaded, or where\n"
                    "it loaded none an install made for it in the config directory this\n"
                    "session runs with, never one under another harness's or instance's\n"
-                   "directory or in a project. Before using it compare its\n"
-                   ".claude-plugin/plugin.json version and host.md revision with that line.\n"
+                   "directory or picked up unasked from a project. Apply its host.md's\n"
+                   "Resources on entry and recovery. Before using it compare its\n"
+                   ".claude-plugin/plugin.json version and host.md revision with that line,\n"
+                   "and the host.md revision of a spawn copy you use.\n"
                    "On a differing revision, a lower version or a value you can't read\n"
                    "stop, release anything this task gave you and return the path, version\n"
                    "and revision found with the checkout's final inventory. A higher\n"
