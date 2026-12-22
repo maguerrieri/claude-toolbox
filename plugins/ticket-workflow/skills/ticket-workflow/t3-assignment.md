@@ -168,26 +168,16 @@ already has a PR pushes nothing more to it, releases the watch it owns
 and reports that PR under t3-return.md's PR facts, **blocked** while it
 is open. A later stop at the review request, or request to watch only,
 narrower than the child's current endpoint, makes **review** the
-delivery that operation selection and START use from then on, with
-Review monitoring's **handoff** for a stop and **monitor** for watch
-only (a stop wins over watch only). So it narrows feedback to either,
-and monitor to handoff. The child continues under START's review
-rules from where it is: it pushes nothing after the review request,
-then hands back, or keeps watching and notifies the owner of requested
-changes. A child narrowed to handoff after it has already requested
-review starts no further wait and makes no new owner request. It
-releases its watch, verifies the release, then hands back under
-t3-return.md's PR facts: **ready** only if the current head passes its
-gates and Step 9's owner request or handoff result stands for that head,
-which an owner approval that cleared the request or owner review turned
-off still satisfies, otherwise **blocked** while the PR is open, a
-terminal PR keeping its event. A child narrowed to monitor after its
-review request keeps **requested** set, even across a later push, so it
-edits and pushes nothing more, notifies the owner of requested changes
-and makes no new owner request.
-The
-launch record keeps its original delivery and reporting, which recovery
-still matches.
+delivery from then on, with Review monitoring's **handoff** for a stop
+or **monitor** for watch only (a stop wins). Before its first review
+request the child finishes START as usual. After it, **requested** stays
+set and the child edits and pushes nothing more. If it had cleared the
+request for a push, it restores the request once the current head is
+ready. Then for a stop it releases its watch and reports the PR's
+current state under t3-return.md's PR facts, **blocked** if an open PR
+isn't ready. For watch only it keeps watching and reports what arrives.
+The launch record keeps its original delivery and reporting, which
+recovery still matches.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |
