@@ -884,10 +884,11 @@ hand until a short page).
       while the child has a review route in force: an engaged bot, or a local reviewer the *Local
       reviewer* authorizes for it, a saved grant included. With none, it's the owner's: name the
       missing route.
-    - **Telling the child.** Once the call is on the PR, queue the child one message
-      (`t3-dispatch.md`'s `capHint`) with the `raise:` or `cap call:` line above, in place of
-      SendMessage. The child acts on what its PR shows, not on the message. Send none for a stop,
-      or to a child whose assignment has ended or no longer permits fixes: tell the owner instead.
+    - **Telling the child.** Once a raise, rewrite, split or lift that gives the child work is on
+      the PR, queue it one message (`t3-dispatch.md`'s `capHint`) with the `raise:` or `cap call:`
+      line above, in place of SendMessage. The child acts on what its PR shows, not on the
+      message. Send none for a stop, or to a child whose assignment has ended or has no fix route
+      (`phases/t3-start.md`'s PR facts; landing has none): tell the owner instead.
     - **What follows.** Report `ready; needs the owner` once every held finding is decided and
       every other gate holds, else blocked, naming what is left. After a message to the child, its
       next report replaces a ready one; a blocker of its own is still reported now. Send no
