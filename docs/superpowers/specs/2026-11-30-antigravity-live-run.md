@@ -259,7 +259,7 @@ Each was agreed with the coordinator before the run.
 - **Claude Code's own `rm` check** refused an `rm -f "$dir"/*` of a scratch copy; the run used a
   fresh directory instead.
 - **The auto-mode classifier refused nothing** the spawner's side of the launch, the wakes,
-  the wait or the raise needed. So there is nothing to add to maguerrieri/claude-config.
+  the wait or the raise needed. So there is nothing to add to the owner's Claude Code settings.
 
 ### Cleanup
 

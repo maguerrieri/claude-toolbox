@@ -2,8 +2,13 @@
 
 **Date:** 2026-10-31
 **Issue:** #292, child 1 of epic #290 (the PR notifier)
-**Where:** the Mac Studio, as the `bot` macOS user (uid 502), Claude Code 2.1.316, `gh` as `sprue-works-bot`
+**Where:** a Mac, as a macOS user of its own for the sessions (*bot* below), Claude Code 2.1.316, `gh` signed in as
+the bot's own GitHub account
 **Status:** findings; children 2–4 (#293, #294, #295) and the follow-up #305 build on the *Design corrections* at the end
+
+Session ids and handles, paths and user ids are placeholders since #403 (`<home>` is bot's home,
+`<checkout>` its clone of this repository, `<uid>` its user id), and work in the owner's private
+repositories is described without naming them.
 
 Each question from #292 is answered below with how it was found: **tested** (run on this
 machine), **read** (read from the Claude Code 2.1.316 binary's bundled JavaScript, via
@@ -16,9 +21,9 @@ the notification target was the throwaway PR #296. Timestamps are UTC.
 | # | Question | Answer |
 |---|---|---|
 | 1 | Idle stop | Yes. An unbridged session is stopped after **1 hour** idle (tested). Every `bot` session is Remote Control-bridged (`remoteControlAtStartup: true`), and a bridged session gets **8 hours** (tested: a bridged test session was retired 8 hours 0 minutes 28 seconds after its last update). Attached and pinned sessions, and ones with work in flight, are skipped (read; pinning untested). The exception is **memory pressure**: then the limit drops to 60 seconds, bridged or not, and sessions holding only monitors, then pinned ones, can go too. |
-| 2 | Resume from launchd | Works from a real launchd job in `user/502` and from `env -i`, with no TTY and no direnv, and keeps the id, name and row (tested). Four traps: **any flag other than `--bg` next to `--resume` starts a copy**; **the job's `PATH` becomes the woken session's tool `PATH`**; **`CLAUDE_CONFIG_DIR=~/.claude` set explicitly isn't the default root**; and **a session whose cwd is gone can't be resumed**. The last two are refused with exit 1. Untested: a locked keychain, and a LaunchDaemon (maguerrieri/config#47's route). |
+| 2 | Resume from launchd | Works from a real launchd job in `user/<uid>` and from `env -i`, with no TTY and no direnv, and keeps the id, name and row (tested). Four traps: **any flag other than `--bg` next to `--resume` starts a copy**; **the job's `PATH` becomes the woken session's tool `PATH`**; **`CLAUDE_CONFIG_DIR=~/.claude` set explicitly isn't the default root**; and **a session whose cwd is gone can't be resumed**. The last two are refused with exit 1. Untested: a locked keychain, and a LaunchDaemon (the route the bot's other jobs take). |
 | 3 | Waking a live, idle session | `--resume` on a live session **forks a copy**, and `claude respawn` restarts it but **takes no prompt**. **A headless relay delivers in place**: a one-shot `claude -p --safe-mode --model haiku` session `SendMessage`s the live session, at about $0.003 and 5 seconds a wake. `claude stop` then `--resume` also works, but drops in-flight work and disconnects an attached viewer. Typing into a pty-held `claude attach` works too, but it's fragile. (tested) |
-| 4 | Which notifications arrive | **All of them, except the bot's own comments and closes; its merges do arrive.** That covers Mari's top-level comment, line comment and three review types, Copilot's and Codex's reviews, and merges, all as one PR thread. The thread's `updated_at` trails each event by up to 24 seconds, and a 60-second poll saw them 17–74 seconds after the event. The bot's own comment and close move the thread but never reach a conditional poll. A conditional 200 returns only the changed threads. `X-Poll-Interval` is 60, and a 304 doesn't appear to count against the rate limit. A merge or close by the owner wasn't observed. (tested) |
+| 4 | Which notifications arrive | **All of them, except the bot's own comments and closes; its merges do arrive.** That covers the owner's top-level comment, line comment and three review types, Copilot's and Codex's reviews, and merges, all as one PR thread. The thread's `updated_at` trails each event by up to 24 seconds, and a 60-second poll saw them 17–74 seconds after the event. The bot's own comment and close move the thread but never reach a conditional poll. A conditional 200 returns only the changed threads. `X-Poll-Interval` is 60, and a 304 doesn't appear to count against the rate limit. A merge or close by the owner wasn't observed. (tested) |
 | 5 | Harness PR events in a local session | **No.** The subscription tool exists only on the cloud harness's MCP server; `ReadNotifications` stayed empty through all of #296's activity. The epic does not need rescoping. (tested + read) |
 
 ## 1. The idle stop
@@ -54,32 +59,32 @@ A retire logs `bg retire <id>: <cause>, idle <n>m` and `bg settled <id> (done)`.
 `remoteControlAtStartup: true`, and every job under `~/.claude/jobs/` has a
 `bridgeSessionId`. So a bot session waits **8 hours** idle, not about one, before it is
 stopped. That holds only while the job has a `bridgeSessionId`. A session whose Remote
-Control link never came up presumably has none and gets the hour (untested). The daemon log agrees: `2ad34855` sat idle for 409 minutes (08:42–15:31) with no
+Control link never came up presumably has none and gets the hour (untested). The daemon log agrees: `aaaa0001` sat idle for 409 minutes (08:42–15:31) with no
 retire, while the only `idle 60m` retires were `stale-spare` ones (a spare process claimed
 by a session that never wrote job state).
 
 **Test.** Three sessions launched at 17:18:45–17:18:51, each answering one word and then
-idle: `e71c5d32` (bridged, the default), and `330343df` and `f65c5d81` (launched with
+idle: `aaaa0002` (bridged, the default), and `aaaa0003` and `aaaa0004` (launched with
 `--settings '{"remoteControlAtStartup": false}'`, so unbridged). Their job state last
 changed at 17:18:49–17:18:54. The two unbridged ones were retired at 18:19:16, 60 minutes
 22 seconds later, on the first sweep past the hour:
 
 ```
-[2026-10-31T18:19:16.111Z] [bg] bg retire 330343df: settled, idle 60m
-[2026-10-31T18:19:16.113Z] [bg] bg retire f65c5d81: settled, idle 60m
-[2026-10-31T18:19:16.200Z] [bg] bg settled f65c5d81 (done)
-[2026-10-31T18:19:16.200Z] [bg] bg settled 330343df (done)
+[2026-10-31T18:19:16.111Z] [bg] bg retire aaaa0003: settled, idle 60m
+[2026-10-31T18:19:16.113Z] [bg] bg retire aaaa0004: settled, idle 60m
+[2026-10-31T18:19:16.200Z] [bg] bg settled aaaa0004 (done)
+[2026-10-31T18:19:16.200Z] [bg] bg settled aaaa0003 (done)
 ```
 
-(`f65c5d81` was meant to be pinned as well. See *Pinning* for why it wasn't; it is a second
+(`aaaa0004` was meant to be pinned as well. See *Pinning* for why it wasn't; it is a second
 unpinned sample.)
 
 The bridged one was retired at 01:19:16 the next morning, 8 hours 0 minutes 28 seconds
 after its job state last changed:
 
 ```
-[2026-11-01T01:19:16.731Z] [bg] bg retire e71c5d32: settled, idle 8h
-[2026-11-01T01:19:16.893Z] [bg] bg settled e71c5d32 (done)
+[2026-11-01T01:19:16.731Z] [bg] bg retire aaaa0002: settled, idle 8h
+[2026-11-01T01:19:16.893Z] [bg] bg settled aaaa0002 (done)
 ```
 
 **After a stop or a retire**, `claude agents --json --all` keeps the row with its last
@@ -87,7 +92,7 @@ after its job state last changed:
 so the session can be resumed:
 
 ```json
-{"id":"0f43a5bc","name":"spike-292 resume T4","state":"done","status":null,"pid":null}
+{"id":"aaaa0005","name":"spike-292 resume T4","state":"done","status":null,"pid":null}
 ```
 
 **Pinning.** The CLI has no pin command. Agent view's Ctrl+T toggles the short id in
@@ -98,22 +103,22 @@ view and confirm it outlives the threshold.
 
 ## 2. Resume from launchd's environment
 
-**A real launchd job works without root.** `gui/502` doesn't exist (bot has no GUI login),
-but `user/502` does (`session = Background`). `launchctl bootstrap user/502 <plist>` failed
+**A real launchd job works without root.** `gui/<uid>` doesn't exist (bot has no GUI login),
+but `user/<uid>` does (`session = Background`). `launchctl bootstrap user/<uid> <plist>` failed
 with `Bootstrap failed: 5: Input/output error` until the plist said
 `LimitLoadToSessionType = Background`; then it loaded, ran once (`RunAtLoad`), and exited 0.
 The plist lived in the job's temp directory, not `~/Library/LaunchAgents`, and was booted
-out afterwards. Its job ran, from `WorkingDirectory` `/Users/bot`:
+out afterwards. Its job ran, from `WorkingDirectory` `<home>`:
 
 ```
-/opt/homebrew/bin/claude --bg --resume 0f43a5bc-bd86-4d9c-b1d0-510e38ca2123 "<prompt>"
+/opt/homebrew/bin/claude --bg --resume aaaa0005-0000-4000-8000-000000000005 "<prompt>"
 ```
 
 with `PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin` and a marker variable. Output:
 
 ```
-note: woke session 0f43a5bc with its saved options (-n, --model).
-backgrounded · 0f43a5bc · spike-292 resume T4
+note: woke session aaaa0005 with its saved options (-n, --model).
+backgrounded · aaaa0005 · spike-292 resume T4
 ```
 
 The prompt reached the session 1.5 seconds after the job loaded. The session kept its id,
@@ -125,7 +130,7 @@ doesn't matter. The same held from `env -i` with only `HOME`, `USER`, `LOGNAME`,
 needed, since it makes the resume a background session. With `--model haiku` added as well:
 
 ```
-note: background session 0f43a5bc keeps its own saved options, so the flags you passed started a copy as 095d8a50. Without flags, the same command continues 0f43a5bc itself.
+note: background session aaaa0005 keeps its own saved options, so the flags you passed started a copy as aaaa0006. Without flags, the same command continues aaaa0005 itself.
 ```
 
 **Trap 2: the job's `PATH` becomes the woken session's tool `PATH`.** The session's Bash
@@ -137,7 +142,7 @@ the session process shows the daemon's `PATH`, so the client's `PATH` is applied
 process. It lasts for the rest of that process's life, so a session woken with a bare
 `PATH` stays unable to run `gh` until it is restarted.
 
-**Only `PATH` crosses a resume.** On Nov 3 a stopped test session (`af5f8e60`) was resumed
+**Only `PATH` crosses a resume.** On Nov 3 a stopped test session (`aaaa0007`) was resumed
 from `env -i` with seven variables set, and its Bash tool printed them:
 - `PATH` was the waker's, marker entry included.
 - `LANG` (`en_US.UTF-8` where the waker set `C`) and `EDITOR` (`code --wait`) were the
@@ -152,10 +157,10 @@ So a resume can carry a session's own `PATH` back in, but no other variable.
 explicitly made the resume run without the default root's trust records:
 
 ```
-Claude configuration file not found at: /Users/bot/.claude/.claude.json
-A backup file exists at: /Users/bot/.claude/backups/.claude.json.backup.1793467416479
+Claude configuration file not found at: <home>/.claude/.claude.json
+A backup file exists at: <home>/.claude/backups/.claude.json.backup.1793467416479
 ...
-Workspace not trusted. Run `claude` in /Users/bot/Developer/claude-toolbox/.claude/worktrees/epic-290-292 once and accept the trust prompt, then retry. Your message is saved and will be delivered when session 0f43a5bc next starts.
+Workspace not trusted. Run `claude` in <checkout>/.claude/worktrees/epic-290-292 once and accept the trust prompt, then retry. Your message is saved and will be delivered when session aaaa0005 next starts.
 exit=1
 ```
 
@@ -164,11 +169,11 @@ afterwards). The refused prompt was kept: the next successful wake delivered it 
 its own prompt. So a retried wake can arrive twice.
 
 **Trap 4: the session's own cwd must still exist.** The waker's cwd doesn't matter, but the
-session's does. A test session (`9ac0bf40`) was launched in a scratch directory and stopped.
+session's does. A test session (`aaaa0008`) was launched in a scratch directory and stopped.
 Then the directory was renamed away and the session resumed:
 
 ```
-Workspace not trusted. /Users/bot/Developer/claude-toolbox/.claude/worktrees/epic-290-292/.spike-cwd-test could not be resolved on disk. Your message is saved and will be delivered when session 9ac0bf40 next starts.
+Workspace not trusted. <checkout>/.claude/worktrees/epic-290-292/.spike-cwd-test could not be resolved on disk. Your message is saved and will be delivered when session aaaa0008 next starts.
 exit=1
 ```
 
@@ -179,14 +184,14 @@ removes a session's worktree, the session can't be woken at all.
 **Untested:**
 
 - **A locked keychain.** Locking bot's keychain would cut off every running bot session,
-  and I can't unlock it again (no password), so I didn't. What I could see: the daemon
+  and I can't unlock it again, so I didn't. What I could see: the daemon
   refreshes the OAuth login itself (`auth: proactive refresh` in its log), and a resume
   hands off to the running daemon, so a resume may not touch the keychain at all while the
-  daemon runs. What fails after a reboot with the keychain locked is maguerrieri/config#66's
-  question. Test it there: lock, run the job, read its stderr.
-- **A LaunchDaemon.** maguerrieri/config#47 installs bot's jobs as LaunchDaemons with
-  `UserName bot`. Loading one needs root, so this spike couldn't. Whether
-  `claude --bg --resume` works from that context is untested: there may be no `user/502`
+  daemon runs. What fails after a reboot with the keychain locked is a question for the
+  bot account's own setup. Test it there: lock, run the job, read its stderr.
+- **A LaunchDaemon.** The owner's setup installs bot's jobs as LaunchDaemons with
+  `UserName` bot. Loading one needs root, so this spike couldn't. Whether
+  `claude --bg --resume` works from that context is untested: there may be no `user/<uid>`
   session, and keychain access may differ.
 - **No daemon running.** Stopping the daemon stops every bot session, so I didn't. From the
   log, the first `claude` client starts a transient daemon (`origin=transient`,
@@ -196,33 +201,33 @@ removes a session's worktree, the session can't be woken at all.
 
 ## 3. Waking a live, idle session
 
-Tested on `0f43a5bc` while it was live and idle:
+Tested on `aaaa0005` while it was live and idle:
 
 - **`claude --bg --resume <id> "<prompt>"` forks.** It printed
-  `note: session 0f43a5bc is already running in the background, so this started a copy as a4b9ecdc.`
+  `note: session aaaa0005 is already running in the background, so this started a copy as aaaa0009.`
   The copy is a new session with its own id; the original never sees the prompt.
 - **`claude respawn <id>` can't carry a prompt.** It printed
-  `warning: extra arguments ignored: …` and `respawned 0f43a5bc`, restarted the process
+  `warning: extra arguments ignored: …` and `respawned aaaa0005`, restarted the process
   under the same id, and left it idle with no new turn. It exists to move a session to the
   current binary.
 - **`claude stop <id>`, then `claude --bg --resume <id> "<prompt>"` works.** The
   conversation continues in the same transcript: the woken session answered with the earlier
   turns in view. The stop kills the process, so anything in flight goes with it (background
   Bash, monitors, session crons). An attached viewer (held open under a pty to stand in for
-  Mari) was disconnected at the stop and printed
-  `Session 0f43a5bc has exited — run claude attach 0f43a5bc to resume it.`; it does not
+  the owner) was disconnected at the stop and printed
+  `Session aaaa0005 has exited — run claude attach aaaa0005 to resume it.`; it does not
   reattach by itself.
 - **Typing into a pty-held `claude attach` delivers in place.** A script opened
-  `claude attach 0f43a5bc` under a pty, typed a prompt and Enter, and closed: the session
+  `claude attach aaaa0005` under a pty, typed a prompt and Enter, and closed: the session
   answered in the same process (same `pid`), with no stop. It works, but it drives the
   interactive UI: text typed while a permission dialog or a menu is open lands there, and
   it can collide with what an attached person is typing.
 - **A headless relay session's `SendMessage` delivers in place, and is the way to do it.**
-  Added on Nov 3, after Mari asked whether a live session can be prompted without being
+  Added on Nov 3, after the owner asked whether a live session can be prompted without being
   killed.
   - The relay is a one-shot `claude -p --safe-mode --model haiku "<send this to
     '<session name>'>"`. It loads `SendMessage` and sends the wake text to the live session.
-  - Tested twice on a live, idle test session (`af5f8e60`). Each time the message arrived as
+  - Tested twice on a live, idle test session (`aaaa0007`). Each time the message arrived as
     a new turn, as a `<cross-session-message from="uds:…" from-name="epic-290-292-18"
     from-mode="prompting">`, in the same process (same `pid`), with no stop and no fork.
   - The safe-mode relay cost **$0.0027** and took 4.5 seconds (3 turns, about 61k tokens,
@@ -247,11 +252,11 @@ Tested on `0f43a5bc` while it was live and idle:
     stay connected.
 
 **Attachment isn't visible from outside.** `claude agents --json` has no attached field;
-only the daemon knows (`attachers`). So a notifier can't tell whether Mari is watching.
+only the daemon knows (`attachers`). So a notifier can't tell whether the owner is watching.
 
 **Which states are safe to wake.** In `claude agents --json`, `state: "blocked"` with
 `status: "idle"` means the session **ended its turn waiting on the user** (its job state has
-`tempo: "blocked"` and a `needs` text such as `Mari, merge #78 and #145, and review #79`).
+`tempo: "blocked"` and a `needs` text such as `Owner, merge #78 and #145, and review #79`).
 That's the usual hand-back state, so it's a prime wake target, not one to hold. A session
 stopped mid-turn on something else, such as a permission prompt, keeps `state: "working"`
 (read: the retire code treats `tempo: "blocked"` with any `state` other than `blocked` as
@@ -259,8 +264,8 @@ mid-turn).
 
 ## 4. Which notifications arrive, and how fast
 
-`GET /notifications` works with bot's classic OAuth token (`X-Oauth-Scopes: gist, read:org,
-repo, workflow`; `X-Accepted-Oauth-Scopes: notifications, repo`). A poller ran through the
+`GET /notifications` works with a classic token that has the `repo` scope
+(`X-Accepted-Oauth-Scopes: notifications, repo`). A poller ran through the
 spike (`all=true`, `If-Modified-Since`, honoring `X-Poll-Interval`) and logged every thread
 change; event times come from each PR's timeline.
 
@@ -304,17 +309,17 @@ change; event times come from each PR's timeline.
 | Codex summary comment (after *ready for review*) | Oct 31 17:18:30 | yes | `author` | 17:18:36 | 17:19:05 | the Codex comment |
 | Codex 👍 reaction (review done, no findings) | Oct 31 17:19:49 | yes | `author` | 17:19:49 | 17:20:06 | unchanged |
 | Bot's own comment | Oct 31 17:30:20 | **no** (thread moved to 17:30:42, but not in any conditional poll) | `author` | | | |
-| Merge by the bot itself, on maguerrieri/claude-config#152 | Nov 2 17:51:10 | yes | `state_change` | 17:51:31 | 17:51:43 | the PR |
-| Merge by the bot itself, on maguerrieri/toolbox#883 | Nov 2 20:33:09 | yes | `author` | 20:33:29 | 20:33:55 | the PR |
-| Mari: top-level comment | Nov 2 20:38:44 | yes | `author` | 20:39:06 | 20:39:58 | the comment |
-| Mari: line comment (*Add single comment*) | Nov 2 21:35:38 | yes | `author` | 21:36:02 | 21:36:22 | `null` |
-| Mari: review, comment | Nov 2 21:44:53 | yes | `author` | 21:45:14 | 21:45:26 | `null` |
-| Mari: review, request changes | Nov 2 21:49:14 | yes | `author` | 21:49:36 | 21:50:28 | `null` |
-| Mari: review, approve | Nov 2 21:53:22 | yes | `author` | 21:53:43 | 21:54:30 | `null` |
-| Mari: `done` comment | Nov 2 22:18:09 | yes | `author` | 22:18:32 | 22:18:40 | the comment |
+| Merge by the bot itself, on a private repo's PR | Nov 2 17:51:10 | yes | `state_change` | 17:51:31 | 17:51:43 | the PR |
+| Merge by the bot itself, on another private repo's PR | Nov 2 20:33:09 | yes | `author` | 20:33:29 | 20:33:55 | the PR |
+| Owner: top-level comment | Nov 2 20:38:44 | yes | `author` | 20:39:06 | 20:39:58 | the comment |
+| Owner: line comment (*Add single comment*) | Nov 2 21:35:38 | yes | `author` | 21:36:02 | 21:36:22 | `null` |
+| Owner: review, comment | Nov 2 21:44:53 | yes | `author` | 21:45:14 | 21:45:26 | `null` |
+| Owner: review, request changes | Nov 2 21:49:14 | yes | `author` | 21:49:36 | 21:50:28 | `null` |
+| Owner: review, approve | Nov 2 21:53:22 | yes | `author` | 21:53:43 | 21:54:30 | `null` |
+| Owner: `done` comment | Nov 2 22:18:09 | yes | `author` | 22:18:32 | 22:18:40 | the comment |
 | Close by the bot itself | Nov 2 22:19:01 | **no** (thread moved to 22:19:22, but not in any conditional poll) | `author` | | | |
 
-Mari's actions ran on Nov 2, two days after the request. Every owner event reached the feed,
+The owner's actions ran on Nov 2, two days after the request. Every owner event reached the feed,
 and the thread's `updated_at` trailed each by 21–24 seconds.
 
 **A merge by the owner wasn't observed.** Every bot PR merged during the spike was merged by a
@@ -329,12 +334,10 @@ for #298's second head), or on `@codex review`. On a clean review it edits one s
 a 👍.
 
 Copilot ran out of quota for bot between 17:10:29 (its last full review, on
-maguerrieri/claude-config#147) and 17:13:19. Every Copilot review since then has read
+a private repo's PR) and 17:13:19. Every Copilot review since then has read
 *Copilot was unable to review this pull request because the user who requested the review
 has insufficient remaining quota.*:
-- maguerrieri/toolbox#860 at 17:13:19;
-- maguerrieri/claude-config#147 at 17:16:19;
-- maguerrieri/toolbox#861 at 17:16:48;
+- three on private repos' PRs, at 17:13:19, 17:16:19 and 17:16:48;
 - #296 at 17:17:15;
 - this spike's PR, #298, at 22:26:30 and 22:28:17.
 
@@ -345,7 +348,7 @@ has insufficient remaining quota.*:
 - **Nothing arrived.** This session is a local `--bg` session (bridged). Its
   `ReadNotifications` returned `No queued notifications.` after Copilot's and Codex's reviews
   and the comments on #296, again at 22:19 on Oct 31, and again on Nov 2 after all of
-  Mari's actions and the close.
+  the owner's actions and the close.
 - **A local session can't subscribe.** The subscription tool, `subscribe_pr_activity` (and
   `unsubscribe_pr_activity`), is served by the `claude-code-remote` MCP server, whose
   endpoint is `/v2/ccr-sessions/-/meta/mcp`. The binary attaches that server for cloud (CCR)
@@ -366,7 +369,7 @@ What the answers do to the epic's sketch, section by section.
 
 **Subscribe: what to record.**
 - The full session id, which `--resume` takes, and the name. The id's first 8 characters
-  are the short id that names the job directory (`e71c5d32` for `e71c5d32-20dd-…`).
+  are the short id that names the job directory (`aaaa0002` for `aaaa0002-0000-…`).
 - `CLAUDE_CONFIG_DIR`, **only if it is set**. Wake with it unset when it was unset, because
   setting `~/.claude` explicitly breaks the default root (Trap 3).
 - **Not the launch dir.** The waker's cwd doesn't matter. What matters is the session's own
@@ -398,7 +401,7 @@ What the answers do to the epic's sketch, section by section.
   wake whom is #305's decision.
 - With a 60-second poll, plan for a wake up to about 85 seconds after the event, plus the
   wake itself.
-- Use a classic token with `repo` or `notifications` scope, as bot's `gh` login has.
+- Use a classic token with `repo` or `notifications` scope.
   GitHub's REST docs say fine-grained and GitHub App tokens can't read this endpoint (not
   tested).
 
@@ -455,7 +458,7 @@ by `SendMessage`, for about $0.003 a wake:
    happens, treat the wake as failed and fall back. A held message approved later then
    repeats the wake, which the wake prompt's wording makes harmless.
 4. **Per-root scoping is untested.** The sockets live under the per-uid
-   `/tmp/cc-socks-502`, so a name may resolve across config roots. Run the relay with the
+   `/tmp/cc-socks-<uid>`, so a name may resolve across config roots. Run the relay with the
    recorded `CLAUDE_CONFIG_DIR` (unset if it was unset), but rely on the one-match check,
    not on the root.
 
@@ -469,18 +472,18 @@ by `SendMessage`, for about $0.003 a wake:
   attached). The wake arrives as a peer's message, which the session treats as data: the
   same trust model as the wake prompt.
 - **The fallback stop has costs the notifier can't see.**
-  - It disconnects an attached viewer, and anything Mari has typed but not sent is lost.
+  - It disconnects an attached viewer, and anything the owner has typed but not sent is lost.
     Attachment isn't visible outside the daemon (§3).
   - It replaces the session's environment. Everything but `PATH` comes back from the daemon
     (§2), so a variable the session was launched with (`GH_CONFIG_DIR`, `TZ`, a plugin root)
     is gone after the wake.
   - Checking and stopping aren't atomic. A turn can start between the re-read and the stop,
-    from Mari typing or a cron firing. Re-reading right before the stop narrows that window
+    from the owner typing or a cron firing. Re-reading right before the stop narrows that window
     but doesn't close it. The daemon's own retire has the same check-then-act shape.
 - **Bound every hold.** The holds rest on Claude Code's internal job state, which can change
   between versions.
   - Treat a missing or unreadable `inFlight` as in flight, but log it every time.
-  - Don't hold the same event forever. After a bound (say 30 minutes), surface it where Mari
+  - Don't hold the same event forever. After a bound (say 30 minutes), surface it where the owner
     will see it, such as a log line the install's `check` reports, or a PR comment.
   - The same bound covers a session stopped mid-turn. One waiting on a permission prompt
     keeps `state: "working"`, and the hold would otherwise never end. Not tested: whether its
@@ -493,15 +496,15 @@ it with the next wake. So word the prompt so that getting it twice is harmless, 
 "re-read PR #n from GitHub", never "do X".
 
 **Packaging and launchd (child 4).**
-- **Only the user-domain route was tested.** `launchctl bootstrap user/502` works as bot
+- **Only the user-domain route was tested.** `launchctl bootstrap user/<uid>` works as bot
   without root when the plist sets `LimitLoadToSessionType = Background`. That's enough to
   run a job now, but not to survive a reboot without a login.
-- **maguerrieri/config#47 plans LaunchDaemons instead.** Those run bot's jobs with
-  `UserName bot`, need root to install, and run without a login. Whether a resume works from
+- **The owner's setup plans LaunchDaemons instead.** Those run bot's jobs with
+  `UserName` bot, need root to install, and run without a login. Whether a resume works from
   that context is untested (§2), and so is the relay. The relay matters more, because it is
   a client of its own that needs bot's login, while a resume hands off to the running daemon.
   #295 should test the resume there first, and #305 the relay, with the keychain unlocked at
-  startup as config#66 set up.
+  startup.
 - **The job's environment.** Give the job a full `PATH`, since whatever a resume carries
   becomes the woken session's; #305 merges each registration's recorded `PATH` in front of it.
   Don't set `CLAUDE_CONFIG_DIR` for the default root. If the job may be the first `claude`

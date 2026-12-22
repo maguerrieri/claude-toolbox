@@ -42,9 +42,9 @@ claude --plugin-dir mocks/ledger-panel --settings /tmp/ledger-mock.json
   `claude agents --json --all`.
 
 The fixtures are six made-up sessions' ledgers for a made-up notes app. In
-fixtures mode the first of them, `aaaa0001`, plays "this session". (They were
-real sessions' ledgers until #403, which replaced them and edited the captures
-below to match, so a line may break differently on screen.)
+fixtures mode the first of them, `aaaa0001`, plays "this session". (#403 made
+them up and edited the captures below to match, so a line may break differently
+on screen.)
 
 Every option toggles with `/ledger-pane`. For a key, add a chord to
 `~/.claude/keybindings.json` (any free chord works; `ctrl+x l` is free by
