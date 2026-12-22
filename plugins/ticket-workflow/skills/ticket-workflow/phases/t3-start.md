@@ -520,10 +520,11 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 | feedback | report |
 | landing pending | until: merged |
 | landing review | until: merged |
-| landing checks | until: merged |
 | landing held | until: merged |
-| landing exhausted | disposition |
 | landing changes permitted | fix |
+| landing checks | until: merged |
+| landing exhausted | disposition |
+| landing changes | report |
 | landing ready candidate | verify |
 | landing ready reported | until: merged |
 | landing ready | await owner |
@@ -557,8 +558,8 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   evidence. Never enter landing verification.
 - **Restricted** forbids the proposed fix. While permitted, finish
   pending checks and required reviews and respect active holds. Then
-  report the restriction and release even if a clarification remains
-  pending. An explicit stop always takes precedence.
+  report the restriction and, except on landing, release even if a
+  clarification remains pending. An explicit stop always takes precedence.
 - **Disposition** records a completed review at the automated cap. Settle
   local calls, required reviews and checks first. A separate clarification
   or a restriction on pushing (`unsafe`) does not prevent recording the
