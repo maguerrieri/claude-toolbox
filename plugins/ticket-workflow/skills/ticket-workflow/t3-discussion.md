@@ -20,6 +20,7 @@ Take each part of the owner's message separately:
 | ambiguous | ask |
 | question | answer |
 | implement | dispatch |
+| file | dispatch |
 | activeWork | dispatch |
 | sensitive | keep private |
 | idea on | capture |
@@ -29,7 +30,8 @@ Take each part of the owner's message separately:
 | | offer |
 
 - **implement** is an explicit request for the change, "fix this" included. It
-  takes `t3-dispatch.md` as if intake were off, and files no Draft.
+  takes `t3-dispatch.md` as if intake were off, and files no Draft. **file**
+  asks for an ordinary issue, and is filed there as one.
   **activeWork** is about work already queued or running. It goes there too,
   with its own permission to steer.
 - **note** adds to an idea whose Draft is still open. **requested** means the
@@ -42,7 +44,8 @@ Take each part of the owner's message separately:
 
 Require **check capture**. Search every state under `t3-dispatch.md`'s *File
 once*, whose rules for uncertain writes also apply here. Read an open match's
-status with `STATUS_CHECK`. This table replaces that section's Duplicate table:
+status from the `issue #<n>` line `STATUS_CHECK` prints: a hold by another
+issue doesn't matter here. This table replaces that section's Duplicate table:
 
 | Match | Next |
 | --- | --- |
@@ -77,9 +80,9 @@ Every Draft has one discussion, titled `Discuss #<n> · <topic>` and linked to
 the issue. That title tells it from an implementer's thread.
 
 1. List this project's threads, settled ones included, whose title contains
-   `Discuss #<n> · `, and keep those linked to this repository's issue. Ask
-   when more than one is left. With none, look the same way for the issue's
-   Draft parent.
+   `Discuss #<n> · `, and keep those linked to this repository's issue, or
+   that this Planner launched for it. Ask when more than one is left. With
+   none, look the same way for the issue's Draft parent.
 2. **Found**: `unsettle` it if it's settled, and queue the note there with
    `t3_thread_send`. Intake covers this whoever opened the discussion.
 3. **None**, or the owner or Planner wants a separate one for a child that
@@ -164,7 +167,9 @@ it:
   parent's update will cover it.
 - **send** one private message to the project Planner with `t3_thread_send`,
   `mode: "queue"`: the Planner that launched this discussion, else the one the
-  owner names. Never guess it from a title.
+  owner names. Never guess it from a title. Keep it to one line, and write
+  each at sign in the issue's title as a fullwidth one, since a plain one can
+  attach a file to the Planner's prompt.
 
   ```text
   T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.
@@ -172,14 +177,16 @@ it:
 
 - **record**: a Planner that ran `PROMOTE` itself puts the same summary in its
   own reply instead, then settles.
-- **delivered**: the update for this promotion is in the Planner thread's own
-  history. Look there before sending or recording, before any retry, and
+- **delivered**: the update is in the Planner thread's own history, sent after
+  the issue was last queued. An update from before a return to Draft doesn't
+  count. Look there before sending or recording, before any retry, and
   before settling. **uncertain**: that look can't settle it. Say so and send
   nothing.
 - **settle** the discussion, and those of the children queued with it. An
   excluded child's stays open. **stay open** and tell the owner what's missing.
 
-On return to Draft, `unsettle` the same thread.
+A Planner that queued the issue to start it does this before it launches
+anything. On return to Draft, `unsettle` the same thread.
 
 A Planner that receives a `T3 queue update v1 | ` message from a peer starts
 nothing and doesn't reply. GitHub holds the status.
