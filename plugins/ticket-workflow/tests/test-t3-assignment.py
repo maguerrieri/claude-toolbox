@@ -335,9 +335,10 @@ class Assignment(unittest.TestCase):
                        "which recovery still matches",
                        # #548: a later stop or watch-only request moves a running child
                        # to review, with no more pushes once review was requested.
-                       "makes **review** the delivery from then on",
-                       "**requested** stays set and the child edits and pushes nothing more",
-                       "once the head is ready, makes one more owner request, even for watch only"):
+                       "makes **review** the delivery, with Review monitoring's",
+                       "After it, the child edits and pushes nothing more",
+                       "still needs an owner request, it first makes that request under its old endpoint's rules",
+                       "Then the new endpoint applies with **requested** set"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
