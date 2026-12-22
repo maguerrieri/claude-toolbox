@@ -474,13 +474,13 @@ decision. Only **land** checks for approval-driven FINISH.
 ends locally. Reject a requested endpoint without an exact match.
 
 **check capture** covers one idea or note under `S/t3-discussion.md`: filing
-or reopening its Draft, returning it to Draft on the owner's word and, for a planner, launching its discussion and
-queueing notes there. A planner needs intake on or the owner's request for
-this one. A discussion captures only the idea the owner opened it for, and
-returns only its own issue. It never covers steering work, promotion or
-implementation. **refine** covers a
-discussion's own Draft and approved children: editing, read-only document
-review, and closing as not planned on the owner's word.
+or reopening its Draft, returning it to Draft on the owner's word and, for a
+planner, launching its discussion and queueing notes there. A planner needs
+intake on or the owner's request for this one. A discussion captures only the
+idea the owner opened it for, and returns only its own issue. It never covers
+steering work, promotion or implementation. **refine** covers a discussion's
+own Draft and approved children: editing, read-only document review, and
+closing as not planned on the owner's word.
 
 **check promotion** permits only the tracker's `PROMOTE` (*Draft issues*),
 on a host-attributed item of the owner's own in **this** thread that asks for

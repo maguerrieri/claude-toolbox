@@ -72,7 +72,7 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
 - A note that names its issue needs no search, but takes this table the same.
 - **new Draft**: `support`, then file a short title and one safe sentence,
   linking any completed issue it regressed from, then `DRAFT`. If that fails,
-  warn that the issue may be open outside Draft.
+  warn that the issue may be open outside Draft, and stop.
 
 A Planner then opens the discussion and replies in one line, with the number,
 a summary and the discussion's link. Private evidence and thread links never
@@ -97,8 +97,8 @@ the issue. That title tells it from an implementer's thread.
    notes or files didn't arrive.
 
 A discussion the owner opened directly uses its own thread instead of steps 2
-to 4. If step 1 finds another discussion, it links the owner to that one and
-stops.
+to 4. If step 1 finds another discussion, it runs `unsettle` on that one if
+it's settled, links the owner to it and stops.
 
 ## The discussion thread
 
@@ -111,8 +111,9 @@ recovery, verify in host history who opened it:
   call and result that match this environment, project, thread, repository and
   Draft.
 - **The owner opened it**, by an item of their own here, to talk an idea
-  through. That item is enough to take the idea, or the issue it names,
-  through *Capture*, once.
+  through. Take the idea, or the issue it names, through *Capture* once. A
+  question gets an answer first, and filing or reopening an issue needs their
+  request, so offer it when that's missing.
 
 Either way it stays bound to that one issue, whatever its status becomes. On
 recovery read the issue's number from this thread's own history, and don't
@@ -122,6 +123,10 @@ the project checkout's branch may change under it.
 Whoever opened it, the discussion links the issue, sets its own title and
 joins the project's triage group: the group with "triage" in its name that
 this project's threads use, else a new `<project> triage`.
+
+A note a Planner forwards counts as the owner's once you find their item in
+that Planner's history. It can only add to the brief. Everything else below
+needs the owner's word in this thread.
 
 On the owner's word it may edit, park or close its Draft, file and link
 approved children, and queue the package. It may run the review below, whose
@@ -159,24 +164,26 @@ nothing.
 
 To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
 epic with its whole package in one go. A dropped idea is only closed. Then, in
-the discussion, or in a Planner that queued the issue or is about to start it:
+the discussion, or in a Planner that queued the issue or is about to start one
+whose discussion is still open:
 
 | Queue facts | Next |
 | --- | --- |
 | dropped | settle |
 | incomplete | stay open |
 | parentDraft | stay open |
+| ready plannerUnknown | ask |
 | ready uncertain | stay open |
 | ready refused | stay open |
 | ready delivered | settle |
-| ready planner | summarize |
-| ready plannerUnknown | ask |
+| ready planner | summarize, then settle |
 | ready | send |
 | | stay open |
 
 - **dropped**: the owner closed it as not planned. No message.
 - **ready**: `PROMOTE` printed it, or the owner queued it on GitHub and fresh
-  reads show the issue and each child going with it out of Draft.
+  reads show the issue and every open child out of Draft, except one the
+  owner said to leave out. Until then it's **incomplete**.
   **parentDraft** is a child whose `STATUS_CHECK` still names a Draft parent.
   The parent's update will cover it.
 - **send** one private message to the project Planner with `t3_thread_send`,
@@ -197,11 +204,11 @@ the discussion, or in a Planner that queued the issue or is about to start it:
   nothing, and look again on the next turn. **refused**: the host rejected
   this send.
 - **summarize**: a Planner needs no message to itself. It writes the same
-  summary in its own thread, then takes this table again.
+  summary in its own thread first, and settles after that in the same turn.
 - **settle** the discussion, and those of the children queued with it. An
-  excluded child's stays open. **stay open** and tell the owner what's missing.
-
-A Planner does this before it launches anything for the issue.
+  excluded child's stays open. A child without its own discussion has none to
+  settle: never settle its parent's for it. **stay open** and tell the owner
+  what's missing.
 
 **Return to Draft** on the owner's word, only while no implementer or open PR
 is on the issue: run `DRAFT` with `--from-todo`. Once it's a Draft again,

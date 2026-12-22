@@ -522,10 +522,10 @@ class Assignment(unittest.TestCase):
 
         # Delivery comes before settling, and one update per promotion.
         for facts, result in [("ready", "send"), ("ready delivered", "settle"), ("ready uncertain", "stay open"),
-                              ("ready uncertain delivered", "stay open"), ("ready planner", "summarize"),
+                              ("ready uncertain delivered", "stay open"), ("ready planner", "summarize, then settle"),
                               ("ready planner delivered", "settle"), ("ready planner uncertain", "stay open"),
                               ("ready planner parentDraft", "stay open"), ("ready incomplete", "stay open"),
-                              ("ready refused", "stay open"),
+                              ("ready refused", "stay open"), ("ready uncertain plannerUnknown", "ask"),
                               ("incomplete planner", "stay open"),
                               ("incomplete", "stay open"), ("ready parentDraft", "stay open"),
                               ("ready plannerUnknown", "ask"), ("dropped", "settle"), ("", "stay open")]:
@@ -537,15 +537,24 @@ class Assignment(unittest.TestCase):
         thread = part(flow, "## The discussion thread", "## Queue and settle")
         for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
                      "call and result that match this environment, project, thread, repository and Draft",
-                     "by an item of their own here", "through *Capture*, once", "don't capture again", "It never edits the repository, makes a worktree, "
+                     "by an item of their own here", "through *Capture* once", "don't capture again",
+                     "filing or reopening an issue needs their request", "It can only add to the brief",
+                     "A clean review queues nothing", "It never edits the repository, makes a worktree, "
                      "launches a thread, starts or steers implementation"):
             self.assertIn(rule, thread)
         find = part(flow, "## Find or open the discussion", "## The discussion thread")
-        self.assertLess(find.index("wants a separate discussion for this child"), find.index("**Found**"))
+        self.assertLess(find.index("look the same way for the issue's Draft parent, unless the owner or Planner wants "
+                                   "a separate discussion for this child. An owner who opens a thread for a child "
+                                   "wants one."), find.index("**Found**"))
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
         for rule in ("Look there before sending, and again right after", "a send that wasn't refused outright",
-                     "only while no implementer or open PR is on the issue"):
+                     "only while no implementer or open PR is on the issue", "every open child out of Draft",
+                     "never settle its parent's for it", "at sign in the issue's title as a fullwidth one",
+                     "message from a peer starts nothing and doesn't reply"):
             self.assertIn(rule, settle)
+        whole = " ".join(self.doc.split())
+        self.assertIn("For a **discussion**, `S/t3-discussion.md`'s check also takes the place of", whole)
+        self.assertIn("except that **refine** closes a Draft", whole)
         self.assertIn("on the **capture** route only, by the standing request",
                       part(self.dispatch, "## File once", "## One supervised epic"))
         self.assertIn("returning it to Draft on the owner's word", part(self.doc, "**check capture**", "**refine**"))
