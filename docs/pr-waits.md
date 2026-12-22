@@ -5,7 +5,7 @@ mergeability) names ticket-workflow's `scripts/pr-wait.sh`. It never
 describes a loop for the session to write, since a loop whose check errors
 spins silently: one built on `gh --jq … --arg`, which `gh` rejects
 (`accepts at most 1 arg(s)`), waited 5.5 hours on a green, reviewed PR
-(sprue-works/cbeams#104, #351). The script pins the head, ends a read that
+(#351). The script pins the head, ends a read that
 keeps failing with exit 2, and times out. A GitHub outage ends it with exit 7
 instead, which the session waits out from a few one-shot wakes of its own, not
 from a longer wait (START Step 8). A new review bot's wait is one

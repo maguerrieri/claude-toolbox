@@ -11,8 +11,8 @@ anywhere durable:
   caps raised. They're scattered across chat turns and issue comments, and lost
   when a session compacts or exits.
 - **What a session needs from the owner**: a review or merge, a design decision,
-  a permission prompt, an unlocked 1Password. Today these surface only when the
-  owner asks, or when a child's `blocked:` ping reaches the planner's chat.
+  a permission prompt, an unlocked password manager. Today these surface only
+  when the owner asks, or when a child's `blocked:` ping reaches the planner's chat.
 
 ## Scope: one session's own ledger
 
