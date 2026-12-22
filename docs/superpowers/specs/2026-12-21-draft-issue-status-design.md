@@ -134,7 +134,8 @@ can't settle it.
 - Before the parent it reads the membership again, whatever the parent's
   status. A Draft child that nobody named, or an included one back in Draft,
   leaves the parent as it is and the run incomplete. So does a parent closed
-  or sent back to Draft on the way.
+  or sent back to Draft on the way. What went back to Draft is reported in
+  those words: that is a newer decision, so no repeat may override it unasked.
 - A sub-issue or dependency list shorter than GitHub's own count is a failed
   read, since GitHub leaves out what the login can't see.
 - The parent goes last, by the same rule, and only when nothing remains.

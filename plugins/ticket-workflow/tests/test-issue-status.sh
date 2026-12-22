@@ -289,6 +289,13 @@ done <<'BODY_EOF'
 3|Depends on [#6](https://github.com/o/r/issues/5)
 3|[Depends on #5](https://github.com/o/r/issues/5)
 3|Depends on [the parser](https://github.com/o/r/pull/5/files)
+3|After [the parser](https://github.com/o/r/issues/5)
+3|[Depends on the parser](https://github.com/o/r/issues/5)
+0|Depends on [PR #6 (fixes #5)](https://github.com/o/other/pull/6)
+3|Depends on #6 (not blocked by #8) and #5
+0|Not blocked by:\n- #5
+0|**No longer blocked by:**\n\n- #5
+0|Depends on #6\nAfter merging: follow up in #5
 BODY_EOF
 body 1 'Depends on #6'; body 6 'Depends on #5'
 record 3 'check: a prerequisite that is held holds' "$(run check 1)"
@@ -327,6 +334,13 @@ issue 1 Todo; issue 5 Draft
 jq -c '.repository_url = "https://api.github.com/repos/o/other" | .status.name = "Todo"' "$S/o/r/5.json" >"$S/o/other/5.json"
 blocked 1 'o/other#5'
 record 0 'check: follows a prerequisite into its own repository' "$(run check 1)"
+for name in _infra foo_ my__repo; do
+	mkdir -p "$S/o/$name"
+	jq -c ".repository_url = \"https://api.github.com/repos/o/$name\" | .status.name = \"Draft\"" "$S/o/r/5.json" >"$S/o/$name/5.json"
+	issue 1 Todo; body 1 "Depends on **o/$name#5**"
+	record 3 "check: a repository named $name" "$(run check 1)"
+done
+issue 1 Todo; blocked 1 'o/other#5'
 edit o/other 5 '.status.name = "Draft"'
 edit o/r 5 '.status.name = "Todo"'
 record 3 'check: and is held by it there' "$(run check 1)"
@@ -380,6 +394,7 @@ planning WRITE Todo
 record 3 'draft: no Draft status here' "$(run draft 8)"
 echo '{}' >"$S/graphql.json"
 record 1 'draft: support unknown' "$(run draft 8)"
+record yes 'draft: still names the new issue' "$(says 'remaining #8: open Backlog')"
 record '' 'draft: refusals write nothing' "$(writes)"
 
 # draft: failures after creation and after reopening, then a retry.
@@ -481,6 +496,11 @@ epic
 flag hook-3 'jq -c ".status.name = \"Draft\"" o/r/2.json >new && mv new o/r/2.json'
 record 4 'promote: a child sent back midway' "$(run promote $confirmed)"
 record 'open Draft' 'promote: keeps the parent a Draft too' "$(status_of 1)"
+record yes 'promote: tells it from a failed write' "$(says 'remaining #2: went back to Draft')"
+epic
+flag hook-1 'jq -c ".number = 77" o/r/1.json >new && mv new o/r/1.json'
+record 4 'promote: the parent transferred after its write' "$(run promote $confirmed)"
+record yes 'promote: is not ready' "$(says 'remaining #1: is now o/r#77')"
 
 for how in '.state = \"closed\" | .status.name = \"Not planned\"' '.number = 77'; do
 	epic
