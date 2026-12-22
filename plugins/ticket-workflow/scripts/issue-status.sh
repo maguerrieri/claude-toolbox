@@ -180,8 +180,9 @@ statuses() {
 		| if (.errors // []) != [] then
 			(if all(.errors[]; (.message // "") | test("\\AField .planningStatuses. doesn.t exist on type .Repository.")) then "none" else error("errors") end)
 		elif (.data.repository | type) != "object" or (.data.repository | has("planningStatuses") | not) then error("no repository")
+		elif (.data.repository.planningStatuses | type) != "object" or (.data.repository.planningStatuses.nodes | type) != "array" then error("no list")
 		else .data.repository
-			| [.planningStatuses.nodes[]?.name] as $names
+			| [.planningStatuses.nodes[].name] as $names
 			| if $names == [] then "none"
 			elif ($names | index("Draft") and index("Todo")) | not then "missing"
 			elif .viewerPermission as $p | ["ADMIN", "MAINTAIN", "WRITE", "TRIAGE"] | index($p) then "ok"
@@ -245,10 +246,19 @@ list() { # list <endpoint> <out> [gh-rest-list.sh arguments]
 	}
 }
 
+# whole <count>: whether $tmp/list holds as many as GitHub counts, since what
+# this login can't see is left out of a list without a word.
+whole() {
+	[ "$1" = "?" ] || [ "$(jq length "$tmp/list")" -ge "$1" ] || {
+		echo "$me: GitHub lists fewer issues than the $1 it counts" >&2
+		return 1
+	}
+}
+
 # sub_issues <owner/repo> <number> <out>: one line per sub-issue, facts then
 # its title, with every status settled. Callers read its columns by name.
 sub_issues() {
-	local line rest
+	local rest
 	list "repos/$1/issues/$2/sub_issues" "$tmp/list" || return 1
 	jq -r --arg api "$api" "$defs"'.[] | facts + "|" + title' "$tmp/list" >"$tmp/lines" 2>/dev/null || {
 		echo "$me: the sub-issues of $(name "$1" "$2") aren't a list of issues" >&2
@@ -265,7 +275,8 @@ sub_issues() {
 # issue URLs alike. Fenced code is dropped. A wrapped line joins the one before
 # it, unless it starts something of its own (a list item, `Label:`, `Blocks`),
 # and a directive that ends its line with no reference takes the list or the
-# reference under it. Each directive then takes every reference up to the end
+# reference under it. After a blank line only an item that leads with a
+# reference still belongs to that list. Each directive then takes every reference up to the end
 # of its sentence. `After` counts only right before a reference. What is said
 # of another issue is no directive of this one: `#8 depends on #5`, and
 # anything in a checklist item that leads with an issue, an epic's child.
@@ -285,24 +296,31 @@ body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 		def childs: test($item + "\\[[ xX]\\]") and (sub($item + "\\[[ xX]\\]"; "") | about_another);
 		def own_line: test($item) or test("\\A\\s*(?:#+\\s|>|\\|)")
 			or test("\\A\\s*[*_]*[A-Z][A-Za-z -]{0,30}[*_]*:")
+			or test("(?i)\\A[*_]*(?:depends\\s+on|blocked\\s+by|after\\s+" + $ref + ")")
 			or test("(?i)\\A\\s*[*_]*(?:blocks|blocking|related|relates|part\\s+of|parent|closes|fixes|resolves|refs|references|see|supersedes|duplicates?)\\b");
-		def waits: test($verb + "[\\s*_:]*\\z") and (childs | not);
+		def of_another: sub($item; "") | about_another
+			and test("(?i)\\A[\\s*_\\[]*" + $ref + "[\\]*_]*(?:\\([^()\\s]*\\))?(?::\\s*|\\s+)(?:(?:is|also|still)\\s+)*(?:depends\\s+on|blocked\\s+by|after)\\b");
+		def waits: if test($verb + "[\\s*_:]*\\z") and (childs | not) and (of_another | not) then "before" else false end;
+		def leads: sub($item; "") | test("(?i)\\A(?:\\[[ xX]\\])?[\\s*_>\\[]*(?:(?:prs?|issues?)\\s+)?" + $ref);
 		def joined: reduce .[] as $line ({text: [], wraps: false, waits: false};
-			if $line | test("\\A[ \\t>]*\\z") then .wraps = false
-			elif .waits and ($line | test($item) or test("(?i)\\A[\\s*_>\\[]*(?:(?:prs?|issues?)\\s+)?" + $ref)) then
-				.text += ["Depends on " + ($line | sub($item; ""))] | .wraps = true
-			elif .wraps and (($line | own_line | not) or (.text[-1] | test("(?i)(?:,|&|\\band|\\bor)\\s*\\z")) and ($line | test($item) | not)) then
-				.text[-1] += " " + $line | .waits = (.waits or (.text[-1] | waits))
+			($line | test($item)) as $listed
+			| if $line | test("\\A[ \\t>]*\\z") then .wraps = false
+			elif (.waits != false and $listed and (.waits == "before" or .wraps or ($line | leads))) or (.waits == "before" and ($line | leads)) then
+				.text += ["Depends on " + ($line | sub($item; ""))] | .wraps = true | .waits = (if $listed then "in" else false end)
+			elif .wraps and (($line | own_line | not) or (.text[-1] | test("(?i)(?:,|&|\\band|\\bor)\\s*\\z")) and ($listed | not)) then
+				.text[-1] += " " + $line | if .waits != "in" then .waits = (.text[-1] | waits) else . end
 			else .text += [$line] | .wraps = true | .waits = ($line | waits) end) | .text;
 		(.body // "") | gsub("\r"; "")
 		| gsub("https?://(?:www\\.)?(?<h>[^/\\s]+)/(?<r>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])";
 			if (.h | ascii_downcase) == $host then "\(.r)#\(.n)" else "elsewhere" end)
-		| split("\n") | unfenced | joined[]
+		| split("\n") | unfenced
+		| map(gsub("(?<![A-Za-z0-9_`*])[_`*]+(?=(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9])"; "") | gsub("(?<r>#[1-9][0-9]{0,15})[_`*]+(?![A-Za-z0-9])"; .r))
+		| joined[]
 		| select(childs | not)
 		| splits("[.;!?](?=\\s|\\z)")
-		| select((sub($item; "") | about_another and test("\\A[\\s*_\\[]*" + $ref + "[\\]*_]*(?:\\([^()\\s]*\\))?\\s+(?:(?:is|also|still)\\s+)*(?:depends\\s+on|blocked\\s+by|after)\\b"; "i")) | not)
+		| select(of_another | not)
 		| (match($verb + "\\b(.*)"),
-			match("(?i)\\bafter[\\s*_:]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*(\\[?(?:[a-z0-9-]+/[a-z0-9._-]+)?#[0-9].*)"))
+			match("(?i)\\bafter[\\s*_:`\\[]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*(\\[?(?:[a-z0-9-]+/[a-z0-9._-]+)?#[0-9].*)"))
 		| .captures[0].string
 		| scan("(?<![A-Za-z0-9_/.-])(?:([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+))?#([1-9][0-9]{0,15})(?![0-9A-Za-z_])")
 		| "\(.[0] // $repo | ascii_downcase)#\(.[1])"' "$tmp/issue"
@@ -342,7 +360,7 @@ check() {
 		}
 		: >"$tmp/subs"
 		if [ "$subs" != 0 ] && { [ "$i" -eq 1 ] || [ -s "$tmp/refs" ]; }; then
-			sub_issues "$at" "$num" "$tmp/subs" || {
+			sub_issues "$at" "$num" "$tmp/subs" && whole "$subs" || {
 				unread=true
 				continue
 			}
@@ -355,7 +373,7 @@ check() {
 			printf '%s|prerequisite of %s\n' "$ref" "$from" >>"$tmp/queue"
 		done <"$tmp/refs"
 		if [ "$blocked" != 0 ]; then
-			list "repos/$at/issues/$num/dependencies/blocked_by" "$tmp/list" &&
+			list "repos/$at/issues/$num/dependencies/blocked_by" "$tmp/list" && whole "$blocked" &&
 				jq -r --arg api "$api" "$defs"'.[] | facts | split("|") | "\(.[0])#\(.[1])"' "$tmp/list" >"$tmp/native" 2>/dev/null || {
 				echo "$me: the prerequisites of $from can't be read" >&2
 				unread=true
@@ -420,6 +438,8 @@ draft() {
 		exit 0
 		;;
 	issue:open:*:unset | issue:open:*:Backlog | issue:closed:not_planned:*) ;;
+	# Reopened, but its status stayed behind: a capture that failed halfway.
+	"issue:open:reopened:Not planned") ;;
 	issue:open:*:none) die 3 "$repo has no issue statuses" ;;
 	issue:open:*:Todo) $from_todo || die 3 "#$n is queued in Todo; nothing was written" ;;
 	pr:*) die 3 "#$n is a pull request" ;;
@@ -438,19 +458,26 @@ draft() {
 	echo "drafted #$n"
 }
 
-incomplete=false wrote=false
+incomplete=false wrote=false unread=false
 remains() { # remains <number> <why>
 	incomplete=true
 	echo "remaining #$1: $2"
 }
 
-to_todo() { # to_todo <number>: writes it only when it is an open Draft
+# to_todo <number> [<parent>]: writes it only when it is an open Draft, and
+# still a sub-issue of <parent>.
+to_todo() {
 	read_issue "$repo" "$1" || {
+		unread=true
 		remains "$1" "couldn't be read"
 		return
 	}
 	if [ "$at#$num" != "$repo#$1" ]; then
 		remains "$1" "is now $at#$num"
+		return
+	fi
+	if [ $# -gt 1 ] && [ "$parent" != "$repo#$2" ]; then
+		remains "$1" "is no longer a sub-issue of #$2"
 		return
 	fi
 	if [ "$kind:$state:$status" != issue:open:Draft ]; then
@@ -475,7 +502,7 @@ promote() {
 	[ "$state" = open ] || die 3 "#$n is closed; nothing was written"
 	was=$status
 	: >"$tmp/children"
-	[ "$subs" = 0 ] || sub_issues "$repo" "$n" "$tmp/children" || exit 1
+	[ "$subs" = 0 ] || { sub_issues "$repo" "$n" "$tmp/children" && whole "$subs"; } || exit 1
 
 	members=$(awk -F'|' '{ print $1 "#" $2 }' "$tmp/children")
 	for c in $children $excluded; do
@@ -491,7 +518,7 @@ promote() {
 	done <"$tmp/children"
 	[ -z "$refused" ] || die 3 "nothing was written:${refused%;}"
 
-	for c in $children; do to_todo "$c"; done
+	for c in $children; do to_todo "$c" "$n"; done
 	while IFS='|' read -r c_at c_num c_kind c_state c_reason status parent blocked subs title; do
 		if [ "$c_at" = "$repo" ] && has "$excluded" "$c_num"; then
 			echo "excluded #$c_num $c_state $status"
@@ -502,10 +529,11 @@ promote() {
 		fi
 	done <"$tmp/children"
 
-	# The membership again, since the children took a while: the parent moves
-	# only over the package the owner confirmed.
-	if ! $incomplete && [ "$was" = Draft ]; then
+	# The membership again, since the children took a while: the parent moves,
+	# or counts as ready, only over the package the owner confirmed.
+	if ! $incomplete; then
 		if ! sub_issues "$repo" "$n" "$tmp/again"; then
+			unread=true
 			remains "$n" "its sub-issues couldn't be read again"
 		else
 			while IFS='|' read -r c_at c_num c_kind c_state c_reason status title; do
@@ -520,19 +548,27 @@ promote() {
 				remains "$n" "$(name "$c_at" "$c_num") is a Draft that wasn't confirmed or went back to it"
 			done <"$tmp/again"
 		fi
-	elif $incomplete; then
+	else
 		echo "remaining #$n: open $was, waiting for its sub-issues"
 	fi
 	if ! $incomplete; then
-		to_todo "$n"
-		# Closed while its children were written, it isn't queued.
-		$incomplete || [ "$state" = open ] || remains "$n" "$state $status"
+		if [ "$was" = Draft ]; then
+			to_todo "$n"
+		elif read_target; then
+			echo "unchanged #$n $state $status"
+		else
+			unread=true
+			remains "$n" "couldn't be read again"
+		fi
+		# Closed or sent back while its children were written, it isn't queued.
+		$incomplete || { [ "$state" = open ] && [ "$status" != Draft ]; } || remains "$n" "$state $status"
 	fi
 
 	if $incomplete; then
 		echo "incomplete #$n"
-		$wrote || exit 1
-		exit 4
+		$wrote && exit 4
+		$unread && exit 1
+		exit 3
 	fi
 	echo "ready #$n"
 }

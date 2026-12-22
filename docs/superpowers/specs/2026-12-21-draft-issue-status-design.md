@@ -87,7 +87,8 @@ sub-issue is skipped, since an epic's body orders its children (`#610 …
 Depends on #609`) and would otherwise hold itself. A native `blocked_by`
 entry always counts, for a sub-issue too.
 
-A directive that ends its line with no reference takes the list under it. A
+A directive that ends its line with no reference takes the list under it, and
+after a blank line only the items that lead with a reference. A
 wrapped line belongs to the one before it, unless it starts its own metadata
 (`Blocks #7`, `Related: #7`). What is said of another issue doesn't count:
 `#8 depends on #5`, or a checklist item that leads with a child.
@@ -100,7 +101,8 @@ A directive holds whoever wrote it, since a hold grants nothing. Taking a
 For an issue just created as a Draft, or a dropped idea reopened under its
 number. Already open in Draft is a success with no write. It otherwise
 accepts only an open issue that is unset or in Backlog, where a new one
-starts, or one closed as not planned. The rest is exit 3: a pull request,
+starts, one closed as not planned, or one reopened whose status stayed at Not
+planned. The rest is exit 3: a pull request,
 queued or active work, or any other closed issue (a regression gets a new
 linked Draft). It checks `support` (exit 1 or 3 with nothing written), sends
 one `PATCH` and reads the issue back. On failure it prints the state and
@@ -123,17 +125,22 @@ can't settle it.
   isn't, it writes nothing and exits 3. So is a number that is no child. An
   open Draft child in another repository is refused by name: it is promoted
   or unlinked there.
-- For each `--child` it reads afresh, writes only when it is open and in
-  Draft, and has to read back open and `Todo`. One in any other status, unset
+- For each `--child` it reads afresh, writes only when it is open, in Draft
+  and still this parent's, and has to read back open and `Todo`. One in any other status, unset
   and closed included, is left alone and counts as done. Excluded and unnamed
   children are never written.
-- Before the parent it reads the membership again. A Draft child that nobody
-  named, or an included one back in Draft, keeps the parent in Draft.
+- Before the parent it reads the membership again, whatever the parent's
+  status. A Draft child that nobody named, or an included one back in Draft,
+  leaves the parent as it is and the run incomplete. So does a parent closed
+  or sent back to Draft on the way.
+- A sub-issue or dependency list shorter than GitHub's own count is a failed
+  read, since GitHub leaves out what the login can't see.
 - The parent goes last, by the same rule, and only when nothing remains.
   Repeating the command does only what is missing.
 - Past its first checks it always prints the whole outcome, a repeat with
   nothing to write included. #610 consumes it: `promoted`, `unchanged`, `excluded` and `remaining` lines, then
-  `ready #<n>` (exit 0) or `incomplete #<n>` (exit 4). A child with sub-issues
+  `ready #<n>` (exit 0) or `incomplete #<n>` (exit 4, or 1 or 3
+  with nothing written). A child with sub-issues
   of its own is named, since its Drafts aren't covered.
 
 ## Whose decision it is
@@ -163,7 +170,8 @@ the charters. No hook enforces it.
   launch. There exits 3 and 4 both hold it, with no second question: a
   terminal row, `held (Draft)`, and what depends on it is `blocked-by`, along
   the run's own dependency graph, ordered checklists included. The rest go
-  on. Exit 1 pauses that child as unreadable, not as a Draft.
+  on. An exit that settles nothing is checked once more, then the child is
+  `held (unreadable)`, terminal the same way.
 - **Projects mode**: the channel session checks an epic first, as EPIC does,
   and each issue or child before it starts a thread for it. The thread checks
   in START.

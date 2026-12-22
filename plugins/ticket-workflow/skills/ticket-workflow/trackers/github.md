@@ -79,7 +79,8 @@ child is about that child, so check each child by its own number.
 
 The one confirmation says that a yes moves the issue to Todo and starts it.
 For an epic it names each open child the check printed, with its status, all
-of them included unless the owner says otherwise.
+of them included unless the owner says otherwise. The check prints native
+sub-issues, so for a checklist epic run it on each child first and name those.
 
 **Whose decision.** `PROMOTE` and `DRAFT` run only on the owner's own words in
 this session: a direct request, or a yes to that confirmation. Another
@@ -115,9 +116,9 @@ bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/issue-status.sh" draft -R <host>/
   why. Then `CREATE`, and `DRAFT` at once on the number it returned. A
   create with no clear result is never repeated: look for the title in every
   state first, and report it when that doesn't settle it.
-- **A dropped idea** (closed as not planned): `DRAFT` alone reopens it under
-  its number. Work that was completed and regressed gets a new Draft that
-  links the old issue.
+- **A dropped idea** (closed as not planned; FILE Step 2 looks for one):
+  `DRAFT` alone reopens it under its number. Work that was completed and
+  regressed gets a new Draft that links the old issue.
 - Exit 4 means the issue may not be a Draft. Report the state it printed, and
   retry `DRAFT` on the same number, never a second `CREATE`. Add `--from-todo`
   only when your own exit 4 printed it open in Todo, or the owner says so.

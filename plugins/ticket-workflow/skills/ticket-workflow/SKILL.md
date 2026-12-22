@@ -257,6 +257,8 @@ What a hit means depends on who's driving:
 - **Unattended / spawned session** (`--spawn`, `--start` in a non-interactive run, or a session bound by a pinned role charter) — **neither silently skip nor silently file.** File anyway, but note the suspected duplicate explicitly: add a `Possible duplicate of <ID>` line (with the URL) to the new issue's body, and repeat it in your report/ping so a human can merge or close. A silent skip loses the composed context; a silent duplicate wastes a worktree and a PR downstream — filing-with-a-note fails safe in both directions.
 - **Search failure** (no network, tracker error, `SEARCH` not wired for this tracker) — **non-fatal.** Degrade to filing normally, same as `CREATE` treats `--label` as best-effort; mention that the dup check was skipped.
 
+For a **Draft** the owner asked for, search every state (GitHub: `--state all`). The same idea closed as not planned is reopened, not filed again: confirm the match with the owner, then Step 3 takes its number.
+
 No hits, or hits judged unrelated → proceed to Step 3 without comment.
 
 ### Step 3 — Create it
