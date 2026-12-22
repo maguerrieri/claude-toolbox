@@ -522,6 +522,8 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 | landing review | until: merged |
 | landing checks | until: merged |
 | landing held | until: merged |
+| landing exhausted | disposition |
+| landing changes permitted | fix |
 | landing ready candidate | verify |
 | landing ready reported | until: merged |
 | landing ready | await owner |
