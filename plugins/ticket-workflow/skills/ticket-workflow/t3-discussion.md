@@ -36,8 +36,7 @@ Take each part of the owner's message separately:
   **promote** asks to queue a Draft. **activeWork** is about work already
   queued or running, and needs its own permission to steer. Both go there too.
 - **returnToDraft** asks to move a queued issue back to Draft. Follow *Return
-  to Draft*. **drop** asks to close a Draft: close it as not planned, then
-  *Queue and settle*.
+  to Draft*. **drop** asks to close a Draft. Follow *Drop a Draft*.
 - **idea** includes a note or attachment for one that's already a Draft.
   **requested** means the owner asked to capture this one, whether or not
   intake is on.
@@ -88,10 +87,10 @@ the issue. That title tells it from an implementer's thread.
 
 1. List this project's threads, settled ones included, whose title contains
    `Discuss #<n> · `, and keep those linked to this repository's issue, or
-   that this Planner launched for it. Ask when more than one is left. With
-   none, look the same way for the issue's Draft parent, unless the owner or
-   Planner wants a separate discussion for this child. An owner who opens a
-   thread for a child wants one.
+   that this Planner launched for it. Leave out this thread itself. Ask when
+   more than one is left. With none, look the same way for the issue's Draft
+   parent, unless the owner or Planner wants a separate discussion for this
+   child. An owner who opens a thread for a child wants one.
 2. **Found**: `unsettle` it if it's settled, and queue the note there with
    `t3_thread_send`. Intake covers this whoever opened the discussion.
 3. **None**: a Planner launches it through the spawn backend's *Discussion
@@ -119,10 +118,13 @@ recovery, verify in host history who opened it:
   request, so offer it when that's missing.
 
 Either way it stays bound to that one issue, whatever its status becomes. On
-recovery read the issue's number from this thread's own history, and don't
-capture again except to finish an **interrupted** one. If the evidence isn't
-there yet, say what's missing and check again on the next turn. There is no worktree, delivery or `t3-return.md` binding, and
-the project checkout's branch may change under it.
+recovery read the issue's number from this thread's own history. Once it has
+one, don't capture again except to finish an **interrupted** one. If the
+evidence isn't there yet, say what's missing and check again on the next turn.
+Whenever the owner returns, read the issue's status before anything else, and
+once it's out of Draft go to *Queue and settle*. There is no worktree,
+delivery or `t3-return.md` binding, and the project checkout's branch may
+change under it.
 
 Whoever opened it, the discussion links the issue, sets its own title and
 joins the project's triage group: the group with "triage" in its name that
@@ -135,8 +137,8 @@ needs the owner's word in this thread.
 On the owner's word it may edit, park or close its Draft, file and link
 approved children, and queue the package. It may run the review below, whose
 temporary files are the only ones it writes. It never edits the repository,
-makes a worktree, launches a thread, starts or steers implementation, or
-sends progress reports. Refer such a request to the Planner. A quiet thread
+makes a worktree, launches a thread other than that review's read-only
+reviewers, starts or steers implementation, or sends progress reports. Refer such a request to the Planner. A quiet thread
 or a finished turn settles nothing.
 
 **Write the brief** in the issue as decisions settle: the problem, the wanted
@@ -168,8 +170,8 @@ nothing.
 
 To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
 epic with its whole package in one go. A dropped idea is only closed. Then, in
-the discussion, or in a Planner that queued or closed the issue or is about to start one
-whose discussion is still open:
+the discussion, or in a Planner that queued or closed the issue or is about to
+start one whose discussion is still open:
 
 | Queue facts | Next |
 | --- | --- |
@@ -201,8 +203,9 @@ whose discussion is still open:
   ```
 
 - **delivered**: the update, or the Planner's own summary, is in the Planner
-  thread's history or message queue from after the issue was last queued. One from before a
-  return to Draft doesn't count. Look there before sending, and again right
+  thread's history or message queue from after the issue was last queued. A
+  parent's counts for each child it lists. One from before a return to Draft
+  doesn't count. Look there before sending, and again right
   after, then take this table again. **uncertain**: that look can't settle it,
   or a send that wasn't refused outright isn't there yet. Say so, send
   nothing, and look again on the next turn. **refused**: the host rejected
@@ -210,12 +213,18 @@ whose discussion is still open:
 - **summarize**: a Planner needs no message to itself. It writes the same
   summary in its own thread first, and settles after that in the same turn.
 - **settle** the discussion, and those of its included children, which need no
-  update of their own. An excluded child's stays open. A child without its own discussion has none to
-  settle: never settle its parent's for it. **stay open** and tell the owner
+  update of their own. An excluded child's stays open. A child without its own
+  discussion has none to settle: never settle its parent's for it. **stay open** and tell the owner
   what's missing.
 
+**Drop a Draft** on the owner's word, only while `STATUS_CHECK` still prints
+it as an open Draft. Otherwise it's *not an idea*. With open children, list
+them first and ask what happens to each. Then close it as not planned, and
+settle as above.
+
 **Return to Draft** on the owner's word, only while no implementer or open PR
-is on the issue: run `DRAFT` with `--from-todo`. Once it's a Draft again,
+is on the issue, and for an epic no coordinator, or implementer or open PR on
+an open child: run `DRAFT` with `--from-todo`. Once it's a Draft again,
 however it got there, `unsettle` the same thread, or follow *Find or open the
 discussion* if it never had one.
 

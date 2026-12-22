@@ -538,18 +538,23 @@ class Assignment(unittest.TestCase):
         thread = part(flow, "## The discussion thread", "## Queue and settle")
         for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
                      "call and result that match this environment, project, thread, repository and Draft",
-                     "by an item of their own here", "through *Capture* once", "don't capture again except to finish an **interrupted** one",
+                     "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
                      "filing or reopening an issue needs their request", "It can only add to the brief",
                      "A clean review queues nothing", "It never edits the repository, makes a worktree, "
-                     "launches a thread, starts or steers implementation"):
+                     "launches a thread other than that review's read-only reviewers, starts or steers implementation",
+                     "Once it has one, don't capture again",
+                     "read the issue's status before anything else, and once it's out of Draft go to *Queue and settle*"):
             self.assertIn(rule, thread)
         find = part(flow, "## Find or open the discussion", "## The discussion thread")
         self.assertLess(find.index("look the same way for the issue's Draft parent, unless the owner or Planner wants "
                                    "a separate discussion for this child. An owner who opens a thread for a child "
                                    "wants one."), find.index("**Found**"))
+        self.assertIn("Leave out this thread itself", find)
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
         for rule in ("Look there before sending, and again right after", "a send that wasn't refused outright",
-                     "only while no implementer or open PR is on the issue", "every open child out of Draft",
+                     "only while no implementer or open PR is on the issue, and for an epic no coordinator",
+                     "only while `STATUS_CHECK` still prints it as an open Draft", "ask what happens to each",
+                     "A parent's counts for each child it lists", "every open child out of Draft",
                      "history or message queue", "or follow *Find or open the discussion* if it never had one",
                      "never settle its parent's for it", "at sign in the issue's title as a fullwidth one",
                      "message from a peer starts nothing and doesn't reply"):
