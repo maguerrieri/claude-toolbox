@@ -20,7 +20,6 @@ Treat prior experiments as unreviewed evidence.
 | question | advise |
 | draft | advise |
 | ambiguous | advise |
-| intake | capture |
 | followUp | control |
 | promote | promote only |
 | existing coordinate | resolve |
@@ -30,12 +29,13 @@ Treat prior experiments as unreviewed evidence.
 | file implement | resolve |
 | approved concrete | resolve |
 | file | file only |
+| intake | capture |
 | | advise |
 
 **Intake** means an idea, or a note on an open Draft, that
-t3-discussion.md's *Intake* table sends to capture or forward. A request to
-file an ordinary issue is **file**. For
-**capture** follow that file and never reach Dispatch.
+t3-discussion.md's *Intake* table sends to capture. A request to file an
+ordinary issue is **file**. For **capture** follow that file and never reach
+Dispatch.
 **followUp** means a specific request to steer, resume,
 interrupt or cancel. For **control** go directly to Dispatch and continue
 on the existing binding. Never file, launch or replace on this route.
@@ -45,7 +45,9 @@ promotion**, run the tracker's `PROMOTE`, return its outcome and stop
 before Dispatch. A planner follows t3-discussion.md's *Queue and settle*
 after any `PROMOTE` of its own, one that confirms a direct start included.
 A launch asked for in the same words is a separate request.
-The **draft** row means draft text. Capturing a Draft issue is **file**.
+The **draft** row means draft text. Asking a
+planner to capture an idea as a Draft is **intake**. Filing any other Draft
+is **file**.
 **Coordinate** means a request for supervised epic coordination, including
 launch of a separate coordinator when explicitly requested. Resolve the
 epic and apply One supervised epic before any child operation. Evaluate

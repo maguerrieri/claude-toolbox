@@ -462,8 +462,8 @@ class Assignment(unittest.TestCase):
             return next(result for required, result in self.rows(table, document)
                         if set(required.split()) <= set(facts.split()))
 
-        def operate(role, operation, source="foreground", binding="verified"):
-            facts = [source, role, binding, None, operation]
+        def operate(role, operation, source="foreground", binding="verified", delivery=None):
+            facts = [source, role, binding, delivery, operation]
             return next(result for *conditions, result in self.rows("Source")
                         if all(c in ("*", fact) for c, fact in zip(conditions, facts)))
 
@@ -475,31 +475,41 @@ class Assignment(unittest.TestCase):
             self.assertEqual(operate("discussion", operation, source="delegated"), "refuse")
         for operation in ("local", "deliver", "land", "handoff-local", "launch-independent", "steer-independent",
                           "launch-coordinator", "coordinate", "delegate-bounded", "correct-local"):
-            self.assertEqual(operate("discussion", operation), "refuse")
+            for delivery in (None, "local", "review", "feedback", "landing", "coordination"):
+                self.assertEqual(operate("discussion", operation, delivery=delivery), "refuse")
         self.assertEqual(self.decide(self.plan, self.plan, "capture"), "check capture")
-        for role in ("epic-coordinator", "implementer"):
-            self.assertEqual(operate(role, "capture"), "refuse")
+        self.assertEqual(self.decide(self.plan, self.plan, "refine"), "refuse")
+        for role, deliveries in [("epic-coordinator", ["coordination"]),
+                                 ("implementer", ["local", "review", "feedback", "landing"])]:
+            for delivery in deliveries:
+                for operation in ("capture", "refine"):
+                    self.assertEqual(operate(role, operation, delivery=delivery), "refuse")
+        # A thread a planner launched has no owner request of its own.
+        source = self.doc.split("- **foreground** requires", 1)[1].split("- **delegated** requires", 1)[0]
+        self.assertIn("A discussion needs only the check in `S/t3-discussion.md`", " ".join(source.split()))
 
         # Intake covers ideas and notes only, and a question or a request to
         # implement keeps its own route whether or not intake is on.
         for on in ("", " on"):
             for facts, result in [("question idea", "answer"), ("implement idea", "dispatch"),
                                   ("file idea", "dispatch"),
-                                  ("ambiguous idea", "ask"), ("activeWork note", "dispatch"),
-                                  ("sensitive idea", "keep private"), ("sensitive note", "keep private"),
-                                  ("sensitive note requested", "keep private"),
-                                  ("idea requested", "capture"), ("note requested", "forward")]:
+                                  ("ambiguous idea", "ask"), ("activeWork idea", "dispatch"),
+                                  ("sensitive idea", "keep private"),
+                                  ("sensitive idea requested", "keep private"),
+                                  ("idea requested", "capture")]:
                 self.assertEqual(route("Owner's words", facts + on), result, facts + on)
         self.assertEqual(route("Owner's words", "idea on"), "capture")
-        self.assertEqual(route("Owner's words", "note on"), "forward")
-        for facts in ("idea", "note", ""):
+        for facts in ("idea", ""):
             self.assertEqual(route("Owner's words", facts), "offer")
         intake = " ".join(flow.split("## Intake", 1)[1].split("| Owner's words", 1)[0].split())
         self.assertIn("latest instruction", intake)
         self.assertIn("a missing or unclear record means off", intake)
         self.assertEqual(route("Request", "intake", self.dispatch), "capture")
         self.assertEqual(route("Request", "question intake", self.dispatch), "advise")
-        self.assertEqual(route("Request", "existing implement", self.dispatch), "resolve")
+        for facts, result in [("existing implement", "resolve"), ("file implement", "resolve"),
+                              ("file", "file only"), ("promote", "promote only"), ("followUp", "control")]:
+            self.assertEqual(route("Request", facts + " intake", self.dispatch), result)
+        self.assertIn("Asking a planner to capture an idea as a Draft is **intake**", " ".join(self.dispatch.split()))
 
         for facts, result in [("open draft", "go to its discussion"), ("open interrupted", "finish the capture"),
                               ("open", "not an idea"), ("open unknown", "ask"), ("open draft ambiguous", "ask"),
