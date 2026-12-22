@@ -232,10 +232,12 @@ Each thread works from the copy of ticket-workflow its own harness
 loaded. A launch message never carries the launcher's plugin path. It
 carries one line, `Launcher copy: ticket-workflow <version>, host
 contract <revision>`, and the new thread compares its own copy with it
-before doing anything else, and again if it resumes. The thread stops when its contract
-revision differs or its version is lower. It also stops if its copy
-disappears mid-run, and never goes looking for another one. It doesn't
-notice a copy that changes in place between those checks.
+before doing anything else, and again if it resumes. The thread stops
+when its contract revision differs or its version is lower, so a plugin
+update between turns is fine unless it changes the contract revision. It
+also stops if its copy is gone when it needs it, and never goes looking
+for another one. It doesn't notice a copy that changes in place between
+those checks.
 
 A stopped thread tells you the path, version and revision it found, and
 releases its PR watch and its hold on the checkout. A delegated task
@@ -296,17 +298,11 @@ approval rule that names a script keeps matching after an update.
 
 #### Approval prompts on the workflow's scripts
 
-In T3's "auto" mode on agy 1.5.31, Antigravity asked about no command it
-ran inside its sandbox in these runs. A command run outside the sandbox goes to its reviewer,
-which reads what the command would do. `gh` can't reach its sign-in from
-inside the sandbox, so every script that calls GitHub runs outside it.
-
-The results point to the script's contents, not its name: the real
-script asked under either name, and a print-only script of the same name
-never did. `request` asked more often than `clear`, and no run varied
-the plugin's folder. The runs drove `agy acp` directly with T3's flags,
-not a live T3 thread. In repeated runs against a pull request number that doesn't
-exist, so nothing was written:
+In T3's "auto" mode on agy 1.5.31, a command run outside Antigravity's
+sandbox goes to its reviewer, which reads what the command would do.
+`gh` can't reach its sign-in from inside the sandbox, so every script
+that calls GitHub runs outside it. Repeated runs against a pull request
+number that doesn't exist, so nothing was written:
 
 | Command, outside the sandbox | Asked for approval |
 | --- | --- |
@@ -317,9 +313,10 @@ exist, so nothing was written:
 | `branch-name.sh`, a `gh api` read, `git status` | 0 of 3 |
 | `owner-review.sh request` with the rule below | 1 of 13 |
 
-`owner-review.sh` adds or removes a review request, and that write is
-the likely trigger: no run isolated it from the script's other calls. It is the script's purpose, so the script
-stays as it is. To stop the prompts, add an allow rule to
+The results point to the script's contents, not its name. Its write to
+GitHub is the likely trigger, though no run isolated it. That write is
+the script's purpose, so the script stays as it is. To stop the prompts,
+add an allow rule to
 `<instance>/antigravity-acp/settings.json`, beside the keys already
 there:
 

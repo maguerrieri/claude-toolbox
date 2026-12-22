@@ -121,9 +121,10 @@ state. The other rows and the stop below apply to every session.
 
 **foreign** is a copy refused above. **unreadable** is a compared value
 that can't be read. A higher version with the same revision is
-**usable**. **missing** is a copy in use that disappears, at any point in
-the run. Never look for another version or copy or use the project's
-files. A copy that changes in place between checks is not noticed.
+**usable**. On resume use the copy this harness loads then, even from a
+new path. **missing** is a copy that is gone when a step needs it. Never
+look for another version or copy or use the project's files. A copy that
+changes in place between checks is not noticed.
 
 On refuse or stop start no new effect. Release any PR watch and writer
 rights this assignment holds and state the checkout's final inventory.
