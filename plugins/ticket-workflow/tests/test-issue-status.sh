@@ -207,6 +207,7 @@ record 1 'check: unreadable prerequisites pause' "$(run check 1)"
 while IFS='|' read -r want text; do
 	issue 1 Todo
 	body 1 "$(printf '%b' "$text")"
+	jq -c '.repository_url = "https://api.github.com/repos/o/other"' "$S/o/r/6.json" >"$S/o/other/6.json"
 	record "$want" "check: body '$text'" "$(run check 1)"
 done <<'BODY_EOF'
 3|Depends on #5
@@ -268,6 +269,26 @@ done <<'BODY_EOF'
 0|#8 depends on:\n- #5
 0|- #8 depends on:\n  - #5
 0|- #8: blocked by #5
+3|- [ ] #8\n**After:** #5
+3|- [ ] #8\nAfter PR #5 lands
+3|- [ ] #8\nAfter [#5](https://github.com/o/r/issues/5)
+0|- [ ] #8\n  Depends on: #5
+0|- [ ] #8\n  **Blocked by:**\n  - #5
+3|- the login work\n  Depends on: #5
+3|* **Blocked by:** *#5*
+0|This is not blocked by #5
+0|No longer blocked by #5 and #56
+0|Depends on #6, not blocked by #5
+3|Not blocked by #6 but depends on #5
+3|Not blocked by #6 and depends on #5
+0|~~Depends on #5~~ Done
+0|<!-- Depends on #5\nand so on -->\nText
+3|<!-- a --> Depends on #5 <!-- b -->
+0|Depends on [#5](https://github.com/o/other/issues/6)
+0|Depends on [#5](https://example.com/o/r/issues/5)
+3|Depends on [#6](https://github.com/o/r/issues/5)
+3|[Depends on #5](https://github.com/o/r/issues/5)
+3|Depends on [the parser](https://github.com/o/r/pull/5/files)
 BODY_EOF
 body 1 'Depends on #6'; body 6 'Depends on #5'
 record 3 'check: a prerequisite that is held holds' "$(run check 1)"
@@ -472,6 +493,11 @@ flag hook-2 'jq -c ".parent_issue_url = \"https://api.github.com/repos/o/r/issue
 record 4 'promote: a child moved to another epic midway' "$(run promote $confirmed)"
 record yes 'promote: says so' "$(says 'remaining #3: is no longer a sub-issue of #1')"
 record 'open Draft' 'promote: and leaves it alone' "$(status_of 3)"
+epic
+flag hook-2 'jq -c ".number = 77" o/r/3.json >new && mv new o/r/3.json'
+record 4 'promote: a child transferred midway' "$(run promote $confirmed)"
+record yes 'promote: says where it went' "$(says 'remaining #3: is now o/r#77')"
+record 'open Draft' 'promote: and leaves that alone too' "$(status_of 3)"
 for back in 2 1; do
 	epic
 	edit o/r 1 '.status.name = "Todo"'
@@ -483,6 +509,14 @@ epic
 edit o/r 1 '.status.name = "Todo"'
 record 0 'promote: a queued epic with Draft children' "$(run promote $confirmed)"
 record yes 'promote: is ready' "$(says 'ready #1')"
+epic
+flag hook-3 'jq -c ".sub_issues_summary.total = 9" o/r/1.json >new && mv new o/r/1.json'
+record 4 'promote: a sub-issue added midway that it is not shown' "$(run promote $confirmed)"
+record 'open Draft' 'promote: keeps the parent a Draft as well' "$(status_of 1)"
+epic
+flag hook-3 'jq -c ".state = \"closed\"" o/r/1.json >new && mv new o/r/1.json'
+run promote $confirmed >/dev/null
+record 'remaining #1: closed Draft' 'promote: a closed parent is only remaining' "$(grep '#1' "$tmp/out" | head -n 1)"
 epic
 edit o/r 1 '.sub_issues_summary.total = 9'
 record 1 'promote: a sub-issue it is not shown' "$(run promote $confirmed)"
