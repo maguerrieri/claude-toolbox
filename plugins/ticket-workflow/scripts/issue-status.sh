@@ -285,6 +285,8 @@ body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 		"(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z_])" as $ref
 		| "\\A[ \\t>]*(?:[-*+]|[0-9]+[.)])[ \\t]+" as $item
 		| "(?i)\\b(?:depends\\s+on|blocked\\s+by)" as $verb
+		| "after[\\s:]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*\\[?" as $after
+		| "https?://(?:www\\.)?(?<h>[^/\\s]+)/(?<r>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])" as $url
 		| def unfenced: reduce .[] as $line ({fence: null, text: []};
 			(first($line | capture("\\A(?:[ \\t>]|[-*+][ \\t]|[0-9]+[.)][ \\t])*(?<f>`{3,}|~{3,})(?<rest>.*)")) // null) as $m
 			| if .fence == null then
@@ -295,8 +297,8 @@ body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 			| $m != null and ($m.r | ascii_downcase | if startswith("#") then ($repo | ascii_downcase) + . else . end) != "\($repo | ascii_downcase)#\($own)";
 		def childs: test($item + "\\[[ xX]\\]") and (sub($item + "\\[[ xX]\\]"; "") | about_another);
 		def own_line: test($item) or test("\\A\\s*(?:#+\\s|>|\\|)")
-			or test("\\A\\s*[*_]*[A-Z][A-Za-z -]{0,30}[*_]*:")
-			or test("(?i)\\A[*_]*(?:depends\\s+on|blocked\\s+by|after\\s+" + $ref + ")")
+			or test("\\A\\s*(?!(?i:depends|blocked|after)\\b)[A-Z][A-Za-z -]{0,30}:")
+			or test("(?i)\\A(?:depends\\s+on|blocked\\s+by|" + $after + $ref + ")")
 			or test("(?i)\\A\\s*[*_]*(?:blocks|blocking|related|relates|part\\s+of|parent|closes|fixes|resolves|refs|references|see|supersedes|duplicates?)\\b");
 		def of_another: sub($item; "") | about_another
 			and test("(?i)\\A[\\s*_\\[]*" + $ref + "[\\]*_]*(?:\\([^()\\s]*\\))?(?::\\s*|\\s+)(?:(?:is|also|still)\\s+)*(?:depends\\s+on|blocked\\s+by|after)\\b");
@@ -310,17 +312,24 @@ body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 			elif .wraps and (($line | own_line | not) or (.text[-1] | test("(?i)(?:,|&|\\band|\\bor)\\s*\\z")) and ($listed | not)) then
 				.text[-1] += " " + $line | if .waits != "in" then .waits = (.text[-1] | waits) else . end
 			else .text += [$line] | .wraps = true | .waits = ($line | waits) end) | .text;
-		(.body // "") | gsub("\r"; "")
-		| gsub("https?://(?:www\\.)?(?<h>[^/\\s]+)/(?<r>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])";
-			if (.h | ascii_downcase) == $host then "\(.r)#\(.n)" else "elsewhere" end)
+		def target: if (.h | ascii_downcase) == $host then "\(.r)#\(.n)" else "elsewhere" end;
+		# A link is its target: the number its label shows may be another
+		# repository own. Emphasis and code marks go, and so does what the page
+		# hides or strikes out.
+		def plain: gsub("\\*\\*|__|`"; "") | gsub("(?<![A-Za-z0-9*])[*_](?=\\S)"; "") | gsub("(?<=\\S)[*_](?![A-Za-z0-9])"; "");
+		# What a sentence says it does not wait on, up to the next clause.
+		def undenied: gsub("(?i)\\b(?:not|never|no\\s+longer|isn.t|wasn.t)\\s+(?:(?:yet|currently|actually|longer|directly)\\s+)?(?:depends\\s+on|blocked\\s+by)\\b.*?(?=,|;|\\bbut\\b|\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\z)"; "");
+		(.body // "") | gsub("\r"; "") | gsub("<!--(?:(?!-->)[\\s\\S])*-->"; "") | gsub("~~[^~\n]+~~"; "")
+		| gsub("\\[(?<l>[^\\]\\n]*)\\]\\(" + $url + "[^)\\n]*\\)";
+			target as $t | .l | if test($ref) then sub($ref; $t) else . + " " + $t end)
+		| gsub($url; target)
 		| split("\n") | unfenced
-		| map(gsub("(?<![A-Za-z0-9_`*])[_`*]+(?=(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9])"; "") | gsub("(?<r>#[1-9][0-9]{0,15})[_`*]+(?![A-Za-z0-9])"; .r))
-		| joined[]
+		| map(plain) | joined[]
 		| select(childs | not)
 		| splits("[.;!?](?=\\s|\\z)")
-		| select(of_another | not)
+		| select(of_another | not) | undenied
 		| (match($verb + "\\b(.*)"),
-			match("(?i)\\bafter[\\s*_:`\\[]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*(\\[?(?:[a-z0-9-]+/[a-z0-9._-]+)?#[0-9].*)"))
+			match("(?i)\\b" + $after + "(" + $ref + ".*)"))
 		| .captures[0].string
 		| scan("(?<![A-Za-z0-9_/.-])(?:([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+))?#([1-9][0-9]{0,15})(?![0-9A-Za-z_])")
 		| "\(.[0] // $repo | ascii_downcase)#\(.[1])"' "$tmp/issue"
@@ -480,6 +489,11 @@ to_todo() {
 		remains "$1" "is no longer a sub-issue of #$2"
 		return
 	fi
+	# Closed while its children were written, the parent isn't queued.
+	if [ $# -eq 1 ] && [ "$state" != open ]; then
+		remains "$1" "$state $status"
+		return
+	fi
 	if [ "$kind:$state:$status" != issue:open:Draft ]; then
 		echo "unchanged #$1 $state $status"
 		return
@@ -532,7 +546,7 @@ promote() {
 	# The membership again, since the children took a while: the parent moves,
 	# or counts as ready, only over the package the owner confirmed.
 	if ! $incomplete; then
-		if ! sub_issues "$repo" "$n" "$tmp/again"; then
+		if ! { read_target && sub_issues "$repo" "$n" "$tmp/again" && whole "$subs"; }; then
 			unread=true
 			remains "$n" "its sub-issues couldn't be read again"
 		else
@@ -542,7 +556,12 @@ promote() {
 					! has "$excluded" "$c_num" || continue
 					# The list can lag behind a write this run read back.
 					if has "$children" "$c_num"; then
-						read_issue "$repo" "$c_num" && [ "$state:$status" != open:Draft ] && continue
+						if ! read_issue "$repo" "$c_num"; then
+							unread=true
+							remains "$c_num" "couldn't be read again"
+							continue
+						fi
+						[ "$state:$status" = open:Draft ] || continue
 					fi
 				fi
 				remains "$n" "$(name "$c_at" "$c_num") is a Draft that wasn't confirmed or went back to it"
@@ -554,14 +573,14 @@ promote() {
 	if ! $incomplete; then
 		if [ "$was" = Draft ]; then
 			to_todo "$n"
-		elif read_target; then
-			echo "unchanged #$n $state $status"
-		else
+		elif ! read_target; then
 			unread=true
 			remains "$n" "couldn't be read again"
+		elif [ "$state" = open ] && [ "$status" != Draft ]; then
+			echo "unchanged #$n $state $status"
+		else
+			remains "$n" "$state $status"
 		fi
-		# Closed or sent back while its children were written, it isn't queued.
-		$incomplete || { [ "$state" = open ] && [ "$status" != Draft ]; } || remains "$n" "$state $status"
 	fi
 
 	if $incomplete; then

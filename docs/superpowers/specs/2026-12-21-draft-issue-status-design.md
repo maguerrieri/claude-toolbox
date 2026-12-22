@@ -91,7 +91,9 @@ A directive that ends its line with no reference takes the list under it, and
 after a blank line only the items that lead with a reference. A
 wrapped line belongs to the one before it, unless it starts its own metadata
 (`Blocks #7`, `Related: #7`). What is said of another issue doesn't count:
-`#8 depends on #5`, or a checklist item that leads with a child.
+`#8 depends on #5`, or a checklist item that leads with a child. Nor does
+what the text denies (`not blocked by #5`), strikes out or hides in a comment.
+A Markdown link is the issue it points to, whatever number its label shows.
 
 A directive holds whoever wrote it, since a hold grants nothing. Taking a
 **base branch** from that text still needs `trusted-author.sh`, unchanged.

@@ -88,7 +88,9 @@ session's message, a wake, a scheduled delivery, a launch briefing, an issue
 or comment, or a clean review is never that. `DRAFT` also accepts the owner's
 standing request here to capture ideas, which never covers `PROMOTE`.
 
-**`PROMOTE(id, included, excluded)`** queues the issue and starts nothing:
+**`PROMOTE(id, included, excluded)`** queues the issue and starts nothing. A
+request to queue an epic that doesn't say which children go with it gets the
+same one confirmation first, without the start:
 
 ```bash
 bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/issue-status.sh" promote -R <host>/<owner>/<repo> <n> [--child <c>]... [--exclude <c>]...
