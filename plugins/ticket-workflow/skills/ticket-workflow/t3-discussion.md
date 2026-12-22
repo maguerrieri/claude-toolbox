@@ -124,10 +124,12 @@ Either way it stays bound to that one issue, whatever its status becomes. On
 recovery read the issue's number from this thread's own history. Once it has
 one, don't capture again except to finish an **interrupted** one. If the
 evidence isn't there yet, say what's missing and check again on the next turn.
-Whenever the owner returns, read the issue's status before anything else, and
-once it's out of Draft go to *Queue and settle*. If they want a dropped idea
-back, `DRAFT` it under its number instead. There is no worktree, delivery or
-`t3-return.md` binding, and the project checkout's branch may change under it.
+Whenever the owner returns, finish an **interrupted** capture first, then read
+the issue's status. Do what they ask before anything else, *Return to Draft*
+included, and `DRAFT` a dropped idea they want back under its number. When they
+ask for nothing like that and the issue is out of Draft, go to *Queue and
+settle*. There is no worktree, delivery or `t3-return.md` binding, and the
+project checkout's branch may change under it.
 
 Whoever opened it, the discussion links the issue, sets its own title and
 joins the project's triage group: the group with "triage" in its name that
@@ -224,8 +226,8 @@ start one whose discussion is still open:
 **Drop a Draft** on the owner's word, only while `STATUS_CHECK` still prints
 it as an open Draft. Otherwise it's *not an idea*. With open children, list
 them first and ask what happens to each. Then close it with
-`gh issue close <n> --reason "not planned"`, never `DONE`, and settle as
-above.
+`gh issue close <n> -R <host>/<owner>/<repo> --reason "not planned"`, never
+`DONE`, and settle as above.
 
 **Return to Draft** on the owner's word, only while no implementer or open PR
 is on the issue, and for an epic no coordinator, or implementer or open PR on
