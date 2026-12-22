@@ -182,7 +182,7 @@ record '' 'check: writes nothing' "$(writes)"
 reset
 issue 1 Draft; issue 2 Draft; issue 3 'In progress'; issue 4 Done '.state = "closed" | .state_reason = "completed"'
 parent 1 2 3 4
-body 1 '- #2: intake. Depends on #3.
+body 1 '- #3: intake. Depends on #2.
 - #3 after #2'
 record 4 'check: a Draft epic is not held by its own children' "$(run check 1)"
 record yes 'check: lists a Draft child' "$(says 'child #2 Draft: Issue 2')"
@@ -238,6 +238,7 @@ done <<'BODY_EOF'
 0|Depends on https://example.com/o/r/issues/5
 0|Depends on #6\nBlocks #5
 0|Depends on #6\nRelated work: #5
+0|Depends on #6\n**Next up:** #5
 0|Depends on #6\n  \nand #5
 3|Depends on #6 and\nRelated: #5
 0|#8 depends on #5
