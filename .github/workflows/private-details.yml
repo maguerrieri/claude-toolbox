@@ -1,0 +1,23 @@
+name: private details
+
+# No path filter: a private detail can land in any file. One job, so the check's
+# own tests run before it is trusted. AGENTS.md, *What never goes into a
+# committed file*, has the rule.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  private-details:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test the check
+        run: python3 .github/scripts/test-check-private-details.py
+      - name: Check every tracked file
+        run: .github/scripts/check-private-details

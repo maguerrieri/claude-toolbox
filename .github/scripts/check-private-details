@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Fail when a tracked file names one person, one machine or a private repo.
+
+    check-private-details [<folder in the repo>]
+
+This repo is public (AGENTS.md, *What never goes into a committed file*). The
+check looks for the obvious patterns in every tracked file's path and its text as
+staged, which is what a commit holds. It can't know a host name or a session's
+short handle on its own, a repo named without its owner, or a sentence about how
+an account is set up: those are the rule's. It prints the file, the line, the kind
+and what to write instead, never the text, since CI logs are public too.
+
+A match that has to stay gets a line in .github/private-details-exceptions.txt:
+
+    <kind> <path>  # <why, and the issue that removes it if one will>
+
+It covers that kind in that whole file. One that matches nothing only warns, so
+a PR that cleans a file isn't blocked by it. Exit status: 0 clean, 1 findings,
+2 a malformed exception, a folder that isn't a repo, or files git can't give.
+
+Python rather than `git grep`: on macOS, `git grep -E` never matches a `\\b`,
+so a sweep built on it reports a clean tree. The patterns are written so that
+this file doesn't match itself. Tests: test-check-private-details.py.
+"""
+import io
+import os
+import re
+import subprocess
+import sys
+
+EXCEPTIONS = ".github/private-details-exceptions.txt"
+PLACEHOLDER_USERS = {"me", "you", "user", "u", "Jane", "Shared", "runner", "linuxbrew"}
+# The repos of these two accounts that anyone can open. Any other one is
+# reported, so a private repo's name never has to be written here.
+PUBLIC_REPOS = {"claude-toolbox", "provenance"}
+
+
+def made_up(match):
+    # One digit four times running, or twice over in a long id (group 1): about 1
+    # real UUID in 250 has it once.
+    runs = re.findall(r"([0-9a-f])\1{3}", match[0], re.I)
+    return len(runs) >= (2 if match[1] else 1) or re.search("ABCDEFGH|EXAMPLE|a1b2c3d4", match[0], re.I)
+
+
+def placeholder_home(match):
+    # The name may end a sentence: "It goes in /home/me."
+    return match[match.lastindex].rstrip(".-") in PLACEHOLDER_USERS
+
+
+def nobodys_address(match):
+    return match[1].lower() in {"git", "x-access-token", "noreply"} or re.search(
+        r"(^|\.)(example\.(com|org|net)|example|invalid|test|localhost"
+        r"|users\.noreply\.github\.com|your-domain\.com)$"
+        r"|^\dx\.\w+$"  # icon@2x.png
+        r"|^[\w-]+\.(service|timer|socket)$"  # a unit: getty@tty1.service
+        r"|^v?\d+\.\d",  # a version: claude-code@2.1.325-beta.rc
+        match[2],
+        re.I,
+    )
+
+
+def public_repo(match):
+    name = match[1].rstrip("._").lower()
+    return not name or re.sub(r"\.git$", "", name) in PUBLIC_REPOS
+
+
+# kind: (what to write instead, pattern, whether a match is fine)
+KINDS = {
+    "home-path": (
+        "~, $HOME or /home/me",
+        # Not after a variable or another folder: $tmp/home/x is a made-up home.
+        # A flag such as -I is neither.
+        r"(?:(?<=^-\w)|(?<=[\s\"'=]-\w)|(?<![\w.$})\]~]))/(?:Users|home)/([A-Za-z_][\w.-]*)"
+        r"|(?<![\w~])~([A-Za-z_][\w.-]*)/"
+        # Claude Code's name for a project's folder. The user's name may have a
+        # hyphen too, so all of it goes.
+        r"|(?<![\w-])-(?:Users|home)-([A-Za-z_]\w*)[\w-]*",
+        placeholder_home,
+    ),
+    "session-id": (
+        "a made-up id such as aaaa0001-0000-4000-8000-000000000001, or <handle>",
+        r"(?i)((?<![0-9a-f])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![0-9a-f])|\bmcp:launch:[0-9a-f]{16,})"
+        r"|\b(?:session|cse|env|thread)_(?=[a-z]*\d)[a-z0-9]{16,}"
+        # A handle, not the start of a UUID, which is matched whole above. After the
+        # looser words, one with a letter in it: "id": 48291735 is no handle.
+        r"|(?:\bagy-|\bclaude\s+(?:attach|stop|respawn|logs|rm|(?:--bg\s+)?-r)\W{1,3}"
+        r"|(?:(?:\bid[\"'\\]*\s*[:=]|session[ _-]?id[\"'\\]*\s*[:=]?)[\s\"'\\]*|\bbg\s\w+\s"
+        r"|\b(?:session|backgrounded|respawned|resume|(?:un)?subscribed|watching|stopped|pr-notifier"
+        r"|jobs|copy as)\W{1,3})(?=\d*[a-f]))"
+        r"[0-9a-f]{8}\b(?!-[0-9a-f]{4}-)",
+        made_up,
+    ),
+    "email": (
+        "an address at example.com",
+        r"(?<![\w.+-])([\w.+-]+)\\?@([\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,})(?![a-zA-Z0-9@])",
+        nobodys_address,
+    ),
+    "private-repo": (
+        "what happened there, without the repo (or add it to PUBLIC_REPOS if it's public)",
+        # The lookbehinds skip API paths about the account: orgs/<org>/members.
+        r"(?i)(?<![a-z0-9])(?<!collaborators/)(?<!users/)(?<!orgs/)"
+        r"(?:maguerrieri|[s]prue-works)/([\w.-]+)",
+        public_repo,
+    ),
+    "owner-name": (
+        "\"the owner\"",
+        r"(?i)(?<![a-z])(?:[m]ario?|[g]uerrieri)(?![a-z])",
+        None,
+    ),
+    "account-name": (
+        "<bot-login>, or \"the organization\"",
+        r"(?i)(?<![a-z0-9])[s]prue[-._]?works(?![a-z0-9])",
+        None,
+    ),
+    "launchd-label": (
+        "<label>, or a setting",
+        r"(?i)works\.sprue\b[\w.-]*",
+        None,
+    ),
+    "machine": (
+        "\"a Mac\", <host> or <uid>",
+        r"(?i)\b(?:[i]Mac|Mac(?:Book|[ _-](?:Studio|mini|Pro)))\b"
+        r"|(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.ts\.net\b"
+        # A .local host: in a URL or an address, or with a hyphen in its name,
+        # since options.local is code and CLAUDE.local.md a file.
+        r"|(?:(?<=//)|(?<=@)|(?:(?<=:-)|(?<![\w./-]))(?=\w+-))[\w.-]+\.local(?![\w(]|\.\w)"
+        r"|(?<![\w/-])(?:user|gui)/\d{3,}\b|\b(?:cc-socks|claude)-\d{3,}\b|\buid[\"' =:]+\d{3,}\b",
+        None,
+    ),
+}
+
+
+def plain(text):
+    r"""The text without its escapes, which hide where a word starts: \/, %20, \u0040, \n, \033[1m."""
+    text = re.sub(r"(?:%|\\u00)([2-7][\da-fA-F])", lambda code: chr(int(code[1], 16)), text.replace("\\/", "/"))
+    return re.sub(r"\\(?:[nrt]|u[\da-fA-F]{4}|(?:e|033|x1[bB])\[[\d;]*m)|%[\da-fA-F]{2}", " ", text)
+
+
+def matches(text):
+    """Each (kind, match) in one line or path, made plain."""
+    for kind, (_, pattern, is_fine) in KINDS.items():
+        for match in re.finditer(pattern, text):
+            if not (is_fine and is_fine(match)):
+                yield kind, match
+
+
+def hide(name):
+    """The path with <kind> for each match, and one for any that overlap."""
+    name, shown, end = plain(name), "", 0
+    for start, stop, kind in sorted((*match.span(), kind) for kind, match in matches(name)):
+        if start >= end:
+            shown += f"{name[end:start]}<{kind}>"
+        end = max(end, stop)
+    return shown + name[end:]
+
+
+def die(message):
+    print(f"check-private-details: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def git(folder, *args, stdin=b""):
+    run = subprocess.run(["git", "-C", folder, *args], input=stdin, capture_output=True)
+    if run.returncode:
+        die(run.stderr.decode(errors="replace").strip())
+    return run.stdout
+
+
+def staged_files(root):
+    """{path: text} of every tracked file. A submodule's text isn't here."""
+    entries = [entry.split("\t", 1) for entry in os.fsdecode(git(root, "ls-files", "-sz")).split("\0") if entry]
+    if any(about[-1] != "0" for about, _ in entries):
+        die("a merge isn't finished: stage each conflicted file first")
+    files = {name: "" for _, name in entries}
+    blobs = {name: about.split()[1] for about, name in entries if not about.startswith("160000")}
+    contents = io.BytesIO(git(root, "cat-file", "--batch", stdin="\n".join(blobs.values()).encode()))
+    for name in blobs:
+        header = contents.readline().split()  # <blob> blob <size>, or <blob> missing
+        if len(header) < 3:
+            die(f"git has no contents for {hide(name)}")
+        files[name] = contents.read(int(header[2])).decode(errors="replace")
+        contents.readline()
+    return files
+
+
+def read_exceptions(text):
+    """{(kind, path): line number}"""
+    exceptions = {}
+    for number, line in enumerate(text.split("\n"), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        entry = re.fullmatch(r"(\S+)\s+(\S.*?)\s+#\s*\S.*", line)
+        if not entry or entry[1] not in KINDS:
+            die(f"{EXCEPTIONS}:{number}: want '<kind> <path>  # <why>', kind one of {', '.join(KINDS)}")
+        exceptions[entry[1], entry[2]] = number
+    return exceptions
+
+
+def main():
+    sys.stdout.reconfigure(errors="backslashreplace")  # a file name may not be UTF-8
+    folder = sys.argv[1] if len(sys.argv) > 1 else "."
+    root = os.fsdecode(git(folder, "rev-parse", "--show-toplevel"))[:-1]
+    files = staged_files(root)
+    exceptions = read_exceptions(files.get(EXCEPTIONS, ""))
+    used = set()
+    findings = []
+    for name, text in files.items():
+        for number, line in enumerate([name] + text.split("\n")):
+            for kind in dict.fromkeys(kind for kind, _ in matches(plain(line))):
+                if (kind, name) in exceptions:
+                    used.add((kind, name))
+                else:
+                    where = f"{hide(name)}:{number}" if number else hide(name)
+                    findings.append(f"{where}: {kind}: write {KINDS[kind][0]}")
+
+    for key, number in exceptions.items():
+        if key not in used:
+            print(f"warning: {EXCEPTIONS}:{number}: matches nothing now, so remove it")
+    for finding in findings:
+        print(finding)
+    if findings:
+        print(f"\n{len(findings)} private details. AGENTS.md, *What never goes into a committed file*, has the rule.")
+        sys.exit(1)
+    print(f"no private details in {len(files)} tracked files")
+
+
+if __name__ == "__main__":
+    main()

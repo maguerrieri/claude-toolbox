@@ -1,0 +1,62 @@
+# Matches of check-private-details that stay, one per line:
+#
+#     <kind> <path>  # <why, and the issue that removes it if one will>
+#
+# A line covers its kind in that whole file. AGENTS.md, *What never goes into a
+# committed file*, has the rule. Don't quote the match here.
+
+owner-name LICENSE  # the copyright holder
+
+# The owner's name in plugin metadata and the conventions skills: #169.
+owner-name .claude-plugin/marketplace.json  # #169
+owner-name plugins/conventions/.claude-plugin/plugin.json  # #169
+owner-name plugins/conventions/skills/commit-conventions/SKILL.md  # #169
+owner-name plugins/conventions/skills/pr-conventions/SKILL.md  # #169
+owner-name plugins/defaults/.claude-plugin/plugin.json  # #169
+owner-name plugins/generate/.claude-plugin/plugin.json  # #169
+owner-name plugins/gm/.antigravity-plugin/plugin.json  # #169
+owner-name plugins/gm/.claude-plugin/plugin.json  # #169
+owner-name plugins/ledger/.claude-plugin/plugin.json  # #169
+owner-name plugins/pr-notifier/.claude-plugin/plugin.json  # #169
+owner-name plugins/spawn/.claude-plugin/plugin.json  # #169
+owner-name plugins/ticket-workflow/.antigravity-plugin/plugin.json  # #169
+owner-name plugins/ticket-workflow/.claude-plugin/plugin.json  # #169
+owner-name plugins/yaml/.claude-plugin/plugin.json  # #169
+
+# The notifier's installed LaunchDaemon names its account and label, and changing
+# either means reinstalling it as root: #375.
+home-path plugins/pr-notifier/INSTALL.md  # #375
+home-path plugins/pr-notifier/scripts/install-daemon.sh  # #375
+home-path plugins/pr-notifier/tests/test-install.sh  # #375
+launchd-label plugins/pr-notifier/INSTALL.md  # #375
+launchd-label plugins/pr-notifier/scripts/install-daemon.sh  # #375
+launchd-label plugins/pr-notifier/scripts/install.sh  # #375
+launchd-label plugins/pr-notifier/tests/test-install.sh  # #375
+
+# To be cleaned in #403 itself, once the PRs queued on these plugins have merged.
+# The check can't see everything #403 cleans in them, so an empty list here isn't
+# the end of it.
+email plugins/pr-notifier/tests/test-pr-notifier.sh  # #403
+machine plugins/pr-notifier/INSTALL.md  # #403
+machine plugins/pr-notifier/README.md  # #403
+machine plugins/pr-notifier/bin/pr-notifier  # #403
+owner-name plugins/pr-notifier/INSTALL.md  # #403
+owner-name plugins/pr-notifier/README.md  # #403
+owner-name plugins/pr-notifier/scripts/install-daemon.sh  # #403
+owner-name plugins/pr-notifier/scripts/install.sh  # #403
+owner-name plugins/pr-notifier/tests/test-install.sh  # #403
+private-repo plugins/pr-notifier/INSTALL.md  # #403
+private-repo plugins/pr-notifier/scripts/pr-notifier-job.sh  # #403
+private-repo plugins/pr-notifier/scripts/pr-wait.sh  # #403
+private-repo plugins/ticket-workflow/scripts/owner-approval.sh  # #403
+private-repo plugins/ticket-workflow/scripts/pr-wait.sh  # #403
+private-repo plugins/ticket-workflow/skills/ticket-workflow/phases/finish.md  # #403
+private-repo plugins/ticket-workflow/skills/ticket-workflow/profiles/default.md  # #403
+private-repo plugins/ticket-workflow/tests/test-round-count.sh  # #403
+session-id plugins/ledger/skills/record/SKILL.md  # #403
+session-id plugins/ledger/tests/band.test.tsx  # #403
+session-id plugins/spawn/skills/spawn/backends/antigravity.md  # #403
+session-id plugins/ticket-workflow/skills/ticket-workflow/phases/epic.md  # #403
+session-id plugins/ticket-workflow/tests/test-agents-listing.sh  # #403
+session-id plugins/ticket-workflow/tests/test-antigravity-hooks.sh  # #403
+session-id plugins/ticket-workflow/tests/test-role-guard.sh  # #403

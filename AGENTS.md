@@ -18,6 +18,32 @@ owner kept it as that shim (#216); while it stays, it must contain only
 `@AGENTS.md`. Keep Claude-specific
 behavior in Claude-owned surfaces such as `.claude/rules/`, settings, or skills.
 
+## What never goes into a committed file
+
+This repo is public. Everything committed here (code, docs, tests, fixtures, run
+records) names roles and placeholders, never one person, one machine, a real
+session or a private repo:
+
+| Leave out | Write instead |
+| --- | --- |
+| A person's name or email address | "the owner", `a@example.com` |
+| The bot account's login or the organization's name, where the role is meant | "the bot's account", `<bot-login>`, "the organization" |
+| A real home folder, host, Mac model, user id or launchd label | `~`, `/home/me`, `<checkout>`, `<host>`, "a Mac", `<uid>`, `<label>` |
+| A session, thread, conversation, installation or environment ID, or a link to one | `aaaa0001-0000-4000-8000-000000000001`, `<handle>` |
+| A private repo's name, issue numbers or internals | What happened, without saying where |
+| How an account or a machine is secured | Nothing. It belongs in the owner's private config |
+
+Keep a real name that something depends on: the marketplace's, an install
+command's repo, a public repo's.
+
+CI runs `.github/scripts/check-private-details` on every PR, so run it before you
+push. It reads what's staged and finds the obvious patterns, not a host name or a
+short handle on its own, a repo named without its owner, or a sentence about how
+an account is set up. A match that has to stay gets a line in
+`.github/private-details-exceptions.txt`, and the change that removes the match
+removes the line. If you find a secret or something private already committed,
+tell the owner and don't quote it in the PR.
+
 ## Ticket workflow
 
 This marketplace ships the **`ticket-workflow`** plugin (`/make-ticket`,
@@ -231,6 +257,13 @@ verified on Claude Code 2.1.268:
 Tool commands run under zsh. Do not use `path` as a loop or script variable:
 zsh ties the `path` array to `PATH`, so assigning `path` replaces command lookup.
 Use a task-specific name such as `file_path` instead.
+
+## `git grep -E`: no `\b` on macOS
+
+On macOS, `git grep -E '\bword\b'` matches nothing and says nothing (exit 1),
+so a sweep for a word reads as clean when it isn't. Use `git grep -w` or
+`git grep -P`, and try the pattern first on a line you know is there. Found in
+#403's inventory, on git 2.54.0 (Apple Git-157).
 
 ## Bash scripts: no apostrophe in a `${var:-word}` default
 
