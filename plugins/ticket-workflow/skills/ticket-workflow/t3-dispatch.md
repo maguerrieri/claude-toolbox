@@ -32,8 +32,8 @@ Treat prior experiments as unreviewed evidence.
 | intake | capture |
 | | advise |
 
-**Intake** means an idea, or a note on an open Draft, that
-t3-discussion.md's *Intake* table sends to capture. A request to file an
+**Intake** means an idea, a note on an open Draft or a return to Draft, that
+t3-discussion.md's *Intake* table sends to capture or return. A request to file an
 ordinary issue is **file**. For **capture** follow that file and never reach
 Dispatch.
 **followUp** means a specific request to steer, resume,
@@ -43,7 +43,8 @@ on the existing binding. Never file, launch or replace on this route.
 review that asked for exactly that. For **promote only** require **check
 promotion**, run the tracker's `PROMOTE`, return its outcome and stop
 before Dispatch. A planner follows t3-discussion.md's *Queue and settle*
-after any `PROMOTE` of its own, one that confirms a direct start included.
+after any `PROMOTE` of its own, and before it starts an issue whose discussion
+is still open.
 A launch asked for in the same words is a separate request.
 The **draft** row means draft text. Asking a
 planner to capture an idea as a Draft is **intake**. Filing any other Draft

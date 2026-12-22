@@ -21,6 +21,8 @@ Take each part of the owner's message separately:
 | question | answer |
 | implement | dispatch |
 | file | dispatch |
+| promote | dispatch |
+| returnToDraft | return |
 | activeWork | dispatch |
 | sensitive | keep private |
 | idea on | capture |
@@ -30,9 +32,10 @@ Take each part of the owner's message separately:
 - **implement** is an explicit request for the change, "fix this" included. It
   takes `t3-dispatch.md` as if intake were off, and files no Draft. **file**
   asks for an ordinary issue, and is filed there as one.
-  **activeWork** is about work already queued or running. It goes there too,
-  with its own permission to steer, except a request to return a queued issue
-  to Draft (*Queue and settle*).
+  **promote** asks to queue a Draft. **activeWork** is about work already
+  queued or running, and needs its own permission to steer. Both go there too.
+- **returnToDraft** asks to move a queued issue back to Draft. Follow *Return
+  to Draft*.
 - **idea** includes a note or attachment for one that's already a Draft.
   **requested** means the owner asked to capture this one, whether or not
   intake is on.
@@ -83,27 +86,34 @@ the issue. That title tells it from an implementer's thread.
 1. List this project's threads, settled ones included, whose title contains
    `Discuss #<n> · `, and keep those linked to this repository's issue, or
    that this Planner launched for it. Ask when more than one is left. With
-   none, look the same way for the issue's Draft parent.
+   none, look the same way for the issue's Draft parent, unless the owner or
+   Planner wants a separate discussion for this child. An owner who opens a
+   thread for a child wants one.
 2. **Found**: `unsettle` it if it's settled, and queue the note there with
    `t3_thread_send`. Intake covers this whoever opened the discussion.
-3. **None**, or the owner or Planner wants a separate one for a child that
-   needs its own exploration: a Planner launches it through the spawn
-   backend's *Discussion threads*.
+3. **None**: a Planner launches it through the spawn backend's *Discussion
+   threads*.
 4. Forward attachments with the host's attachment tools. Tell the owner which
    notes or files didn't arrive.
 
 A discussion the owner opened directly uses its own thread instead of steps 2
-to 4. If the Draft already has another discussion, it links the owner to that
+to 4. If step 1 finds another discussion, it links the owner to that
 one and stops.
 
 ## The discussion thread
 
-A discussion is an independent thread in the issue's project that a Planner
-launched for this, or that the owner opened to talk an idea through. On entry
-and recovery verify that in host history, with the environment, thread,
-project and repository. It is bound to one Draft: the one it was launched
-for, or the one it first captures or the owner names. This check stands in
-for `t3-assignment.md`'s matching tables and for a role charter. There is no
+A discussion is an independent thread in the issue's project, bound to one
+Draft. On entry and recovery verify one of these in host history:
+
+- **A Planner launched it.** The opening message names the Planner's thread.
+  Read that thread, and match its actual launch call and result to this
+  environment, project, thread and Draft. The message alone proves nothing.
+- **The owner opened it**, by an item of their own here, to talk an idea
+  through. Take that idea, or the issue it names, through *Capture* before
+  binding it.
+
+This check stands in for `t3-assignment.md`'s matching tables and for a role
+charter. There is no
 worktree, delivery or reporting binding, and the project checkout's branch may
 change under it.
 
@@ -147,7 +157,7 @@ nothing.
 
 To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
 epic with its whole package in one go. A dropped idea is only closed. Then, in
-the discussion or in a Planner that ran it:
+the discussion, or in a Planner that queued the issue or is about to start it:
 
 | Queue facts | Next |
 | --- | --- |
@@ -156,7 +166,7 @@ the discussion or in a Planner that ran it:
 | parentDraft | stay open |
 | ready uncertain | stay open |
 | ready delivered | settle |
-| ready planner | record |
+| ready planner | summarize and settle |
 | ready plannerUnknown | ask |
 | ready | send |
 | | stay open |
@@ -176,21 +186,22 @@ the discussion or in a Planner that ran it:
   T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.
   ```
 
-- **record**: a Planner that ran `PROMOTE` itself posts the same summary in its
-  own thread instead, with `send_to_user` so it's in the history before
-  settling.
 - **delivered**: the update is in the Planner thread's own history, sent after
   the issue was last queued. An update from before a return to Draft doesn't
-  count. Look there before sending or recording, before any retry, and
-  before settling. **uncertain**: that look can't settle it. Say so and send
-  nothing.
+  count. Look there before sending, and again right after, then take this
+  table again. **uncertain**: that look can't settle it, or a send that wasn't
+  refused outright isn't there yet. Say so, send nothing, and look again on
+  the next turn.
+- **summarize and settle**: a Planner needs no message to itself. It gives the
+  same summary once, in its reply.
 - **settle** the discussion, and those of the children queued with it. An
   excluded child's stays open. **stay open** and tell the owner what's missing.
 
-A Planner that queued the issue to start it does this before it launches
-anything. To return a queued issue to Draft on the owner's word, before work
-starts on it, run `DRAFT` with `--from-todo`. Once it's a Draft again, however
-it got there, `unsettle` the same thread.
+A Planner does this before it launches anything for the issue.
+
+**Return to Draft** on the owner's word, only while no thread or open PR is
+working on the issue: run `DRAFT` with `--from-todo`. Once it's a Draft again,
+however it got there, `unsettle` the same thread.
 
 A Planner that receives a `T3 queue update v1 | ` message from a peer starts
 nothing and doesn't reply. GitHub holds the status.

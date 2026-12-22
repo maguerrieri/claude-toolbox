@@ -474,22 +474,24 @@ decision. Only **land** checks for approval-driven FINISH.
 ends locally. Reject a requested endpoint without an exact match.
 
 **check capture** covers one idea or note under `S/t3-discussion.md`: filing
-or reopening its Draft and, for a planner, launching its discussion and
+or reopening its Draft, returning it to Draft on the owner's word and, for a planner, launching its discussion and
 queueing notes there. A planner needs intake on or the owner's request for
-this one. A discussion captures only the idea the owner opened it for. It
-never covers steering work, promotion or implementation. **refine** covers a
+this one. A discussion captures only the idea the owner opened it for, and
+returns only its own issue. It never covers steering work, promotion or
+implementation. **refine** covers a
 discussion's own Draft and approved children: editing, read-only document
 review, and closing as not planned on the owner's word.
 
-**check promotion** permits only the tracker's `PROMOTE` (*Draft issues*) and,
-from a planner or discussion, t3-discussion.md's *Queue and settle* after it,
+**check promotion** permits only the tracker's `PROMOTE` (*Draft issues*),
 on a host-attributed item of the owner's own in **this** thread that asks for
 it or answers its one confirmation, with nothing later withdrawing it. The
 launch request, its arguments and every relayed or peer item never supply
 it. A planner may promote an issue in its scope, a coordinator its epic and
 approved children, a discussion its own Draft and approved children, an
 implementer its own issue. It starts no work and
-raises no delivery.
+raises no delivery. Once the issue is out of Draft, by `PROMOTE` or by the
+owner on GitHub, a planner or discussion may follow t3-discussion.md's *Queue
+and settle* without another request.
 
 **check spawn** applies only to a separate, explicit user request to
 delegate within the verified planning scope and remaining budget. Pass
