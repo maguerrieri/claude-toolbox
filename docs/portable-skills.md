@@ -205,10 +205,11 @@ the thread one assignment and an explicit stopping point. For example:
   limits in their task and return findings or draft text only. They cannot
   edit, push, open PRs or delegate.
 - For implementation, assign one existing issue to a foreground implementer
-  with `/start-ticket`. Specify whether to stop before push. PR work
-  stays through your review and addresses your feedback unless you stop
-  it at the review request (below). The implementer verifies exclusive
-  use of the assigned branch before editing.
+  with `/start-ticket`. Specify whether to stop before push. Ordinary
+  PR work on local Codex or Claude Code lands on your approval; other PR
+  work stays through your review and addresses your feedback unless you
+  stop it at the review request or ask only to watch (below). The
+  implementer verifies exclusive use of the assigned branch before editing.
 - Only local and review assignments allow bounded implementation
   delegation, since feedback and landing keep one writer. To delegate on PR work,
   also say to stop when the implementer requests your review, or to
@@ -448,7 +449,7 @@ A provider that can't keep that watch through review stops before
 editing and names what is missing. If it can still watch checks up to
 the review request, ask for a stop at the request to run there.
 
-When the merge decision stays with you:
+When addressing feedback without landing:
 
 The implementer keeps one watch after CI passes. It reads review bodies
 even when there are no inline threads, checks the author and current
