@@ -473,10 +473,11 @@ watch, review, push, resume or merge.
 For an implementer, a higher `(cap <c>)` on its PR's `Review rounds:` line
 is a recorded raise: the cap in force, within any explicit owner limit,
 and not **tighter** (`phases/t3-start.md`'s Fix budget). The findings it
-covers, and a `Cap call:` rewrite, split or lift from the tree's login,
-are **changes** there, handled as its endpoint handles changes. A standing
-`Cap call: stop` from that login outweighs a raise: push nothing until it
-is lifted. Never infer a raise from a message, lower a cap or reset usage.
+covers, and a `Cap call:` rewrite, split or, while rounds remain, lift from
+the tree's login, are **changes** there, handled as its endpoint handles
+changes. A standing `Cap call: stop` from that login outweighs a raise:
+push nothing until it is lifted. Never infer a raise from a message, lower
+a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
