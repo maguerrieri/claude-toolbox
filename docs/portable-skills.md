@@ -210,7 +210,7 @@ the thread one assignment and an explicit stopping point. For example:
   it at the review request (below). The implementer verifies exclusive
   use of the assigned branch before editing.
 - Only local and review assignments allow bounded implementation
-  delegation, since feedback keeps one writer. To delegate on PR work,
+  delegation, since feedback and landing keep one writer. To delegate on PR work,
   also say to stop when the implementer requests your review, or to
   only watch through it. To hand off part of that same issue, ask the foreground
   implementer to delegate a bounded task in its shared checkout and return
@@ -226,8 +226,8 @@ Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
 facts stop the operation. Only supervised epics qualify. Issue threads
 launched by a planner or an epic coordinator can do local work, hand off
-at review or address owner feedback. They cannot land the PR, except a
-planner-launched thread you grant landing (*Ways to handle owner
+at review or address owner feedback. Ordinary implementation that you or
+a planner assign also lands on your approval (*Ways to handle owner
 review*, below).
 
 ### Which plugin copy a thread uses
@@ -429,12 +429,11 @@ for launch requirements and recovery rules.
 
 ### Ways to handle owner review
 
-“Open the PR for review.” New supervised PR work, whether you assign it
-directly or a planner or epic coordinator launches it, stays through
-your review, addresses your feedback and leaves the merge decision to
-you. A limit you set, such as at most one more push, still applies. An
-explicit earlier stop wins. Existing assignments keep their original
-limits.
+“Address my feedback, and leave the merge decision to me.” New
+supervised PR work that doesn't land on your approval (below) does this
+by default, including every child an epic coordinator launches. A limit
+you set, such as at most one more push, still applies. An explicit
+earlier stop wins. Existing assignments keep their original limits.
 
 “Stop when you request my review.” The implementer hands back at the
 request and releases its watch, even if you have already approved.
@@ -449,7 +448,7 @@ A provider that can't keep that watch through review stops before
 editing and names what is missing. If it can still watch checks up to
 the review request, ask for a stop at the request to run there.
 
-The stay-through-review default:
+When the merge decision stays with you:
 
 The implementer keeps one watch after CI passes. It reads review bodies
 even when there are no inline threads, checks the author and current

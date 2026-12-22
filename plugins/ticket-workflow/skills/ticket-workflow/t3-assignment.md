@@ -381,8 +381,8 @@ It supplies no approval, passes to no delegate, planner or later launch,
 and an approval still triggers a merge only under `phases/t3-start.md`.
 
 Bind **delivery** to the original authorized stopping point. Use
-`local` for local work only. Require explicit permission for every
-effect beyond the selected endpoint. A delegated `draftPR` requires a
+`local` for local work only. The ordinary route includes approval-driven FINISH. Require explicit
+permission for every effect beyond the selected endpoint. A delegated `draftPR` requires a
 verified assignment from the responsible implementer that permits a push
 and a new draft PR.
 Only a foreground implementer assigned through review handoff can use
