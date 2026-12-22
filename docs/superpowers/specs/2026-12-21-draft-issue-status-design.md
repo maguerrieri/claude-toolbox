@@ -183,8 +183,9 @@ the charters. No hook enforces it.
 - **Tracker (`trackers/github.md`)**: the operations, the exit table and the
   rule above. `START`'s assignment comes after the check, since assigning
   moves an issue to Todo. `github-rest.md` gets the cloud limits, and for a
-  session with no `gh`, an MCP read that shows the status, the parent and the
-  prerequisites, or a pause. Jira is unaffected.
+  session with no `gh`, an MCP read of the status, the parent and the
+  prerequisites. A tool that can't show statuses pauses it once, for the
+  owner's word. Jira is unaffected.
 - **FILE**: only an ask for a Draft uses it. Ordinary filing, `--start` and
   `--spawn` are unchanged.
 - **START Step 1, SPAWN Step 1, `/spawn-epic`**: `check` before anything is
