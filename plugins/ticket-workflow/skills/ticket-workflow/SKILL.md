@@ -4,7 +4,7 @@ description: >-
   Use to start or pick up an issue/ticket, or for an untracked change
   request (fix a bug, add or change a feature) in a repo whose
   instructions or memory set a tracker; to finish, land, merge, or close out a reviewed
-  PR/ticket; to file an issue/ticket from the discussion, including create-and-run
+  PR/ticket; to file or create an issue/ticket from the discussion, including create-and-run
   compounds ("make a ticket for this and spawn it"); to work tickets in parallel or in
   background; or to run an epic and its child issues, in any phrasing. In planner or coordinator sessions
   use for status, what next, steer, resume, stop or cancel requests. Use

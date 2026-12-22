@@ -32,8 +32,8 @@ Treat prior experiments as unreviewed evidence.
 | intake | capture |
 | | advise |
 
-**Intake** means an idea, a note on an open Draft or a return to Draft, that
-t3-discussion.md's *Intake* table sends to capture or return. A request to file an
+**Intake** means an idea, a note on an open Draft, dropping one or a return to
+Draft, that t3-discussion.md's *Intake* table keeps for itself. A request to file an
 ordinary issue is **file**. For **capture** follow that file and never reach
 Dispatch.
 **followUp** means a specific request to steer, resume,
