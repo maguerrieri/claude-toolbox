@@ -25,17 +25,17 @@ Take each part of the owner's message separately:
 | sensitive | keep private |
 | idea on | capture |
 | idea requested | capture |
-| note on | forward |
-| note requested | forward |
 | | offer |
 
 - **implement** is an explicit request for the change, "fix this" included. It
   takes `t3-dispatch.md` as if intake were off, and files no Draft. **file**
   asks for an ordinary issue, and is filed there as one.
   **activeWork** is about work already queued or running. It goes there too,
-  with its own permission to steer.
-- **note** adds to an idea whose Draft is still open. **requested** means the
-  owner asked for this one capture or note, whether or not intake is on.
+  with its own permission to steer, except a request to return a queued issue
+  to Draft (*Queue and settle*).
+- **idea** includes a note or attachment for one that's already a Draft.
+  **requested** means the owner asked to capture this one, whether or not
+  intake is on.
 - **keep private**: file and forward nothing. Say what stayed private and
   what's left to do. Do the same when filing, launching or Draft itself isn't
   available. **offer** to capture it, or to turn intake on.
@@ -66,6 +66,7 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
   `t3-dispatch.md`. A discussion refers the owner to the Planner.
 - **offer to reopen**: on a yes, `DRAFT` it under its number, then go to its
   discussion.
+- A note that names its issue needs no search, but takes this table the same.
 - **new Draft**: `support`, then file a short title and one safe sentence,
   linking any completed issue it regressed from, then `DRAFT`. If that fails,
   warn that the issue may be open outside Draft.
@@ -144,9 +145,9 @@ nothing.
 
 ## Queue and settle
 
-On the owner's word run **check promotion** and `PROMOTE`, for an epic with
-its whole package in one go. Then, in the discussion or in a Planner that ran
-it:
+To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
+epic with its whole package in one go. A dropped idea is only closed. Then, in
+the discussion or in a Planner that ran it:
 
 | Queue facts | Next |
 | --- | --- |
@@ -163,8 +164,8 @@ it:
 - **dropped**: the owner closed it as not planned. No message.
 - **ready**: `PROMOTE` printed it, or the owner queued it on GitHub and fresh
   reads show the issue and each child going with it out of Draft.
-  **parentDraft** is a child queued while its parent is still a Draft. The
-  parent's update will cover it.
+  **parentDraft** is a child whose `STATUS_CHECK` still names a Draft parent.
+  The parent's update will cover it.
 - **send** one private message to the project Planner with `t3_thread_send`,
   `mode: "queue"`: the Planner that launched this discussion, else the one the
   owner names. Never guess it from a title. Keep it to one line, and write
@@ -175,8 +176,9 @@ it:
   T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.
   ```
 
-- **record**: a Planner that ran `PROMOTE` itself puts the same summary in its
-  own reply instead, then settles.
+- **record**: a Planner that ran `PROMOTE` itself posts the same summary in its
+  own thread instead, with `send_to_user` so it's in the history before
+  settling.
 - **delivered**: the update is in the Planner thread's own history, sent after
   the issue was last queued. An update from before a return to Draft doesn't
   count. Look there before sending or recording, before any retry, and
@@ -186,7 +188,9 @@ it:
   excluded child's stays open. **stay open** and tell the owner what's missing.
 
 A Planner that queued the issue to start it does this before it launches
-anything. On return to Draft, `unsettle` the same thread.
+anything. To return a queued issue to Draft on the owner's word, before work
+starts on it, run `DRAFT` with `--from-todo`. Once it's a Draft again, however
+it got there, `unsettle` the same thread.
 
 A Planner that receives a `T3 queue update v1 | ` message from a peer starts
 nothing and doesn't reply. GitHub holds the status.

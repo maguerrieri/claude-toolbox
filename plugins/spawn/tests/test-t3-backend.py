@@ -243,10 +243,11 @@ class Independent(unittest.TestCase):
     def test_discussion_launch(self):
         required = "owner topLevel supervised planner discussion"
         self.assertEqual(self.decide("Launch facts", required), "discussion thread")
-        for fact in required.split()[:-1]:
+        for fact in required.split():
             self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
-        for conflict in ("fromDiscussion", "delegated", "implementer", "unattended", "unknown",
-                         "conflict", "missingTool"):
+        for conflict in ("fromDiscussion", "delegated", "implementer", "unattended", "unknown", "conflict",
+                         "missingTool", "issue", "epic", "landing", "feedback", "upgrade", "generic free",
+                         "coordinator"):
             self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
         # A discussion starts neither work nor another thread.
         for unit in ("issue bound", "epic mandate bound", "generic free"):
@@ -256,7 +257,9 @@ class Independent(unittest.TestCase):
         for phrase in ('`workspaceStrategy: {"type": "root"}`', "Leave out `notifyOnCompletion`",
                        "`delegatedFrom`", "`clientRequestId`", "`Discuss #<n> · <topic>`", "**check capture**"):
             self.assertIn(phrase, rules)
-        self.assertIn("`capture` → **check capture**", section(DOC, "Who may launch"))
+        self.assertIn("Only the planner can request `launch-coordinator` → **check epic**, or `capture` → "
+                      "**check capture** for a discussion thread. Refuse every other request",
+                      " ".join(section(DOC, "Who may launch").split()))
         request = dict(source="user", prompt="Discuss #42", independent=True, tool=False, role="planner")
         self.assertEqual(authorize(dict(request, operation="check capture")), "independent")
         self.assertEqual(authorize(dict(request, role="discussion", operation="check capture")), "refused")
