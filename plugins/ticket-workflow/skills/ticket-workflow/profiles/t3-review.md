@@ -75,10 +75,10 @@ a PR, or a route grant.
 
 1. Before planning, bind the exact provider instance to the approved
    account and driver. Verify the requested model and every selected
-   option against both the grant and the launch-time inventory. An
-   empty selection needs a grant that allows the provider's default. Keep
-   the approved typed key/value pairs in the route's `options` object
-   and pass them unchanged as
+   option against both the grant and the launch-time inventory. Any
+   option left unselected needs a grant that allows the provider's
+   default. Keep the approved typed key/value pairs in the route's
+   `options` object and pass them unchanged as
    `target.options`. For an empty selection the route may omit `options`,
    but always send `target.options: {}` to `delegate_task` to clear
    inherited settings. Pass raw T3 model IDs as structured values only.
@@ -148,8 +148,8 @@ as the default variant only when the provider's record for that run, or
 its documented default in effect at launch after account and driver
 overrides, proves it. A list of variants, an ID suffix or another launch
 is not proof. Without proof, supply no mapping and report the shortfall.
-Withhold credit if the grant excludes the proven default. For example, if
-High is proven to be Neon's default for this launch:
+For example, if High is proven to be Neon's default for this launch and
+`gemini-4-neon-high` to be Neon's High option:
 
 ```json
 {"provider":"antigravity","model":"gemini-4-neon","options":{},
