@@ -477,6 +477,8 @@ class Assignment(unittest.TestCase):
                           "launch-coordinator", "coordinate", "delegate-bounded", "correct-local"):
             for delivery in (None, "local", "review", "feedback", "landing", "coordination"):
                 self.assertEqual(operate("discussion", operation, delivery=delivery), "refuse")
+        self.assertEqual({row[-2] for row in self.rows("Source") if row[1] == "discussion"},
+                         {"inspect", "capture", "refine", "file", "promote"})
         self.assertEqual(self.decide(self.plan, self.plan, "capture"), "check capture")
         self.assertEqual(self.decide(self.plan, self.plan, "refine"), "refuse")
         for role, deliveries in [("epic-coordinator", ["coordination"]),
@@ -494,13 +496,13 @@ class Assignment(unittest.TestCase):
             for facts, result in [("question idea", "answer"), ("implement idea", "dispatch"),
                                   ("file idea", "dispatch"),
                                   ("ambiguous idea", "ask"), ("activeWork idea", "dispatch"),
-                                  ("promote", "dispatch"), ("returnToDraft activeWork", "return"),
+                                  ("promote idea", "dispatch"), ("returnToDraft activeWork", "return"),
                                   ("sensitive idea", "keep private"),
                                   ("sensitive idea requested", "keep private"),
                                   ("idea requested", "capture")]:
                 self.assertEqual(route("Owner's words", facts + on), result, facts + on)
         self.assertEqual(route("Owner's words", "idea on"), "capture")
-        for facts in ("idea", ""):
+        for facts in ("idea", "on", "requested", ""):
             self.assertEqual(route("Owner's words", facts), "offer")
         intake = " ".join(flow.split("## Intake", 1)[1].split("| Owner's words", 1)[0].split())
         self.assertIn("latest instruction", intake)
@@ -520,7 +522,10 @@ class Assignment(unittest.TestCase):
 
         # Delivery comes before settling, and one update per promotion.
         for facts, result in [("ready", "send"), ("ready delivered", "settle"), ("ready uncertain", "stay open"),
-                              ("ready uncertain delivered", "stay open"), ("ready planner", "summarize and settle"),
+                              ("ready uncertain delivered", "stay open"), ("ready planner", "summarize"),
+                              ("ready planner delivered", "settle"), ("ready planner uncertain", "stay open"),
+                              ("ready planner parentDraft", "stay open"), ("ready incomplete", "stay open"),
+                              ("ready refused", "stay open"),
                               ("incomplete planner", "stay open"),
                               ("incomplete", "stay open"), ("ready parentDraft", "stay open"),
                               ("ready plannerUnknown", "ask"), ("dropped", "settle"), ("", "stay open")]:
@@ -530,17 +535,19 @@ class Assignment(unittest.TestCase):
         def part(text, start, end):
             return " ".join(text.split(start, 1)[1].split(end, 1)[0].split())
         thread = part(flow, "## The discussion thread", "## Queue and settle")
-        for rule in ("match its actual launch call and result to this environment, project, thread and Draft",
-                     "The message alone proves nothing", "by an item of their own here",
-                     "through *Capture* before binding it", "It never edits the repository, makes a worktree, "
+        for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
+                     "call and result that match this environment, project, thread, repository and Draft",
+                     "by an item of their own here", "through *Capture*, once", "don't capture again", "It never edits the repository, makes a worktree, "
                      "launches a thread, starts or steers implementation"):
             self.assertIn(rule, thread)
         find = part(flow, "## Find or open the discussion", "## The discussion thread")
         self.assertLess(find.index("wants a separate discussion for this child"), find.index("**Found**"))
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
         for rule in ("Look there before sending, and again right after", "a send that wasn't refused outright",
-                     "only while no thread or open PR is working on the issue"):
+                     "only while no implementer or open PR is on the issue"):
             self.assertIn(rule, settle)
+        self.assertIn("on the **capture** route only, by the standing request",
+                      part(self.dispatch, "## File once", "## One supervised epic"))
         self.assertIn("returning it to Draft on the owner's word", part(self.doc, "**check capture**", "**refine**"))
         self.assertIn("by `PROMOTE` or by the owner on GitHub",
                       part(self.doc, "**check promotion**", "**check spawn**"))

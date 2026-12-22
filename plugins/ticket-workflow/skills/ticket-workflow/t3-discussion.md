@@ -97,25 +97,27 @@ the issue. That title tells it from an implementer's thread.
    notes or files didn't arrive.
 
 A discussion the owner opened directly uses its own thread instead of steps 2
-to 4. If step 1 finds another discussion, it links the owner to that
-one and stops.
+to 4. If step 1 finds another discussion, it links the owner to that one and
+stops.
 
 ## The discussion thread
 
-A discussion is an independent thread in the issue's project, bound to one
-Draft. On entry and recovery verify one of these in host history:
+A discussion is an independent thread in the issue's project. On entry and
+recovery, verify in host history who opened it:
 
-- **A Planner launched it.** The opening message names the Planner's thread.
-  Read that thread, and match its actual launch call and result to this
-  environment, project, thread and Draft. The message alone proves nothing.
+- **A Planner launched it.** The opening message names the Planner's thread,
+  and proves nothing by itself. Read that thread. It must be a planner's, show
+  the owner's intake or request that covered this idea, and hold the launch
+  call and result that match this environment, project, thread, repository and
+  Draft.
 - **The owner opened it**, by an item of their own here, to talk an idea
-  through. Take that idea, or the issue it names, through *Capture* before
-  binding it.
+  through. That item is enough to take the idea, or the issue it names,
+  through *Capture*, once.
 
-This check stands in for `t3-assignment.md`'s matching tables and for a role
-charter. There is no
-worktree, delivery or reporting binding, and the project checkout's branch may
-change under it.
+Either way it stays bound to that one issue, whatever its status becomes. On
+recovery read the issue's number from this thread's own history, and don't
+capture again. There is no worktree, delivery or `t3-return.md` binding, and
+the project checkout's branch may change under it.
 
 Whoever opened it, the discussion links the issue, sets its own title and
 joins the project's triage group: the group with "triage" in its name that
@@ -165,8 +167,9 @@ the discussion, or in a Planner that queued the issue or is about to start it:
 | incomplete | stay open |
 | parentDraft | stay open |
 | ready uncertain | stay open |
+| ready refused | stay open |
 | ready delivered | settle |
-| ready planner | summarize and settle |
+| ready planner | summarize |
 | ready plannerUnknown | ask |
 | ready | send |
 | | stay open |
@@ -186,21 +189,22 @@ the discussion, or in a Planner that queued the issue or is about to start it:
   T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.
   ```
 
-- **delivered**: the update is in the Planner thread's own history, sent after
-  the issue was last queued. An update from before a return to Draft doesn't
-  count. Look there before sending, and again right after, then take this
-  table again. **uncertain**: that look can't settle it, or a send that wasn't
-  refused outright isn't there yet. Say so, send nothing, and look again on
-  the next turn.
-- **summarize and settle**: a Planner needs no message to itself. It gives the
-  same summary once, in its reply.
+- **delivered**: the update, or the Planner's own summary, is in the Planner
+  thread's history from after the issue was last queued. One from before a
+  return to Draft doesn't count. Look there before sending, and again right
+  after, then take this table again. **uncertain**: that look can't settle it,
+  or a send that wasn't refused outright isn't there yet. Say so, send
+  nothing, and look again on the next turn. **refused**: the host rejected
+  this send.
+- **summarize**: a Planner needs no message to itself. It writes the same
+  summary in its own thread, then takes this table again.
 - **settle** the discussion, and those of the children queued with it. An
   excluded child's stays open. **stay open** and tell the owner what's missing.
 
 A Planner does this before it launches anything for the issue.
 
-**Return to Draft** on the owner's word, only while no thread or open PR is
-working on the issue: run `DRAFT` with `--from-todo`. Once it's a Draft again,
+**Return to Draft** on the owner's word, only while no implementer or open PR
+is on the issue: run `DRAFT` with `--from-todo`. Once it's a Draft again,
 however it got there, `unsettle` the same thread.
 
 A Planner that receives a `T3 queue update v1 | ` message from a peer starts
