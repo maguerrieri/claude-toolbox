@@ -509,32 +509,6 @@ promote() {
 		fi
 	done <"$tmp/children"
 
-	# The membership again, since the children took a while: the parent moves,
-	# or counts as ready, only over the package the owner confirmed.
-	if ! $incomplete; then
-		if ! { read_target && sub_issues "$repo" "$n" "$tmp/again" && whole "$subs"; }; then
-			unread=true
-			remains "$n" "its sub-issues couldn't be read again"
-		else
-			while IFS='|' read -r c_at c_num c_kind c_state c_reason status title; do
-				[ "$c_state:$status" = open:Draft ] || continue
-				if [ "$c_at" = "$repo" ]; then
-					! has "$excluded" "$c_num" || continue
-					# The list can lag behind a write this run read back.
-					if has "$children" "$c_num"; then
-						if ! read_issue "$repo" "$c_num"; then
-							unread=true
-							remains "$c_num" "couldn't be read again"
-							continue
-						fi
-						[ "$state:$status" != open:Draft ] || remains "$c_num" "went back to Draft"
-						continue
-					fi
-				fi
-				remains "$n" "$(name "$c_at" "$c_num") is a Draft that wasn't confirmed"
-			done <"$tmp/again"
-		fi
-	fi
 	if ! $incomplete; then
 		if [ "$was" = Draft ]; then
 			to_todo "$n"
