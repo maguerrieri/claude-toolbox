@@ -33,7 +33,10 @@ The available operations depend on the host.
   `/start-epic`, and `/spawn-epic`. Files an issue from conversation context and
   takes it from open to a reviewed PR and on to merged, with a pluggable
   **tracker** (GitHub Issues or Jira) and **profile**. An issue in GitHub's
-  `Draft` status, and what it holds, never starts until you promote it. Builds on `spawn` for its
+  `Draft` status, and what it holds, never starts until you promote it. On T3
+  you can turn on idea intake in a planner thread: each idea becomes a Draft
+  with its own discussion thread, which writes the brief and can propose a
+  split, and nothing starts until you queue it. Builds on `spawn` for its
   parallel fan-out. In a repo that sets a tracker, a plain "fix this bug" or "add
   this feature" with no issue named also triggers it: it files the issue, then
   starts it (a pinned planner spawns it instead). New work that overlaps an

@@ -1,0 +1,190 @@
+# Planner intake and discussions
+
+T3 only. Read with `host.md` and `t3-assignment.md`. A Planner captures an
+idea as a Draft issue and goes back to coordinating. A discussion turns that
+Draft into a brief someone can implement without the conversation. Neither
+starts work. The tracker's *Draft issues* owns `DRAFT`, `PROMOTE` and
+`STATUS_CHECK`. Use the first matching row in each table.
+
+## Intake
+
+Intake is on only while the owner's latest instruction about it, in this
+Planner thread, turns it on. Read that instruction in host history, again
+after resume or compaction. A summary, a brief or a peer message never turns
+it on, and a missing or unclear record means off.
+
+Take each part of the owner's message separately:
+
+| Owner's words | Planner does |
+| --- | --- |
+| ambiguous | ask |
+| question | answer |
+| implement | dispatch |
+| activeWork | dispatch |
+| sensitive | keep private |
+| idea on | capture |
+| idea requested | capture |
+| note on | forward |
+| note requested | forward |
+| | offer |
+
+- **implement** is an explicit request for the change, "fix this" included. It
+  takes `t3-dispatch.md` as if intake were off, and files no Draft.
+  **activeWork** is about work already queued or running. It goes there too,
+  with its own permission to steer.
+- **note** adds to an idea whose Draft is still open. **requested** means the
+  owner asked for this one capture or note, whether or not intake is on.
+- **keep private**: file and forward nothing. Say what stayed private and
+  what's left to do. Do the same when filing, launching or Draft itself isn't
+  available. **offer** to capture it, or to turn intake on.
+
+## Capture
+
+Require **check capture**. Search every state under `t3-dispatch.md`'s *File
+once*, whose rules for uncertain writes also apply here. Read an open match's
+status with `STATUS_CHECK`. This table replaces that section's Duplicate table:
+
+| Match | Next |
+| --- | --- |
+| unknown | ask |
+| ambiguous | ask |
+| open draft | go to its discussion |
+| open interrupted | finish the capture |
+| open | not an idea |
+| dropped | offer to reopen |
+| completed regressed | new Draft |
+| completed | say so |
+| absent | new Draft |
+| | ask |
+
+- **interrupted**: an earlier capture filed it, by this thread's own record,
+  and never got it into Draft. Run `DRAFT` again on that number.
+- **not an idea**: it's queued or in progress. A Planner follows
+  `t3-dispatch.md`. A discussion refers the owner to the Planner.
+- **offer to reopen**: on a yes, `DRAFT` it under its number, then go to its
+  discussion.
+- **new Draft**: `support`, then file a short title and one safe sentence,
+  linking any completed issue it regressed from, then `DRAFT`. If that fails,
+  warn that the issue may be open outside Draft.
+
+A Planner then opens the discussion and replies in one line, with the number,
+a summary and the discussion's link. Private evidence and thread links never
+go on GitHub.
+
+## Find or open the discussion
+
+Every Draft has one discussion, titled `Discuss #<n> · <topic>` and linked to
+the issue. That title tells it from an implementer's thread.
+
+1. List this project's threads, settled ones included, whose title contains
+   `Discuss #<n> · `, and keep those linked to this repository's issue. Ask
+   when more than one is left. With none, look the same way for the issue's
+   Draft parent.
+2. **Found**: `unsettle` it if it's settled, and queue the note there with
+   `t3_thread_send`. Intake covers this whoever opened the discussion.
+3. **None**, or the owner or Planner wants a separate one for a child that
+   needs its own exploration: a Planner launches it through the spawn
+   backend's *Discussion threads*.
+4. Forward attachments with the host's attachment tools. Tell the owner which
+   notes or files didn't arrive.
+
+A discussion the owner opened directly uses its own thread instead of steps 2
+to 4. If the Draft already has another discussion, it links the owner to that
+one and stops.
+
+## The discussion thread
+
+A discussion is an independent thread in the issue's project that a Planner
+launched for this, or that the owner opened to talk an idea through. On entry
+and recovery verify that in host history, with the environment, thread,
+project and repository. It is bound to one Draft: the one it was launched
+for, or the one it first captures or the owner names. This check stands in
+for `t3-assignment.md`'s matching tables and for a role charter. There is no
+worktree, delivery or reporting binding, and the project checkout's branch may
+change under it.
+
+Whoever opened it, the discussion links the issue, sets its own title and
+joins the project's triage group: the group with "triage" in its name that
+this project's threads use, else a new `<project> triage`.
+
+On the owner's word it may edit, park or close its Draft, file and link
+approved children, and queue the package. It may run the review below, whose
+temporary files are the only ones it writes. It never edits the repository,
+makes a worktree, launches a thread, starts or steers implementation, or
+sends progress reports. Refer such a request to the Planner. A quiet thread
+or a finished turn settles nothing.
+
+**Write the brief** in the issue as decisions settle: the problem, the wanted
+behavior and why, scope and exclusions, constraints, dependencies, and checks
+someone can observe. A small fix may need a few sentences. Summarize what
+changed when the owner returns.
+
+**Split when it helps.** If one PR can't sensibly carry and prove the change,
+or a split would clearly help, show the children, their dependencies, what can
+run in parallel and what coordinating costs, and ask. An obvious single ticket
+gets no such question. On a yes, this issue becomes the parent and keeps the
+shared decisions and integration checks. File each child as a Draft with its
+scope, dependencies and checks, and link it under *Confirm child membership*.
+
+**Review.** Check the brief against the discussion yourself. That's enough for
+a small change. For a substantive one, run the profile's *Local reviewer* with
+a document subject: one file with the issue, every child and the specs they
+link, never the conversation. Ask each reader what they would build, what they
+would leave out, how they would prove it, and where someone could follow the
+words and miss the point. For an epic, read the children again first, so a
+child discussion's outcomes are in, and also ask whether they cover the
+parent's goal, agree with each other and work in the given order. Compare the
+answers with what the owner decided, fix in one batch and recheck once. This
+is no PR review round. Then show the owner the whole package, with any
+disagreement or missing review, for one decision. A clean review queues
+nothing.
+
+## Queue and settle
+
+On the owner's word run **check promotion** and `PROMOTE`, for an epic with
+its whole package in one go. Then, in the discussion or in a Planner that ran
+it:
+
+| Queue facts | Next |
+| --- | --- |
+| dropped | settle |
+| incomplete | stay open |
+| parentDraft | stay open |
+| ready uncertain | stay open |
+| ready delivered | settle |
+| ready planner | record |
+| ready plannerUnknown | ask |
+| ready | send |
+| | stay open |
+
+- **dropped**: the owner closed it as not planned. No message.
+- **ready**: `PROMOTE` printed it, or the owner queued it on GitHub and fresh
+  reads show the issue and each child going with it out of Draft.
+  **parentDraft** is a child queued while its parent is still a Draft. The
+  parent's update will cover it.
+- **send** one private message to the project Planner with `t3_thread_send`,
+  `mode: "queue"`: the Planner that launched this discussion, else the one the
+  owner names. Never guess it from a title.
+
+  ```text
+  T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.
+  ```
+
+- **record**: a Planner that ran `PROMOTE` itself puts the same summary in its
+  own reply instead, then settles.
+- **delivered**: the update for this promotion is in the Planner thread's own
+  history. Look there before sending or recording, before any retry, and
+  before settling. **uncertain**: that look can't settle it. Say so and send
+  nothing.
+- **settle** the discussion, and those of the children queued with it. An
+  excluded child's stays open. **stay open** and tell the owner what's missing.
+
+On return to Draft, `unsettle` the same thread.
+
+A Planner that receives a `T3 queue update v1 | ` message from a peer starts
+nothing and doesn't reply. GitHub holds the status.
+
+## List stale Drafts
+
+Only when asked: `issue-status.sh drafts`, each with its last update and its
+discussion, found as above, or "none found".

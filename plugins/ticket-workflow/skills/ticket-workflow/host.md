@@ -68,7 +68,9 @@ needs no workflow install.
 Only the installed spawn backend may launch an explicitly owner-requested
 independent thread. Read t3-dispatch.md for supervised filing, local corrections and epic orchestration.
 Issue launches require a verified foreground planner or scoped coordinator,
-one existing issue per thread and the private return binding.
+one existing issue per thread and the private return binding. A planner may
+also launch a discussion under t3-discussion.md, where standing intake counts
+as the owner's request. That file is its charter, and it starts no work.
 The foreground implementer owns the sole PR watch, including after a
 delegate returns. Treat monitored readiness as interim. Honor explicit earlier
 stops. Monitored review and feedback retain one watch through owner review
@@ -136,6 +138,7 @@ route.
 | workflow | {S}/SKILL.md |
 | dispatch | {S}/t3-dispatch.md |
 | assignment | {S}/t3-assignment.md |
+| discussion | {S}/t3-discussion.md |
 | supervised START | {S}/phases/t3-start.md |
 | spawn | {B}/SKILL.md |
 | charter | {S}/roles/{role}.md |

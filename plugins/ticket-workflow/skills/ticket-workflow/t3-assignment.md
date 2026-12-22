@@ -65,6 +65,10 @@ operation. For `/role`, return the inspection and stop before doing work.
    there. If recovery is incomplete or conflicting, stop and report what
    is missing. A summary or missing marker never releases a restriction.
 
+A **discussion** is a foreground thread too. `S/t3-discussion.md`'s own
+check verifies it, in place of the matching tables, launch records and
+charter below.
+
 A direct foreground assignment alone has no planner return route.
 A launch outside the installed T3 spawn backend may separately bind private reporting
 under `S/t3-return.md`. Verify it on entry and recovery. It supplies
@@ -419,12 +423,18 @@ request check every effect separately before acting.
 | foreground | planner | verified | * | plan | plan |
 | foreground | planner | verified | * | recover-links | check links |
 | foreground | planner | verified | * | file | check file |
+| foreground | planner | verified | * | capture | check capture |
 | foreground | planner | verified | * | promote | check promotion |
 | foreground | planner | verified | * | launch-coordinator | check epic |
 | foreground | planner | verified | * | correct-local | check correction |
 | foreground | planner | verified | * | cancel-correction | check cancellation |
 | foreground | planner | verified | * | cancel-helper | check cancellation |
 | foreground | planner | verified | * | cap-call | check cap call |
+| foreground | discussion | verified | * | inspect | context |
+| foreground | discussion | verified | * | capture | check capture |
+| foreground | discussion | verified | * | refine | refine |
+| foreground | discussion | verified | * | file | check file |
+| foreground | discussion | verified | * | promote | check promotion |
 | foreground | epic-coordinator | verified | coordination | inspect | context |
 | foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
 | foreground | epic-coordinator | verified | coordination | file | check file |
@@ -463,12 +473,22 @@ decision. Only **land** checks for approval-driven FINISH.
 **draftPR** ends with the new draft and task completion. **local**
 ends locally. Reject a requested endpoint without an exact match.
 
-**check promotion** permits only the tracker's `PROMOTE` (*Draft issues*),
+**check capture** covers one idea or note under `S/t3-discussion.md`: filing
+or reopening its Draft and, for a planner, launching its discussion and
+queueing notes there. A planner needs intake on or the owner's request for
+this one. A discussion captures only the idea the owner opened it for. It
+never covers steering work, promotion or implementation. **refine** covers a
+discussion's own Draft and approved children: editing, read-only document
+review, and closing as not planned on the owner's word.
+
+**check promotion** permits only the tracker's `PROMOTE` (*Draft issues*) and,
+from a planner or discussion, t3-discussion.md's *Queue and settle* after it,
 on a host-attributed item of the owner's own in **this** thread that asks for
 it or answers its one confirmation, with nothing later withdrawing it. The
 launch request, its arguments and every relayed or peer item never supply
 it. A planner may promote an issue in its scope, a coordinator its epic and
-approved children, an implementer its own issue. It starts no work and
+approved children, a discussion its own Draft and approved children, an
+implementer its own issue. It starts no work and
 raises no delivery.
 
 **check spawn** applies only to a separate, explicit user request to
@@ -567,7 +587,8 @@ planner cannot edit or change workspaces. An implementer cannot start another
 issue, spawn, switch worktrees or act as coordinator. Delegates return findings and
 the head if changed through task completion. Neither planner nor coordinator can publish a PR or watch.
 No role may pass on finish authority or deploy here. Only the landing
-route's shared FINISH procedure can merge or close. Stop if a required
+route's shared FINISH procedure can merge or close, except that **refine**
+closes a Draft. Stop if a required
 gate needs an unavailable or unauthorized effect.
 
 ## Permission to manage completed links

@@ -54,7 +54,7 @@ def facts(request):
     independent = request.get("independent", False)
     if independent:
         planner = (role in ("planner", "epic-coordinator") and request.get("operation") == "check independent"
-                   or role == "planner" and request.get("operation") == "check epic")
+                   or role == "planner" and request.get("operation") in ("check epic", "check capture"))
     handoff = not independent and role == "implementer" and request.get("operation") == "check handoff"
     handoff |= not independent and role == "planner" and request.get("operation") == "check correction"
     return {
@@ -239,6 +239,27 @@ class Independent(unittest.TestCase):
             self.assertIn(phrase, " ".join(DOC.split()))
         self.assertEqual(self.decide("Launch facts", "owner topLevel supervised generic free"),
                          "thread")
+
+    def test_discussion_launch(self):
+        required = "owner topLevel supervised planner discussion"
+        self.assertEqual(self.decide("Launch facts", required), "discussion thread")
+        for fact in required.split()[:-1]:
+            self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
+        for conflict in ("fromDiscussion", "delegated", "implementer", "unattended", "unknown",
+                         "conflict", "missingTool"):
+            self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
+        # A discussion starts neither work nor another thread.
+        for unit in ("issue bound", "epic mandate bound", "generic free"):
+            self.assertEqual(self.decide("Launch facts", "owner topLevel supervised planner fromDiscussion " + unit),
+                             "stop")
+        rules = " ".join(DOC.split("### Discussion threads", 1)[1].split("### Prepare", 1)[0].split())
+        for phrase in ('`workspaceStrategy: {"type": "root"}`', "Leave out `notifyOnCompletion`",
+                       "`Discuss #<n> · <topic>`", "**check capture**"):
+            self.assertIn(phrase, rules)
+        self.assertIn("`capture` → **check capture**", section(DOC, "Who may launch"))
+        request = dict(source="user", prompt="Discuss #42", independent=True, tool=False, role="planner")
+        self.assertEqual(authorize(dict(request, operation="check capture")), "independent")
+        self.assertEqual(authorize(dict(request, role="discussion", operation="check capture")), "refused")
 
     def test_existing_write_target(self):
         fields = dict(rows(DOC, "Target record"))["matched"].split()
