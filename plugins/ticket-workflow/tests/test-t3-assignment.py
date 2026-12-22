@@ -337,7 +337,7 @@ class Assignment(unittest.TestCase):
                        # to review, with no more pushes once review was requested.
                        "makes **review** the delivery from then on",
                        "**requested** stays set and the child edits and pushes nothing more",
-                       "restores the request once the current head is ready"):
+                       "once the head is ready, makes one more owner request, even for watch only"):
             self.assertIn(phrase, child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)

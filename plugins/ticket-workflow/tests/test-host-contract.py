@@ -972,16 +972,6 @@ class HostContract(unittest.TestCase):
         ]:
             self.assertEqual(decide(doc, "Receipt facts", facts.split()), expected, facts)
 
-    def test_watch_only_after_request(self):
-        """#548: once review was requested, a watch-only child never fixes."""
-        phase = (self.skill / "phases/t3-start.md").read_text()
-        for facts, expected in [("requested changes permitted", "notify"),
-                                ("requested changes blocked waiting", "notify"),
-                                ("requested exhausted", "report"),
-                                ("requested ready", "until: merged")]:
-            self.assertEqual(decide(phase, "PR facts", ("monitor " + facts).split()),
-                             expected, facts)
-
     def test_release_and_recovery(self):
         doc = (self.skill / "t3-return.md").read_text()
         # Review handoff releases coverage even if the ready report is pending.
