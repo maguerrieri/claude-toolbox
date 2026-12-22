@@ -676,10 +676,21 @@ class Assignment(unittest.TestCase):
                               ("checks candidate", "until: merged"), ("ready candidate", "verify"),
                               ("ready candidate approved", "verify"), ("monitor", "report"),
                               ("feedback", "report"), ("pending", "until: merged"), ("terminal", "release"),
-                              # #543: a landing child fixes, and disposes at its cap.
-                              ("changes permitted", "fix"), ("changes exhausted", "disposition"),
-                              ("changes restricted", "report"), ("changes held", "until: merged"),
-                              ("changes blocked", "report")]:
+                              # #543: a landing child fixes, even while CI runs or an approval
+                              # waits, but never over a hold, blocker, review or merge under way.
+                              ("changes permitted", "fix"), ("changes permitted checks", "fix"),
+                              ("changes permitted ready reported", "fix"),
+                              ("changes permitted ready candidate", "fix"),
+                              ("changes permitted held", "until: merged"),
+                              ("changes permitted review", "until: merged"),
+                              ("changes permitted pending", "until: merged"),
+                              ("changes permitted blocked", "report"),
+                              # At its cap it settles checks, then disposes; a restricted fix is reported.
+                              ("changes exhausted checks", "until: merged"),
+                              ("changes exhausted", "disposition"),
+                              ("changes restricted checks", "until: merged"),
+                              ("changes restricted ready reported", "report"),
+                              ("changes restricted ready candidate", "report")]:
             self.assertEqual(select("PR facts", "landing " + state, self.phase), action)
         self.assertNotIn(select("PR facts", "landing ready approved", self.phase),
                          ("decision", "decision with findings"))
