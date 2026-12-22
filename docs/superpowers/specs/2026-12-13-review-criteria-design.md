@@ -215,5 +215,5 @@ pins the rules block with it.
   document, such as a plan, which has no paths for this script to read.
   `review-criteria.sh --document` reads none: it gives the rules, severity
   and the design block, and `--criteria`/`--type` add to that as they do
-  for a change. #544's plan review, still open, gets it through
-  `--document` and the T3 adapter's document brief.
+  for a change. #544's plan review (`plan.md`), landed since,
+  gets it through `--document` and the T3 adapter's document brief.
