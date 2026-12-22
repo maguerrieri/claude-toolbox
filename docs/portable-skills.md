@@ -348,7 +348,7 @@ FINISH on this route. Holds, missing evidence or a changed diff prevent
 landing. On merge, closure or explicit release check the actual issue
 state and confirm monitoring stopped.
 
-With ticket-workflow 0.85.0 and spawn 0.23.0 together, this is the
+With ticket-workflow 0.86.0 and spawn 0.23.0 together, this is the
 default for new supervised implementation through PR delivery and fixes,
 whether assigned directly or launched by a planner. The default assumes
 PR delivery and fixes are already authorized. The local Codex or
