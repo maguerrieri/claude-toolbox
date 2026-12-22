@@ -297,12 +297,14 @@ body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 			| $m != null and ($m.r | ascii_downcase | if startswith("#") then ($repo | ascii_downcase) + . else . end) != "\($repo | ascii_downcase)#\($own)";
 		def childs: test($item + "\\[[ xX]\\]") and (sub($item + "\\[[ xX]\\]"; "") | about_another);
 		def own_line: test($item) or test("\\A\\s*(?:#+\\s|>|\\|)")
-			or test("\\A\\s*(?!(?i:depends|blocked|after)\\b)[A-Z][A-Za-z -]{0,30}:")
+			or test("\\A\\s*(?!(?i:depends\\s+on|blocked\\s+by|after)\\s*:)[A-Z][A-Za-z -]{0,30}:")
 			or test("(?i)\\A(?:depends\\s+on|blocked\\s+by|" + $after + $ref + ")")
 			or test("(?i)\\A\\s*[*_]*(?:blocks|blocking|related|relates|part\\s+of|parent|closes|fixes|resolves|refs|references|see|supersedes|duplicates?)\\b");
 		def of_another: sub($item; "") | about_another
 			and test("(?i)\\A[\\s*_\\[]*" + $ref + "[\\]*_]*(?:\\([^()\\s]*\\))?(?::\\s*|\\s+)(?:(?:is|also|still)\\s+)*(?:depends\\s+on|blocked\\s+by|after)\\b");
-		def waits: if test($verb + "[\\s*_:]*\\z") and (childs | not) and (of_another | not) then "before" else false end;
+		# What a sentence says it does not wait on, up to the next clause.
+		def undenied: gsub("(?i)\\b(?:not|never|no\\s+longer|isn.t|wasn.t)\\s+(?:(?:yet|currently|actually|longer|directly)\\s+)?(?:depends\\s+on|blocked\\s+by)\\b.*?(?=,|;|\\bbut\\b|\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\)|\\z)"; "");
+		def waits: if (undenied | test($verb + "[\\s*_:]*\\z")) and (childs | not) and (of_another | not) then "before" else false end;
 		def leads: sub($item; "") | test("(?i)\\A(?:\\[[ xX]\\])?[\\s*_>\\[]*(?:(?:prs?|issues?)\\s+)?" + $ref);
 		def joined: reduce .[] as $line ({text: [], wraps: false, waits: false};
 			($line | test($item)) as $listed
@@ -313,15 +315,15 @@ body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 				.text[-1] += " " + $line | if .waits != "in" then .waits = (.text[-1] | waits) else . end
 			else .text += [$line] | .wraps = true | .waits = ($line | waits) end) | .text;
 		def target: if (.h | ascii_downcase) == $host then "\(.r)#\(.n)" else "elsewhere" end;
-		# A link is its target: the number its label shows may be another
-		# repository own. Emphasis and code marks go, and so does what the page
+		# A link is its target, put where its label shows a number, since that
+		# number may be from another repository. Emphasis and code marks go, and so does what the page
 		# hides or strikes out.
-		def plain: gsub("\\*\\*|__|`"; "") | gsub("(?<![A-Za-z0-9*])[*_](?=\\S)"; "") | gsub("(?<=\\S)[*_](?![A-Za-z0-9])"; "");
-		# What a sentence says it does not wait on, up to the next clause.
-		def undenied: gsub("(?i)\\b(?:not|never|no\\s+longer|isn.t|wasn.t)\\s+(?:(?:yet|currently|actually|longer|directly)\\s+)?(?:depends\\s+on|blocked\\s+by)\\b.*?(?=,|;|\\bbut\\b|\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\z)"; "");
+		def plain: gsub("(?<q>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+#[1-9])"; .q | gsub("_"; "\u0001"))
+			| gsub("\\*\\*|__|`"; "") | gsub("(?<![A-Za-z0-9*])[*_](?=\\S)"; "") | gsub("(?<=\\S)[*_](?![A-Za-z0-9])"; "") | gsub("\u0001"; "_");
 		(.body // "") | gsub("\r"; "") | gsub("<!--(?:(?!-->)[\\s\\S])*-->"; "") | gsub("~~[^~\n]+~~"; "")
 		| gsub("\\[(?<l>[^\\]\\n]*)\\]\\(" + $url + "[^)\\n]*\\)";
-			target as $t | .l | if test($ref) then sub($ref; $t) else . + " " + $t end)
+			target as $t | .l | if test($ref) then gsub($ref; "\u0001") | sub("\u0001"; $t) | gsub("\u0001"; "")
+				elif test($verb) then . + " " + $t else $t + " " + . end)
 		| gsub($url; target)
 		| split("\n") | unfenced
 		| map(plain) | joined[]
@@ -454,7 +456,12 @@ draft() {
 	pr:*) die 3 "#$n is a pull request" ;;
 	*) die 3 "#$n is $state $status, neither new nor dropped; nothing was written" ;;
 	esac
-	support >/dev/null
+	# In a subshell, so that the issue, which may be new, is still reported.
+	(support >/dev/null) || {
+		local rc=$?
+		echo "remaining #$n: $state $status"
+		exit "$rc"
+	}
 	set_status "$n" Draft
 	if ! read_target; then
 		echo "remaining #$n: its state is unknown"
@@ -502,6 +509,8 @@ to_todo() {
 	set_status "$1" Todo
 	if ! read_issue "$repo" "$1"; then
 		remains "$1" "its state is unknown"
+	elif [ "$at#$num" != "$repo#$1" ]; then
+		remains "$1" "is now $at#$num"
 	elif [ "$state:$status" != open:Todo ]; then
 		remains "$1" "$state $status"
 	else
@@ -561,10 +570,11 @@ promote() {
 							remains "$c_num" "couldn't be read again"
 							continue
 						fi
-						[ "$state:$status" = open:Draft ] || continue
+						[ "$state:$status" != open:Draft ] || remains "$c_num" "went back to Draft"
+						continue
 					fi
 				fi
-				remains "$n" "$(name "$c_at" "$c_num") is a Draft that wasn't confirmed or went back to it"
+				remains "$n" "$(name "$c_at" "$c_num") is a Draft that wasn't confirmed"
 			done <"$tmp/again"
 		fi
 	else
@@ -576,7 +586,9 @@ promote() {
 		elif ! read_target; then
 			unread=true
 			remains "$n" "couldn't be read again"
-		elif [ "$state" = open ] && [ "$status" != Draft ]; then
+		elif [ "$state:$status" = open:Draft ]; then
+			remains "$n" "went back to Draft"
+		elif [ "$state" = open ]; then
 			echo "unchanged #$n $state $status"
 		else
 			remains "$n" "$state $status"

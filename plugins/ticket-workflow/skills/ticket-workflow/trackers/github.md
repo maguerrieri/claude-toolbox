@@ -101,11 +101,13 @@ with `--exclude`. It moves the included Drafts to Todo, then the issue itself
 last, reading each back, and touches nothing else. Exit 0 ends in `ready
 #<n>`. Exit 4 ends in `incomplete #<n>`, with a `remaining` line for each
 update still missing: report them, and run the same command again, which does
-only those. Exit 3 wrote nothing: a Draft child nobody named, usually one
-added since, goes back to the owner. Children here are native sub-issues. For
-a checklist epic, promote each confirmed child by its own number first, and
-the epic only once each printed `ready`. Hand the caller the printed outcome, not
-a summary of it. An epic is ready only on `ready`.
+only those. Never repeat it over a line that says `went back to Draft`:
+someone changed it in between, so the owner decides again. Exit 3 wrote
+nothing: a Draft child nobody named, usually one added since, goes back to the
+owner. Children here are native sub-issues. For a checklist epic, promote each
+confirmed child by its own number first, and the epic only once each printed
+`ready`. Hand the caller the printed outcome, not a summary of it. An epic is
+ready only on `ready`.
 
 **`DRAFT(id)`** puts a new or a dropped issue in Draft:
 
@@ -121,9 +123,9 @@ bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/issue-status.sh" draft -R <host>/
 - **A dropped idea** (closed as not planned; FILE Step 2 looks for one):
   `DRAFT` alone reopens it under its number. Work that was completed and
   regressed gets a new Draft that links the old issue.
-- Exit 4 means the issue may not be a Draft. Report the state it printed, and
-  retry `DRAFT` on the same number, never a second `CREATE`. Add `--from-todo`
-  only when your own exit 4 printed it open in Todo, or the owner says so.
+- Once the issue exists, any exit but 0 means it may not be a Draft. Report
+  the state it printed, and retry `DRAFT` on the same number, never a second
+  `CREATE`. Add `--from-todo` only when your own exit 4 printed it open in Todo, or the owner says so.
 
 `issue-status.sh drafts -R <host>/<owner>/<repo>` lists the open Drafts, the
 least recently updated first.
