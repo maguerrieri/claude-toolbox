@@ -267,28 +267,25 @@ sub_issues() {
 
 # body_refs <owner/repo>: the references in the dependency lines of
 # $tmp/issue's body, as <owner/repo>#<n>. A dependency line contains `Depends
-# on` or `Blocked by`, or `After` right before a reference. Every reference on
-# it and in the list under it counts, a link's target included, whatever the
-# sentence says. Fenced code doesn't count, nor does a checklist line that
-# leads with an issue, which is an epic's child.
+# on` or `Blocked by`, or `After` right before a reference, or is an `After:`
+# alone. Every reference on it and in the list under it counts, a link's
+# target included, whatever the sentence says, in a code block too. Only a
+# checklist line that leads with an issue, an epic's child, doesn't. URLs that
+# lead elsewhere go first, since a fragment can look like an issue.
 body_refs() {
 	jq -r --arg host "$host" --arg repo "$1" '
-		"(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z])" as $ref
+		"(?<![A-Za-z0-9&])(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z])" as $ref
 		| "\\A[ \\t>]*(?:[-*+]|[0-9]+[.)])[ \\t]+" as $item
-		| def unfenced: reduce .[] as $line ({fence: null, text: []};
-			(first($line | capture("\\A(?:[ \\t>]|[-*+][ \\t]|[0-9]+[.)][ \\t])*(?<f>`{3,}|~{3,})(?<rest>.*)")) // null) as $m
-			| if .fence == null then
-				(if $m and (($m.f | startswith("~")) or ($m.rest | contains("`") | not)) then .fence = $m.f else .text += [$line] end)
-			elif $m and ($m.rest | test("\\A\\s*\\z")) and (.fence as $f | $m.f | startswith($f)) then .fence = null
-			else . end) | .text;
-		(.body // "") | gsub("\r"; "")
+		| (.body // "") | gsub("\r"; "")
 		| gsub("https?://(?:www\\.)?" + ($host | gsub("\\."; "\\.")) + "/(?<r>[a-z0-9][a-z0-9-]*/[a-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])"; " \(.r)#\(.n) "; "i")
-		| split("\n") | unfenced
+		| gsub("https?://[^\\s<>()\\[\\]|`\"]*"; " "; "i")
+		| gsub("(?<![A-Za-z0-9._/-])(?<w>prs?|issues?)#"; "\(.w) #"; "i")
+		| split("\n")
 		| reduce .[] as $line ({under: false, text: []};
 			if $line | test($item + "\\[[ xX]\\][\\s*_`]*(?:\\[[^\\]]*\\]\\(|\\[)?\\s*" + $ref) then .
-			elif $line | test("\\b(?:depends\\s+on|blocked\\s+by)\\b|\\bafter[\\s:*_`(\\[]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*[*_`(\\[]*" + $ref; "i") then .under = true | .text += [$line]
+			elif $line | test("\\b(?:depends\\s+on|blocked\\s+by)\\b|\\bafter[\\s:*_`(\\[<]+(?:(?:the|prs?|issues?|pull\\s+requests?)[\\s:]+)*[*_`(\\[<]*(?:\\[[^\\]]*\\]\\([\\s<]*)?" + $ref + "|\\A[\\s>*_+-]*after[*_]*:[\\s*_]*\\z"; "i") then .under = true | .text += [$line]
 			elif .under and ($line | test($item + "|\\A[ \\t]+\\S")) then .text += [$line]
-			else .under = (.under and ($line | test("\\S") | not)) end)
+			else .under = (.under and ($line | test("[^\\s>]") | not)) end)
 		| .text[] | scan($ref) | ascii_downcase
 		| if startswith("#") then $repo + . else . end' "$tmp/issue"
 }

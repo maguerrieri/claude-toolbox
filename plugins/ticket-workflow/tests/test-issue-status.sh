@@ -243,10 +243,21 @@ done <<'BODY_EOF'
 0|- [ ] [Intake](https://github.com/o/r/issues/8), after #5
 3|- [ ] Depends on #5
 3|- [ ] #8\n\nDepends on #5
-0|```\nDepends on #5\n```
-0|- ```sh\n  Depends on #5\n  ```
-3|````\n```\n````\nDepends on #5
-3|```code``` first\n\nDepends on #5
+3|```\nDepends on #5\n```
+3|> ```\n> code\n\nDepends on #5
+3|After [the parser](https://github.com/o/r/issues/5)
+3|After [the parser](<https://github.com/o/r/issues/5>)
+3|After <https://github.com/o/r/issues/5>
+3|After PR: #5
+3|**After:**\n- #5
+0|The day after:\n- #5
+3|> Blocked by:\n>\n> - #5
+3|Depends on PR#5
+0|Depends on C#5
+0|Depends on Bob&#5;s work
+0|Depends on https://example.com/page#5
+0|Depends on https://example.com/page/#5
+3|Depends on [notes](https://example.com/page) and #5
 BODY_EOF
 body 1 'Depends on #6'; body 6 'Depends on #5'
 record 3 'check: a prerequisite that is held holds' "$(run check 1)"

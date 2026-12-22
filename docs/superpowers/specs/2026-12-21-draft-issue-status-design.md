@@ -84,11 +84,15 @@ reader doesn't try. Four review rounds of parsing sentences each found new
 wordings it missed, and the owner chose this rule instead:
 
 - A line that contains `Depends on` or `Blocked by`, or `After` right before a
-  reference, is a dependency line. Every issue on it counts, and so does every
+  reference (a link's label may come between), or that is only `After:`, is a
+  dependency line. Every issue on it counts, and so does every
   one in the list under it, with or without a blank line between.
 - An issue is `#<n>`, `owner/repo#<n>` or an issue or pull request URL on the
-  host, a link's target included.
-- Skipped: fenced code, the issue itself, its native sub-issues (an epic's
+  host, a link's target included. Other URLs, HTML entities and words such as
+  `C#12` are not issues.
+- Code blocks count. Telling where one ends takes a Markdown parser, and a
+  block read as still open would hide the real lines after it.
+- Skipped: the issue itself, its native sub-issues (an epic's
   body orders its children and would otherwise hold itself), and a checklist
   line that leads with an issue, which is a checklist epic's child.
 
@@ -99,7 +103,7 @@ graph, which need the one issue that is meant.
 Known limits:
 
 - An issue a dependency line only mentions (`Depends on #6, blocks #5`, `not
-  blocked by #5`, a link's label) holds the work when it is a Draft and pauses
+  blocked by #5`, a link's label, an example in code) holds the work when it is a Draft and pauses
   it when it can't be read. That shows its reason and is cleared by editing
   the line, while a missed Draft would start work too early.
 - A dependency between children that only the epic's body states isn't seen
