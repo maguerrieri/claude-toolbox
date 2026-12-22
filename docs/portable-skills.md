@@ -374,6 +374,12 @@ child never expands this mandate. Launching on that request needs
 ticket-workflow 0.82.0 or later and spawn 0.21.0 or later; earlier versions ask
 the owner again for each unit.
 
+**Idea intake.** Tell the planner to turn intake on, and each idea you
+mention becomes a Draft issue with its own discussion thread. Nothing starts
+from it until you queue the issue and ask for the work. It needs
+ticket-workflow 0.88.0 and spawn 0.24.0 or later. The installed skill's
+`t3-discussion.md` has the rules.
+
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
 require a user request for a new thread and exclude “subagent”,
 “delegate” and “parallel”. The launch schema exposes a request ID,

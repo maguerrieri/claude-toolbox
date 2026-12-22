@@ -543,7 +543,9 @@ class Assignment(unittest.TestCase):
                      "A clean review queues nothing", "It never edits the repository, makes a worktree, "
                      "launches a thread other than that review's read-only reviewers, starts or steers implementation",
                      "Once it has one, don't capture again",
-                     "read the issue's status before anything else, and once it's out of Draft go to *Queue and settle*"):
+                     "finish an **interrupted** capture first, then read the issue's status. Do what they ask before anything "
+                     "else, *Return to Draft* included", "When they ask for nothing like that and the issue is out of "
+                     "Draft, go to *Queue and settle*"):
             self.assertIn(rule, thread)
         find = part(flow, "## Find or open the discussion", "## The discussion thread")
         self.assertLess(find.index("look the same way for the issue's Draft parent, unless the owner or Planner wants "
