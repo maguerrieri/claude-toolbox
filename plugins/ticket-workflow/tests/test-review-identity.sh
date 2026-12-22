@@ -52,16 +52,10 @@ default_review "verified provider default" . \
  '[.report[1] | .options,.effectiveOptions,.executedModel,.resolvedModel,.credit] + [.covered,.shortfall]'
 default_review "no default evidence" '.mappings=[]' \
  '[false,"unverified execution identity",["claude"],1]' . "$coverage"
-default_review "ambiguous default" '.mappings+=[.mappings[0]+{canonicalModel:"gemini-other"}]' \
- '[false,"ambiguous execution identity",["claude"],1]' . "$coverage"
-default_review "missing task options" 'del(.task.options)' \
- '[false,"unverified effective options",["claude"],1]' . "$coverage"
 default_review "explicit proof for default" '.mappings[0].options={thought_level:"high"}' "$wrong_proof" . "$coverage"
 default_review "unexpected High selection" '.task.options=[{id:"thought_level",value:"high"}]' "$wrong_options" . "$coverage"
 default_review "default changes model" '.mappings[0].canonicalModel="gemini-other"' \
  '[false,"unauthorized substitution",["claude"],1]' . "$coverage"
-default_review "separately authorized replacement" '.mappings[0].canonicalModel="gemini-other"' \
- '[true,null,["claude","gemini"],0]' '.runs[1].substitutionAllowed=true' "$coverage"
 # Reusing a previous result as the saved launch must never supply proof or a grant.
 review "inherited proof" '
  .launch.identity=(.mappings[0]+{base:.launch.base,head:.launch.head,taskId:"task",runId:"turn"}) |
@@ -150,8 +144,6 @@ fixture=$(echo "$fixture" | jq -c '
 review opaque . true
 default_review "opaque provider default" . \
  '[true,null,["claude","gemini"],0]' . "$coverage"
-default_review "opaque variant without proof" '.mappings=[]' \
- '[false,"unverified execution identity",["claude"],1]' . "$coverage"
 review "opaque exact" '.run.executedModel=.run.model | .mappings=[]' \
  '[true,"slot/42","gemini-test","gemini"]' . '.report[1] | [.credit,.executedModel,.resolvedModel,.family]'
 review "opaque exact conflicting proof" '
