@@ -552,8 +552,7 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   retain the merged-mode watch. Never treat notification as resolution.
   On a new head invalidate readiness, recheck the gates and report any
   missing work. If the new head cannot meet the gates within authority,
-  report the blocker. Never repeat the owner request during observation,
-  except the one t3-assignment.md allows a narrowed child.
+  report the blocker. Never repeat the owner request during observation.
   For approval, assess only after resolving objections and verifying the
   new head. Use the same decision and release steps as feedback.
 - **Assess** an outstanding candidate under the feedback approval checks
@@ -592,8 +591,7 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   A changed head invalidates earlier readiness and approval. Keep routine
   progress private. Respect active holds and applicable limits.
 - **Request** runs Step 9 as for await owner, reporting readiness once
-  and retaining the watch with `until: merged`. Only follow, or a
-  narrowed child's one request (t3-assignment.md), may re-request for a
+  and retaining the watch with `until: merged`. Only follow may re-request for a
   new head or changed disposition requiring review. Reconcile an existing
   request before retrying. If owner review is impossible or required
   evidence unavailable, report the blocker and manual next action.
