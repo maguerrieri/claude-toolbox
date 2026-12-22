@@ -223,7 +223,8 @@ Follow START in `SKILL.md`, with these differences:
   tracker and profile, as written.
 - **Step 1:** `FETCH` the issue as the tracker says, then run its
   `STATUS_CHECK`. On GitHub that is `bash <root>/scripts/issue-status.sh check
-  -R <host>/<owner>/<repo> <n>`; Jira has none. Unless it exits 0, start nothing and send a
+  -R <host>/<owner>/<repo> <n>`; Jira has none. Skip it when you resume an
+  issue whose implementation has begun. Unless it exits 0, start nothing and send a
   `blocked` ping with what it printed. You never promote a Draft. On Antigravity, then
   self-pin as an implementer with that issue, `<id>` being its ID in the
   tracker's ID format (GitHub: the number, no `#`), and check that `show`

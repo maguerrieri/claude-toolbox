@@ -248,13 +248,14 @@ A report cannot trigger another launch.
 
 ## Dispatch and continue
 
-Before launching a coordinator, an issue thread or a bounded correction, run
-the tracker's `STATUS_CHECK` on that epic or issue and follow its table. A
-coordinator also checks each unit before its launch, holds one that isn't
-clear along with its dependents, and reports it. The host's own issue read
-never settles this, not even when it shows a Draft: it names no parent or
-prerequisite and reads **Open** for an unset status. Pause when
-`STATUS_CHECK` can't run.
+Before launching a coordinator or an issue thread, run the tracker's
+`STATUS_CHECK` on that epic or issue and follow its table. A coordinator also
+checks each unit before its launch, holds one that isn't clear along with its
+dependents, and reports it. The host's own issue read never settles this, not
+even when it shows a Draft: it names no parent or prerequisite and reads
+**Open** for an unset status. Pause when `STATUS_CHECK` can't run. A
+correction to an issue whose implementation has begun, or a resume of one,
+isn't checked again.
 
 Prefer the existing authorized implementer and checkout. For substantial
 work or separate PR ownership prefer an independent thread. Prefer bounded
