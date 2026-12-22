@@ -100,11 +100,10 @@ Name every confirmed child with `--child` and every one the owner left out
 with `--exclude`. It moves the included Drafts to Todo, then the issue itself
 last, reading each back, and touches nothing else. Exit 0 ends in `ready
 #<n>`. Exit 4 ends in `incomplete #<n>`, with a `remaining` line for each
-update still missing: report them, and run the same command again, which does
-only those. Never repeat it over a line that says `went back to Draft`:
-someone changed it in between, so the owner decides again. Exit 3 wrote
-nothing: a Draft child nobody named, usually one added since, goes back to the
-owner. Children here are native sub-issues. For a checklist epic, promote each
+update still missing. Report them to the owner, and repeat the command only on
+their word, since a Draft it finds then may be somebody's newer decision. It
+does only what is missing. Exit 3 wrote nothing: a Draft child nobody named,
+usually one added since, goes back to the owner. Children here are native sub-issues. For a checklist epic, promote each
 confirmed child by its own number first, and the epic only once each printed
 `ready`. Hand the caller the printed outcome, not a summary of it. An epic is
 ready only on `ready`.

@@ -277,9 +277,10 @@ sub_issues() {
 # and a directive that ends its line with no reference takes the list or the
 # reference under it. After a blank line only an item that leads with a
 # reference still belongs to that list. Each directive then takes every reference up to the end
-# of its sentence. `After` counts only right before a reference. What is said
+# of its sentence, or to what it says the issue blocks. `After` counts only right before a reference. What is said
 # of another issue is no directive of this one: `#8 depends on #5`, and
-# anything in a checklist item that leads with an issue, an epic's child.
+# anything in a checklist item that leads with an issue, an epic's child, with
+# all that is indented under it. Wording left unclear holds.
 body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 	jq -r --arg host "$host" --arg repo "$1" --arg own "$2" '
 		"(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z_])" as $ref
@@ -297,23 +298,30 @@ body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
 			| $m != null and ($m.r | ascii_downcase | if startswith("#") then ($repo | ascii_downcase) + . else . end) != "\($repo | ascii_downcase)#\($own)";
 		def childs: test($item + "\\[[ xX]\\]") and (sub($item + "\\[[ xX]\\]"; "") | about_another);
 		def own_line: test($item) or test("\\A\\s*(?:#+\\s|>|\\|)")
-			or test("\\A\\s*(?!(?i:depends\\s+on|blocked\\s+by|after)\\s*:)[A-Z][A-Za-z -]{0,30}:")
+			or test("\\A\\s*[A-Z][A-Za-z -]{0,30}:")
 			or test("(?i)\\A(?:depends\\s+on|blocked\\s+by|" + $after + $ref + ")")
 			or test("(?i)\\A\\s*[*_]*(?:blocks|blocking|related|relates|part\\s+of|parent|closes|fixes|resolves|refs|references|see|supersedes|duplicates?)\\b");
 		def of_another: sub($item; "") | about_another
 			and test("(?i)\\A[\\s*_\\[]*" + $ref + "[\\]*_]*(?:\\([^()\\s]*\\))?(?::\\s*|\\s+)(?:(?:is|also|still)\\s+)*(?:depends\\s+on|blocked\\s+by|after)\\b");
-		# What a sentence says it does not wait on, up to the next clause.
-		def undenied: gsub("(?i)\\b(?:not|never|no\\s+longer|isn.t|wasn.t)\\s+(?:(?:yet|currently|actually|longer|directly)\\s+)?(?:depends\\s+on|blocked\\s+by)\\b.*?(?=,|;|\\bbut\\b|\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\)|\\z)"; "");
+		# What a sentence says it does not wait on, or that waits on it, up to
+		# the next clause.
+		def undenied: gsub("(?i)\\b(?:blocks|blocking|unblocks|required\\s+by|needed\\s+by)[\\s:]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*" + $ref + ".*?(?=\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\)|\\z)"; "")
+			| gsub("(?i)\\b(?:not|never|no\\s+longer|isn.t|wasn.t)\\s+(?:(?:yet|currently|actually|longer|directly)\\s+)?(?:depends\\s+on|blocked\\s+by)\\b.*?(?=,|;|\\bbut\\b|\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\)|\\z)"; "");
 		def waits: if (undenied | test($verb + "[\\s*_:]*\\z")) and (childs | not) and (of_another | not) then "before" else false end;
 		def leads: sub($item; "") | test("(?i)\\A(?:\\[[ xX]\\])?[\\s*_>\\[]*(?:(?:prs?|issues?)\\s+)?" + $ref);
-		def joined: reduce .[] as $line ({text: [], wraps: false, waits: false};
+		def depth: capture("\\A(?<w>[ \\t]*)").w | gsub("\t"; "    ") | length;
+		# .child is the depth of the checklist child whose lines these are.
+		def joined: reduce .[] as $line ({text: [], wraps: false, waits: false, child: null};
 			($line | test($item)) as $listed
-			| if $line | test("\\A[ \\t>]*\\z") then .wraps = false
+			| if .child != null and ($line | test("\\S")) and ($line | depth) <= .child and ($listed or .wraps == false or ($line | own_line)) then .child = null else . end
+			| if .child != null then (if $line | test("\\S") then . else .wraps = false end)
+			elif $line | test("\\A[ \\t>]*\\z") then .wraps = false
 			elif (.waits != false and $listed and (.waits == "before" or .wraps or ($line | leads))) or (.waits == "before" and ($line | leads)) then
 				.text += ["Depends on " + ($line | sub($item; ""))] | .wraps = true | .waits = (if $listed then "in" else false end)
 			elif .wraps and (($line | own_line | not) or (.text[-1] | test("(?i)(?:,|&|\\band|\\bor)\\s*\\z")) and ($listed | not)) then
 				.text[-1] += " " + $line | if .waits != "in" then .waits = (.text[-1] | waits) else . end
-			else .text += [$line] | .wraps = true | .waits = ($line | waits) end) | .text;
+			else .text += [$line] | .wraps = true | .waits = ($line | waits)
+				| if $line | childs then .child = ($line | depth) else . end end) | .text;
 		def target: if (.h | ascii_downcase) == $host then "\(.r)#\(.n)" else "elsewhere" end;
 		# A link is its target, put where its label shows a number, since that
 		# number may be from another repository. Emphasis and code marks go, and so does what the page
@@ -371,11 +379,14 @@ check() {
 		}
 		: >"$tmp/subs"
 		if [ "$subs" != 0 ] && { [ "$i" -eq 1 ] || [ -s "$tmp/refs" ]; }; then
-			sub_issues "$at" "$num" "$tmp/subs" && whole "$subs" || {
+			if ! { sub_issues "$at" "$num" "$tmp/subs" && whole "$subs"; }; then
+				# Its own sub-issues can't be told from the rest in its text. Its
+				# native prerequisites are still a hold.
 				unread=true
-				continue
-			}
-			[ "$i" -ne 1 ] || cp "$tmp/subs" "$tmp/children"
+				: >"$tmp/refs"
+			elif [ "$i" -eq 1 ]; then
+				cp "$tmp/subs" "$tmp/children"
+			fi
 		fi
 		# A body orders its own sub-issues; that says nothing of the issue.
 		awk -F'|' '{ print $1 "#" $2 }' "$tmp/subs" >"$tmp/own"
@@ -474,14 +485,16 @@ draft() {
 	echo "drafted #$n"
 }
 
-incomplete=false wrote=false unread=false
+incomplete=false wrote=false unread=false told=false
 remains() { # remains <number> <why>
 	incomplete=true
+	[ "$1" != "$n" ] || told=true
 	echo "remaining #$1: $2"
 }
 
-# to_todo <number> [<parent>]: writes it only when it is an open Draft, and
-# still a sub-issue of <parent>.
+# to_todo <number> [<parent> <state:status>]: writes it only when it is an open
+# Draft, and still a sub-issue of <parent>. A child that was no Draft in the
+# list the run started from, its third argument, is only looked at.
 to_todo() {
 	read_issue "$repo" "$1" || {
 		unread=true
@@ -503,6 +516,10 @@ to_todo() {
 	fi
 	if [ "$kind:$state:$status" != issue:open:Draft ]; then
 		echo "unchanged #$1 $state $status"
+		return
+	fi
+	if [ $# -gt 2 ] && [ "$3" != open:Draft ]; then
+		remains "$1" "went back to Draft"
 		return
 	fi
 	wrote=true
@@ -541,7 +558,9 @@ promote() {
 	done <"$tmp/children"
 	[ -z "$refused" ] || die 3 "nothing was written:${refused%;}"
 
-	for c in $children; do to_todo "$c" "$n"; done
+	for c in $children; do
+		to_todo "$c" "$n" "$(awk -F'|' -v at="$repo" -v num="$c" '$1 == at && $2 == num { print $4 ":" $6; exit }' "$tmp/children")"
+	done
 	while IFS='|' read -r c_at c_num c_kind c_state c_reason status parent blocked subs title; do
 		if [ "$c_at" = "$repo" ] && has "$excluded" "$c_num"; then
 			echo "excluded #$c_num $c_state $status"
@@ -577,8 +596,6 @@ promote() {
 				remains "$n" "$(name "$c_at" "$c_num") is a Draft that wasn't confirmed"
 			done <"$tmp/again"
 		fi
-	else
-		echo "remaining #$n: open $was, waiting for its sub-issues"
 	fi
 	if ! $incomplete; then
 		if [ "$was" = Draft ]; then
@@ -596,6 +613,7 @@ promote() {
 	fi
 
 	if $incomplete; then
+		$told || echo "remaining #$n: waiting for its sub-issues"
 		echo "incomplete #$n"
 		$wrote && exit 4
 		$unread && exit 1

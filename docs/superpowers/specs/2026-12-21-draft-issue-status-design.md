@@ -94,6 +94,12 @@ wrapped line belongs to the one before it, unless it starts its own metadata
 `#8 depends on #5`, or a checklist item that leads with a child. Nor does
 what the text denies (`not blocked by #5`), strikes out or hides in a comment.
 A Markdown link is the issue it points to, whatever number its label shows.
+What is indented under such a checklist item belongs to it too, and a directive
+ends where the text says what the issue blocks (`Depends on #6, blocks #5`).
+
+The text can't be read completely, and native dependencies can, so wording that
+stays unclear **holds**. A wrong hold names the issue and its reason, and
+rewording the line clears it. A missed one starts work that waits for an idea.
 
 A directive holds whoever wrote it, since a hold grants nothing. Taking a
 **base branch** from that text still needs `trusted-author.sh`, unchanged.
@@ -127,19 +133,23 @@ can't settle it.
   isn't, it writes nothing and exits 3. So is a number that is no child. An
   open Draft child in another repository is refused by name: it is promoted
   or unlinked there.
-- For each `--child` it reads afresh, writes only when it is open, in Draft
-  and still this parent's, and has to read back open and `Todo`. One in any other status, unset
+- For each `--child` it reads afresh, writes only when it is open, in Draft,
+  still this parent's and already a Draft in the list the run started from, and
+  has to read back open and `Todo`. One in any other status, unset
   and closed included, is left alone and counts as done. Excluded and unnamed
   children are never written.
 - Before the parent it reads the membership again, whatever the parent's
   status. A Draft child that nobody named, or an included one back in Draft,
   leaves the parent as it is and the run incomplete. So does a parent closed
   or sent back to Draft on the way. What went back to Draft is reported in
-  those words: that is a newer decision, so no repeat may override it unasked.
+  those words.
+- A repeat needs the owner's word. Between two runs a write that failed and a
+  newer return to Draft look the same, and a flag or file to tell them apart
+  would cost more than asking.
 - A sub-issue or dependency list shorter than GitHub's own count is a failed
   read, since GitHub leaves out what the login can't see.
 - The parent goes last, by the same rule, and only when nothing remains.
-  Repeating the command does only what is missing.
+  A repeat does only what is missing.
 - Past its first checks it always prints the whole outcome, a repeat with
   nothing to write included. #610 consumes it: `promoted`, `unchanged`, `excluded` and `remaining` lines, then
   `ready #<n>` (exit 0) or `incomplete #<n>` (exit 4, or 1 or 3
