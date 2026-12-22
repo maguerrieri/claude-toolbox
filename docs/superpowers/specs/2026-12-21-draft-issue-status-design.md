@@ -110,7 +110,7 @@ Known limits:
   when a child is checked. A checklist line that leads with an issue never
   counts, even in a list meant as prerequisites.
 - Nor is a reference that the text wraps onto the next line, outside a list,
-  or one that follows a heading as plain text.
+  or one that follows a heading as plain text, or `GH-5`.
 
 A directive holds whoever wrote it, since a hold grants nothing. Taking a
 **base branch** from that text still needs `trusted-author.sh`, unchanged.

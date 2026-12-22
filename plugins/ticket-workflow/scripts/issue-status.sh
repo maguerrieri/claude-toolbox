@@ -277,7 +277,7 @@ body_refs() {
 		"(?<![A-Za-z0-9&])(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z])" as $ref
 		| "\\A[ \\t>]*(?:[-*+]|[0-9]+[.)])[ \\t]+" as $item
 		| (.body // "") | gsub("\r"; "")
-		| gsub("https?://(?:www\\.)?" + ($host | gsub("\\."; "\\.")) + "/(?<r>[a-z0-9][a-z0-9-]*/[a-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])"; " \(.r)#\(.n) "; "i")
+		| gsub("https?://(?:www\\.)?" + ($host | gsub("\\."; "\\.")) + "/(?<r>[a-z0-9][a-z0-9-]*/[a-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])"; "\(.r)#\(.n) "; "i")
 		| gsub("https?://[^\\s<>()\\[\\]|`\"]*"; " "; "i")
 		| gsub("(?<![A-Za-z0-9._/-])(?<w>prs?|issues?)#"; "\(.w) #"; "i")
 		| split("\n")
@@ -306,6 +306,7 @@ check() {
 			echo "issue #$n $state $status"
 		else
 			read_issue "${ref%#*}" "${ref##*#}" || {
+				echo "$me: $(name "${ref%#*}" "${ref##*#}") is the $via" >&2
 				unread=true
 				continue
 			}
