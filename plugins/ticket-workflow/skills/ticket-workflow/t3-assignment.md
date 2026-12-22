@@ -171,11 +171,12 @@ narrower than the child's current endpoint, makes **review** the
 delivery from then on, with Review monitoring's **handoff** for a stop
 or **monitor** for watch only (a stop wins). Before its first review
 request the child finishes START as usual. After it, **requested** stays
-set and the child edits and pushes nothing more. If it had cleared the
-request for a push, it restores the request once the current head is
-ready. Then for a stop it releases its watch and reports the PR's
+set and the child edits and pushes nothing more. If it has pushed since
+its last review request, it waits for that head's checks and reviews
+and, once the head is ready, makes one more owner request, even for
+watch only. Then for a stop it releases its watch and reports the PR's
 current state under t3-return.md's PR facts, **blocked** if an open PR
-isn't ready. For watch only it keeps watching and reports what arrives.
+isn't ready. For watch only it continues under START's **monitor** rules.
 The launch record keeps its original delivery and reporting, which
 recovery still matches.
 Missing, stale or conflicting facts refuse the child operation.
