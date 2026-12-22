@@ -282,7 +282,7 @@ record 1 "a T3 round needs a review route in force, a saved grant included" \
 record 1 "the child acts on its PR, not the message" \
 	"$(t3_has 'The child acts on what its PR shows, not on the message')"
 record 1 "a stop, or a child that can't fix, gets no message and goes to the owner" \
-	"$(t3_has 'Send none for a stop, or to a child whose assignment has ended or has no fix route (`phases/t3-start.md`'"'"'s PR facts; landing has none): tell the owner instead')"
+	"$(t3_has 'Send none for a stop, or to a child whose assignment has ended or has no fix route (`phases/t3-start.md`'"'"'s PR facts; monitored review after its owner request has none): tell the owner instead')"
 record 1 "only a call that gives the child work sends a message" \
 	"$(t3_has 'Once a raise, rewrite, split or lift that gives the child work is on the PR, queue it one message')"
 record 1 "a T3 spawner reports ready only once every gate holds" \

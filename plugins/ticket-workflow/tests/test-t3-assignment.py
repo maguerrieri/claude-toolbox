@@ -675,7 +675,11 @@ class Assignment(unittest.TestCase):
         for state, action in [("ready", "await owner"), ("ready reported", "until: merged"),
                               ("checks candidate", "until: merged"), ("ready candidate", "verify"),
                               ("ready candidate approved", "verify"), ("monitor", "report"),
-                              ("feedback", "report"), ("pending", "until: merged"), ("terminal", "release")]:
+                              ("feedback", "report"), ("pending", "until: merged"), ("terminal", "release"),
+                              # #543: a landing child fixes, and disposes at its cap.
+                              ("changes permitted", "fix"), ("changes exhausted", "disposition"),
+                              ("changes restricted", "report"), ("changes held", "until: merged"),
+                              ("changes blocked", "report")]:
             self.assertEqual(select("PR facts", "landing " + state, self.phase), action)
         self.assertNotIn(select("PR facts", "landing ready approved", self.phase),
                          ("decision", "decision with findings"))

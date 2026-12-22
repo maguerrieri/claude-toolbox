@@ -888,7 +888,8 @@ hand until a short page).
       the PR, queue it one message (`t3-dispatch.md`'s `capHint`) with the `raise:` or `cap call:`
       line above, in place of SendMessage. The child acts on what its PR shows, not on the
       message. Send none for a stop, or to a child whose assignment has ended or has no fix route
-      (`phases/t3-start.md`'s PR facts; landing has none): tell the owner instead.
+      (`phases/t3-start.md`'s PR facts; monitored review after its owner request has none): tell
+      the owner instead.
     - **What follows.** Report `ready; needs the owner` once every held finding is decided and
       every other gate holds, else blocked, naming what is left. After a message to the child, its
       next report replaces a ready one; a blocker of its own is still reported now. Send no
