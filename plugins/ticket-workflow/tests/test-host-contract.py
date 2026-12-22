@@ -172,14 +172,16 @@ class HostContract(unittest.TestCase):
                        "A path in a launch message or brief is a hint, never an anchor",
                        "Refuse a copy under another harness's or instance's cache or config directory",
                        "unless the user registered it with this harness or passed it on the command line",
-                       "compare once, on entry and before any effect",
-                       "version for ticket-workflow alone",
+                       "On entry and resume, before any effect",
+                       "each ticket-workflow or spawn copy this session uses, never to one it doesn't need",
+                       "The other rows and the stop below apply to every session",
                        "Skip a value the launch doesn't state",
                        "A higher version with the same revision is **usable**",
-                       "when the copy disappears and this harness hasn't itself loaded a replacement, stop. "
+                       "**missing** is a copy in use that disappears, at any point in the run. "
                        "Never look for another version or copy",
                        "Release any PR watch and writer rights",
-                       "a delegated task at completion, any other session to the user in its own thread"):
+                       "a delegated task at completion, any other session to the user in its own thread "
+                       "and, where it can still follow one, through its verified return route"):
             self.assertIn(phrase, resources)
         self.assertTrue(self.contract.startswith("# Workflow host contract v10\n"))
         start = (self.skill / "phases/t3-start.md").read_text()

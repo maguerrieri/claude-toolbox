@@ -596,7 +596,7 @@ class Entry(unittest.TestCase):
                        "never from GitHub",
                        "states `Launcher copy: host contract <revision>` alone",
                        "Write the comparison and the stop out in full",
-                       "reports the stop in its own thread and messages no one",
+                       "reports the stop in its own thread, and through its return route once that is verified",
                        "Verify a stopped writer's release and checkout as for any writer",
                        "Never relaunch with a different path or tell the reader to continue"):
             self.assertIn(phrase, rules)
@@ -604,7 +604,8 @@ class Entry(unittest.TestCase):
         compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n" + """\
 Use the ticket-workflow copy your own harness loaded, or where it loaded
 none an install made for it in the config directory this session runs
-with. Before using it compare its .claude-plugin/plugin.json version and
+with, never one under another harness's directory or picked up unasked
+from the project. Before using it compare its .claude-plugin/plugin.json version and
 host.md revision with that line. On a differing revision, a lower
 version or a value you can't read, or if the copy goes missing later,
 stop, release anything this task gave you and return the path, version

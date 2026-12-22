@@ -134,8 +134,11 @@ the session to use its installed `ticket-workflow:start-ticket` (Antigravity
 name `start-ticket`) with arguments `--check 42 two words`. If the host
 exposes no entry, supply the absolute path to the installed
 `skills/start-ticket/SKILL.md` from the plugin's install result and explicitly
-ask it to read and follow that file with those arguments. Record which route
-worked. Never treat a model repeating the prompt as proof of a file read.
+ask it to read and follow that file with those arguments. The path has to be
+in the config directory that session runs with. A T3 Antigravity thread
+refuses the `~/.gemini` one
+([Antigravity threads under T3](#antigravity-threads-under-t3)). Record which
+route worked. Never treat a model repeating the prompt as proof of a file read.
 
 The response should preserve ID `42` and briefing `two words`. Verify the
 file reads in the turn. The sibling `../ticket-workflow/SKILL.md` supplies
@@ -229,16 +232,17 @@ Each thread works from the copy of ticket-workflow its own harness
 loaded. A launch message never carries the launcher's plugin path. It
 carries one line, `Launcher copy: ticket-workflow <version>, host
 contract <revision>`, and the new thread compares its own copy with it
-once, before doing anything else. The thread stops when its contract
+before doing anything else, and again if it resumes. The thread stops when its contract
 revision differs or its version is lower. It also stops if its copy
 disappears mid-run, and never goes looking for another one. It doesn't
-notice a copy that changes in place after it started.
+notice a copy that changes in place between those checks.
 
 A stopped thread tells you the path, version and revision it found, and
 releases its PR watch and its hold on the checkout. A delegated task
-reports that to its launcher, and an independent thread in its own
-thread. Update that harness's install and start a fresh thread. Don't
-tell the stopped thread to continue.
+reports that to its launcher. An independent thread reports it in its
+own thread, and to its planner once it has a verified return route.
+Update whichever install is behind, the thread's or the launcher's, and
+start a fresh thread. Don't tell the stopped thread to continue.
 
 This rule came from a run on 2026-12-14 (#560). A planner on Codex wrote
 its own cache path, `~/.codex/plugins/cache/…/ticket-workflow/0.72.0`,
