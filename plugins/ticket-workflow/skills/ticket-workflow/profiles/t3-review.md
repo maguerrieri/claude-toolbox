@@ -140,29 +140,19 @@ execution ID. Verify that relationship explicitly. Keep all conflicting
 records and withhold credit. Reject whitespace and control characters in
 requested, executed and mapped model IDs without trimming the raw values.
 
-**Provider defaults.** For any provider, an empty selection leaves the
-choice to the provider. For a different execution ID, check the provider's
-record for that run or its documented default and inventory in effect
-at launch. Resolve account and driver overrides in their documented
-order. Verify both that the resulting default applies to this request
-and that the raw ID denotes that variant of the requested model. A list
-of available variants, an ID suffix or another launch cannot prove this.
-If the host omits the resolved default and provider evidence cannot
-settle it, supply no speculative mapping and report the shortfall.
-
-For example, suppose the matched task reports `options: []` and the run
-reports `gemini-4-neon-high`. Only if the checks above establish High as
-Neon's default for this launch, use this private mapping:
+**Provider defaults.** An empty selection leaves the choice to the
+provider. Keep it recorded as `{}` everywhere, even once the default is
+known. Map a different execution ID only when the provider's record for
+that run, or its documented default in effect at launch after account and
+driver overrides, proves the ID is the requested model's default variant.
+A list of variants, an ID suffix or another launch is not proof. Without
+proof, supply no mapping and report the shortfall. For example, if High
+is proven to be Neon's default for this launch:
 
 ```json
 {"provider":"antigravity","model":"gemini-4-neon","options":{},
  "executedModel":"gemini-4-neon-high","canonicalModel":"gemini-4-neon"}
 ```
-
-Credit that family once without a substitution grant. Keep `{}` even
-after verifying High. Never add an inferred selection to the grant,
-launch, task evidence or mapping. A change of model still requires
-separate authorization.
 
 **Explicit selection.** On the approved Antigravity account, verify the driver
 and T3 model label Gemini 4 Neon, the offered `thought_level` and the
