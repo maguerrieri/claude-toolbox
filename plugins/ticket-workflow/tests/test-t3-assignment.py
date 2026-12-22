@@ -427,10 +427,9 @@ class Assignment(unittest.TestCase):
                               ("conflicting closed dropped draft", "stop"), ("clear absent draft", "create")]:
             self.assertEqual(route("Duplicate", facts), result)
 
-        # What T3's own read shows for an assigned, unset, disabled or
-        # unreadable status: only a Draft settles anything, and only a hold.
-        for shown, result in [("draft", "hold"), ("todo", "check"), ("open", "check"), ("", "check")]:
-            self.assertEqual(route("Host issue read", shown), result)
+        # T3's own read settles nothing, a Draft included: the owner's direct
+        # start of one still gets its confirmation from the check.
+        self.assertIn("never settles this, not even when it shows a Draft", " ".join(self.dispatch.split()))
 
         # The one exit table: nothing but 0 goes on.
         exits = {code: action for code, _, action in self.rows("Exit", github.split("**`STATUS_CHECK(id)`**", 1)[1])}

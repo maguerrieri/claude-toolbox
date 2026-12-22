@@ -62,7 +62,7 @@ host. Writes stay in the `-R` repository.
 
 It walks from the issue to its parent and its prerequisites, and on from each
 open one, once each. Prerequisites are native `blocked_by` entries and the
-`DEPS` directives in the body.
+body's dependency lines.
 
 - Any **other** open issue on that walk in Draft holds this one: exit 3,
   naming each Draft and how it was reached. A held start neither asks the
@@ -79,27 +79,34 @@ open one, once each. Prerequisites are native `blocked_by` entries and the
 - It lists an epic's open children with their statuses, for the confirmation
   and for EPIC's report.
 
-**Reading directives.** `Depends on`, `Blocked by` and `After` count outside
-fenced code, and each covers every `#<n>`, `owner/repo#<n>` or issue URL up to
-the end of its sentence (`Depends on #392 (PR #408) and #396`). `After` counts only right
-before a reference, so prose doesn't match. A directive about the issue's own
-sub-issue is skipped, since an epic's body orders its children (`#610 …
-Depends on #609`) and would otherwise hold itself. A native `blocked_by`
-entry always counts, for a sub-issue too.
+**Reading dependency lines.** The text can't be understood completely, so the
+reader doesn't try. Four review rounds of parsing sentences each found new
+wordings it missed, and the owner chose this rule instead:
 
-A directive that ends its line with no reference takes the list under it, and
-after a blank line only the items that lead with a reference. A
-wrapped line belongs to the one before it, unless it starts its own metadata
-(`Blocks #7`, `Related: #7`). What is said of another issue doesn't count:
-`#8 depends on #5`, or a checklist item that leads with a child. Nor does
-what the text denies (`not blocked by #5`), strikes out or hides in a comment.
-A Markdown link is the issue it points to, whatever number its label shows.
-What is indented under such a checklist item belongs to it too, and a directive
-ends where the text says what the issue blocks (`Depends on #6, blocks #5`).
+- A line that contains `Depends on` or `Blocked by`, or `After` right before a
+  reference, is a dependency line. Every issue on it counts, and so does every
+  one in the list under it, with or without a blank line between.
+- An issue is `#<n>`, `owner/repo#<n>` or an issue or pull request URL on the
+  host, a link's target included.
+- Skipped: fenced code, the issue itself, its native sub-issues (an epic's
+  body orders its children and would otherwise hold itself), and a checklist
+  line that leads with an issue, which is a checklist epic's child.
 
-The text can't be read completely, and native dependencies can, so wording that
-stays unclear **holds**. A wrong hold names the issue and its reason, and
-rewording the line clears it. A missed one starts work that waits for an idea.
+A native `blocked_by` entry always counts, for a sub-issue too. The rule
+serves this check only. `DEPS` stays as it is for START's base and EPIC's
+graph, which need the one issue that is meant.
+
+Known limits:
+
+- An issue a dependency line only mentions (`Depends on #6, blocks #5`, `not
+  blocked by #5`, a link's label) holds the work when it is a Draft and pauses
+  it when it can't be read. That shows its reason and is cleared by editing
+  the line, while a missed Draft would start work too early.
+- A dependency between children that only the epic's body states isn't seen
+  when a child is checked. A checklist line that leads with an issue never
+  counts, even in a list meant as prerequisites.
+- Nor is a reference that the text wraps onto the next line, outside a list,
+  or one that follows a heading as plain text.
 
 A directive holds whoever wrote it, since a hold grants nothing. Taking a
 **base branch** from that text still needs `trusted-author.sh`, unchanged.
@@ -133,11 +140,12 @@ can't settle it.
   isn't, it writes nothing and exits 3. So is a number that is no child. An
   open Draft child in another repository is refused by name: it is promoted
   or unlinked there.
-- For each `--child` it reads afresh, writes only when it is open, in Draft,
-  still this parent's and already a Draft in the list the run started from, and
-  has to read back open and `Todo`. One in any other status, unset
-  and closed included, is left alone and counts as done. Excluded and unnamed
-  children are never written.
+- For each `--child` it reads afresh, writes only when it is open, in Draft
+  and still this parent's, and has to read back open and `Todo`. One in any
+  other status, unset and closed included, is left alone and counts as done.
+  Excluded and unnamed children are never written.
+- Only children the owner was shown as Drafts are named by `--child`, so one
+  sent back to Draft while they decided is an unnamed Draft, and refused.
 - Before the parent it reads the membership again, whatever the parent's
   status. A Draft child that nobody named, or an included one back in Draft,
   leaves the parent as it is and the run incomplete. So does a parent closed
@@ -195,8 +203,8 @@ the charters. No hook enforces it.
   `t3-dispatch.md` it is a request that ends before Dispatch, and capturing a
   Draft is part of File once. `check` runs before each launch there, and in
   `phases/t3-start.md` after the assignment check, where a launched thread
-  returns a `blocked` report. T3's own issue read can hold on a Draft but
-  never clears an issue. Only `check` does.
+  returns a `blocked` report. T3's own issue read settles nothing. Only
+  `check` does.
 - **Planner**: leaves Drafts out of "what next", and lists them on request.
 
 An issue already being implemented isn't checked again on resume.
@@ -218,12 +226,12 @@ No question is left for the owner.
 
 `tests/test-issue-status.sh` runs the script against a stub `gh` answering in
 the recorded shapes and logging each write: each status kind, blind and
-failed reads, a Draft parent, grandparent and prerequisite, the directive
-grammar, issues of the same number in two repositories, cycles, unsupported
+failed reads, a Draft parent, grandparent and prerequisite, the dependency
+lines, issues of the same number in two repositories, cycles, unsupported
 repos, a write that is ignored, refused or uncertain, retry after creation
 and after reopening, mixed children, a child added midway, partial promotion
 and its repeat, and parent last. `test-t3-assignment.py` covers the operation
-rows, T3's reads of assigned, unset, disabled and unreadable statuses, and
+rows, that T3's own read settles nothing, and
 that each dispatch file runs the check before its first side effect. Live,
 only the reads run here. The writes, and GitHub reopening an issue on
 `status=Draft`, are left to #600's pilot.

@@ -65,10 +65,18 @@ On T3 and other hosts the path starts at the verified plugin root (`host.md`).
 
 **`STATUS_CHECK(id)`** is that `check`. It follows the parent, native
 `blocked_by` entries and the body's dependency lines to every open Draft that
-holds the issue, whoever wrote the line and whether or not its PR exists.
-START Step 2's trust checks still decide what may become a base. In an epic
-whose children are a checklist (`EPIC_CHILDREN`), a line that leads with a
-child is about that child, so check each child by its own number.
+holds the issue, whoever wrote the line and whether or not its PR exists. A
+dependency line contains `Depends on` or `Blocked by`, or `After` right before
+a reference, and every issue on it or in the list under it counts. This wide
+reading is for this check only. `DEPS` and START Step 2's trust checks still
+decide a base and an epic's order. Two limits:
+
+- An issue such a line only mentions can hold or pause the work. Move it to
+  another line to clear that.
+- A dependency between children that only the epic's body states isn't seen
+  when a child is checked. Put it in the child's body. A checklist line that
+  leads with an issue (`EPIC_CHILDREN`) is always skipped, and a checklist
+  alone gives a child no parent, so check the epic and each child by number.
 
 | Exit | Means | Do |
 | --- | --- | --- |
@@ -96,17 +104,18 @@ same one confirmation first, without the start:
 bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/issue-status.sh" promote -R <host>/<owner>/<repo> <n> [--child <c>]... [--exclude <c>]...
 ```
 
-Name every confirmed child with `--child` and every one the owner left out
-with `--exclude`. It moves the included Drafts to Todo, then the issue itself
+Name with `--child` each child the confirmation showed as a Draft, and with
+`--exclude` each one the owner left out. Name no other child: one that has
+become a Draft since is then refused, and goes back to the owner. It moves the included Drafts to Todo, then the issue itself
 last, reading each back, and touches nothing else. Exit 0 ends in `ready
 #<n>`. Exit 4 ends in `incomplete #<n>`, with a `remaining` line for each
 update still missing. Report them to the owner, and repeat the command only on
 their word, since a Draft it finds then may be somebody's newer decision. It
 does only what is missing. Exit 3 wrote nothing: a Draft child nobody named,
-usually one added since, goes back to the owner. Children here are native sub-issues. For a checklist epic, promote each
-confirmed child by its own number first, and the epic only once each printed
-`ready`. Hand the caller the printed outcome, not a summary of it. An epic is
-ready only on `ready`.
+usually one added since, goes back to the owner. Children here are native
+sub-issues. For a checklist epic, promote each confirmed child by its own
+number first, and the epic only once each printed `ready`. Hand the caller the
+printed outcome, not a summary of it. An epic is ready only on `ready`.
 
 **`DRAFT(id)`** puts a new or a dropped issue in Draft:
 

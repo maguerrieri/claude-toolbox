@@ -201,7 +201,7 @@ record 1 'check: unreadable sub-issues pause' "$(run check 1)"
 body 1 'Depends on #2'
 record 1 'check: and leave its text undecided' "$(run check 1)"
 
-# check: prerequisites, and the grammar of the body's directives.
+# check: prerequisites, and the body's dependency lines.
 reset
 issue 1 Todo; issue 5 Draft; issue 6 Todo
 blocked 1 'o/r#5'
@@ -211,7 +211,6 @@ record 1 'check: unreadable prerequisites pause' "$(run check 1)"
 while IFS='|' read -r want text; do
 	issue 1 Todo
 	body 1 "$(printf '%b' "$text")"
-	jq -c '.repository_url = "https://api.github.com/repos/o/other"' "$S/o/r/6.json" >"$S/o/other/6.json"
 	record "$want" "check: body '$text'" "$(run check 1)"
 done <<'BODY_EOF'
 3|Depends on #5
@@ -219,111 +218,35 @@ done <<'BODY_EOF'
 3|**Blocked by** #5
 3|- After #5 lands
 3|Start after PRs #6, #5 merge: conflicts
-3|Depends on #6 (PR #6) and #5.
-3|Depends on #6\nand #5.
+3|Depends on #6 (e.g. PR #6) and #5.
 3|Depends on o/r#5
+3|Depends on #6/#5
+3|Depends on #6-#5
+3|Depends on blocking issue #5
 3|Part of epic #6. Depends on #5
-0|Depends on #6. See #5
-0|Depends on #6\n\nRelated: #5
-0|Depends on #6\n- #5 is related
-0|A regression after the work in #5
-0|Mentions #5 only
-0|```\nDepends on #5\n```
-3|```\ncode\n```\nDepends on #5
-0|Depends on abc#5
-0|Depends on #56x
-3|- ```sh\n  foo\n  ```\n\nDepends on #5
-0|- ```\n  Depends on #5\n  ```
-3|```code``` first\n\nDepends on #5
-3|Depends on:\n- #6\n- #5
-3|Depends on:\n\n* [ ] #6.\n* [ ] #5.
-3|## Blocked by\n\n#5
-3|**Depends on:**\n1. PR #6\n2. o/r#5
-0|Depends on:\n- #6\n\nRelated:\n- #5
-0|## Depends on\n\n## Notes\n- #5
-3|Depends on https://github.com/o/r/issues/5
-3|After [the draft](https://github.com/o/r/issues/6), blocked by [it](https://github.com/o/r/issues/5#issuecomment-1)
-3|After [#5](https://github.com/o/r/issues/5)
-0|Depends on https://example.com/o/r/issues/5
-0|Depends on #6\nBlocks #5
-0|Depends on #6\nRelated work: #5
-0|Depends on #6\n**Next up:** #5
-0|Depends on #6\n  \nand #5
-3|Depends on #6 and\nRelated: #5
-0|#8 depends on #5
-0|- **#8** is blocked by #5
-3|#1 depends on #5
-3|#8 landed, and this depends on #5
-0|- [ ] #6\n- [x] #8: intake. After #5
-3|- [ ] Depends on #5
-0|- [ ] #8 depends on:\n  - #5
-3|- [ ] #8\nDepends on #5
-3|- [ ] #8\nAfter #5 lands
-0|- [ ] #8\n  blocked by #5
-3|Depends on _#5_
-3|Blocked by __o/r#5__
-3|After `#5`
 3|After **#5**
 3|After [PR #5](https://github.com/o/r/issues/5)
-0|Depends on foo_#5
-0|Depends on:\n- #6\n\n- See #5
-3|Depends on:\n- #6\n\n- #5
-0|Depends on:\nthe refactor in #6\n- See #5
-3|Depends on:\n- #6\n  and more\n- the work in #5
-0|#8 depends on:\n- #5
-0|- #8 depends on:\n  - #5
-0|- #8: blocked by #5
-3|- [ ] #8\n**After:** #5
-3|- [ ] #8\nAfter PR #5 lands
-3|- [ ] #8\nAfter [#5](https://github.com/o/r/issues/5)
-0|- [ ] #8\n  Depends on: #5
-0|- [ ] #8: parser\n  - Depends on #5
-0|- [ ] #8: parser\n\n  Depends on #5
-0|- [ ] #8: parser\n  - notes\n    - Blocked by:\n      - #5
-0|1. [ ] #8: parser\n\t* after #5
-0|  - [ ] #8: parser\n\t- Depends on #5
-0|Depends on #6\nCloses #5
-3|- [ ] #8: parser\n- Depends on #5
-3|- [ ] #8: parser\n\nDepends on #5
-3|  - [ ] #8: parser\n  - Depends on #5
-3|- [ ] #8: parser\n> Depends on #5
-3|- [ ] #8: parser\n  - notes\n- [ ] the login\n  - Depends on #5
-3|- #8 landed, and this depends on\n  #5
-3|- #8 landed, and this\n  depends on #5
-3|Blocked by:\n- #6\n  - after #5
-0|Depends on #6, blocks #5
-0|Depends on #6 and blocks #5
-0|Depends on #6, required by #5
-0|Depends on #6; blocks: #5
-3|Blocks #6, depends on #5
-3|Depends on #5, blocks #6
-3|Depends on #6, blocks #8, and depends on #5
-3|Depends on #6, blocks #8, after #5
-3|Depends on #6 (blocks #8) and #5
-3|Depends on the blocking fix in #5
-0|- [ ] #8\n  **Blocked by:**\n  - #5
-3|- the login work\n  Depends on: #5
-3|* **Blocked by:** *#5*
-0|This is not blocked by #5
-0|No longer blocked by #5 and #56
-0|Depends on #6, not blocked by #5
-3|Not blocked by #6 but depends on #5
-3|Not blocked by #6 and depends on #5
-0|~~Depends on #5~~ Done
-0|<!-- Depends on #5\nand so on -->\nText
-3|<!-- a --> Depends on #5 <!-- b -->
-0|Depends on [#5](https://github.com/o/other/issues/6)
-0|Depends on [#5](https://example.com/o/r/issues/5)
-3|Depends on [#6](https://github.com/o/r/issues/5)
-3|[Depends on #5](https://github.com/o/r/issues/5)
-3|Depends on [the parser](https://github.com/o/r/pull/5/files)
-3|After [the parser](https://github.com/o/r/issues/5)
-3|[Depends on the parser](https://github.com/o/r/issues/5)
-0|Depends on [PR #6 (fixes #5)](https://github.com/o/other/pull/6)
-3|Depends on #6 (not blocked by #8) and #5
-0|Not blocked by:\n- #5
-0|**No longer blocked by:**\n\n- #5
-0|Depends on #6\nAfter merging: follow up in #5
+3|Blocked by __o/r#5__
+3|Depends on https://github.com/o/r/issues/5#issuecomment-1
+3|Depends on [What? The parser](https://github.com/o/r/pull/5/files)
+3|Depends on the following issues:\n- #6\n- #5
+3|**Depends on:**\n\n1. the login work\n   in two parts\n2. PR #5
+3|- Blocked by:\n  - #6\n\n  - #5
+3|Not blocked by #5
+0|Depends on #6\nRelated: #5
+0|Depends on #6\n\nThen:\n- #5
+0|A regression after the work in #5
+0|Mentions #5 only
+0|Depends on #56x
+0|Depends on https://example.com/o/r/issues/5
+0|- [ ] #6\n- [x] #8: intake. After #5
+0|- [ ] [Intake](https://github.com/o/r/issues/8), after #5
+3|- [ ] Depends on #5
+3|- [ ] #8\n\nDepends on #5
+0|```\nDepends on #5\n```
+0|- ```sh\n  Depends on #5\n  ```
+3|````\n```\n````\nDepends on #5
+3|```code``` first\n\nDepends on #5
 BODY_EOF
 body 1 'Depends on #6'; body 6 'Depends on #5'
 record 3 'check: a prerequisite that is held holds' "$(run check 1)"
@@ -339,7 +262,7 @@ record 3 'check: a hold stands beside a failed read' "$(run check 1)"
 issue 5 Draft "$pull"; body 1 'Depends on #5'
 record 0 'check: a pull request holds nothing' "$(run check 1)"
 
-# check: a missing count is no zero, except on a host that predates statuses.
+# check: a missing count is no zero.
 reset
 issue 1 Todo; issue 5 Draft
 blocked 1 'o/r#5'
@@ -354,7 +277,9 @@ flag fail-blocked-1; flag fail-subs-1
 record 1 'check: and an unread list pauses' "$(run check 1)"
 planning WRITE
 edit o/r 1 'del(.status)'
-record 0 'check: neither statuses nor counts is an old host' "$(run check 1)"
+record 1 'check: nor is it one where statuses are off' "$(run check 1)"
+unflag fail-blocked-1; unflag fail-subs-1
+record 3 'check: whose prerequisite can be a Draft all the same' "$(run check 1)"
 
 # check: the same number in another repository is another issue.
 reset
@@ -527,11 +452,6 @@ record 4 'promote: a child sent back midway' "$(run promote $confirmed)"
 record 'open Draft' 'promote: keeps the parent a Draft too' "$(status_of 1)"
 record yes 'promote: tells it from a failed write' "$(says 'remaining #2: went back to Draft')"
 record yes 'promote: and the parent waits for it' "$(says 'remaining #1: waiting for its sub-issues')"
-epic
-flag hook-2 'jq -c ".status.name = \"Draft\"" o/r/4.json >new && mv new o/r/4.json'
-record 4 'promote: a queued child sent back before its turn' "$(run promote $confirmed --child 4)"
-record yes 'promote: is a newer decision' "$(says 'remaining #4: went back to Draft')"
-record 'open Draft' 'promote: so it stays' "$(status_of 4)"
 epic
 flag hook-1 'jq -c ".number = 77" o/r/1.json >new && mv new o/r/1.json'
 record 4 'promote: the parent transferred after its write' "$(run promote $confirmed)"
