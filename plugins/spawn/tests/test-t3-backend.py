@@ -493,7 +493,7 @@ class Launch(unittest.TestCase):
         self.assertIn("**verbatim**", launch)
 
     def test_return_block_adds_no_limit_and_keeps_watch(self):
-        block = section(DOC, "Launch").rsplit("```text\n", 1)[1].split("```", 1)[0]
+        block = section(DOC, "Launch").split("### Naming the plugin copy\n", 1)[0].rsplit("```text\n", 1)[1].split("```", 1)[0]
         self.assertIn("head commit", block)
         self.assertIn("final inventory", block)
         self.assertIn("delegating thread owns its watch", block)
@@ -503,7 +503,7 @@ class Launch(unittest.TestCase):
         launch = section(DOC, "Launch")
         self.assertIn(r'"task": "<assignment block>\n\n<prompt>\n\n<return block>"', launch)
         planner, child, _ = [part.split("```", 1)[0].replace("\n", " ")
-                             for part in launch.split("```text\n")[1:]]
+                             for part in launch.split("### Naming the plugin copy\n", 1)[0].split("```text\n")[1:]]
         for phrase in ("Planner helper", "<limits>", "Read only", "No edits",
                        "push, PR", "further delegation", "entry and recovery"):
             self.assertIn(phrase, planner)
@@ -590,29 +590,22 @@ class Entry(unittest.TestCase):
         launch = section(DOC, "Launch")
         rules = " ".join(launch.split("### Naming the plugin copy\n", 1)[1].split())
         for phrase in ("Never write this session's own plugin path into it",
-                       "use the copy its own harness loaded",
                        "with no version directory in it",
-                       "`Launcher copy: ticket-workflow <version>, host contract <revision>`",
+                       "Include this text whole, in place of `<plugin copy text>`",
+                       "Launcher copy: ticket-workflow <version>, host contract <revision>.",
+                       "never one under another harness's or instance's directory or picked up unasked from the project",
+                       "on entry and again on resume, compare its .claude-plugin/plugin.json version and host.md revision",
+                       "if the copy is gone when you need it, stop",
+                       "Never look for another copy",
                        "never from GitHub",
-                       "states `Launcher copy: host contract <revision>` alone",
-                       "Write the comparison and the stop out in full",
-                       "reports the stop in its own thread, and through its return route once that is verified",
+                       "give the host contract revision alone",
+                       "reports a stop in its own thread, and through its return route once that is verified",
                        "Verify a stopped writer's release and checkout as for any writer",
                        "Never relaunch with a different path or tell the reader to continue"):
             self.assertIn(phrase, rules)
-        # Both blocks carry the whole comparison, for a reader on an older copy.
-        compare = ("\nLauncher copy: ticket-workflow <version>, host contract <revision>.\n" + """\
-Use the ticket-workflow copy your own harness loaded, or where it loaded
-none an install made for it in the config directory this session runs
-with, never one under another harness's directory or picked up unasked
-from the project. Before using it compare its .claude-plugin/plugin.json version and
-host.md revision with that line. On a differing revision, a lower
-version or a value you can't read, or if the copy goes missing later,
-stop, release anything this task gave you and return the path, version
-and revision found with the checkout's final inventory. Never look for
-another copy. A higher version with the same revision is fine.
-""")
-        self.assertEqual(launch.count(compare), 2)
+        # Both blocks take the text from its one definition.
+        self.assertEqual(launch.count("\n<plugin copy text>\n"), 2)
+        self.assertEqual(DOC.count("Launcher copy: ticket-workflow"), 1)
         self.assertIn("in your own\nticket-workflow copy's t3-assignment.md", launch)
         self.assertIn("Then read its Portable entry", launch)
         threads = section(DOC, "Independent threads")

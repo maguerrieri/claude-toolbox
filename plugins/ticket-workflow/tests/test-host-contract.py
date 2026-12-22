@@ -177,7 +177,8 @@ class HostContract(unittest.TestCase):
                        "The other rows and the stop below apply to every session",
                        "Skip a value the launch doesn't state",
                        "A higher version with the same revision is **usable**",
-                       "**missing** is a copy in use that disappears, at any point in the run. "
+                       "On resume use the copy this harness loads then, even from a new path. "
+                       "**missing** is a copy that is gone when a step needs it. "
                        "Never look for another version or copy",
                        "Release any PR watch and writer rights",
                        "a delegated task at completion, any other session to the user in its own thread "
