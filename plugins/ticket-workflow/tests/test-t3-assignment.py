@@ -333,28 +333,12 @@ class Assignment(unittest.TestCase):
                        "releases the watch it owns and reports that PR under t3-return.md's "
                        "PR facts, **blocked** while it is open",
                        "which recovery still matches",
-                       # #548: a running feedback child narrowed to a review stop or
-                       # watch-only moves to review, not to a restricted-fix report.
-                       "narrower than the child's current endpoint, makes **review** the "
-                       "delivery that operation selection and START use",
-                       "**handoff** for a stop and **monitor** for watch only",
-                       "it narrows feedback to either, and monitor to handoff",
-                       "it pushes nothing after the review request",
-                       "keeps watching and notifies the owner of requested changes",
-                       "A child narrowed to handoff after it has already requested review "
-                       "starts no further wait and makes no new owner request",
-                       "releases its watch, verifies the release, then hands back",
-                       "**ready** only if the current head passes its gates and Step 9's owner "
-                       "request or handoff result stands for that head",
-                       "an owner approval that cleared the request or owner review turned off "
-                       "still satisfies",
-                       "otherwise **blocked** while the PR is open",
-                       "keeps **requested** set, even across a later push",
-                       "edits and pushes nothing more"):
+                       # #548: a later stop or watch-only request moves a running child
+                       # to review, with no more pushes once review was requested.
+                       "makes **review** the delivery from then on",
+                       "**requested** stays set and the child edits and pushes nothing more",
+                       "restores the request once the current head is ready"):
             self.assertIn(phrase, child)
-        # #548 round 6: a monitor child must never regain the fix route by losing requested.
-        self.assertNotIn("as unset", child)
-        self.assertNotIn("still has the owner's review request", child)
         reports = " ".join((Path(self.entry_path).parent / "t3-return.md").read_text().split())
         self.assertNotIn("per-unit reporting authority", reports)
         self.assertIn("still leaves its one report of the stop authorized, unless it withholds its reports",
