@@ -67,7 +67,8 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
 | | ask |
 
 - **interrupted**: an earlier capture filed it, by this thread's own record,
-  and never got it into Draft. Run `DRAFT` again on that number.
+  and never got it into Draft, and nobody has queued or started it since. Run
+  `DRAFT` again on that number.
 - **not an idea**: it's queued or in progress. A Planner follows
   `t3-dispatch.md`. A discussion refers the owner to the Planner.
 - **offer to reopen**: on a yes, `DRAFT` it under its number, then go to its
@@ -124,9 +125,9 @@ recovery read the issue's number from this thread's own history. Once it has
 one, don't capture again except to finish an **interrupted** one. If the
 evidence isn't there yet, say what's missing and check again on the next turn.
 Whenever the owner returns, read the issue's status before anything else, and
-once it's out of Draft go to *Queue and settle*. There is no worktree,
-delivery or `t3-return.md` binding, and the project checkout's branch may
-change under it.
+once it's out of Draft go to *Queue and settle*. If they want a dropped idea
+back, `DRAFT` it under its number instead. There is no worktree, delivery or
+`t3-return.md` binding, and the project checkout's branch may change under it.
 
 Whoever opened it, the discussion links the issue, sets its own title and
 joins the project's triage group: the group with "triage" in its name that
@@ -222,8 +223,9 @@ start one whose discussion is still open:
 
 **Drop a Draft** on the owner's word, only while `STATUS_CHECK` still prints
 it as an open Draft. Otherwise it's *not an idea*. With open children, list
-them first and ask what happens to each. Then close it as not planned, and
-settle as above.
+them first and ask what happens to each. Then close it with
+`gh issue close <n> --reason "not planned"`, never `DONE`, and settle as
+above.
 
 **Return to Draft** on the owner's word, only while no implementer or open PR
 is on the issue, and for an epic no coordinator, or implementer or open PR on
