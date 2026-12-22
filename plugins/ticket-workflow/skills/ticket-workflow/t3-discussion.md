@@ -19,12 +19,13 @@ Take each part of the owner's message separately:
 | --- | --- |
 | ambiguous | ask |
 | question | answer |
+| sensitive | keep private |
 | implement | dispatch |
 | file | dispatch |
 | promote | dispatch |
 | returnToDraft | return |
+| drop | close |
 | activeWork | dispatch |
-| sensitive | keep private |
 | idea on | capture |
 | idea requested | capture |
 | | offer |
@@ -35,7 +36,8 @@ Take each part of the owner's message separately:
   **promote** asks to queue a Draft. **activeWork** is about work already
   queued or running, and needs its own permission to steer. Both go there too.
 - **returnToDraft** asks to move a queued issue back to Draft. Follow *Return
-  to Draft*.
+  to Draft*. **drop** asks to close a Draft: close it as not planned, then
+  *Queue and settle*.
 - **idea** includes a note or attachment for one that's already a Draft.
   **requested** means the owner asked to capture this one, whether or not
   intake is on.
@@ -70,7 +72,8 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
 - **offer to reopen**: on a yes, `DRAFT` it under its number, then go to its
   discussion.
 - A note that names its issue needs no search, but takes this table the same.
-- **new Draft**: `support`, then file a short title and one safe sentence,
+- **new Draft**: run `support`, and as a Planner check that you can launch a
+  thread. Then file a short title and one safe sentence,
   linking any completed issue it regressed from, then `DRAFT`. If that fails,
   warn that the issue may be open outside Draft, and stop.
 
@@ -117,7 +120,8 @@ recovery, verify in host history who opened it:
 
 Either way it stays bound to that one issue, whatever its status becomes. On
 recovery read the issue's number from this thread's own history, and don't
-capture again. There is no worktree, delivery or `t3-return.md` binding, and
+capture again except to finish an **interrupted** one. If the evidence isn't
+there yet, say what's missing and check again on the next turn. There is no worktree, delivery or `t3-return.md` binding, and
 the project checkout's branch may change under it.
 
 Whoever opened it, the discussion links the issue, sets its own title and
@@ -164,7 +168,7 @@ nothing.
 
 To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
 epic with its whole package in one go. A dropped idea is only closed. Then, in
-the discussion, or in a Planner that queued the issue or is about to start one
+the discussion, or in a Planner that queued or closed the issue or is about to start one
 whose discussion is still open:
 
 | Queue facts | Next |
@@ -197,7 +201,7 @@ whose discussion is still open:
   ```
 
 - **delivered**: the update, or the Planner's own summary, is in the Planner
-  thread's history from after the issue was last queued. One from before a
+  thread's history or message queue from after the issue was last queued. One from before a
   return to Draft doesn't count. Look there before sending, and again right
   after, then take this table again. **uncertain**: that look can't settle it,
   or a send that wasn't refused outright isn't there yet. Say so, send
@@ -205,14 +209,15 @@ whose discussion is still open:
   this send.
 - **summarize**: a Planner needs no message to itself. It writes the same
   summary in its own thread first, and settles after that in the same turn.
-- **settle** the discussion, and those of the children queued with it. An
-  excluded child's stays open. A child without its own discussion has none to
+- **settle** the discussion, and those of its included children, which need no
+  update of their own. An excluded child's stays open. A child without its own discussion has none to
   settle: never settle its parent's for it. **stay open** and tell the owner
   what's missing.
 
 **Return to Draft** on the owner's word, only while no implementer or open PR
 is on the issue: run `DRAFT` with `--from-todo`. Once it's a Draft again,
-however it got there, `unsettle` the same thread.
+however it got there, `unsettle` the same thread, or follow *Find or open the
+discussion* if it never had one.
 
 A Planner that receives a `T3 queue update v1 | ` message from a peer starts
 nothing and doesn't reply. GitHub holds the status.

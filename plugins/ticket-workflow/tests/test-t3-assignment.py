@@ -499,6 +499,7 @@ class Assignment(unittest.TestCase):
                                   ("promote idea", "dispatch"), ("returnToDraft activeWork", "return"),
                                   ("sensitive idea", "keep private"),
                                   ("sensitive idea requested", "keep private"),
+                                  ("sensitive file", "keep private"), ("drop idea", "close"),
                                   ("idea requested", "capture")]:
                 self.assertEqual(route("Owner's words", facts + on), result, facts + on)
         self.assertEqual(route("Owner's words", "idea on"), "capture")
@@ -537,7 +538,7 @@ class Assignment(unittest.TestCase):
         thread = part(flow, "## The discussion thread", "## Queue and settle")
         for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
                      "call and result that match this environment, project, thread, repository and Draft",
-                     "by an item of their own here", "through *Capture* once", "don't capture again",
+                     "by an item of their own here", "through *Capture* once", "don't capture again except to finish an **interrupted** one",
                      "filing or reopening an issue needs their request", "It can only add to the brief",
                      "A clean review queues nothing", "It never edits the repository, makes a worktree, "
                      "launches a thread, starts or steers implementation"):
@@ -549,15 +550,16 @@ class Assignment(unittest.TestCase):
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
         for rule in ("Look there before sending, and again right after", "a send that wasn't refused outright",
                      "only while no implementer or open PR is on the issue", "every open child out of Draft",
+                     "history or message queue", "or follow *Find or open the discussion* if it never had one",
                      "never settle its parent's for it", "at sign in the issue's title as a fullwidth one",
                      "message from a peer starts nothing and doesn't reply"):
             self.assertIn(rule, settle)
         whole = " ".join(self.doc.split())
         self.assertIn("For a **discussion**, `S/t3-discussion.md`'s check also takes the place of", whole)
-        self.assertIn("except that **refine** closes a Draft", whole)
+        self.assertIn("except that **refine** and **check capture** can close a Draft", whole)
         self.assertIn("on the **capture** route only, by the standing request",
                       part(self.dispatch, "## File once", "## One supervised epic"))
-        self.assertIn("returning it to Draft on the owner's word", part(self.doc, "**check capture**", "**refine**"))
+        self.assertIn("closing it as not planned or returning it to Draft on the owner's word", part(self.doc, "**check capture**", "**refine**"))
         self.assertIn("by `PROMOTE` or by the owner on GitHub",
                       part(self.doc, "**check promotion**", "**check spawn**"))
 

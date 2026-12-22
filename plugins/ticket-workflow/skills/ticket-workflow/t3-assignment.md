@@ -474,8 +474,8 @@ decision. Only **land** checks for approval-driven FINISH.
 ends locally. Reject a requested endpoint without an exact match.
 
 **check capture** covers one idea or note under `S/t3-discussion.md`: filing
-or reopening its Draft, returning it to Draft on the owner's word and, for a
-planner, launching its discussion and queueing notes there. A planner needs
+or reopening its Draft, closing it as not planned or returning it to Draft on
+the owner's word and, for a planner, launching its discussion and queueing notes there. A planner needs
 intake on or the owner's request for this one. A discussion captures only the
 idea the owner opened it for, and returns only its own issue. It never covers
 steering work, promotion or implementation. **refine** covers a discussion's
@@ -590,7 +590,7 @@ issue, spawn, switch worktrees or act as coordinator. Delegates return findings 
 the head if changed through task completion. Neither planner nor coordinator can publish a PR or watch.
 No role may pass on finish authority or deploy here. Only the landing
 route's shared FINISH procedure can merge or close, except that **refine**
-closes a Draft. Stop if a required
+and **check capture** can close a Draft. Stop if a required
 gate needs an unavailable or unauthorized effect.
 
 ## Permission to manage completed links
