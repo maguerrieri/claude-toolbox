@@ -484,6 +484,7 @@ class Assignment(unittest.TestCase):
         # implement keeps its own route whether or not intake is on.
         for on in ("", " on"):
             for facts, result in [("question idea", "answer"), ("implement idea", "dispatch"),
+                                  ("file idea", "dispatch"),
                                   ("ambiguous idea", "ask"), ("activeWork note", "dispatch"),
                                   ("sensitive idea", "keep private"), ("sensitive note", "keep private"),
                                   ("sensitive note requested", "keep private"),

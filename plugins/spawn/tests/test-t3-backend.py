@@ -254,7 +254,7 @@ class Independent(unittest.TestCase):
                              "stop")
         rules = " ".join(DOC.split("### Discussion threads", 1)[1].split("### Prepare", 1)[0].split())
         for phrase in ('`workspaceStrategy: {"type": "root"}`', "Leave out `notifyOnCompletion`",
-                       "`Discuss #<n> · <topic>`", "**check capture**"):
+                       "`delegatedFrom`", "`clientRequestId`", "`Discuss #<n> · <topic>`", "**check capture**"):
             self.assertIn(phrase, rules)
         self.assertIn("`capture` → **check capture**", section(DOC, "Who may launch"))
         request = dict(source="user", prompt="Discuss #42", independent=True, tool=False, role="planner")

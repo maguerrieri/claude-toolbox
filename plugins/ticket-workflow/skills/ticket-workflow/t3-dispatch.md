@@ -33,15 +33,18 @@ Treat prior experiments as unreviewed evidence.
 | | advise |
 
 **Intake** means an idea, or a note on an open Draft, that
-t3-discussion.md's *Intake* table sends to capture or forward. For
+t3-discussion.md's *Intake* table sends to capture or forward. A request to
+file an ordinary issue is **file**. For
 **capture** follow that file and never reach Dispatch.
 **followUp** means a specific request to steer, resume,
 interrupt or cancel. For **control** go directly to Dispatch and continue
 on the existing binding. Never file, launch or replace on this route.
 **Promote** means the owner's request to queue a Draft, or a yes to a
 review that asked for exactly that. For **promote only** require **check
-promotion**, run the tracker's `PROMOTE`, return its outcome, follow
-t3-discussion.md's *Queue and settle* and stop before Dispatch. A launch asked for in the same words is a separate request.
+promotion**, run the tracker's `PROMOTE`, return its outcome and stop
+before Dispatch. A planner follows t3-discussion.md's *Queue and settle*
+after any `PROMOTE` of its own, one that confirms a direct start included.
+A launch asked for in the same words is a separate request.
 The **draft** row means draft text. Capturing a Draft issue is **file**.
 **Coordinate** means a request for supervised epic coordination, including
 launch of a separate coordinator when explicitly requested. Resolve the
