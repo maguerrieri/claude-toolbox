@@ -145,7 +145,7 @@ name() { # name <owner/repo> <number>: #<n> here, <owner/repo>#<n> elsewhere
 
 # Shared by every filter below. `facts` prints an issue object as one line:
 # repository|number|kind|state|reason|status|parent|native dependencies|sub-issues.
-# A status or a count that isn't there at all is "?". Any status name is taken,
+# A status or a count that isn't there at all is "?", which leaves the list to be read. Any status name is taken,
 # less what would break the line. A shape it doesn't know is an error.
 defs='
 	def repo_of: if type == "string" and (ascii_downcase | startswith($api + "/repos/"))
@@ -218,13 +218,7 @@ read_issue() {
 		return 1
 	}
 	IFS='|' read -r at num kind state reason status parent blocked subs <"$tmp/facts"
-	settle "$at" || return 1
-	# A count that isn't there leaves the list to be read. A host that shows
-	# neither statuses nor counts predates both.
-	if [ "$status" = none ]; then
-		[ "$blocked" != "?" ] || blocked=0
-		[ "$subs" != "?" ] || subs=0
-	fi
+	settle "$at"
 }
 
 # read_target: read_issue for <n>, which has to be the issue that was named:
@@ -271,78 +265,32 @@ sub_issues() {
 	done <"$tmp/lines"
 }
 
-# References in the body's dependency lines, as <owner/repo>#<n>, `#<n>` and
-# issue URLs alike. Fenced code is dropped. A wrapped line joins the one before
-# it, unless it starts something of its own (a list item, `Label:`, `Blocks`),
-# and a directive that ends its line with no reference takes the list or the
-# reference under it. After a blank line only an item that leads with a
-# reference still belongs to that list. Each directive then takes every reference up to the end
-# of its sentence, or to what it says the issue blocks. `After` counts only right before a reference. What is said
-# of another issue is no directive of this one: `#8 depends on #5`, and
-# anything in a checklist item that leads with an issue, an epic's child, with
-# all that is indented under it. Wording left unclear holds.
-body_refs() { # body_refs <owner/repo> <number>, on $tmp/issue
-	jq -r --arg host "$host" --arg repo "$1" --arg own "$2" '
-		"(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z_])" as $ref
+# body_refs <owner/repo>: the references in the dependency lines of
+# $tmp/issue's body, as <owner/repo>#<n>. A dependency line contains `Depends
+# on` or `Blocked by`, or `After` right before a reference. Every reference on
+# it and in the list under it counts, a link's target included, whatever the
+# sentence says. Fenced code doesn't count, nor does a checklist line that
+# leads with an issue, which is an epic's child.
+body_refs() {
+	jq -r --arg host "$host" --arg repo "$1" '
+		"(?:[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)?#[1-9][0-9]{0,15}(?![0-9A-Za-z])" as $ref
 		| "\\A[ \\t>]*(?:[-*+]|[0-9]+[.)])[ \\t]+" as $item
-		| "(?i)\\b(?:depends\\s+on|blocked\\s+by)" as $verb
-		| "after[\\s:]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*\\[?" as $after
-		| "https?://(?:www\\.)?(?<h>[^/\\s]+)/(?<r>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])" as $url
 		| def unfenced: reduce .[] as $line ({fence: null, text: []};
 			(first($line | capture("\\A(?:[ \\t>]|[-*+][ \\t]|[0-9]+[.)][ \\t])*(?<f>`{3,}|~{3,})(?<rest>.*)")) // null) as $m
 			| if .fence == null then
-				(if $m and (($m.f | startswith("~")) or ($m.rest | contains("`") | not)) then .fence = $m.f | .text += [""] else .text += [$line] end)
+				(if $m and (($m.f | startswith("~")) or ($m.rest | contains("`") | not)) then .fence = $m.f else .text += [$line] end)
 			elif $m and ($m.rest | test("\\A\\s*\\z")) and (.fence as $f | $m.f | startswith($f)) then .fence = null
 			else . end) | .text;
-		def about_another: (capture("\\A[\\s*_\\[]*(?<r>" + $ref + ")") // null) as $m
-			| $m != null and ($m.r | ascii_downcase | if startswith("#") then ($repo | ascii_downcase) + . else . end) != "\($repo | ascii_downcase)#\($own)";
-		def childs: test($item + "\\[[ xX]\\]") and (sub($item + "\\[[ xX]\\]"; "") | about_another);
-		def own_line: test($item) or test("\\A\\s*(?:#+\\s|>|\\|)")
-			or test("\\A\\s*[A-Z][A-Za-z -]{0,30}:")
-			or test("(?i)\\A(?:depends\\s+on|blocked\\s+by|" + $after + $ref + ")")
-			or test("(?i)\\A\\s*[*_]*(?:blocks|blocking|related|relates|part\\s+of|parent|closes|fixes|resolves|refs|references|see|supersedes|duplicates?)\\b");
-		def of_another: sub($item; "") | about_another
-			and test("(?i)\\A[\\s*_\\[]*" + $ref + "[\\]*_]*(?:\\([^()\\s]*\\))?(?::\\s*|\\s+)(?:(?:is|also|still)\\s+)*(?:depends\\s+on|blocked\\s+by|after)\\b");
-		# What a sentence says it does not wait on, or that waits on it, up to
-		# the next clause.
-		def undenied: gsub("(?i)\\b(?:blocks|blocking|unblocks|required\\s+by|needed\\s+by)[\\s:]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*" + $ref + ".*?(?=\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\)|\\z)"; "")
-			| gsub("(?i)\\b(?:not|never|no\\s+longer|isn.t|wasn.t)\\s+(?:(?:yet|currently|actually|longer|directly)\\s+)?(?:depends\\s+on|blocked\\s+by)\\b.*?(?=,|;|\\bbut\\b|\\bdepends\\s+on\\b|\\bblocked\\s+by\\b|\\bafter\\b|\\)|\\z)"; "");
-		def waits: if (undenied | test($verb + "[\\s*_:]*\\z")) and (childs | not) and (of_another | not) then "before" else false end;
-		def leads: sub($item; "") | test("(?i)\\A(?:\\[[ xX]\\])?[\\s*_>\\[]*(?:(?:prs?|issues?)\\s+)?" + $ref);
-		def depth: capture("\\A(?<w>[ \\t]*)").w | gsub("\t"; "    ") | length;
-		# .child is the depth of the checklist child whose lines these are.
-		def joined: reduce .[] as $line ({text: [], wraps: false, waits: false, child: null};
-			($line | test($item)) as $listed
-			| if .child != null and ($line | test("\\S")) and ($line | depth) <= .child and ($listed or .wraps == false or ($line | own_line)) then .child = null else . end
-			| if .child != null then (if $line | test("\\S") then . else .wraps = false end)
-			elif $line | test("\\A[ \\t>]*\\z") then .wraps = false
-			elif (.waits != false and $listed and (.waits == "before" or .wraps or ($line | leads))) or (.waits == "before" and ($line | leads)) then
-				.text += ["Depends on " + ($line | sub($item; ""))] | .wraps = true | .waits = (if $listed then "in" else false end)
-			elif .wraps and (($line | own_line | not) or (.text[-1] | test("(?i)(?:,|&|\\band|\\bor)\\s*\\z")) and ($listed | not)) then
-				.text[-1] += " " + $line | if .waits != "in" then .waits = (.text[-1] | waits) else . end
-			else .text += [$line] | .wraps = true | .waits = ($line | waits)
-				| if $line | childs then .child = ($line | depth) else . end end) | .text;
-		def target: if (.h | ascii_downcase) == $host then "\(.r)#\(.n)" else "elsewhere" end;
-		# A link is its target, put where its label shows a number, since that
-		# number may be from another repository. Emphasis and code marks go, and so does what the page
-		# hides or strikes out.
-		def plain: gsub("(?<q>[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+#[1-9])"; .q | gsub("_"; "\u0001"))
-			| gsub("\\*\\*|__|`"; "") | gsub("(?<![A-Za-z0-9*])[*_](?=\\S)"; "") | gsub("(?<=\\S)[*_](?![A-Za-z0-9])"; "") | gsub("\u0001"; "_");
-		(.body // "") | gsub("\r"; "") | gsub("<!--(?:(?!-->)[\\s\\S])*-->"; "") | gsub("~~[^~\n]+~~"; "")
-		| gsub("\\[(?<l>[^\\]\\n]*)\\]\\(" + $url + "[^)\\n]*\\)";
-			target as $t | .l | if test($ref) then gsub($ref; "\u0001") | sub("\u0001"; $t) | gsub("\u0001"; "")
-				elif test($verb) then . + " " + $t else $t + " " + . end)
-		| gsub($url; target)
+		(.body // "") | gsub("\r"; "")
+		| gsub("https?://(?:www\\.)?" + ($host | gsub("\\."; "\\.")) + "/(?<r>[a-z0-9][a-z0-9-]*/[a-z0-9._-]+)/(?:issues|pull)/(?<n>[1-9][0-9]{0,15})(?![0-9])"; " \(.r)#\(.n) "; "i")
 		| split("\n") | unfenced
-		| map(plain) | joined[]
-		| select(childs | not)
-		| splits("[.;!?](?=\\s|\\z)")
-		| select(of_another | not) | undenied
-		| (match($verb + "\\b(.*)"),
-			match("(?i)\\b" + $after + "(" + $ref + ".*)"))
-		| .captures[0].string
-		| scan("(?<![A-Za-z0-9_/.-])(?:([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+))?#([1-9][0-9]{0,15})(?![0-9A-Za-z_])")
-		| "\(.[0] // $repo | ascii_downcase)#\(.[1])"' "$tmp/issue"
+		| reduce .[] as $line ({under: false, text: []};
+			if $line | test($item + "\\[[ xX]\\][\\s*_`]*(?:\\[[^\\]]*\\]\\(|\\[)?\\s*" + $ref) then .
+			elif $line | test("\\b(?:depends\\s+on|blocked\\s+by)\\b|\\bafter[\\s:*_`(\\[]+(?:(?:the|prs?|issues?|pull\\s+requests?)\\s+)*[*_`(\\[]*" + $ref; "i") then .under = true | .text += [$line]
+			elif .under and ($line | test($item + "|\\A[ \\t]+\\S")) then .text += [$line]
+			else .under = (.under and ($line | test("\\S") | not)) end)
+		| .text[] | scan($ref) | ascii_downcase
+		| if startswith("#") then $repo + . else . end' "$tmp/issue"
 }
 
 check() {
@@ -372,7 +320,7 @@ check() {
 		fi
 		from=$(name "$at" "$num")
 		[ "$parent" = - ] || printf '%s|parent of %s\n' "$parent" "$from" >>"$tmp/queue"
-		body_refs "$at" "$num" >"$tmp/refs" || {
+		body_refs "$at" >"$tmp/refs" || {
 			echo "$me: the body of $from can't be read for dependencies" >&2
 			unread=true
 			continue
@@ -492,9 +440,8 @@ remains() { # remains <number> <why>
 	echo "remaining #$1: $2"
 }
 
-# to_todo <number> [<parent> <state:status>]: writes it only when it is an open
-# Draft, and still a sub-issue of <parent>. A child that was no Draft in the
-# list the run started from, its third argument, is only looked at.
+# to_todo <number> [<parent>]: writes it only when it is an open Draft, and
+# still a sub-issue of <parent>.
 to_todo() {
 	read_issue "$repo" "$1" || {
 		unread=true
@@ -516,10 +463,6 @@ to_todo() {
 	fi
 	if [ "$kind:$state:$status" != issue:open:Draft ]; then
 		echo "unchanged #$1 $state $status"
-		return
-	fi
-	if [ $# -gt 2 ] && [ "$3" != open:Draft ]; then
-		remains "$1" "went back to Draft"
 		return
 	fi
 	wrote=true
@@ -558,9 +501,7 @@ promote() {
 	done <"$tmp/children"
 	[ -z "$refused" ] || die 3 "nothing was written:${refused%;}"
 
-	for c in $children; do
-		to_todo "$c" "$n" "$(awk -F'|' -v at="$repo" -v num="$c" '$1 == at && $2 == num { print $4 ":" $6; exit }' "$tmp/children")"
-	done
+	for c in $children; do to_todo "$c" "$n"; done
 	while IFS='|' read -r c_at c_num c_kind c_state c_reason status parent blocked subs title; do
 		if [ "$c_at" = "$repo" ] && has "$excluded" "$c_num"; then
 			echo "excluded #$c_num $c_state $status"
