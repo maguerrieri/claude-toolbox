@@ -92,8 +92,8 @@ mark unknown. Never use unattended create-on-error.
 | clear absent | create |
 | | stop |
 
-**Draft** means the owner asked for a Draft, directly or by the standing
-request the tracker's `DRAFT` accepts. Then `create` and **reopen** follow
+**Draft** means the owner asked for a Draft, directly or, on the **capture**
+route only, by the standing request the tracker's `DRAFT` accepts. Then `create` and **reopen** follow
 that operation, `support` before a create included, and end there.
 **Dropped** means closed as not planned.
 
