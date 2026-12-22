@@ -69,7 +69,7 @@ holds the issue, whoever wrote the line and whether or not its PR exists. A
 dependency line contains `Depends on` or `Blocked by`, or `After` right before
 a reference, or is only `After:`, and every issue on it or in the list under
 it counts. This wide reading is for this check only. `DEPS` and START Step 2's
-trust checks still decide a base and an epic's order. Two limits:
+trust checks still decide a base and an epic's order. Its limits:
 
 - An issue such a line only mentions can hold or pause the work. Move it to
   another line to clear that.
@@ -77,6 +77,8 @@ trust checks still decide a base and an epic's order. Two limits:
   when a child is checked. Put it in the child's body. A checklist line that
   leads with an issue (`EPIC_CHILDREN`) is always skipped, and a checklist
   alone gives a child no parent, so check the epic and each child by number.
+- A reference that wraps onto the next line, stands as plain text under a
+  heading, or is written `GH-5` isn't seen. Put `#5` on the dependency line.
 
 | Exit | Means | Do |
 | --- | --- | --- |

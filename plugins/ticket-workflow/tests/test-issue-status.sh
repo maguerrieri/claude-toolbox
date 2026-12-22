@@ -233,6 +233,7 @@ done <<'BODY_EOF'
 3|**Depends on:**\n\n1. the login work\n   in two parts\n2. PR #5
 3|- Blocked by:\n  - #6\n\n  - #5
 3|Not blocked by #5
+0|Depends on #6\nhttps://github.com/o/r/issues/5 is related
 0|Depends on #6\nRelated: #5
 0|Depends on #6\n\nThen:\n- #5
 0|A regression after the work in #5
@@ -268,6 +269,7 @@ edit o/r 5 '.status.name = "Todo"'
 record 0 'check: a cycle with no Draft is clear' "$(run check 1)"
 body 1 'Depends on #99'
 record 1 'check: an unreadable prerequisite pauses' "$(run check 1)"
+record 1 'check: says whose it is' "$(grep -c '#99 is the prerequisite of #1' "$tmp/err")"
 issue 5 Draft; body 1 'Depends on #99 and #5'
 record 3 'check: a hold stands beside a failed read' "$(run check 1)"
 issue 5 Draft "$pull"; body 1 'Depends on #5'
