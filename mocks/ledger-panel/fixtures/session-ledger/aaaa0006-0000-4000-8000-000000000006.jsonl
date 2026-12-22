@@ -1,0 +1,1 @@
+{"kind":"need","id":"n1","why":"#18: the app takes six seconds to open, so it will load the newest notes first","text":"Review PR #27, then run /finish-ticket 18 in this session (claude attach aaaa0006, say finish)","ref":"example/app#27","at":"2026-11-15T18:40:00Z","cwd":"/home/me/app"}

@@ -1,0 +1,1 @@
+{"kind":"need","id":"n1","why":"#15: people retype their notes into spreadsheets by hand, so the app will export them","text":"Review PR #23, then run /finish-ticket 15 in this session (claude attach aaaa0002, say finish)","ref":"example/app#23","at":"2026-11-15T21:05:00Z","cwd":"/home/me/app"}

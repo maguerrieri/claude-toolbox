@@ -41,12 +41,10 @@ claude --plugin-dir mocks/ledger-panel --settings /tmp/ledger-mock.json
   `CLAUDE_SESSION_LEDGER_DIR`) and names other sessions from
   `claude agents --json --all`.
 
-The fixtures are six sessions' ledgers. One line is real: `n1` of session
-`064d2730` (#208's), copied verbatim from the one ledger on the machine the
-mock was built on. In fixtures mode that session plays "this session". The
-other sessions, their names and their PRs are real (from `claude agents` and
-`gh pr list` on 2026-11-15), but their entries were written for the mock from
-each issue's motivation, since those sessions predate the ledger.
+The fixtures are six made-up sessions' ledgers for a made-up notes app. In
+fixtures mode the first of them, `aaaa0001`, plays "this session". (They were
+real sessions' ledgers until #403, which replaced them and edited the captures
+below to match, so a line may break differently on screen.)
 
 Every option toggles with `/ledger-pane`. For a key, add a chord to
 `~/.claude/keybindings.json` (any free chord works; `ctrl+x l` is free by
@@ -99,22 +97,22 @@ latest decisions; the same command, Esc, `✕` or *Close* closes it.
 │                                                                     ✕
 │This session [ Show resolved ] [ Close ]
 │Open needs (1)
-│n1 · maguerrieri/claude-toolbox#272 · 24m
-│Why: #208: "status?" answers were rebuilt from scratch each time, so
-│sessions now keep a ledger of decisions and needs
-│Do PR #272's manual check now that it's merged: run /ledger and confirm
-│this need lists under its Why line, then run /ledger resolve n1 and
-│confirm it shows as resolved.
+│n1 · example/app#20 · 24m
+│Why: #12: people couldn't find their old notes, so the app is getting
+│a search box they can use from any page
+│Do PR #20's manual check now that it's merged: open the app, search
+│for a word from an old note's title and confirm that note comes up
+│first, then run /ledger resolve n1 and confirm it shows as resolved.
 │[ Resolve ]
 │
 │Decisions in this session (2)
-│d2 · maguerrieri/claude-toolbox#316 · 6h
-│Why: #208: "status?" answers were rebuilt from scratch each time, so
-│sessions now keep a ledger of decisions and needs
-│Split the cross-session view out: PR #272 lands the per-session ledger,
-│and #316 builds the view across sessions
+│d2 · example/app#21 · 6h
+│Why: #12: people couldn't find their old notes, so the app is getting
+│a search box they can use from any page
+│Split saved searches out: PR #20 lands the search box, and #21 builds
+│saved searches
 │
-│d1 · maguerrieri/claude-toolbox#208 · 28h
+│d1 · example/app#12 · 28h
 │...
 ```
 
@@ -133,7 +131,7 @@ Option 1, plus one line under the prompt while this session has an open need:
 ```text
 ❯ Try "how do I log an error?"
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  ⚠ ledger-panel-mock: 1 open need (/ledger-pane), newest: Do PR #272's manual check now that it's merged: run /ledger and confirm this need lists under its …
+  ⚠ ledger-panel-mock: 1 open need (/ledger-pane), newest: Do PR #20's manual check now that it's merged: open the app, search for a word from an old note's…
 ```
 
 - **Shows and does**: as option 1.
@@ -154,7 +152,7 @@ close it; the toggle, `✕` or `ctrl+x x` does. This is the design PR #272 built
 before the cross-session part was split out.
 
 ```text
-5 open needs this session: Do PR #272's manual check now that it's merged: run /ledger and confirm this need lists under its Why line, t… [ Open ] [ Hide ] [-]
+5 open needs this session: Do PR #20's manual check now that it's merged: open the app, search for a word from an old note's title and c… [ Open ] [ Hide ] [-]
 ```
 
 With the pane open, the band narrows to the transcript's column:
@@ -162,22 +160,21 @@ With the pane open, the band narrows to the transcript's column:
 ```text
 │Every session [ Show resolved ] [ Close ]
 │Open needs (5)
-│this session · n1 · maguerrieri/claude-toolbox#272 · 25m
-│Why: #208: "status?" answers were rebuilt from scratch each time, so
-│sessions now keep a ledger of decisions and needs
-│Do PR #272's manual check now that it's merged: run /ledger and confirm
-│this need lists under its Why line, then run /ledger resolve n1 and
-│confirm it shows as resolved.
+│this session · n1 · example/app#20 · 25m
+│Why: #12: people couldn't find their old notes, so the app is getting
+│a search box they can use from any page
+│Do PR #20's manual check now that it's merged: open the app, search
+│for a word from an old note's title and confirm that note comes up
+│first, then run /ledger resolve n1 and confirm it shows as resolved.
 │[ Resolve ]
 │
-│claude-toolbox planning (studio bot) (33110d45) · n1 ·
-│maguerrieri/claude-toolbox#319 · 2h
-│Why: #208, #316: the ledger shows only through /ledger, so a panel
-│would show what sessions need at a glance
-│Pick one of the ledger panel options in #319 for #316 to build
+│app planning (second desk) (aaaa0003) · n1 · example/app#24 · 2h
+│Why: #12, #21: a saved search needs a place to live, so the sidebar
+│would list them
+│Pick one of the sidebar layouts in #24 for #21 to build
 │[ Resolve ]
 │...
-5 open needs this session: Do PR #272's manual check now that it… [ Open ] [ Hide ] [-] │Decisions in this session (2)
+5 open needs this session: Do PR #20's manual check now that it'… [ Open ] [ Hide ] [-] │Decisions in this session (2)
 ```
 
 - **Shows**: every local session's open needs (#316's reader, faked here by
@@ -200,15 +197,15 @@ need, and *Less* folds it back.
 
 ```text
 5 open needs  [ Less ] [ Hide ]                                                                                                                             [-]
-[ Resolve ] this session · n1 · maguerrieri/claude-toolbox#272 · 25m
-            Do PR #272's manual check now that it's merged: run /ledger and confirm this need lists under its Why line, then run /ledger resolve n1 and co…
-            Why: #208: "status?" answers were rebuilt from scratch each time, so sessions now keep a ledger of decisions and needs
-[ Resolve ] claude-toolbox planning (studio bot) (33110d45) · n1 · maguerrieri/claude-toolbox#319 · 2h
-            Pick one of the ledger panel options in #319 for #316 to build
-            Why: #208, #316: the ledger shows only through /ledger, so a panel would show what sessions need at a glance
-[ Resolve ] claude-toolbox #307: model-critique skill (2b5adebb) · n1 · maguerrieri/claude-toolbox#315 · 5h
-            Review PR #315, then run /finish-ticket 307 in this session (claude attach 2b5adebb, say finish)
-            Why: #307: the model-critique method lives in two places that have drifted, so one skill becomes its home
+[ Resolve ] this session · n1 · example/app#20 · 25m
+            Do PR #20's manual check now that it's merged: open the app, search for a word from an old note's title and confirm that note comes up first,…
+            Why: #12: people couldn't find their old notes, so the app is getting a search box they can use from any page
+[ Resolve ] app planning (second desk) (aaaa0003) · n1 · example/app#24 · 2h
+            Pick one of the sidebar layouts in #24 for #21 to build
+            Why: #12, #21: a saved search needs a place to live, so the sidebar would list them
+[ Resolve ] app #15: export to a spreadsheet (aaaa0002) · n1 · example/app#23 · 5h
+            Review PR #23, then run /finish-ticket 15 in this session (claude attach aaaa0002, say finish)
+            Why: #15: people retype their notes into spreadsheets by hand, so the app will export them
 ...
 ```
 
