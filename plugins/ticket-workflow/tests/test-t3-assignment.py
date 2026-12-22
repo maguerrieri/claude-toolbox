@@ -455,6 +455,71 @@ class Assignment(unittest.TestCase):
             self.assertIn("STATUS_CHECK", (workflow / name).read_text())
         self.assertLess(github.index("**`STATUS_CHECK(id)`**"), github.index("--add-assignee"))
 
+    def test_discussion(self):
+        flow = (self.entry_path.parent / "t3-discussion.md").read_text()
+
+        def route(table, facts, document=flow):
+            return next(result for required, result in self.rows(table, document)
+                        if set(required.split()) <= set(facts.split()))
+
+        def operate(role, operation, source="foreground", binding="verified"):
+            facts = [source, role, binding, None, operation]
+            return next(result for *conditions, result in self.rows("Source")
+                        if all(c in ("*", fact) for c, fact in zip(conditions, facts)))
+
+        # A discussion shapes and queues its Draft. It never does the work.
+        for operation, result in [("inspect", "context"), ("capture", "check capture"), ("refine", "refine"),
+                                  ("file", "check file"), ("promote", "check promotion")]:
+            self.assertEqual(operate("discussion", operation), result)
+            self.assertEqual(operate("discussion", operation, binding="lost"), "refuse")
+            self.assertEqual(operate("discussion", operation, source="delegated"), "refuse")
+        for operation in ("local", "deliver", "land", "handoff-local", "launch-independent", "steer-independent",
+                          "launch-coordinator", "coordinate", "delegate-bounded", "correct-local"):
+            self.assertEqual(operate("discussion", operation), "refuse")
+        self.assertEqual(self.decide(self.plan, self.plan, "capture"), "check capture")
+        for role in ("epic-coordinator", "implementer"):
+            self.assertEqual(operate(role, "capture"), "refuse")
+
+        # Intake covers ideas and notes only, and a question or a request to
+        # implement keeps its own route whether or not intake is on.
+        for on in ("", " on"):
+            for facts, result in [("question idea", "answer"), ("implement idea", "dispatch"),
+                                  ("ambiguous idea", "ask"), ("activeWork note", "dispatch"),
+                                  ("sensitive idea", "keep private"), ("sensitive note", "keep private"),
+                                  ("sensitive note requested", "keep private"),
+                                  ("idea requested", "capture"), ("note requested", "forward")]:
+                self.assertEqual(route("Owner's words", facts + on), result, facts + on)
+        self.assertEqual(route("Owner's words", "idea on"), "capture")
+        self.assertEqual(route("Owner's words", "note on"), "forward")
+        for facts in ("idea", "note", ""):
+            self.assertEqual(route("Owner's words", facts), "offer")
+        intake = " ".join(flow.split("## Intake", 1)[1].split("| Owner's words", 1)[0].split())
+        self.assertIn("latest instruction", intake)
+        self.assertIn("a missing or unclear record means off", intake)
+        self.assertEqual(route("Request", "intake", self.dispatch), "capture")
+        self.assertEqual(route("Request", "question intake", self.dispatch), "advise")
+        self.assertEqual(route("Request", "existing implement", self.dispatch), "resolve")
+
+        for facts, result in [("open draft", "go to its discussion"), ("open interrupted", "finish the capture"),
+                              ("open", "not an idea"), ("open unknown", "ask"), ("open draft ambiguous", "ask"),
+                              ("dropped", "offer to reopen"), ("completed regressed", "new Draft"),
+                              ("completed", "say so"), ("absent", "new Draft"), ("", "ask")]:
+            self.assertEqual(route("Match", facts), result, facts)
+
+        # Delivery comes before settling, and one update per promotion.
+        for facts, result in [("ready", "send"), ("ready delivered", "settle"), ("ready uncertain", "stay open"),
+                              ("ready uncertain delivered", "stay open"), ("ready planner", "record"),
+                              ("ready planner delivered", "settle"), ("incomplete planner", "stay open"),
+                              ("incomplete", "stay open"), ("ready parentDraft", "stay open"),
+                              ("ready plannerUnknown", "ask"), ("dropped", "settle"), ("", "stay open")]:
+            self.assertEqual(route("Queue facts", facts), result, facts)
+
+        # The entry reads this file for each way in.
+        portable = " ".join(self.entry.split("## Portable entry", 1)[1].split("## Invocation", 1)[0].split())
+        for phrase in ("`T3 queue update v1 | `", "`t3-discussion.md` whole", "turning intake on or off"):
+            self.assertIn(phrase, portable)
+        self.assertIn("T3 queue update v1 | <repository>", flow)
+
     def test_correction_receipt(self):
         self.assertEqual(self.decide(self.plan, self.plan, "correct-local"), "check correction")
         self.assertEqual(self.decide(self.plan, self.plan, "cancel-correction"), "check cancellation")

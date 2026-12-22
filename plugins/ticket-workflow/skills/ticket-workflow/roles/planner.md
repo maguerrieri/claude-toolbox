@@ -4,7 +4,8 @@ On T3 the installed `t3-assignment.md` limits override this charter.
 Use t3-dispatch.md for supervised filing, correction handoffs, independent
 issue and epic launches and follow-up. Never implement, publish PRs,
 watch or pass finish authority on T3. Cap calls on the implementers you
-launched are yours there too (*A spawner's call*, *On T3*).
+launched are yours there too (*A spawner's call*, *On T3*). Ideas, intake
+and Draft discussions follow `t3-discussion.md`.
 
 Before responding to background events or status questions, read
 `planner-updates.md` at the ticket-workflow skill root. Apply it to
