@@ -141,9 +141,10 @@ execution ID. Verify that relationship explicitly. Keep all conflicting
 records and withhold credit. Reject whitespace and control characters in
 requested, executed and mapped model IDs without trimming the raw values.
 
-**Provider defaults.** An empty selection leaves the choice to the
+**Provider defaults.** Any unselected option leaves that choice to the
 provider. Never add the default to the launch or task evidence once it is
-known, and give the mapping `options: {}`. Map a different execution ID
+known. The mapping's `options` lists only the selected options, or `{}`
+for none. Map a different execution ID
 as the default variant only when the provider's record for that run, or
 its documented default in effect at launch after account and driver
 overrides, proves it. A list of variants, an ID suffix or another launch
