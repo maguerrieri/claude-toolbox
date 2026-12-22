@@ -408,8 +408,11 @@ tracker ops, `list_pull_requests`, `pull_request_read` (`get`, `get_check_runs`,
 `update_pull_request`, `merge_pull_request`, `add_reply_to_pull_request_comment`,
 `resolve_review_thread` and `request_copilot_review` for the PR ones. `phases/epic.md` Step 6
 spells out the MCP version of the coordinator's poll, including its pagination.
-`STATUS_CHECK` there is a read that shows the status of the issue, its parents and its
-prerequisites. Pause when the tools show no status, as the script's exit 1 does, and leave
-`PROMOTE` and `DRAFT` to a session with `gh`. START Step 9's
-owner-review request is skipped here, and the hand-back says so: `owner-check.sh`, which must
-accept the login first, needs `gh` too.
+`STATUS_CHECK` there reads the issue, its parents and the prerequisites their bodies name with
+`issue_read`, and holds on an open `Draft`. `status: null` is an unset status and holds nothing.
+Pause when a read fails. A result with no `status` key means the tool can't show statuses: pause,
+say so, and let the owner say once to go ahead for the whole session. Read native prerequisites
+with `issue_dependency_read` where the session has it. Otherwise go on, and say in the hand-back
+that they weren't checked. Leave `PROMOTE` and `DRAFT` to a session with `gh`.
+START Step 9's owner-review request is skipped here, and the hand-back says so: `owner-check.sh`,
+which must accept the login first, needs `gh` too.
