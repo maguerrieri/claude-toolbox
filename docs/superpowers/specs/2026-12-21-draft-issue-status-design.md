@@ -150,11 +150,10 @@ can't settle it.
   Excluded and unnamed children are never written.
 - Only children the owner was shown as Drafts are named by `--child`, so one
   sent back to Draft while they decided is an unnamed Draft, and refused.
-- Before the parent it reads the membership again, whatever the parent's
-  status. A Draft child that nobody named, or an included one back in Draft,
-  leaves the parent as it is and the run incomplete. So does a parent closed
-  or sent back to Draft on the way. What went back to Draft is reported in
-  those words.
+- The sub-issues are listed once, at the start. A Draft added, or a child sent
+  back to Draft, while the run is under way doesn't stop the parent. That
+  child is still a Draft, so nothing starts it. A parent closed or sent back
+  to Draft on the way is left as it is and the run is incomplete.
 - A repeat needs the owner's word. Between two runs a write that failed and a
   newer return to Draft look the same, and a flag or file to tell them apart
   would cost more than asking.

@@ -67,9 +67,9 @@ On T3 and other hosts the path starts at the verified plugin root (`host.md`).
 `blocked_by` entries and the body's dependency lines to every open Draft that
 holds the issue, whoever wrote the line and whether or not its PR exists. A
 dependency line contains `Depends on` or `Blocked by`, or `After` right before
-a reference, or is only `After:`, and every issue on it or in the list under it counts. This wide
-reading is for this check only. `DEPS` and START Step 2's trust checks still
-decide a base and an epic's order. Two limits:
+a reference, or is only `After:`, and every issue on it or in the list under
+it counts. This wide reading is for this check only. `DEPS` and START Step 2's
+trust checks still decide a base and an epic's order. Two limits:
 
 - An issue such a line only mentions can hold or pause the work. Move it to
   another line to clear that.

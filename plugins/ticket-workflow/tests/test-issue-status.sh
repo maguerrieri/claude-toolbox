@@ -455,14 +455,8 @@ record yes 'promote: and reports ready' "$(says 'ready #1')"
 # promote: the package changes on the way.
 epic
 issue 9 Draft; flag hook-3 'echo "o/r#9" >>o/r/1.subs'
-record 4 'promote: a Draft added midway' "$(run promote $confirmed)"
-record 'open Draft' 'promote: keeps the parent a Draft' "$(status_of 1)"
-epic
-flag hook-3 'jq -c ".status.name = \"Draft\"" o/r/2.json >new && mv new o/r/2.json'
-record 4 'promote: a child sent back midway' "$(run promote $confirmed)"
-record 'open Draft' 'promote: keeps the parent a Draft too' "$(status_of 1)"
-record yes 'promote: tells it from a failed write' "$(says 'remaining #2: went back to Draft')"
-record yes 'promote: and the parent waits for it' "$(says 'remaining #1: waiting for its sub-issues')"
+record 0 'promote: a Draft added midway' "$(run promote $confirmed)"
+record 'open Draft' 'promote: is left alone, and still held' "$(status_of 9)"
 epic
 flag hook-1 'jq -c ".number = 77" o/r/1.json >new && mv new o/r/1.json'
 record 4 'promote: the parent transferred after its write' "$(run promote $confirmed)"
@@ -485,21 +479,15 @@ flag hook-2 'jq -c ".number = 77" o/r/3.json >new && mv new o/r/3.json'
 record 4 'promote: a child transferred midway' "$(run promote $confirmed)"
 record yes 'promote: says where it went' "$(says 'remaining #3: is now o/r#77')"
 record 'open Draft' 'promote: and leaves that alone too' "$(status_of 3)"
-for back in 2 1; do
-	epic
-	edit o/r 1 '.status.name = "Todo"'
-	flag hook-3 "jq -c '.status.name = \"Draft\"' o/r/$back.json >new && mv new o/r/$back.json"
-	record 4 "promote: a queued epic, #$back sent back midway" "$(run promote $confirmed)"
-	record 'open Draft' "promote: #$back stays a Draft" "$(status_of $back)"
-done
+epic
+edit o/r 1 '.status.name = "Todo"'
+flag hook-3 'jq -c ".status.name = \"Draft\"" o/r/1.json >new && mv new o/r/1.json'
+record 4 'promote: a queued epic sent back midway' "$(run promote $confirmed)"
+record 'open Draft' 'promote: stays a Draft' "$(status_of 1)"
 epic
 edit o/r 1 '.status.name = "Todo"'
 record 0 'promote: a queued epic with Draft children' "$(run promote $confirmed)"
 record yes 'promote: is ready' "$(says 'ready #1')"
-epic
-flag hook-3 'jq -c ".sub_issues_summary.total = 9" o/r/1.json >new && mv new o/r/1.json'
-record 4 'promote: a sub-issue added midway that it is not shown' "$(run promote $confirmed)"
-record 'open Draft' 'promote: keeps the parent a Draft as well' "$(status_of 1)"
 epic
 flag hook-3 'jq -c ".state = \"closed\"" o/r/1.json >new && mv new o/r/1.json'
 run promote $confirmed >/dev/null
