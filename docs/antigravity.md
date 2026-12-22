@@ -67,8 +67,8 @@ session does, they deny a `role-marker.sh` write without `--antigravity`,
 since it would write the spawner's marker (a hook sees the same variables the
 shell does, tested on agy 1.5.20). A pinned conversation is denied that write
 too. The plugin goes into the
-Antigravity config of the user the sessions run as, since `agy` has no per-run
-config switch. The local review's `agy` reviewer (see [Local reviews](local-review.md))
+Antigravity config of the user the sessions run as, since `agy plugin
+install` has no per-run config switch. The local review's `agy` reviewer (see [Local reviews](local-review.md))
 runs beside it there, and beside nothing else (#400): before the review,
 `local-review.sh` reads `agy plugin list --json` and reports itself
 unavailable (exit 6), naming what it found, unless the list is empty or holds

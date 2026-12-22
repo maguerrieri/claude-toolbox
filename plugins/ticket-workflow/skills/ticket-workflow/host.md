@@ -101,11 +101,12 @@ project copy. When crossing between ticket-workflow and spawn require the same c
 dependency before handing over work. If absent, name the plugin and the
 operation that needs it.
 
-Where the launch states the launcher's copy, compare once, on entry and
-before any effect. Compare the revision in the `host.md` title for the
-ticket-workflow and spawn copies, and the `.claude-plugin/plugin.json`
-version for ticket-workflow alone. Skip a value the launch doesn't state.
-Apply the first matching row.
+On entry and resume, before any effect, apply the first matching row to
+each ticket-workflow or spawn copy this session uses, never to one it
+doesn't need. Where the launch states the launcher's copy, compare the
+revision in the copy's `host.md` title and, for ticket-workflow, its
+`.claude-plugin/plugin.json` version. Skip a value the launch doesn't
+state. The other rows and the stop below apply to every session.
 
 | Copy facts | Result |
 | --- | --- |
@@ -118,15 +119,16 @@ Apply the first matching row.
 
 **foreign** is a copy refused above. **unreadable** is a compared value
 that can't be read. A higher version with the same revision is
-**usable**. **missing** applies for the whole run: when the copy
-disappears and this harness hasn't itself loaded a replacement, stop.
-Never look for another version or copy or use the project's files. A copy that changes in place after entry is not checked.
+**usable**. **missing** is a copy in use that disappears, at any point in
+the run. Never look for another version or copy or use the project's
+files. A copy that changes in place between checks is not noticed.
 
 On refuse or stop start no new effect. Release any PR watch and writer
 rights this assignment holds and state the checkout's final inventory.
 Report the path, version and revision found and what was expected: a
 delegated task at completion, any other session to the user in its own
-thread.
+thread and, where it can still follow one, through its verified return
+route.
 
 | Resource | Required path |
 | --- | --- |
