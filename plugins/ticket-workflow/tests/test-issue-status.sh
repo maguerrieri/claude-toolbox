@@ -149,6 +149,10 @@ flag graphql.fail
 record 0 'check: a host without the field has no statuses' "$(run check 1)"
 echo '{"message":"GitHub GraphQL is not available from Claude Code sessions"}' >"$S/graphql.json"
 record 1 'check: blind with GraphQL refused pauses' "$(run check 1)"
+for answer in null '{}' '{"nodes":null}'; do
+	echo "{\"data\":{\"repository\":{\"viewerPermission\":\"WRITE\",\"planningStatuses\":$answer}}}" >"$S/graphql.json"
+	record 1 "check: a status list of $answer proves nothing" "$(run check 1)"
+done
 issue 1 unset
 record 0 'check: unset needs no GraphQL' "$(run check 1)"
 for name in On-hold 'QA 2' "Won't do" none 'a|b:Draft' 'Draft?'; do
@@ -248,6 +252,22 @@ done <<'BODY_EOF'
 0|- [ ] #6\n- [x] #8: intake. After #5
 3|- [ ] Depends on #5
 0|- [ ] #8 depends on:\n  - #5
+3|- [ ] #8\nDepends on #5
+3|- [ ] #8\nAfter #5 lands
+0|- [ ] #8\n  blocked by #5
+3|Depends on _#5_
+3|Blocked by __o/r#5__
+3|After `#5`
+3|After **#5**
+3|After [PR #5](https://github.com/o/r/issues/5)
+0|Depends on foo_#5
+0|Depends on:\n- #6\n\n- See #5
+3|Depends on:\n- #6\n\n- #5
+0|Depends on:\nthe refactor in #6\n- See #5
+3|Depends on:\n- #6\n  and more\n- the work in #5
+0|#8 depends on:\n- #5
+0|- #8 depends on:\n  - #5
+0|- #8: blocked by #5
 BODY_EOF
 body 1 'Depends on #6'; body 6 'Depends on #5'
 record 3 'check: a prerequisite that is held holds' "$(run check 1)"
@@ -269,6 +289,11 @@ issue 1 Todo; issue 5 Draft
 blocked 1 'o/r#5'
 edit o/r 1 'del(.issue_dependencies_summary, .sub_issues_summary)'
 record 3 'check: no dependency count, so the list is read' "$(run check 1)"
+edit o/r 1 '.issue_dependencies_summary = {total_blocked_by: 2}'
+issue 5 Todo
+record 1 'check: a list shorter than its count pauses' "$(run check 1)"
+issue 5 Draft
+edit o/r 1 'del(.issue_dependencies_summary)'
 flag fail-blocked-1; flag fail-subs-1
 record 1 'check: and an unread list pauses' "$(run check 1)"
 planning WRITE
@@ -352,6 +377,14 @@ unflag hook-1
 record 3 'draft: Todo looks like queued work' "$(run draft 1)"
 record 0 'draft: --from-todo finishes it' "$(run draft 1 --from-todo)"
 reset
+issue 1 'Not planned' "$dropped"
+flag hook-1 'jq -c ".status.name = \"Not planned\"" o/r/1.json >new && mv new o/r/1.json'
+record 4 'draft: reopened with its old status' "$(run draft 1)"
+unflag hook-1
+record 0 'draft: the retry finishes that too' "$(run draft 1)"
+issue 2 'Not planned'
+record 3 'draft: Not planned but never reopened is not ours' "$(run draft 2)"
+reset
 issue 1 Backlog; flag hook-1 'echo on >fail-1'
 record 4 'draft: an unread result is unknown' "$(run draft 1)"
 record yes 'draft: says unknown' "$(says 'remaining #1: its state is unknown')"
@@ -434,6 +467,29 @@ for how in '.state = \"closed\" | .status.name = \"Not planned\"' '.number = 77'
 	record 4 "promote: the parent goes away midway ($how)" "$(run promote $confirmed)"
 	record yes 'promote: so it is not ready' "$(says 'incomplete #1')"
 done
+epic
+flag hook-2 'jq -c ".parent_issue_url = \"https://api.github.com/repos/o/r/issues/50\"" o/r/3.json >new && mv new o/r/3.json'
+record 4 'promote: a child moved to another epic midway' "$(run promote $confirmed)"
+record yes 'promote: says so' "$(says 'remaining #3: is no longer a sub-issue of #1')"
+record 'open Draft' 'promote: and leaves it alone' "$(status_of 3)"
+for back in 2 1; do
+	epic
+	edit o/r 1 '.status.name = "Todo"'
+	flag hook-3 "jq -c '.status.name = \"Draft\"' o/r/$back.json >new && mv new o/r/$back.json"
+	record 4 "promote: a queued epic, #$back sent back midway" "$(run promote $confirmed)"
+	record 'open Draft' "promote: #$back stays a Draft" "$(status_of $back)"
+done
+epic
+edit o/r 1 '.status.name = "Todo"'
+record 0 'promote: a queued epic with Draft children' "$(run promote $confirmed)"
+record yes 'promote: is ready' "$(says 'ready #1')"
+epic
+edit o/r 1 '.sub_issues_summary.total = 9'
+record 1 'promote: a sub-issue it is not shown' "$(run promote $confirmed)"
+record '' 'promote: stops it before any write' "$(writes)"
+epic
+edit o/r 2 '.parent_issue_url = null | .status.name = "Todo"'; edit o/r 3 '.status.name = "Todo"'
+record 3 'promote: refused with nothing written or unread' "$(run promote $confirmed)"
 epic
 edit o/r 1 'del(.sub_issues_summary)'
 record 3 'promote: no sub-issue count hides no Draft' "$(run promote 1)"
