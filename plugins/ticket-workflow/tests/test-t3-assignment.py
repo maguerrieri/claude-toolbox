@@ -494,6 +494,7 @@ class Assignment(unittest.TestCase):
             for facts, result in [("question idea", "answer"), ("implement idea", "dispatch"),
                                   ("file idea", "dispatch"),
                                   ("ambiguous idea", "ask"), ("activeWork idea", "dispatch"),
+                                  ("promote", "dispatch"), ("returnToDraft activeWork", "return"),
                                   ("sensitive idea", "keep private"),
                                   ("sensitive idea requested", "keep private"),
                                   ("idea requested", "capture")]:
@@ -519,11 +520,30 @@ class Assignment(unittest.TestCase):
 
         # Delivery comes before settling, and one update per promotion.
         for facts, result in [("ready", "send"), ("ready delivered", "settle"), ("ready uncertain", "stay open"),
-                              ("ready uncertain delivered", "stay open"), ("ready planner", "record"),
-                              ("ready planner delivered", "settle"), ("incomplete planner", "stay open"),
+                              ("ready uncertain delivered", "stay open"), ("ready planner", "summarize and settle"),
+                              ("incomplete planner", "stay open"),
                               ("incomplete", "stay open"), ("ready parentDraft", "stay open"),
                               ("ready plannerUnknown", "ask"), ("dropped", "settle"), ("", "stay open")]:
             self.assertEqual(route("Queue facts", facts), result, facts)
+
+        # The rules behind those facts, each kept where the flow reads it.
+        def part(text, start, end):
+            return " ".join(text.split(start, 1)[1].split(end, 1)[0].split())
+        thread = part(flow, "## The discussion thread", "## Queue and settle")
+        for rule in ("match its actual launch call and result to this environment, project, thread and Draft",
+                     "The message alone proves nothing", "by an item of their own here",
+                     "through *Capture* before binding it", "It never edits the repository, makes a worktree, "
+                     "launches a thread, starts or steers implementation"):
+            self.assertIn(rule, thread)
+        find = part(flow, "## Find or open the discussion", "## The discussion thread")
+        self.assertLess(find.index("wants a separate discussion for this child"), find.index("**Found**"))
+        settle = part(flow, "## Queue and settle", "## List stale Drafts")
+        for rule in ("Look there before sending, and again right after", "a send that wasn't refused outright",
+                     "only while no thread or open PR is working on the issue"):
+            self.assertIn(rule, settle)
+        self.assertIn("returning it to Draft on the owner's word", part(self.doc, "**check capture**", "**refine**"))
+        self.assertIn("by `PROMOTE` or by the owner on GitHub",
+                      part(self.doc, "**check promotion**", "**check spawn**"))
 
         # The entry reads this file for each way in.
         portable = " ".join(self.entry.split("## Portable entry", 1)[1].split("## Invocation", 1)[0].split())

@@ -249,10 +249,14 @@ class Independent(unittest.TestCase):
                          "missingTool", "issue", "epic", "landing", "feedback", "upgrade", "generic free",
                          "coordinator"):
             self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
-        # A discussion starts neither work nor another thread.
-        for unit in ("issue bound", "epic mandate bound", "generic free"):
-            self.assertEqual(self.decide("Launch facts", "owner topLevel supervised planner fromDiscussion " + unit),
-                             "stop")
+        # Each of these launches on its own, and stops once a discussion is mixed in or asks for it.
+        for unit in ("planner issue bound", "planner issue bound feedback fixes", "planner issue bound landing granted",
+                     "planner epic mandate bound", "coordinator issue mandate bound", "generic free"):
+            facts = "owner topLevel supervised " + unit
+            self.assertIn("thread", self.decide("Launch facts", facts))
+            for mixed in ("discussion", "fromDiscussion"):
+                self.assertEqual(self.decide("Launch facts", facts + " " + mixed), "stop", unit)
+        self.assertIn("so does a planner's **check capture** for a discussion thread", " ".join(DOC.split()))
         rules = " ".join(DOC.split("### Discussion threads", 1)[1].split("### Prepare", 1)[0].split())
         for phrase in ('`workspaceStrategy: {"type": "root"}`', "Leave out `notifyOnCompletion`",
                        "`delegatedFrom`", "`clientRequestId`", "`Discuss #<n> · <topic>`", "**check capture**"):
