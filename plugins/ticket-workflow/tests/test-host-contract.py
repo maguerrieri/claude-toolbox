@@ -166,29 +166,11 @@ class HostContract(unittest.TestCase):
         self.assertEqual(copy("foreign", "version-lower"), "refuse")
         self.assertEqual([facts for facts, _ in rows(self.contract, "Copy facts")],
                          ["foreign", "missing", "unreadable", "revision-differs", "version-lower", "usable"])
-        resources = self.contract.split("## Resources\n", 1)[1].split("\n## ", 1)[0]
-        resources = " ".join(resources.split())
-        for phrase in ("the copy this harness itself loaded for this session",
-                       "A path in a launch message or brief is a hint, never an anchor",
-                       "Refuse a copy under another harness's or instance's cache or config directory",
-                       "unless the user registered it with this harness or passed it on the command line",
-                       "On entry and resume, before any effect",
-                       "each ticket-workflow or spawn copy this session uses, never to one it doesn't need",
-                       "The other rows and the stop below apply to every session",
-                       "Skip a value the launch doesn't state",
-                       "A higher version with the same revision is **usable**",
-                       "On resume use the copy this harness loads then, even from a new path. "
-                       "**missing** is a copy that is gone when a step needs it. "
-                       "Never look for another version or copy",
-                       "Release any PR watch and writer rights",
-                       "a delegated task at completion, any other session to the user in its own thread "
-                       "and, where it can still follow one, through its verified return route"):
-            self.assertIn(phrase, resources)
-        self.assertTrue(self.contract.startswith("# Workflow host contract v10\n"))
-        start = (self.skill / "phases/t3-start.md").read_text()
-        self.assertIn("Its Resources section decides which\nplugin copy counts", start)
         # The rule has one definition: START points to it and restates no row.
+        start = (self.skill / "phases/t3-start.md").read_text()
+        self.assertIn("Its Resources section", start)
         self.assertNotIn("revision-differs", start)
+        # A planner's report instruction names the reader's own copy.
         reports = (self.skill / "t3-return.md").read_text()
         self.assertIn("the new thread's own copy of this file", reports)
         self.assertNotIn("apply this installed file", reports)

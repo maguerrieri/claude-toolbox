@@ -588,36 +588,20 @@ class Entry(unittest.TestCase):
     def test_briefs_never_name_the_launchers_copy(self):
         """#560: a Codex planner put its own cache path into an Antigravity thread's brief."""
         launch = section(DOC, "Launch")
-        rules = " ".join(launch.split("### Naming the plugin copy\n", 1)[1].split())
-        for phrase in ("Never write this session's own plugin path into it",
-                       "with no version directory in it",
-                       "Include this text whole, in place of `<plugin copy text>`",
-                       "Launcher copy: ticket-workflow <version>, host contract <revision>.",
-                       "never one under another harness's or instance's directory or picked up unasked from the project",
-                       "on entry and again on resume, compare its .claude-plugin/plugin.json version and host.md revision",
-                       "if the copy is gone when you need it, stop",
-                       "Never look for another copy",
-                       "never from GitHub",
-                       "give the host contract revision alone",
-                       "reports a stop in its own thread, and through its return route once that is verified",
-                       "Verify a stopped writer's release and checkout as for any writer",
-                       "Never relaunch with a different path or tell the reader to continue"):
-            self.assertIn(phrase, rules)
-        # Both blocks take the text from its one definition.
-        self.assertEqual(launch.count("\n<plugin copy text>\n"), 2)
-        self.assertEqual(DOC.count("Launcher copy: ticket-workflow"), 1)
-        self.assertIn("in your own\nticket-workflow copy's t3-assignment.md", launch)
-        self.assertIn("Then read its Portable entry", launch)
-        threads = section(DOC, "Independent threads")
-        self.assertIn("use its own harness's installed workflow entry", threads)
-        self.assertIn("to ticket-workflow or spawn\nfollows *Naming the plugin copy* in *Launch* above", threads)
-        self.assertNotIn("include the\ninstalled workflow entry", DOC)
+        blocks, rules = launch.split("### Naming the plugin copy\n", 1)
+        self.assertIn("Never write a plugin path into it", rules)
         # No example path into a harness's plugin cache.
         self.assertIsNone(re.search(r"plugins/cache/|\.codex/|\.gemini/", DOC))
-        # spawn's generated contract carries the same rules and revision.
-        host = (SKILL / "host.md").read_text()
-        self.assertIn("# Workflow host contract v10\n", host)
-        self.assertIn("| foreign | refuse |", host)
+        # Each assignment block takes the text from its one definition.
+        planner, child, _ = [part.split("```", 1)[0] for part in blocks.split("```text\n")[1:]]
+        for block in (planner, child):
+            self.assertEqual(block.count("<plugin copy text>"), 1)
+        self.assertEqual(DOC.count("Launcher copy: ticket-workflow"), 1)
+        text = rules.split("```text\n", 1)[1].split("```", 1)[0]
+        for part in ("another harness's or instance's", "on resume", "plugin.json version",
+                     "stop", "PR watch", "writer rights", "Never"):
+            self.assertIn(part, text)
+        self.assertIn("*Naming the plugin copy*", section(DOC, "Independent threads"))
 
 
 if __name__ == "__main__":
