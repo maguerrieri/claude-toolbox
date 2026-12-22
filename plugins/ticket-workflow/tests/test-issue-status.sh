@@ -195,7 +195,11 @@ record 0 'check: leaves out a closed child' "$(grep -c '#4' "$tmp/out")"
 blocked 1 'o/r#2'
 record 3 'check: a native entry counts, for a sub-issue too' "$(run check 1)"
 flag fail-subs-1
+record 3 'check: a native hold stands when sub-issues cannot be read' "$(run check 1)"
+: >"$S/o/r/1.blocked"; edit o/r 1 '.issue_dependencies_summary.total_blocked_by = 0'
 record 1 'check: unreadable sub-issues pause' "$(run check 1)"
+body 1 'Depends on #2'
+record 1 'check: and leave its text undecided' "$(run check 1)"
 
 # check: prerequisites, and the grammar of the body's directives.
 reset
@@ -273,6 +277,30 @@ done <<'BODY_EOF'
 3|- [ ] #8\nAfter PR #5 lands
 3|- [ ] #8\nAfter [#5](https://github.com/o/r/issues/5)
 0|- [ ] #8\n  Depends on: #5
+0|- [ ] #8: parser\n  - Depends on #5
+0|- [ ] #8: parser\n\n  Depends on #5
+0|- [ ] #8: parser\n  - notes\n    - Blocked by:\n      - #5
+0|1. [ ] #8: parser\n\t* after #5
+0|  - [ ] #8: parser\n\t- Depends on #5
+0|Depends on #6\nCloses #5
+3|- [ ] #8: parser\n- Depends on #5
+3|- [ ] #8: parser\n\nDepends on #5
+3|  - [ ] #8: parser\n  - Depends on #5
+3|- [ ] #8: parser\n> Depends on #5
+3|- [ ] #8: parser\n  - notes\n- [ ] the login\n  - Depends on #5
+3|- #8 landed, and this depends on\n  #5
+3|- #8 landed, and this\n  depends on #5
+3|Blocked by:\n- #6\n  - after #5
+0|Depends on #6, blocks #5
+0|Depends on #6 and blocks #5
+0|Depends on #6, required by #5
+0|Depends on #6; blocks: #5
+3|Blocks #6, depends on #5
+3|Depends on #5, blocks #6
+3|Depends on #6, blocks #8, and depends on #5
+3|Depends on #6, blocks #8, after #5
+3|Depends on #6 (blocks #8) and #5
+3|Depends on the blocking fix in #5
 0|- [ ] #8\n  **Blocked by:**\n  - #5
 3|- the login work\n  Depends on: #5
 3|* **Blocked by:** *#5*
@@ -473,6 +501,7 @@ for how in ignore refuse; do
 	record yes 'promote: is incomplete' "$(says 'incomplete #1')"
 	record 'open Draft' 'promote: the parent waits' "$(status_of 1)"
 	unflag "$how-3"
+	record yes 'promote: and the parent with it' "$(says 'remaining #1: waiting for its sub-issues')"
 	record 0 'promote: the repeat' "$(run promote $confirmed)"
 	record 'o/r#2 Todo,o/r#3 Todo,o/r#3 Todo,o/r#1 Todo,' 'promote: does only what is missing' "$(writes)"
 done
@@ -497,10 +526,17 @@ flag hook-3 'jq -c ".status.name = \"Draft\"" o/r/2.json >new && mv new o/r/2.js
 record 4 'promote: a child sent back midway' "$(run promote $confirmed)"
 record 'open Draft' 'promote: keeps the parent a Draft too' "$(status_of 1)"
 record yes 'promote: tells it from a failed write' "$(says 'remaining #2: went back to Draft')"
+record yes 'promote: and the parent waits for it' "$(says 'remaining #1: waiting for its sub-issues')"
+epic
+flag hook-2 'jq -c ".status.name = \"Draft\"" o/r/4.json >new && mv new o/r/4.json'
+record 4 'promote: a queued child sent back before its turn' "$(run promote $confirmed --child 4)"
+record yes 'promote: is a newer decision' "$(says 'remaining #4: went back to Draft')"
+record 'open Draft' 'promote: so it stays' "$(status_of 4)"
 epic
 flag hook-1 'jq -c ".number = 77" o/r/1.json >new && mv new o/r/1.json'
 record 4 'promote: the parent transferred after its write' "$(run promote $confirmed)"
 record yes 'promote: is not ready' "$(says 'remaining #1: is now o/r#77')"
+record 1 'promote: says so once' "$(grep -c 'remaining #1:' "$tmp/out")"
 
 for how in '.state = \"closed\" | .status.name = \"Not planned\"' '.number = 77'; do
 	epic
