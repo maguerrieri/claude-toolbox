@@ -50,8 +50,8 @@ record "$(echo "$fixture" | jq -Sc '.mappings[0] | .options={}')" "documented de
 default_review "verified provider default" . \
  '[{},{},"gemini-4-neon-high","gemini-4-neon",true,["claude","gemini"],0]' . \
  '[.report[1] | .options,.effectiveOptions,.executedModel,.resolvedModel,.credit] + [.covered,.shortfall]'
-default_review "no default evidence" '.mappings=[]' \
- '[false,"unverified execution identity",["claude"],1]' . "$coverage"
+default_review "no default evidence" '.mappings=[]' "$wrong_proof" . "$coverage"
+default_review "missing task options" 'del(.task.options)' "$wrong_options" . "$coverage"
 default_review "explicit proof for default" '.mappings[0].options={thought_level:"high"}' "$wrong_proof" . "$coverage"
 default_review "unexpected High selection" '.task.options=[{id:"thought_level",value:"high"}]' "$wrong_options" . "$coverage"
 default_review "default changes model" '.mappings[0].canonicalModel="gemini-other"' \
