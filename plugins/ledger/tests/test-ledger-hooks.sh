@@ -63,6 +63,22 @@ record allow "subagent git add of the script" "$(bash_call a1 'git add plugins/l
 record allow "subagent grep of the script" "$(bash_call a1 'grep -n add-need plugins/ledger/scripts/ledger.sh')"
 record allow "subagent unrelated command" "$(bash_call a1 'ls -la')"
 
+t3="$tmp/home/.t3-session-ledger"
+record deny "subagent Write before T3 directory exists" "$(edit_call Write "$t3/key.jsonl")"
+mkdir -p "$t3"
+ln -s "$t3" "$tmp/t3-link"
+record deny "subagent Edit through T3 directory alias" "$(edit_call Edit "$tmp/t3-link/key.jsonl")"
+record deny "subagent MultiEdit on T3 lock" "$(edit_call MultiEdit "$t3/.lock")"
+record deny "subagent T3 dispatch" "$(bash_call a1 "bash $S t3 facts list")"
+record allow "subagent Write beside T3 directory" "$(edit_call Write "$t3-notes.md")"
+reason=$(printf '%s' '{"agent_id":"a1","tool_name":"Write","tool_input":{"file_path":"'"$t3"'/key.jsonl"}}' |
+	env -i PATH="$PATH" HOME="$tmp/home" "$BASH" "$guard" | jq -r '.hookSpecificOutput.permissionDecisionReason')
+case "$reason" in
+*standalone*Claude*list*T3*) guidance=yes ;;
+*) guidance=no ;;
+esac
+record yes "denial distinguishes standalone list from T3" "$guidance"
+
 mkdir -p "$dir"
 record deny "subagent Write in the ledger directory" "$(edit_call Write "$dir/s1.jsonl")"
 mkdir "$dir/sub"
@@ -135,6 +151,10 @@ touch -t 202001010000 "$tmp/other.jsonl"
 printf '%s' '{"session_id": "x"}' |
 	env -i PATH="$PATH" HOME="$home" CLAUDE_SESSION_LEDGER_DIR="$tmp" "$BASH" "$start"
 record "yes" "an overridden directory is never reaped" "$([ -f "$tmp/other.jsonl" ] && echo yes)"
+printf '%s' '{"session_id":"mine"}' | env -i PATH="$PATH" HOME="$home" T3CODE_THREAD_ID=child \
+	CLAUDE_ENV_FILE="$tmp/t3-env" CLAUDE_PLUGIN_ROOT=/p "$BASH" "$start"
+record no "T3 skips Claude startup exports" "$(if [ -e "$tmp/t3-env" ]; then echo yes; else echo no; fi)"
+
 record "0" "no input, no HOME" "$(printf '' | env -i PATH="$PATH" "$BASH" "$start"; echo $?)"
 
 # --- the write rule stays ticket-workflow's ----------------------------------
