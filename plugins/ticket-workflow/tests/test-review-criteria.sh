@@ -70,6 +70,7 @@ pick() { printf '%s\n' "$1" | types | tr '\n' ' ' | sed 's/ $//'; }
 record design "a spec is design" "$(pick docs/superpowers/specs/2026-12-13-x.md)"
 record design "an ADR is design" "$(pick docs/adr/0001-x.md)"
 record design "a -design.md file is design" "$(pick notes/cache-design.md)"
+record design "a -design.md file under specs/ is design too" "$(pick docs/specs/2026-12-13-cache-design.md)"
 record policy "a skill is policy" "$(pick plugins/ticket-workflow/skills/ticket-workflow/SKILL.md)"
 record policy "a charter is policy" "$(pick plugins/ticket-workflow/skills/ticket-workflow/roles/reviewer.md)"
 record policy "a command is policy" "$(pick plugins/gm/commands/play.md)"
