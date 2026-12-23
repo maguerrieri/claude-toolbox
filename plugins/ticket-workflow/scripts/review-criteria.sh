@@ -147,15 +147,14 @@ if [ "$only" = 1 ]; then
 fi
 
 [ -r "$charter" ] || die "the reviewer's charter is missing: $charter"
-block() { # block <name>: the charter's text between <name>'s markers; fails unless they are one pair, in order, around some text
-	local s="<!-- $1:start -->" e="<!-- $1:end -->" t
-	[ "$(grep -cxF -- "$s" "$charter")" = 1 ] && [ "$(grep -cxF -- "$e" "$charter")" = 1 ] ||
-		die "the charter needs exactly one '$s' and one '$e'"
-	[ "$(grep -nxF -- "$s" "$charter" | cut -d: -f1)" -lt "$(grep -nxF -- "$e" "$charter" | cut -d: -f1)" ] ||
-		die "the charter's '$1' end marker comes before its start"
-	t=$(awk -v s="$s" -v e="$e" '$0 == e { f = 0 } f { print } $0 == s { f = 1 }' "$charter") || die "can't read the charter's '$1' block"
-	case $t in *[![:space:]]*) ;; *) die "the charter's '$1' block is empty" ;; esac
-	printf '%s\n' "$t"
+block() { # block <name>: the charter's text between <name>'s markers; fails unless they are one pair, in order, around some text and no other marker
+	awk -v s="<!-- $1:start -->" -v e="<!-- $1:end -->" '
+		$0 == s { starts++; f = 1; next }
+		$0 == e { ends++; if (!f) bad = 1; f = 0; next }
+		f && /^<!-- .*:(start|end) -->$/ { bad = 1 }
+		f { print; if (NF) text = 1 }
+		END { exit !(starts == 1 && ends == 1 && text && !bad) }' "$charter" ||
+		die "the charter's '$1' block is missing, empty or malformed"
 }
 subject=change
 [ "$doc" = 0 ] || subject=document
