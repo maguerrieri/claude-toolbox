@@ -516,6 +516,7 @@ class Assignment(unittest.TestCase):
         self.assertIn("Asking a planner to capture an idea as a Draft is **intake**", " ".join(self.dispatch.split()))
 
         for facts, result in [("open draft", "go to its discussion"), ("open interrupted", "finish the capture"),
+                              ("open unqueued", "offer Draft"), ("open interrupted unqueued", "finish the capture"),
                               ("open", "not an idea"), ("open unknown", "ask"), ("open draft ambiguous", "ask"),
                               ("dropped", "offer to reopen"), ("completed regressed", "new Draft"),
                               ("completed", "say so"), ("absent", "new Draft"), ("", "ask")]:
@@ -535,6 +536,8 @@ class Assignment(unittest.TestCase):
         # The rules behind those facts, each kept where the flow reads it.
         def part(text, start, end):
             return " ".join(text.split(start, 1)[1].split(end, 1)[0].split())
+        self.assertIn("in Backlog or without a status, with no implementer or open PR",
+                      part(flow, "## Capture", "## Find or open the discussion"))
         thread = part(flow, "## The discussion thread", "## Queue and settle")
         for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
                      "call and result that match this environment, project, thread, repository and Draft",
@@ -567,7 +570,7 @@ class Assignment(unittest.TestCase):
         self.assertIn("except that **refine** and **check capture** can close a Draft", whole)
         self.assertIn("on the **capture** route only, by the standing request",
                       part(self.dispatch, "## File once", "## One supervised epic"))
-        self.assertIn("closing it as not planned or returning it to Draft on the owner's word", part(self.doc, "**check capture**", "**refine**"))
+        self.assertIn("closing it as not planned or moving it to Draft on the owner's word", part(self.doc, "**check capture**", "**refine**"))
         self.assertIn("by `PROMOTE` or by the owner on GitHub",
                       part(self.doc, "**check promotion**", "**check spawn**"))
 
