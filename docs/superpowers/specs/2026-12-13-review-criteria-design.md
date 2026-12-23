@@ -99,11 +99,6 @@ scripts and hooks. So:
   CLI reviewer sees only its bundle, so the caller passes those documents
   with `--context` where the criteria lean on them.
 
-The plan for this redesign was reviewed by GPT and Gemini before any edit,
-and their verified findings are folded in: a narrower `critical`, the
-routing gaps below, the nit rule's conflict with *Eligibility*, and the
-reviewer's copy of the profile's handling rules, now only in the profile.
-
 ### Path rules
 
 Every file is `code` unless a rule says otherwise, so a kind of file no rule
@@ -112,10 +107,8 @@ script or a manifest in a skill's folder is still code. `review-criteria.sh`'s
 header lists the rules. A path that adds no type (a README, say) leaves the
 rules' default order.
 
-The first version's ordered list of exceptions sent a `history.js` and a
-skill's own scripts to the wrong criteria or to none (GPT's and Gemini's
-reviews of #535). The rules are kept coarse on purpose: an extra checklist
-costs a few lines, and a missing one can be added with `--type`.
+The rules are kept coarse on purpose: an extra checklist costs a few lines,
+and a missing one can be added with `--type`.
 
 ## The six questions
 
@@ -128,9 +121,8 @@ costs a few lines, and a missing one can be added with `--type`.
    type, which would be a second definition the charter has to point at.
 2. **Who classifies the change.** Both. The paths set a floor of types, and
    the calling session can add types with `--criteria` (on T3, the script's
-   `--type`). It can't remove a type the paths selected. So a design-only PR
-   always gets design criteria, and a caller that knows a README carries
-   policy can add `policy`.
+   `--type`). It can't remove a type the paths selected. The caller adds what a name doesn't show: a
+   proposal called `docs/architecture.md`, or a README that carries policy.
 3. **Whether a repository can add its own criteria.** Not in this change:
    the owner agreed to leave it for a follow-up (2026-12-14). The blocks
    name no project's specifics, and a repository's own rules (this one's
@@ -145,24 +137,10 @@ costs a few lines, and a missing one can be added with `--type`.
 5. **How severity meets the round cap.** The reviewer's severity is a claim.
    The calling session sets each finding's final severity by the same
    definitions, after verifying it.
-   - A finding is in the change when the change introduces or exposes it,
-     even through a line it didn't edit (a new caller of an old bug).
-   - `critical` and `important` findings in the change are fixed, or held
-     at the cap as today. A held `critical` one is below the floor, which
-     FINISH Step 1's *The floor* now names: fixed or the owner's.
-   - An `important` finding outside the change is filed as a follow-up in
-     the tracker and recorded as `not changing — follow-up <ref>`. A
-     `critical` one there is filed the same way and named in the hand-back
-     for the owner, since it is already live on the base branch.
-   - A `nit` is fixed in a push made anyway or recorded as `not changing —
-     nit`. Nothing is pushed for nits alone where that push would start
-     another round (a local one under *Eligibility*, or, with Copilot on, a
-     bot round), and at the cap it is always recorded. It never earns a round of its own and is
-     never held.
-   - A round whose verified findings are all nits (or that has none) ends
-     the loop.
-
-   The handling lives in the profile only; the charter defines the levels.
+   `critical` and `important` findings block as today, a held `critical` one
+   is only the owner's to decline or defer, and a `nit` never costs a round.
+   The handling lives in the profile only (*Severity is yours*); the charter
+   defines the levels.
    The owner approved this redesign's plan on 2026-12-14.
 6. **Prompt size.** The severity block plus all four type blocks are capped
    at 3,500 bytes, and the test enforces the cap. They total about
@@ -177,13 +155,8 @@ need is #532's, which landed first in the rules block itself, so every
 review applies it whatever its type. This change leaves it as it is and
 pins the rules block with it.
 
-## Overlap and landing order
+## Overlap
 
-- **#546** separated the review action from its subject and rewrote
-  `roles/reviewer.md` and `scripts/local-review.sh`. The owner chose to land
-  it first (2026-12-14). It landed on 2026-12-20, and this branch is rebased
-  on it. Its rules block changed there, not here, so the test's pin follows
-  `main`.
 - **A document subject.** #546's `local-review.sh --document` reviews a
   document, such as a plan, which has no paths for this script to read.
   `review-criteria.sh --document` reads none: it gives the rules, severity

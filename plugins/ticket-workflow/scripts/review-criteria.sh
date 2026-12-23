@@ -21,11 +21,12 @@
 # the first rule that matches it:
 #   code + release  a package or plugin manifest; release alone, a lockfile
 #   policy   an agent instruction file by name (AGENTS.md, SKILL.md, …), or
-#            prose under a harness's folder (.claude/, .cursor/, …) or a
-#            skills/, commands/ or agents/ folder, outside a top-level docs/
-#   design   other prose under specs/, adr/, rfcs/ or plans/, or named
-#            *-design.*; the rest of prose adds nothing
-#   nothing  an image, or a license or changelog with no extension
+#            prose (Markdown and the like, not .txt) under a harness's folder
+#            (.claude/, .cursor/, …) or a skills/, commands/ or agents/
+#            folder, outside a top-level docs/
+#   design   other prose under specs/, adr/, rfcs/, plans/ or design/, or
+#            named *-design.*; the rest of prose adds nothing
+#   nothing  an image or a PDF
 #   code     everything else, so a kind of file no rule names still gets
 #            criteria
 # Callers list paths with `git diff --name-only --no-renames`, so a rename
@@ -74,58 +75,37 @@ done
 [ "$doc" = 0 ] || [ "$nul" = 0 ] || die "--document reads no paths, so it takes no -z; $usage"
 
 classify() { # classify <path>: the path's types, or nothing
-	local l
-	l=$(printf '%s' "${1##*/}" | tr '[:upper:]' '[:lower:]')
+	local p l
+	# LC_ALL=C: a name may hold bytes that are no text in the caller's locale.
+	p=$(printf '/%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1
+	l=${p##*/}
 	case $l in
-	package.json | pyproject.toml | setup.py | setup.cfg | pipfile | requirements*.txt | constraints*.txt | \
+	package.json | pyproject.toml | setup.py | setup.cfg | pipfile | *requirements*.txt | *constraints*.txt | \
 		cargo.toml | go.mod | go.work | pom.xml | build.gradle* | settings.gradle* | gemfile | *.gemspec | \
-		*.csproj | *.fsproj | package.swift | composer.json | mix.exs | chart.yaml | marketplace.json)
+		*.csproj | *.fsproj | package.swift | composer.json | mix.exs | chart.yaml)
 		echo code release
-		return
 		;;
-	*.lock | package-lock.json | npm-shrinkwrap.json | pnpm-lock.yaml | go.sum | go.work.sum)
-		echo release
-		return
-		;;
-	cmakelists.txt)
-		echo code
-		return
-		;;
+	*.lock | package-lock.json | npm-shrinkwrap.json | pnpm-lock.yaml | go.sum | go.work.sum) echo release ;;
 	agents.md | agents.override.md | claude.md | claude.local.md | gemini.md | skill.md | \
 		copilot-instructions.md | .cursorrules | .windsurfrules)
 		echo policy
-		return
 		;;
-	*.md | *.mdc | *.markdown | *.txt | *.rst | *.adoc) ;;
-	license | licence | copying | copyright | notice | changelog | changes | history) return ;;
-	*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) return ;;
+	*.md | *.mdc | *.markdown | *.rst | *.adoc)
+		case $p in
+		*/.claude/* | */.agents/* | */.cursor/* | */.windsurf/* | */.gemini/* | */.codex/* | \
+			*/.github/instructions/* | */.github/prompts/*) echo policy ;;
+		*/skills/* | */commands/* | */agents/*) case $p in /docs/* | /doc/*) ;; *) echo policy ;; esac ;;
+		*/specs/* | */adr/* | */adrs/* | */rfcs/* | */plans/* | */design/* | */designs/*) echo design ;;
+		*) case $l in *-design.*) echo design ;; esac ;;
+		esac
+		;;
+	*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.pdf) ;;
 	*)
-		case /$1 in
-		*/.claude-plugin/*.json | */.antigravity-plugin/*.json) echo code release ;;
+		case $p in
+		*/.claude-plugin/*.json | */.antigravity-plugin/*.json | */requirements/*.txt | */constraints/*.txt) echo code release ;;
 		*) echo code ;;
 		esac
-		return
 		;;
-	esac
-	# Prose from here on.
-	case /$1 in
-	*/requirements/*.txt | */constraints/*.txt)
-		echo code release
-		return
-		;;
-	*/.claude/* | */.agents/* | */.cursor/* | */.windsurf/* | */.github/instructions/* | */.github/prompts/*)
-		echo policy
-		return
-		;;
-	/docs/* | /doc/*) ;;
-	*/skills/* | */commands/* | */agents/*)
-		echo policy
-		return
-		;;
-	esac
-	case /$1 in
-	*/specs/* | */adr/* | */rfcs/* | */plans/*) echo design ;;
-	*) case $l in *-design.*) echo design ;; esac ;;
 	esac
 }
 
@@ -133,7 +113,8 @@ found=" $added " npaths=0
 add() { # add <path>: counts it and adds its type
 	[ -n "$1" ] || return 0
 	npaths=$((npaths + 1))
-	found="$found $(classify "$1") "
+	t=$(classify "$1") || die "can't classify a path"
+	found="$found $t "
 }
 if [ "$doc" = 1 ]; then
 	# A document under review (local-review.sh --document) is a proposal
@@ -189,7 +170,7 @@ else
 	touches="This change touches"
 	[ "$doc" = 0 ] || touches="This document gets the criteria for"
 	text="$text
-$touches: $(echo "$selected" | sed 's/ /, /g')."
+$touches: ${selected// /, }."
 	for t in $selected; do
 		b=$(block "review-criteria:$t") || exit 2
 		text="$text

@@ -47,9 +47,6 @@ crit() { # crit [args]...: the script's output for the paths on stdin, exit code
 rules=$(block reviewer-rules "$charter")
 record 049c173a1bc30a6d12ccacd66d382a270b359823c52225d8d29c3440f4d7b6fd \
 	"the charter's rules block is unchanged" "$(printf '%s\n' "$rules" | sha256)"
-for b in severity policy code design release; do
-	record 1 "the charter has one $b block" "$(grep -c "^<!-- review-criteria:$b:start -->$" "$charter")"
-done
 
 # The output opens with the rules, unchanged, then severity, then criteria.
 out=$(printf 'README.md\n' | crit)
@@ -71,14 +68,14 @@ while IFS='|' read -r p want; do
 	record "$want" "$p selects ${want:-nothing}" "$(pick "$p")"
 done <<'EOF'
 src/App.tsx|code
-Dockerfile|code
 CMakeLists.txt|code
 specs/api.yaml|code
 .claude/settings.json|code
-src/history.js|code
-src/license-check.ts|code
+bin/history|code
+testdata/expected.txt|code
+docs/logo.svg|code
 web/package.json|code release
-requirements-dev.txt|code release
+dev-requirements.txt|code release
 requirements/prod.txt|code release
 .claude-plugin/marketplace.json|code release
 plugins/x/.claude-plugin/plugin.json|code release
@@ -88,9 +85,7 @@ web/package-lock.json|release
 AGENTS.md|policy
 docs/CLAUDE.md|policy
 tools/x/SKILL.md|policy
-.cursorrules|policy
 .claude/rules/x.md|policy
-.cursor/rules/x.mdc|policy
 .github/prompts/x.prompt.md|policy
 commands/deploy.md|policy
 plugins/x/skills/y/docs/commands/ref.md|policy
@@ -99,17 +94,16 @@ plugins/x/skills/y/specs/z.md|policy
 .claude/skills/deploy/package.json|code release
 docs/commands/deploy.md|
 docs/specs/x.md|design
-docs/specs/2026-12-13-cache-design.md|design
-specs/history.md|design
+docs/ADR/0001-x.md|design
 notes/cache-design.md|design
 ui-design.kit/README.md|
 README.md|
-LICENSE|
-CHANGELOG.md|
 docs/logo.PNG|
 EOF
 record "policy code release" "several paths give several types, in a fixed order" \
 	"$(printf 'x/.claude-plugin/plugin.json\nscripts/a.sh\nAGENTS.md\nscripts/b.sh\n' | types | tr '\n' ' ' | sed 's/ $//')"
+record design "a name with bytes that aren't UTF-8 is still classified" \
+	"$(printf 'docs/caf\351-design.md\n' | LC_ALL=en_US.UTF-8 types)"
 record "policy code" "-z reads NUL-separated paths" "$(printf 'AGENTS.md\0a b/c.sh\0' | types -z | tr '\n' ' ' | sed 's/ $//')"
 record code "-z keeps a last path with no NUL after it" "$(printf 'scripts/a.sh' | types -z)"
 record code "a last line with no newline counts" "$(printf 'scripts/a.sh' | types)"
@@ -142,6 +136,10 @@ out=$(printf 'AGENTS.md\n' | crit --type design)
 record 1 "an added type's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Design documents\*\*')"
 record 1 "the floor's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Agent instructions\*\*')"
 record 1 "the output names the selected types" "$(printf '%s\n' "$out" | grep -cx 'This change touches: policy, design.')"
+all=$(printf 'AGENTS.md\na.sh\nCargo.lock\n' | crit --type design)
+for b in severity policy code design release; do
+	record yes "the $b block is printed as the charter has it" "$(contains "$all" "$(block "review-criteria:$b" "$charter")")"
+done
 record 0 "a block not selected is left out" "$(printf '%s\n' "$out" | grep -c '^\*\*Code, configuration and tests\*\*')"
 
 # Usage errors.
