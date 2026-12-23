@@ -159,8 +159,8 @@ export STUB_ARGS="$tmp/args" STUB_STATE="$tmp/state" STUB_HEAD=$head
 # environment, leaving its exit code in $rc, its stdout in $out, its stderr in
 # $err, the stub's calls in $calls (one per line) and its writes (POST and
 # DELETE) in $writes.
-base_vars=(STUB_ME=sprue-works-bot STUB_OWNER=maguerrieri STUB_OWNER_TYPE=User
-	"STUB_PERMS=maguerrieri=admin sprue-works-bot=write alice=admin mate=write")
+base_vars=(STUB_ME=bot-user STUB_OWNER=repo-owner STUB_OWNER_TYPE=User
+	"STUB_PERMS=repo-owner=admin bot-user=write alice=admin mate=write")
 run() {
 	local -a vars=()
 	local pending=
@@ -182,117 +182,117 @@ run() {
 	writes=$(grep -E '^(POST|DELETE) ' "$STUB_ARGS")
 }
 lines() { printf '%s' "$1" | grep -c ''; }
-pr_url=https://github.com/maguerrieri/claude-toolbox/pull/5
-writes_to="repos/maguerrieri/claude-toolbox/pulls/5/requested_reviewers host=github.com"
+pr_url=https://github.com/repo-owner/app/pull/5
+writes_to="repos/repo-owner/app/pulls/5/requested_reviewers host=github.com"
 
 # --- request ---------------------------------------------------------------
 
 run -- request $pr_url
 record 0 "request: exit" "$rc"
-record "owner-review: requested maguerrieri's review on maguerrieri/claude-toolbox#5" "request: says so" "$out"
-record "POST $writes_to reviewers[]=maguerrieri" "request: one POST, for the user who owns the repo" "$writes"
+record "owner-review: requested repo-owner's review on repo-owner/app#5" "request: says so" "$out"
+record "POST $writes_to reviewers[]=repo-owner" "request: one POST, for the user who owns the repo" "$writes"
 record "" "request: nothing on stderr" "$err"
-record maguerrieri:User "request: GitHub now lists the owner" "$(cat "$STUB_STATE")"
+record repo-owner:User "request: GitHub now lists the owner" "$(cat "$STUB_STATE")"
 
-run STUB_PENDING=maguerrieri:User -- request $pr_url
-record "0 owner-review: already requested from maguerrieri on maguerrieri/claude-toolbox#5" "already pending: nothing to do" "$rc $out"
+run STUB_PENDING=repo-owner:User -- request $pr_url
+record "0 owner-review: already requested from repo-owner on repo-owner/app#5" "already pending: nothing to do" "$rc $out"
 record "" "already pending: no second request, so no second notification" "$writes"
-run STUB_PENDING=MaGuErRiErI:User -- request $pr_url
+run STUB_PENDING=RePo-OwNeR:User -- request $pr_url
 record "0 " "already pending, matched case-insensitively" "$rc $writes"
 
 # A pending bot, or a teammate someone asked for, is no owner request.
 run "STUB_PENDING=Copilot:Bot mate:User" -- request $pr_url
-record "0 POST $writes_to reviewers[]=maguerrieri" "other pending reviewers don't stand in for the owner" "$rc $writes"
+record "0 POST $writes_to reviewers[]=repo-owner" "other pending reviewers don't stand in for the owner" "$rc $writes"
 
 # A head the owner approved has nothing waiting on them.
-run "STUB_REVIEWS=Copilot:COMMENTED:$head MaGuerrieri:APPROVED:$head" -- request $pr_url
+run "STUB_REVIEWS=Copilot:COMMENTED:$head Repo-Owner:APPROVED:$head" -- request $pr_url
 record "0 " "the owner approved the head: no request" "$rc $writes"
-case $out in *"maguerrieri approved its head 1111111, so nothing on it waits on them") said=yes ;; *) said="no ($out)" ;; esac
+case $out in *"repo-owner approved its head 1111111, so nothing on it waits on them") said=yes ;; *) said="no ($out)" ;; esac
 record yes "an approved head: says so" "$said"
 # A review of the owner's own on the head since the approval (a question, or
 # a hold FINISH would honor) still waits on them; someone else's comment
 # doesn't.
-run "STUB_REVIEWS=maguerrieri:APPROVED:$head maguerrieri:COMMENTED:$head" -- request $pr_url
-record "0 POST $writes_to reviewers[]=maguerrieri" "the owner's comment review after their approval asks again" "$rc $writes"
-run "STUB_REVIEWS=maguerrieri:APPROVED:$head alice:COMMENTED:$head" -- request $pr_url
+run "STUB_REVIEWS=repo-owner:APPROVED:$head repo-owner:COMMENTED:$head" -- request $pr_url
+record "0 POST $writes_to reviewers[]=repo-owner" "the owner's comment review after their approval asks again" "$rc $writes"
+run "STUB_REVIEWS=repo-owner:APPROVED:$head alice:COMMENTED:$head" -- request $pr_url
 record "0 " "someone else's comment after the approval leaves it standing" "$rc $writes"
-run "STUB_REVIEWS=maguerrieri:COMMENTED:$head maguerrieri:APPROVED:$head" -- request $pr_url
+run "STUB_REVIEWS=repo-owner:COMMENTED:$head repo-owner:APPROVED:$head" -- request $pr_url
 record "0 " "the owner's comment before their approval leaves it standing" "$rc $writes"
-run "STUB_REVIEWS=maguerrieri:CHANGES_REQUESTED:$head maguerrieri:APPROVED:$head" -- request $pr_url
+run "STUB_REVIEWS=repo-owner:CHANGES_REQUESTED:$head repo-owner:APPROVED:$head" -- request $pr_url
 record "0 " "an approval after a request for changes: no request" "$rc $writes"
 # A comment or a request for changes still waits on the owner: a question
 # answered, a change declined without a push.
-for reviews in "maguerrieri:COMMENTED:$head" "maguerrieri:CHANGES_REQUESTED:$head" \
-	"maguerrieri:APPROVED:$head maguerrieri:CHANGES_REQUESTED:$head"; do
+for reviews in "repo-owner:COMMENTED:$head" "repo-owner:CHANGES_REQUESTED:$head" \
+	"repo-owner:APPROVED:$head repo-owner:CHANGES_REQUESTED:$head"; do
 	run "STUB_REVIEWS=$reviews" -- request $pr_url
-	record "0 POST $writes_to reviewers[]=maguerrieri" "asks again after: ${reviews//$head/head}" "$rc $writes"
+	record "0 POST $writes_to reviewers[]=repo-owner" "asks again after: ${reviews//$head/head}" "$rc $writes"
 done
-run "STUB_REVIEWS=maguerrieri:APPROVED:$old_head" -- request $pr_url
-record "0 POST $writes_to reviewers[]=maguerrieri" "the owner approved an older head: request" "$rc $writes"
+run "STUB_REVIEWS=repo-owner:APPROVED:$old_head" -- request $pr_url
+record "0 POST $writes_to reviewers[]=repo-owner" "the owner approved an older head: request" "$rc $writes"
 # A review with no submission time counts as newest, whatever the locale.
 for loc in C en_US.UTF-8; do
-	run "STUB_REVIEWS=maguerrieri:APPROVED:$head alice:DISMISSED~:$old_head" LC_ALL=$loc LANG=$loc -- request $pr_url
-	record "0 POST $writes_to reviewers[]=maguerrieri" "a dismissal with no time voids the approval ($loc)" "$rc $writes"
+	run "STUB_REVIEWS=repo-owner:APPROVED:$head alice:DISMISSED~:$old_head" LC_ALL=$loc LANG=$loc -- request $pr_url
+	record "0 POST $writes_to reviewers[]=repo-owner" "a dismissal with no time voids the approval ($loc)" "$rc $writes"
 done
 # An approval stands only while no request for changes or dismissal, by
 # anyone and on any head, came after it, as owner-approval.sh reads it.
-for reviews in "maguerrieri:APPROVED:$head alice:CHANGES_REQUESTED:$head" \
-	"maguerrieri:APPROVED:$head mate:CHANGES_REQUESTED:$old_head" \
-	"maguerrieri:APPROVED:$head alice:DISMISSED:$head"; do
+for reviews in "repo-owner:APPROVED:$head alice:CHANGES_REQUESTED:$head" \
+	"repo-owner:APPROVED:$head mate:CHANGES_REQUESTED:$old_head" \
+	"repo-owner:APPROVED:$head alice:DISMISSED:$head"; do
 	run "STUB_REVIEWS=$reviews" -- request $pr_url
-	record "0 POST $writes_to reviewers[]=maguerrieri" "a voided approval asks: ${reviews//$head/head}" "$rc $writes"
+	record "0 POST $writes_to reviewers[]=repo-owner" "a voided approval asks: ${reviews//$head/head}" "$rc $writes"
 done
-run "STUB_REVIEWS=alice:CHANGES_REQUESTED:$head alice:DISMISSED:$old_head maguerrieri:APPROVED:$head" -- request $pr_url
+run "STUB_REVIEWS=alice:CHANGES_REQUESTED:$head alice:DISMISSED:$old_head repo-owner:APPROVED:$head" -- request $pr_url
 record "0 " "a request for changes since dismissed, before the approval, leaves it standing" "$rc $writes"
 # Another reviewer's request for changes from before the approval, still
 # their latest decisive review, blocks the merge in owner-approval.sh, so the
 # PR still waits on the owner.
-for reviews in "alice:CHANGES_REQUESTED:$old_head maguerrieri:APPROVED:$head" \
-	"alice:CHANGES_REQUESTED:$head maguerrieri:APPROVED:$head mate:COMMENTED:$head"; do
+for reviews in "alice:CHANGES_REQUESTED:$old_head repo-owner:APPROVED:$head" \
+	"alice:CHANGES_REQUESTED:$head repo-owner:APPROVED:$head mate:COMMENTED:$head"; do
 	run "STUB_REVIEWS=$reviews" -- request $pr_url
-	record "0 POST $writes_to reviewers[]=maguerrieri" "a standing request for changes asks: ${reviews//$head/head}" "$rc $writes"
+	record "0 POST $writes_to reviewers[]=repo-owner" "a standing request for changes asks: ${reviews//$head/head}" "$rc $writes"
 done
-run "STUB_REVIEWS=alice:CHANGES_REQUESTED:$head alice:APPROVED:$head maguerrieri:APPROVED:$head" -- request $pr_url
+run "STUB_REVIEWS=alice:CHANGES_REQUESTED:$head alice:APPROVED:$head repo-owner:APPROVED:$head" -- request $pr_url
 record "0 " "a request for changes its reviewer later approved past leaves it standing" "$rc $writes"
-run "STUB_REVIEWS=maguerrieri:DISMISSED:$head maguerrieri:PENDING:$head alice:APPROVED:$head" -- request $pr_url
-record "0 POST $writes_to reviewers[]=maguerrieri" "a dismissed or pending review, or someone else's approval, doesn't count" "$rc $writes"
-record 1 "one page of reviews is read once, on the PR's host" "$(printf '%s\n' "$calls" | grep -c '^GET repos/maguerrieri/claude-toolbox/pulls/5/reviews host=github.com per_page=100 page=1$')"
+run "STUB_REVIEWS=repo-owner:DISMISSED:$head repo-owner:PENDING:$head alice:APPROVED:$head" -- request $pr_url
+record "0 POST $writes_to reviewers[]=repo-owner" "a dismissed or pending review, or someone else's approval, doesn't count" "$rc $writes"
+record 1 "one page of reviews is read once, on the PR's host" "$(printf '%s\n' "$calls" | grep -c '^GET repos/repo-owner/app/pulls/5/reviews host=github.com per_page=100 page=1$')"
 # Every page, not gh's own paging, which can stop at page one behind a cloud
 # proxy: a review that voids the approval on page two still asks.
-run "STUB_REVIEWS=maguerrieri:APPROVED:$head" "STUB_REVIEWS_PAGE2=alice:CHANGES_REQUESTED:$head" -- request $pr_url
-record "0 POST $writes_to reviewers[]=maguerrieri" "a voiding review on page two asks" "$rc $writes"
-record 2 "both pages are read" "$(printf '%s\n' "$calls" | grep -c '^GET repos/maguerrieri/claude-toolbox/pulls/5/reviews ')"
-run "STUB_REVIEWS=maguerrieri:APPROVED:$head" "STUB_REVIEWS_PAGE2=alice:COMMENTED:$head" -- request $pr_url
+run "STUB_REVIEWS=repo-owner:APPROVED:$head" "STUB_REVIEWS_PAGE2=alice:CHANGES_REQUESTED:$head" -- request $pr_url
+record "0 POST $writes_to reviewers[]=repo-owner" "a voiding review on page two asks" "$rc $writes"
+record 2 "both pages are read" "$(printf '%s\n' "$calls" | grep -c '^GET repos/repo-owner/app/pulls/5/reviews ')"
+run "STUB_REVIEWS=repo-owner:APPROVED:$head" "STUB_REVIEWS_PAGE2=alice:COMMENTED:$head" -- request $pr_url
 record "0 " "a page two with nothing decisive leaves the approval standing" "$rc $writes"
 
-run -- request maguerrieri/claude-toolbox#5
-record "0 POST $writes_to reviewers[]=maguerrieri" "request by <owner>/<repo>#<n>" "$rc $writes"
+run -- request repo-owner/app#5
+record "0 POST $writes_to reviewers[]=repo-owner" "request by <owner>/<repo>#<n>" "$rc $writes"
 run -- request $pr_url/
-record "0 POST $writes_to reviewers[]=maguerrieri" "a trailing slash on the URL" "$rc $writes"
+record "0 POST $writes_to reviewers[]=repo-owner" "a trailing slash on the URL" "$rc $writes"
 
 # Another GitHub host: every read and write goes there, owner-check.sh's included.
 run -- request https://ghe.example.com/o/r/pull/9
-record "0 POST repos/o/r/pulls/9/requested_reviewers host=ghe.example.com reviewers[]=maguerrieri" \
+record "0 POST repos/o/r/pulls/9/requested_reviewers host=ghe.example.com reviewers[]=repo-owner" \
 	"another host: the request goes there" "$rc $writes"
 record 0 "another host: no call goes anywhere else" "$(printf '%s\n' "$calls" | grep -vc 'host=ghe.example.com ')"
 
 # --- clear -----------------------------------------------------------------
 
-run STUB_PENDING=maguerrieri:User -- clear $pr_url
+run STUB_PENDING=repo-owner:User -- clear $pr_url
 record 0 "clear: exit" "$rc"
-record "owner-review: cleared maguerrieri's review request on maguerrieri/claude-toolbox#5, until the next hand-back requests it again" \
+record "owner-review: cleared repo-owner's review request on repo-owner/app#5, until the next hand-back requests it again" \
 	"clear: says so" "$out"
-record "DELETE $writes_to reviewers[]=maguerrieri" "clear: one DELETE, for the owner" "$writes"
+record "DELETE $writes_to reviewers[]=repo-owner" "clear: one DELETE, for the owner" "$writes"
 record "" "clear: GitHub no longer lists the owner" "$(cat "$STUB_STATE")"
 
 run -- clear $pr_url
 record "0 " "clear with nothing pending: nothing to do" "$rc $writes"
-record "owner-review: no review request was cleared on maguerrieri/claude-toolbox#5: none is pending from maguerrieri" \
+record "owner-review: no review request was cleared on repo-owner/app#5: none is pending from repo-owner" \
 	"clear with nothing pending: says so" "$out"
 
 # clear removes only the owner's request, never one a person asked for or a bot's.
-run "STUB_PENDING=Copilot:Bot mate:User maguerrieri:User" -- clear $pr_url
-record "0 DELETE $writes_to reviewers[]=maguerrieri" "clear: only the owner's request goes" "$rc $writes"
+run "STUB_PENDING=Copilot:Bot mate:User repo-owner:User" -- clear $pr_url
+record "0 DELETE $writes_to reviewers[]=repo-owner" "clear: only the owner's request goes" "$rc $writes"
 record "Copilot:Bot mate:User" "clear: the others stay pending" "$(cat "$STUB_STATE")"
 run "STUB_PENDING=mate:User alice:User" -- clear $pr_url
 record "0 " "clear: another admin someone asked for is left alone" "$rc $writes"
@@ -300,12 +300,12 @@ record "0 " "clear: another admin someone asked for is left alone" "$rc $writes"
 # --- nothing to do: exit 0, no write ---------------------------------------
 
 for sub in request clear; do
-	run STUB_ME=maguerrieri STUB_PENDING=alice:User -- $sub $pr_url
+	run STUB_ME=repo-owner STUB_PENDING=alice:User -- $sub $pr_url
 	record "0 " "$sub: the sessions post as the owner's account, so nothing to do" "$rc $writes"
-	case $out in *"the sessions' own login maguerrieri is an admin on maguerrieri/claude-toolbox (owner-check.sh's exit 3)"*) said=yes ;; *) said=no ;; esac
+	case $out in *"the sessions' own login repo-owner is an admin on repo-owner/app (owner-check.sh's exit 3)"*) said=yes ;; *) said=no ;; esac
 	record yes "$sub: same-account mode says why" "$said"
 
-	run STUB_PR_STATE=closed STUB_PR_MERGED=1 STUB_PENDING=maguerrieri:User -- $sub $pr_url
+	run STUB_PR_STATE=closed STUB_PR_MERGED=1 STUB_PENDING=repo-owner:User -- $sub $pr_url
 	record "0 " "$sub: a merged PR" "$rc $writes"
 	case $out in *": it has merged") said=yes ;; *) said=no ;; esac
 	record yes "$sub: a merged PR says so" "$said"
@@ -323,9 +323,9 @@ for sub in request clear; do
 	record yes "$sub --owner none: says why" "$said"
 done
 
-run STUB_PR_AUTHOR=MaGuerrieri -- request $pr_url
+run STUB_PR_AUTHOR=Repo-Owner -- request $pr_url
 record "0 " "the owner opened the PR: GitHub won't let its author review it" "$rc $writes"
-case $out in *"maguerrieri opened it, and GitHub won't let a PR's author review it") said=yes ;; *) said=no ;; esac
+case $out in *"repo-owner opened it, and GitHub won't let a PR's author review it") said=yes ;; *) said=no ;; esac
 record yes "the owner opened the PR: says so" "$said"
 
 # --- --owner, from the repo's Owner review line ------------------------------
@@ -334,7 +334,7 @@ run -- request $pr_url --owner alice
 record "0 POST $writes_to reviewers[]=alice" "--owner names the login to request" "$rc $writes"
 run STUB_PENDING=alice:User -- clear --owner alice $pr_url
 record "0 DELETE $writes_to reviewers[]=alice" "--owner names the login to clear, before the PR too" "$rc $writes"
-run STUB_PENDING=maguerrieri:User -- clear $pr_url --owner alice
+run STUB_PENDING=repo-owner:User -- clear $pr_url --owner alice
 record "0 " "clear --owner leaves another login's request alone" "$rc $writes"
 # GitHub's usual spelling, Owner review: @alice, names the same login.
 run -- request $pr_url --owner @alice
@@ -346,37 +346,37 @@ record "0 0" "--owner @none turns it off too" "$rc $(lines "$calls")"
 
 run -- request $pr_url --owner mate
 record "1 " "--owner below admin: exit 1, no request" "$rc $writes"
-record "owner-review: the owner's review wasn't requested on maguerrieri/claude-toolbox#5: the Owner review line names mate, who isn't the owner by owner-check.sh (mate has write on maguerrieri/claude-toolbox, not admin)" \
+record "owner-review: the owner's review wasn't requested on repo-owner/app#5: the Owner review line names mate, who isn't the owner by owner-check.sh (mate has write on repo-owner/app, not admin)" \
 	"--owner below admin: says why, with owner-check.sh's reason" "$out"
-run -- request $pr_url --owner sprue-works-bot
+run -- request $pr_url --owner bot-user
 record "1 " "--owner naming the sessions' own login" "$rc $writes"
 
 # --- an organization's repo -------------------------------------------------
 
-org=(STUB_OWNER=sprue-works STUB_OWNER_TYPE=Organization)
-run "${org[@]}" "STUB_ADMINS=maguerrieri:User some-app:Bot" -- request $pr_url
-record "0 POST $writes_to reviewers[]=maguerrieri" "an organization's repo with one admin: that admin" "$rc $writes"
-admins_read=$(printf '%s\n' "$calls" | grep -c '^GET repos/maguerrieri/claude-toolbox/collaborators host=github.com permission=admin per_page=100$')
+org=(STUB_OWNER=acme STUB_OWNER_TYPE=Organization)
+run "${org[@]}" "STUB_ADMINS=repo-owner:User some-app:Bot" -- request $pr_url
+record "0 POST $writes_to reviewers[]=repo-owner" "an organization's repo with one admin: that admin" "$rc $writes"
+admins_read=$(printf '%s\n' "$calls" | grep -c '^GET repos/repo-owner/app/collaborators host=github.com permission=admin per_page=100$')
 record 1 "the admin list is read once, filtered to admins, one page" "$admins_read"
 
-run "${org[@]}" "STUB_ADMINS=sprue-works-bot:User maguerrieri:User" "STUB_PERMS=maguerrieri=admin sprue-works-bot=admin" -- request $pr_url
+run "${org[@]}" "STUB_ADMINS=bot-user:User repo-owner:User" "STUB_PERMS=repo-owner=admin bot-user=admin" -- request $pr_url
 record "0 " "the sessions' login among the admins: same-account mode" "$rc $writes"
 
-run "${org[@]}" "STUB_ADMINS=alice:User maguerrieri:User" -- request $pr_url
+run "${org[@]}" "STUB_ADMINS=alice:User repo-owner:User" -- request $pr_url
 record "0 " "several admins: nobody is requested" "$rc $writes"
-record "owner-review: the owner's review wasn't requested on maguerrieri/claude-toolbox#5: maguerrieri/claude-toolbox has several admins (alice maguerrieri), so name the owner with an Owner review line" \
+record "owner-review: the owner's review wasn't requested on repo-owner/app#5: repo-owner/app has several admins (alice repo-owner), so name the owner with an Owner review line" \
 	"several admins: names them and the line" "$out"
 record "1" "several admins: no permission read beyond the sessions' own" "$(printf '%s\n' "$calls" | grep -c '/permission ')"
-run "${org[@]}" "STUB_ADMINS=alice:User maguerrieri:User" STUB_PENDING=maguerrieri:User -- clear $pr_url
+run "${org[@]}" "STUB_ADMINS=alice:User repo-owner:User" STUB_PENDING=repo-owner:User -- clear $pr_url
 record "0 " "several admins: clear removes nothing a person asked for" "$rc $writes"
-run "${org[@]}" "STUB_ADMINS=alice:User maguerrieri:User" -- request $pr_url --owner maguerrieri
-record "0 POST $writes_to reviewers[]=maguerrieri" "several admins: the Owner review line picks one" "$rc $writes"
+run "${org[@]}" "STUB_ADMINS=alice:User repo-owner:User" -- request $pr_url --owner repo-owner
+record "0 POST $writes_to reviewers[]=repo-owner" "several admins: the Owner review line picks one" "$rc $writes"
 
-run "${org[@]}" "STUB_ADMINS=mate:User" "STUB_PERMS=mate=admin sprue-works-bot=write" -- request $pr_url
+run "${org[@]}" "STUB_ADMINS=mate:User" "STUB_PERMS=mate=admin bot-user=write" -- request $pr_url
 record "0 POST $writes_to reviewers[]=mate" "an admin who passes owner-check.sh is the owner, whatever the name" "$rc $writes"
-run "${org[@]}" STUB_ADMINS=sprue-works-bot:User -- request $pr_url
+run "${org[@]}" STUB_ADMINS=bot-user:User -- request $pr_url
 record "0 " "an organization's repo with no admin to ask" "$rc $writes"
-record "owner-review: the owner's review wasn't requested on maguerrieri/claude-toolbox#5: maguerrieri/claude-toolbox has no admin other than the sessions' own login to ask" \
+record "owner-review: the owner's review wasn't requested on repo-owner/app#5: repo-owner/app has no admin other than the sessions' own login to ask" \
 	"no admin to ask: says so" "$out"
 
 # --- failures: exit 1, no write ---------------------------------------------
@@ -394,12 +394,12 @@ check_fail "the PR read fails" "can't read the PR (gh: Not Found (HTTP 404))" 0 
 check_fail "gh api user fails" "can't read the sessions' own login (gh api user): gh: Bad credentials (HTTP 401)" 0 STUB_FAIL=user -- request $pr_url
 check_fail "the repo read fails" "can't read the repo (gh: Not Found (HTTP 404))" 0 STUB_FAIL=repo -- request $pr_url
 check_fail "the owner's permission read fails" \
-	"can't confirm the repo's owner maguerrieri is the owner by owner-check.sh (can't read maguerrieri's permission on maguerrieri/claude-toolbox)" 0 \
-	STUB_FAIL=maguerrieri -- request $pr_url
+	"can't confirm the repo's owner repo-owner is the owner by owner-check.sh (can't read repo-owner's permission on repo-owner/app)" 0 \
+	STUB_FAIL=repo-owner -- request $pr_url
 check_fail "the admin list read fails" "can't list the repo's admins (gh: Must have push access to view repository collaborators. (HTTP 403))" 0 \
 	"${org[@]}" STUB_FAIL=admins -- request $pr_url
 check_fail "a lone admin's permission read fails" \
-	"can't confirm maguerrieri/claude-toolbox's one admin alice is the owner by owner-check.sh (can't read alice's permission on maguerrieri/claude-toolbox)" 0 \
+	"can't confirm repo-owner/app's one admin alice is the owner by owner-check.sh (can't read alice's permission on repo-owner/app)" 0 \
 	"${org[@]}" "STUB_ADMINS=alice:User" STUB_FAIL=alice -- request $pr_url
 check_fail "the reviews read fails" "can't read the PR's reviews (gh: Not Found (HTTP 404))" 0 STUB_FAIL=reviews -- request $pr_url
 check_fail "a PR with no head" "can't read the PR's head" 0 STUB_HEAD= -- request $pr_url
@@ -418,20 +418,20 @@ check_fail "owner-check.sh missing" "owner-check.sh isn't beside this script, in
 record 0 "owner-check.sh missing: no gh call" "$(lines "$calls")"
 script_path=$tmp/broken/owner-review.sh
 for sub in request clear; do
-	check_fail "owner-check.sh doesn't run: $sub" "owner-check.sh failed (exit 126) on sprue-works-bot" 0 \
-		STUB_PENDING=maguerrieri:User -- $sub $pr_url
+	check_fail "owner-check.sh doesn't run: $sub" "owner-check.sh failed (exit 126) on bot-user" 0 \
+		STUB_PENDING=repo-owner:User -- $sub $pr_url
 done
-check_fail "owner-check.sh doesn't run, on an organization's repo" "owner-check.sh failed (exit 126) on sprue-works-bot" 0 \
-	"${org[@]}" STUB_ADMINS=maguerrieri:User -- request $pr_url
+check_fail "owner-check.sh doesn't run, on an organization's repo" "owner-check.sh failed (exit 126) on bot-user" 0 \
+	"${org[@]}" STUB_ADMINS=repo-owner:User -- request $pr_url
 script_path=
-check_fail "the request fails" "the request for maguerrieri failed (gh: Reviews may only be requested from collaborators. (HTTP 422))" 1 \
+check_fail "the request fails" "the request for repo-owner failed (gh: Reviews may only be requested from collaborators. (HTTP 422))" 1 \
 	STUB_FAIL=post -- request $pr_url
-check_fail "a request GitHub doesn't list" "GitHub accepted the request for maguerrieri but doesn't list it" 1 \
+check_fail "a request GitHub doesn't list" "GitHub accepted the request for repo-owner but doesn't list it" 1 \
 	STUB_NOOP=post -- request $pr_url
-check_fail "the removal fails" "removing maguerrieri's request failed (gh: Reviews may only be requested from collaborators. (HTTP 422))" 1 \
-	STUB_FAIL=delete STUB_PENDING=maguerrieri:User -- clear $pr_url
-check_fail "a removal GitHub still lists" "GitHub accepted the removal of maguerrieri's request but still lists it" 1 \
-	STUB_NOOP=delete STUB_PENDING=maguerrieri:User -- clear $pr_url
+check_fail "the removal fails" "removing repo-owner's request failed (gh: Reviews may only be requested from collaborators. (HTTP 422))" 1 \
+	STUB_FAIL=delete STUB_PENDING=repo-owner:User -- clear $pr_url
+check_fail "a removal GitHub still lists" "GitHub accepted the removal of repo-owner's request but still lists it" 1 \
+	STUB_NOOP=delete STUB_PENDING=repo-owner:User -- clear $pr_url
 
 # --- usage errors: exit 2, nothing runs --------------------------------------
 
@@ -475,9 +475,9 @@ run_doc() { # run_doc <file> <text> [VAR=value ...]
 }
 
 run_doc "$skill/SKILL.md" 'owner-review.sh" request <pr url>'
-record "POST $writes_to reviewers[]=maguerrieri" "START Step 9's request runs as documented" "$writes"
-run_doc "$skill/SKILL.md" 'owner-review.sh" clear <pr url>' STUB_PENDING=maguerrieri:User
-record "DELETE $writes_to reviewers[]=maguerrieri" "START Step 9's clear runs as documented" "$writes"
+record "POST $writes_to reviewers[]=repo-owner" "START Step 9's request runs as documented" "$writes"
+run_doc "$skill/SKILL.md" 'owner-review.sh" clear <pr url>' STUB_PENDING=repo-owner:User
+record "DELETE $writes_to reviewers[]=repo-owner" "START Step 9's clear runs as documented" "$writes"
 
 # Step 9's wording: the cloud no-op is the subscribe's alone, and only a
 # blocker the session must clear itself takes the PR out of the queue.

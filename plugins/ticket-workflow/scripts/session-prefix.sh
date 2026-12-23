@@ -15,12 +15,12 @@
 # Prints the issue's project when the title's scope (the text before its first
 # colon) is about exactly one, and <repo> otherwise. The scope is split into
 # parts at , / + & and the word "and", and a part names a project when its
-# first word is a project's name: `spotify-curator scripts` names
-# spotify-curator, `voter-guide and sunset` names two, and `firebase apps`
+# first word is a project's name: `photo-editor scripts` names
+# photo-editor, `pet-store and weather` names two, and `auth apps`
 # none. <repo> is also the answer for no --projects, no scope, or a directory
 # that couldn't be read. Every entry, plain or starred, is checked
 # against a listing of its parent directory, exactly and case included, so a
-# case-insensitive filesystem can't turn `Voter-Guide:` into a project. A
+# case-insensitive filesystem can't turn `Pet-Store:` into a project. A
 # symlink is never a project or a parent of one, as the contents API sees it,
 # so both paths below name a session the same way.
 #
@@ -68,12 +68,12 @@ scope=${title%%:*}
 
 # The scope's parts, split at , / + & and the word "and", and the first word of
 # each, with any punctuation around it dropped (but a name's own trailing . or
-# -, which a project's name may end in): `spotify-curator scripts` has
-# one part headed spotify-curator, `voter-guide and sunset` two. Only a plain
+# -, which a project's name may end in): `photo-editor scripts` has
+# one part headed photo-editor, `pet-store and weather` two. Only a plain
 # directory name (no spaces, slashes or leading dot) can be a project. The
 # split takes two passes, the separators first and then "and" in each part,
-# padded so an "and" at a part's start or end counts too: `voter-guide,and
-# sunset` names two projects, as `voter-guide, and sunset` does.
+# padded so an "and" at a part's start or end counts too: `pet-store,and
+# weather` names two projects, as `pet-store, and weather` does.
 heads=$(printf '%s\n' "$scope" | awk '{
 		n = split($0, parts, /[,\/+&]/)
 		for (i = 1; i <= n; i++) {

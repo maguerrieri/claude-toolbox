@@ -33,30 +33,6 @@ launchd-label plugins/pr-notifier/scripts/install-daemon.sh  # #375
 launchd-label plugins/pr-notifier/scripts/install.sh  # #375
 launchd-label plugins/pr-notifier/tests/test-install.sh  # #375
 
-# To be cleaned in #403 itself, once the PRs queued on these plugins have merged.
-# The check can't see everything #403 cleans in them, so an empty list here isn't
-# the end of it.
-email plugins/pr-notifier/tests/test-pr-notifier.sh  # #403
-machine plugins/pr-notifier/INSTALL.md  # #403
-machine plugins/pr-notifier/README.md  # #403
-machine plugins/pr-notifier/bin/pr-notifier  # #403
-owner-name plugins/pr-notifier/INSTALL.md  # #403
-owner-name plugins/pr-notifier/README.md  # #403
-owner-name plugins/pr-notifier/scripts/install-daemon.sh  # #403
-owner-name plugins/pr-notifier/scripts/install.sh  # #403
-owner-name plugins/pr-notifier/tests/test-install.sh  # #403
-private-repo plugins/pr-notifier/INSTALL.md  # #403
-private-repo plugins/pr-notifier/scripts/pr-notifier-job.sh  # #403
-private-repo plugins/pr-notifier/scripts/pr-wait.sh  # #403
-private-repo plugins/ticket-workflow/scripts/owner-approval.sh  # #403
-private-repo plugins/ticket-workflow/scripts/pr-wait.sh  # #403
-private-repo plugins/ticket-workflow/skills/ticket-workflow/phases/finish.md  # #403
-private-repo plugins/ticket-workflow/skills/ticket-workflow/profiles/default.md  # #403
-private-repo plugins/ticket-workflow/tests/test-round-count.sh  # #403
-session-id plugins/ledger/skills/record/SKILL.md  # #403
-session-id plugins/ledger/tests/band.test.tsx  # #403
-session-id plugins/spawn/skills/spawn/backends/antigravity.md  # #403
-session-id plugins/ticket-workflow/skills/ticket-workflow/phases/epic.md  # #403
-session-id plugins/ticket-workflow/tests/test-agents-listing.sh  # #403
-session-id plugins/ticket-workflow/tests/test-antigravity-hooks.sh  # #403
-session-id plugins/ticket-workflow/tests/test-role-guard.sh  # #403
+# The notifier's tests use real logins as sample ones: #620.
+owner-name plugins/pr-notifier/tests/test-pr-notifier.sh  # #620
+account-name plugins/pr-notifier/tests/test-pr-notifier.sh  # #620

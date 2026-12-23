@@ -78,7 +78,7 @@ graphql)
 		hist=$(jq -c --arg t "${who%%/*}" --arg l "${who#*/}" --arg at "${entry##*@}" \
 			'. + [{editedAt: $at, editor: (if $t == "" or $l == "" then null else {__typename: $t, login: $l} end)}]' <<<"$hist")
 	done
-	answer "$(jq -n --arg at "${STUB_AUTHOR_TYPE-User}" --arg al "${STUB_AUTHOR-maguerrieri}" \
+	answer "$(jq -n --arg at "${STUB_AUTHOR_TYPE-User}" --arg al "${STUB_AUTHOR-repo-owner}" \
 		--arg et "${STUB_EDITOR_TYPE-User}" --arg el "${STUB_EDITOR:-}" --arg eat "${STUB_EDITED_AT:-}" \
 		--argjson hist "$hist" --arg total "${STUB_TOTAL:-}" --arg body "${STUB_BODY-Base branch: dev}" \
 		'def actor($type; $login): if $login == "" or $type == "" then null else {__typename: $type, login: $login} end;
@@ -112,13 +112,13 @@ said() { # said <text>: yes when the last run's stderr has it
 
 # The usual setup: the owner is an admin, the tree's own login (a bot user) has
 # write, and so does a collaborator.
-export STUB_ME=sprue-works-bot STUB_PERMS='maguerrieri=admin coadmin=admin sprue-works-bot=write mate=write reader=read'
+export STUB_ME=bot-user STUB_PERMS='repo-owner=admin coadmin=admin bot-user=write mate=write reader=read'
 
 # --- login ---------------------------------------------------------------------
-record 0 'login: the tree'"'"'s own login is trusted' "$(login sprue-works-bot)"
+record 0 'login: the tree'"'"'s own login is trusted' "$(login bot-user)"
 record 0 'and no permission is read for it' "$(calls 'collaborators/')"
-record 0 'login: the tree'"'"'s own login in another case' "$(login Sprue-Works-Bot)"
-record 0 'login: the owner (an admin) is trusted' "$(login maguerrieri)"
+record 0 'login: the tree'"'"'s own login in another case' "$(login Bot-User)"
+record 0 'login: the owner (an admin) is trusted' "$(login repo-owner)"
 record 0 'login: another admin, while the tree'"'"'s login is no admin' "$(login coadmin)"
 record 1 'login: a collaborator with write is not' "$(login mate)"
 record yes 'and it says why' "$(said 'neither the tree')"
@@ -127,32 +127,32 @@ record 1 'login: a stranger is not' "$(login octocat)"
 record 1 "login: an app's bracketed login is not" "$(login 'dependabot[bot]')"
 record 0 'and nothing was read for it' "$(calls .)"
 record 1 "login: gh's app/ form of a bot author is not" "$(login app/dependabot)"
-record 1 'login: an at sign before it is not' "$(login @maguerrieri)"
-record 1 'login: a command after it is not' "$(login 'maguerrieri; touch pwned')"
+record 1 'login: an at sign before it is not' "$(login @repo-owner)"
+record 1 'login: a command after it is not' "$(login 'repo-owner; touch pwned')"
 record no 'and the value is not echoed' "$(said pwned)"
-record 1 'login: two lines are not' "$(run_raw $'maguerrieri\nsprue-works-bot\n' -R github.com/o/r login)"
+record 1 'login: two lines are not' "$(run_raw $'repo-owner\nbot-user\n' -R github.com/o/r login)"
 record 1 'login: empty input is not' "$(run_raw '' -R github.com/o/r login)"
-record 1 'login: a CR is not' "$(run_raw $'maguerrieri\r\n' -R github.com/o/r login)"
-record 1 'login: a NUL is not' "$(cd "$tmp" && printf 'maguerrieri\000x\n' | "$BASH" "$script" -R github.com/o/r login 2>/dev/null; echo $?)"
-record 1 'login: an unreadable tree login trusts nobody' "$(STUB_ME_FAIL=1 login maguerrieri)"
+record 1 'login: a CR is not' "$(run_raw $'repo-owner\r\n' -R github.com/o/r login)"
+record 1 'login: a NUL is not' "$(cd "$tmp" && printf 'repo-owner\000x\n' | "$BASH" "$script" -R github.com/o/r login 2>/dev/null; echo $?)"
+record 1 'login: an unreadable tree login trusts nobody' "$(STUB_ME_FAIL=1 login repo-owner)"
 record yes 'and it says why' "$(said "can't read the tree's own login")"
-record 1 'login: a malformed tree login trusts nobody' "$(STUB_ME='x;y' login maguerrieri)"
+record 1 'login: a malformed tree login trusts nobody' "$(STUB_ME='x;y' login repo-owner)"
 
 # Same-account mode: the tree's own login is the owner's, an admin, so no
 # other admin is trusted (owner-check.sh exits 1 for them).
-export STUB_PERMS='maguerrieri=admin coadmin=admin mate=write'
-record 0 'same account: the tree'"'"'s own admin login is trusted' "$(STUB_ME=maguerrieri login maguerrieri)"
-record 1 'same account: another admin is not' "$(STUB_ME=maguerrieri login coadmin)"
-export STUB_PERMS='maguerrieri=admin coadmin=admin sprue-works-bot=write mate=write reader=read'
+export STUB_PERMS='repo-owner=admin coadmin=admin mate=write'
+record 0 'same account: the tree'"'"'s own admin login is trusted' "$(STUB_ME=repo-owner login repo-owner)"
+record 1 'same account: another admin is not' "$(STUB_ME=repo-owner login coadmin)"
+export STUB_PERMS='repo-owner=admin coadmin=admin bot-user=write mate=write reader=read'
 
 # Every read goes to -R's host.
-record 0 'login: on another host' "$(REPO=ghe.example/o/r login maguerrieri)"
+record 0 'login: on another host' "$(REPO=ghe.example/o/r login repo-owner)"
 record 0 'and every read named that host' "$(grep -vc -- '--hostname ghe.example' "$tmp/args")"
 
 # --- issue: its author ---------------------------------------------------------
 record '0 Base branch: dev' 'issue: an unedited issue the owner wrote is trusted, its body printed' "$(issue)"
 record 1 'and it read the issue once' "$(calls graphql)"
-record '0 Base branch: dev' 'issue: an unedited issue the tree wrote is trusted' "$(STUB_AUTHOR=sprue-works-bot issue)"
+record '0 Base branch: dev' 'issue: an unedited issue the tree wrote is trusted' "$(STUB_AUTHOR=bot-user issue)"
 record 1 'issue: one a collaborator wrote is not' "$(STUB_AUTHOR=mate issue)"
 record '' 'and prints nothing' "$(STUB_AUTHOR=mate issue | cut -c3-)"
 record yes 'and it says who wrote it' "$(said 'written by mate')"
@@ -165,46 +165,46 @@ record 1 'issue: one a Mannequin wrote is not' "$(STUB_AUTHOR_TYPE=Mannequin iss
 # --- issue: its edit history ---------------------------------------------------
 c=2026-11-01T00:00:00Z e1=2026-11-02T00:00:00Z e2=2026-11-03T00:00:00Z e3=2026-11-04T00:00:00Z
 record '0 Base branch: dev' 'issue: the owner'"'"'s issue, edited by the owner, is trusted' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e1 STUB_HISTORY="User/maguerrieri@$e1 User/maguerrieri@$c" issue)"
-record 1 'and the owner was checked once' "$(calls 'collaborators/maguerrieri/')"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e1 STUB_HISTORY="User/repo-owner@$e1 User/repo-owner@$c" issue)"
+record 1 'and the owner was checked once' "$(calls 'collaborators/repo-owner/')"
 record '0 Base branch: dev' 'issue: the tree filed it and the owner edited it' \
-	"$(STUB_AUTHOR=sprue-works-bot STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e1 STUB_HISTORY="User/maguerrieri@$e1 User/sprue-works-bot@$c" issue)"
+	"$(STUB_AUTHOR=bot-user STUB_EDITOR=repo-owner STUB_EDITED_AT=$e1 STUB_HISTORY="User/repo-owner@$e1 User/bot-user@$c" issue)"
 record '0 Base branch: dev' 'issue: the owner filed it and the tree edited it' \
-	"$(STUB_EDITOR=sprue-works-bot STUB_EDITED_AT=$e1 STUB_HISTORY="User/sprue-works-bot@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR=bot-user STUB_EDITED_AT=$e1 STUB_HISTORY="User/bot-user@$e1 User/repo-owner@$c" issue)"
 record 1 'issue: the tree filed it and a collaborator edited it' \
-	"$(STUB_AUTHOR=sprue-works-bot STUB_EDITOR=mate STUB_EDITED_AT=$e1 STUB_HISTORY="User/mate@$e1 User/sprue-works-bot@$c" issue)"
+	"$(STUB_AUTHOR=bot-user STUB_EDITOR=mate STUB_EDITED_AT=$e1 STUB_HISTORY="User/mate@$e1 User/bot-user@$c" issue)"
 record yes 'and it says who edited it' "$(said 'edited by mate')"
 record 1 'issue: a collaborator'"'"'s edit counts even when the owner edited it after' \
-	"$(STUB_AUTHOR=sprue-works-bot STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e2 STUB_HISTORY="User/maguerrieri@$e2 User/mate@$e1 User/sprue-works-bot@$c" issue)"
+	"$(STUB_AUTHOR=bot-user STUB_EDITOR=repo-owner STUB_EDITED_AT=$e2 STUB_HISTORY="User/repo-owner@$e2 User/mate@$e1 User/bot-user@$c" issue)"
 record 1 'issue: so does a reader'"'"'s, two edits back' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e3 STUB_HISTORY="User/maguerrieri@$e3 User/maguerrieri@$e2 User/reader@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e3 STUB_HISTORY="User/repo-owner@$e3 User/repo-owner@$e2 User/reader@$e1 User/repo-owner@$c" issue)"
 record 1 'issue: an edit by a Bot, even under the owner'"'"'s name' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e2 STUB_HISTORY="User/maguerrieri@$e2 Bot/maguerrieri@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e2 STUB_HISTORY="User/repo-owner@$e2 Bot/repo-owner@$e1 User/repo-owner@$c" issue)"
 record 1 'issue: an edit GitHub names no editor for (a deleted account)' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e2 STUB_HISTORY="User/maguerrieri@$e2 /@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e2 STUB_HISTORY="User/repo-owner@$e2 /@$e1 User/repo-owner@$c" issue)"
 record 1 'issue: a last editor that is a Bot' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITOR_TYPE=Bot STUB_EDITED_AT=$e1 STUB_HISTORY="Bot/maguerrieri@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITOR_TYPE=Bot STUB_EDITED_AT=$e1 STUB_HISTORY="Bot/repo-owner@$e1 User/repo-owner@$c" issue)"
 record 1 'issue: a last editor GitHub names no one for' \
-	"$(STUB_EDITOR_TYPE= STUB_EDITED_AT=$e1 STUB_HISTORY="User/maguerrieri@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR_TYPE= STUB_EDITED_AT=$e1 STUB_HISTORY="User/repo-owner@$e1 User/repo-owner@$c" issue)"
 
 # The history's newest entry must agree with GraphQL's editor fields, and the
 # history must be whole.
 record 1 'issue: editor says the owner, but the newest edit is a collaborator'"'"'s' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e2 STUB_HISTORY="User/mate@$e2 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e2 STUB_HISTORY="User/mate@$e2 User/repo-owner@$c" issue)"
 record 1 'issue: the newest edit is at another time than lastEditedAt' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e2 STUB_HISTORY="User/maguerrieri@$e1 User/maguerrieri@$c" issue)"
-record 1 'issue: a last edit with an empty history' "$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e1 issue)"
-record 1 'issue: no last edit, but a history' "$(STUB_HISTORY="User/mate@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e2 STUB_HISTORY="User/repo-owner@$e1 User/repo-owner@$c" issue)"
+record 1 'issue: a last edit with an empty history' "$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e1 issue)"
+record 1 'issue: no last edit, but a history' "$(STUB_HISTORY="User/mate@$e1 User/repo-owner@$c" issue)"
 record 1 'issue: more than 100 edits' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e1 STUB_HISTORY="User/maguerrieri@$e1 User/maguerrieri@$c" STUB_TOTAL=101 issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e1 STUB_HISTORY="User/repo-owner@$e1 User/repo-owner@$c" STUB_TOTAL=101 issue)"
 record yes 'and it says why' "$(said 'more than one read holds')"
 record 1 'issue: a history that lists fewer edits than it counts' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$e1 STUB_HISTORY="User/maguerrieri@$e1 User/maguerrieri@$c" STUB_TOTAL=3 issue)"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$e1 STUB_HISTORY="User/repo-owner@$e1 User/repo-owner@$c" STUB_TOTAL=3 issue)"
 # An editor's login that would glob to a trusted one, where the script runs:
 # it must be read as written, which no login can be.
-mkdir -p "$tmp/User" && touch "$tmp/User/maguerrieri"
+mkdir -p "$tmp/User" && touch "$tmp/User/repo-owner"
 record 1 'issue: an editor login that would glob is never expanded' \
-	"$(STUB_EDITOR='maguerri*' STUB_EDITED_AT=$e1 STUB_HISTORY="User/maguerri*@$e1 User/maguerrieri@$c" issue)"
+	"$(STUB_EDITOR='repo-*' STUB_EDITED_AT=$e1 STUB_HISTORY="User/repo-*@$e1 User/repo-owner@$c" issue)"
 rm -rf "$tmp/User"
 
 # --- issue: the body it prints, and reads that fail ----------------------------
@@ -256,7 +256,7 @@ run_block() { # run_block <shell> <kind> <value>: the snippet's exit status
 	echo $?
 }
 hostile_shapes=(
-	'a separator, then a command|maguerrieri; touch pwned'
+	'a separator, then a command|repo-owner; touch pwned'
 	'an and-list|7 && touch pwned'
 	'a command substitution|$(touch pwned)'
 	'a backtick substitution|`touch pwned`'
@@ -265,7 +265,7 @@ hostile_shapes=(
 	'an escaped substitution|7\$(touch pwned)'
 )
 for sh in "${shells[@]}"; do
-	record 0 "the snippet passes the owner's login ($sh)" "$(run_block "$sh" login maguerrieri)"
+	record 0 "the snippet passes the owner's login ($sh)" "$(run_block "$sh" login repo-owner)"
 	record 0 "the snippet passes the owner's issue ($sh)" "$(run_block "$sh" issue 7)"
 	for entry in "${hostile_shapes[@]}"; do
 		shape=${entry%%|*}

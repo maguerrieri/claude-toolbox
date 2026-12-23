@@ -167,7 +167,7 @@ for delim in 'LAUNCH_PROMPT_EOF_<suffix>' LAUNCH_PROMPT_EOF_a-9; do
 done
 bash_case allow implementer "a Claude Code helper that reads the foreign skill passes" \
 	"claude --bg 'Read plugins/ticket-workflow/skills/foreign-implementer/SKILL.md and list typos in it'"
-bash_case allow implementer "a wake of a foreign session" '"$HOME/.local/bin/pr-notifier" wake antigravity agy-0123abcd --pr o/r#7'
+bash_case allow implementer "a wake of a foreign session" '"$HOME/.local/bin/pr-notifier" wake antigravity agy-aaaa0001 --pr o/r#7'
 bash_case allow implementer "a commit message that quotes a foreign launch" \
 	"git commit -m 'Read /x/foreign-implementer/SKILL.md whole, and follow it to work issue 7.'"
 bash_case allow planner "the guard leaves a planner's launches alone, foreign ones too" "$foreign_launch"
@@ -245,7 +245,7 @@ bash_case deny implementer "template launch with a model" "$(printf '%s\n' "read
 	"read -r -d '' p <<'LAUNCH_PROMPT_EOF_q7z'" '/start-ticket 7 the briefing' 'LAUNCH_PROMPT_EOF_q7z' \
 	'( cd "$launch_dir" && env -u CLAUDE_SESSION_ID claude --bg --model "opus" --name "$name" "$p" )')"
 bash_case deny implementer "template resume whose re-brief leads with /start-ticket" "$(printf '%s\n' "read -r -d '' p <<'LAUNCH_PROMPT_EOF_q7z'" '/start-ticket 8 resumed' 'LAUNCH_PROMPT_EOF_q7z' \
-	'( cd "/repo" && env -u CLAUDE_SESSION_ID claude --bg --resume 5f0c2a9e-3b1d-4c7a-9e21-6d8f0b4a7c13 "$p" )')"
+	'( cd "/repo" && env -u CLAUDE_SESSION_ID claude --bg --resume aaaa0001-0000-4000-8000-000000000001 "$p" )')"
 bash_case allow implementer "a helper's prompt in a suffixed heredoc" "$(printf '%s\n' "read -r -d '' p <<'LAUNCH_PROMPT_EOF_q7z'" 'Investigate the flaky build for #7 (it fails under /start-ticket); report back only.' 'LAUNCH_PROMPT_EOF_q7z' 'claude --bg --name x "$p"')"
 bash_case allow epic-coordinator "name and prompt in heredocs, coordinator" "$heredoc_launch"
 bash_case allow implementer "a helper's name and prompt in heredocs" "$(printf '%s\n' "read -r -d '' name <<'LAUNCH_NAME_EOF'" 'helper: flaky build' 'LAUNCH_NAME_EOF' \
@@ -744,7 +744,7 @@ record none "session start: reviewer is a charter, not a role" "$(injects $'revi
 record implementer "session start: three-line marker, role" "$(injects $'implementer\nissue: 52\nnotify: repo planning\n')"
 record "repo planning" "session start: three-line marker, notify" "$(notifies $'implementer\nissue: 52\nnotify: repo planning\n')"
 record "widgets #40: epic — auth" "session start: /spawn-epic coordinator name (em dash)" "$(notifies $'epic-coordinator\nnotify: widgets #40: epic — auth\n')"
-record "app #7: fix user's login & CI [ad63a1]" "session start: apostrophe, ampersand, [ref]" "$(notifies $'implementer\nnotify: app #7: fix user\'s login & CI [ad63a1]\n')"
+record "app #7: fix user's login & CI [aaaa01]" "session start: apostrophe, ampersand, [ref]" "$(notifies $'implementer\nnotify: app #7: fix user\'s login & CI [aaaa01]\n')"
 record "repo planning" "session start: notify without a trailing newline" "$(notifies $'implementer\nnotify: repo planning')"
 record "second" "session start: last notify line wins" "$(notifies $'implementer\nnotify: first\nnotify: second\n')"
 record none "session start: no notify line" "$(notifies $'implementer\nissue: 52\n')"

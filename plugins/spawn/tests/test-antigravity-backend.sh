@@ -145,7 +145,7 @@ printf '{"handle": "agy-0000000b", "dir": ' >"$tmp/broken/antigravity/agy-000000
 # fails (exit 1, since #392's 833ec1cc) and names it, wherever it sorts.
 mkdir -p "$tmp/mixed/antigravity/agy-0000000a" "$tmp/mixed/antigravity/agy-0000000c"
 cp "$tmp/broken/antigravity/agy-0000000b/record.json" "$tmp/mixed/antigravity/agy-0000000a/record.json"
-printf '{"handle": "agy-0000000c", "name": "toolbox #26: fix it", "dir": "/nowhere", "launched_at": "2026-11-30T08:00:00Z"}\n' \
+printf '{"handle": "agy-0000000c", "name": "monorepo #26: fix it", "dir": "/nowhere", "launched_at": "2026-11-30T08:00:00Z"}\n' \
 	>"$tmp/mixed/antigravity/agy-0000000c/record.json"
 pn_path="$tmp/home/.local/bin/pr-notifier"
 for sh in $shells; do
@@ -196,23 +196,23 @@ rec() { # rec <handle> <name or -> <dir> <conversation id or -> <launched_at>
 }
 mkdir -p "$agy_home"
 chmod 700 "$agy_home"
-rec agy-00000001 "toolbox #26: fix it" "$launch_phys" conv-0001 2026-11-30T10:00:00Z
-rec agy-00000002 "toolbox #26: fix it" "$launch_phys" conv-0002 2026-11-30T10:05:00Z
-rec agy-00000003 "toolbox #26: fix it" "$launch_phys" - 2026-11-30T09:00:00Z
-rec agy-00000004 "toolbox #263: other" "$launch_phys" conv-0004 2026-11-30T09:30:00Z
-rec agy-00000005 "toolbox #26: fix it" "$tmp/elsewhere" conv-0005 2026-11-30T09:40:00Z
+rec agy-00000001 "monorepo #26: fix it" "$launch_phys" conv-0001 2026-11-30T10:00:00Z
+rec agy-00000002 "monorepo #26: fix it" "$launch_phys" conv-0002 2026-11-30T10:05:00Z
+rec agy-00000003 "monorepo #26: fix it" "$launch_phys" - 2026-11-30T09:00:00Z
+rec agy-00000004 "monorepo #263: other" "$launch_phys" conv-0004 2026-11-30T09:30:00Z
+rec agy-00000005 "monorepo #26: fix it" "$tmp/elsewhere" conv-0005 2026-11-30T09:40:00Z
 rec agy-00000006 - "$launch_phys" conv-0006 2026-11-30T09:50:00Z
 no_turn() { # no_turn <handle>: a record whose first turn never began
 	jq '.turns = 0 | .last = null' "$agy_home/$1/record.json" >"$agy_home/$1/record.json.new" &&
 		mv "$agy_home/$1/record.json.new" "$agy_home/$1/record.json"
 }
-rec agy-00000007 "toolbox #26: fix it" "$launch_phys" - "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+rec agy-00000007 "monorepo #26: fix it" "$launch_phys" - "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 no_turn agy-00000007
-rec agy-00000008 "toolbox #26: fix it" "$launch_phys" - 2026-11-30T08:30:00Z
+rec agy-00000008 "monorepo #26: fix it" "$launch_phys" - 2026-11-30T08:30:00Z
 no_turn agy-00000008
-rec agy-0000000d "toolbox #26: fix it" "$launch_phys" - "$(jq -nr 'now - 90 | floor | todate')"
+rec agy-0000000d "monorepo #26: fix it" "$launch_phys" - "$(jq -nr 'now - 90 | floor | todate')"
 no_turn agy-0000000d
-rec agy-0000000e "toolbox user's fix" "$launch_phys" conv-000e 2026-11-30T09:10:00Z
+rec agy-0000000e "monorepo user's fix" "$launch_phys" conv-000e 2026-11-30T09:10:00Z
 # Records whose .handle the runner never issued, under directories it lists:
 # the unit's user can write its own record, and the spawner carries a handle
 # from the lookup into its commands unquoted.
@@ -220,9 +220,9 @@ set_handle() { # set_handle <dir handle> <jq value>: the record's .handle replac
 	jq --argjson v "$2" '.handle = $v' "$agy_home/$1/record.json" >"$agy_home/$1/record.json.new" &&
 		mv "$agy_home/$1/record.json.new" "$agy_home/$1/record.json"
 }
-rec agy-000000a1 "toolbox #27: planted" "$launch_phys" conv-00a1 2026-11-30T09:20:00Z
+rec agy-000000a1 "monorepo #27: planted" "$launch_phys" conv-00a1 2026-11-30T09:20:00Z
 set_handle agy-000000a1 "$(jq -n --arg t "$tmp" '"agy-000000a1; touch \($t)/pwned"')"
-rec agy-000000a2 "toolbox #28: planted" "$launch_phys" conv-00a2 2026-11-30T09:25:00Z
+rec agy-000000a2 "monorepo #28: planted" "$launch_phys" conv-00a2 2026-11-30T09:25:00Z
 set_handle agy-000000a2 17
 # A live runner holds agy-00000001's lock. The runner counts a holder only
 # while its pid is alive, no younger than the pid file, and its command line
@@ -243,7 +243,7 @@ record "IFS= read -r launch_dir <<'LAUNCH_DIR_EOF_<suffix>'|<launch dir>|LAUNCH_
 	"$(printf '%s\n' "$lookup_raw" | head -n 6 | tr '\n' '|' | sed 's/|$//')"
 record 1 "the lookup passes the prefix only as a variable, after --" "$(printf '%s\n' "$lookup_raw" | grep -c -- '--args -- "\$prefix"$')"
 lookup_at() { # lookup_at <dir> [<prefix>]: the doc's lookup with its launch dir and prefix lines filled
-	printf '%s\n' "$lookup_raw" | awk -v d="$1" -v p="${2-toolbox #26:}" '
+	printf '%s\n' "$lookup_raw" | awk -v d="$1" -v p="${2-monorepo #26:}" '
 		$0 == "<launch dir>" { print d; next }
 		$0 == "<prefix>" { print p; next }
 		{ gsub(/_EOF_<suffix>/, "_EOF_q7z"); print }'
@@ -306,12 +306,12 @@ $(lookup_at '   ')" 2>/dev/null)
 $(lookup_at "$tmp/launch/real" | sed '1,3d')" 2>/dev/null)
 	record "lookup failed: no launch dir" "$sh: lookup: an unset launch dir is a failure, under set -u too" "$got"
 	# A prefix with an apostrophe stays one argument.
-	got=$(in_env "$sh" "$(lookup_at "$tmp/launch/real" "toolbox user's")" | jq -c '[.[] | .handle]')
+	got=$(in_env "$sh" "$(lookup_at "$tmp/launch/real" "monorepo user's")" | jq -c '[.[] | .handle]')
 	record '["agy-0000000e"]' "$sh: lookup: a prefix with an apostrophe matches its unit" "$got"
 	# A prefix from an issue's title, with a command substitution and a
 	# backtick in it, matches as text and runs nothing.
 	rm -f "$tmp/pwned"
-	got=$(in_env "$sh" "$(lookup_at "$tmp/launch/real" 'toolbox $(touch '"$tmp"'/pwned) `touch '"$tmp"'/pwned`')" | jq -c '[.[] | .handle]')
+	got=$(in_env "$sh" "$(lookup_at "$tmp/launch/real" 'monorepo $(touch '"$tmp"'/pwned) `touch '"$tmp"'/pwned`')" | jq -c '[.[] | .handle]')
 	record '[]|no' "$sh: lookup: a hostile prefix runs nothing" "$got|$([ -e "$tmp/pwned" ] && echo ran || echo no)"
 	# A prefix that starts with a dash is a prefix, not one of jq's options.
 	# An empty prefix would match every record in the dir: a failure. An empty
@@ -324,7 +324,7 @@ $(lookup_at "$tmp/launch/real" | sed '1,3d')" 2>/dev/null)
 	record "$expected" "$sh: lookup: an empty alternate prefix adds no match" "$got"
 	# A match whose handle isn't the runner's shape fails the lookup, and the
 	# line names no handle, so none of it reaches a command.
-	for p in 'toolbox #27:' 'toolbox #28:'; do
+	for p in 'monorepo #27:' 'monorepo #28:'; do
 		got=$(in_env "$sh" "$(lookup_at "$tmp/launch/real" "$p")" 2>/dev/null)
 		record "lookup failed: a matching launch record holds a handle the runner never issues|no" \
 			"$sh: lookup: a match whose handle isn't agy- and 8 hex digits ($p) is a failure" "$got|$([ -e "$tmp/pwned" ] && echo ran || echo no)"
@@ -433,7 +433,7 @@ touch $tmp/pwned
 LAUNCH_PROMPT_EOF_<suffix>
 touch $tmp/pwned
 PROMPT_EOF_x9
-hostile_name='toolbox #26: $(touch '"$tmp"'/pwned) `touch '"$tmp"'/pwned`'
+hostile_name='monorepo #26: $(touch '"$tmp"'/pwned) `touch '"$tmp"'/pwned`'
 # The resume's re-brief: the same hostile text, with the wake's own delimiter
 # planted too, bare and in the doc's placeholder spelling.
 { cat "$tmp/prompt"; printf 'WAKE_TEXT_EOF\ntouch %s/pwned\nWAKE_TEXT_EOF_<suffix>\ntouch %s/pwned\n' "$tmp" "$tmp"; } >"$tmp/rebrief"
@@ -485,7 +485,7 @@ done
 # ends by waking it, and a resume that wake needs gets its own PATH back.
 real_cli
 for sh in $shells; do
-	rec agy-00000002 "toolbox #26: fix it" "$launch_phys" conv-0002 2026-11-30T10:05:00Z
+	rec agy-00000002 "monorepo #26: fix it" "$launch_phys" conv-0002 2026-11-30T10:05:00Z
 	got=$(CLAUDE_CODE_SESSION_ID=00000000-0000-4000-8000-00000000000c CLAUDE_CONFIG_DIR="$tmp/root-b" in_env "$sh" "$adopt" | tr "\n" " " | sed "s/ \$//")
 	record "agy-00000002 adopt exit 0|00000000-0000-4000-8000-00000000000c|$tmp/root-b|$base_path" \
 		"$sh: adopt: the calling session, its root and its PATH become the spawner" \
@@ -498,7 +498,7 @@ done
 # 2 for a handle it has no record of, which the doc reports and launches
 # nothing for.
 for sh in $shells; do
-	rec agy-00000009 "toolbox #26: fix it" "$launch_phys" - 2026-11-30T07:00:00Z
+	rec agy-00000009 "monorepo #26: fix it" "$launch_phys" - 2026-11-30T07:00:00Z
 	wake9=$(printf '%s\n' "$wake_only" | sed 's/agy-00000002/agy-00000009/')
 	record "wake exit 69" "$sh: wake (real notifier): an unwakeable unit answers 69" \
 		"$(PR_NOTIFIER_AGY_TMP_OK=1 rc_of "$sh" "$wake9" 2>/dev/null | tail -n 1)"
@@ -514,9 +514,9 @@ record yes "where-to-look snippet found" "$([ -n "$where" ] && echo yes || echo 
 record 0 "the where-to-look placeholder was filled" "$(printf '%s' "$where" | grep -c '<handle>')"
 uuid=00000000-0000-4000-8000-0000000000aa
 conv=0f1e2d3c-0000-4000-8000-000000000001
-rec agy-00000011 "toolbox look" "$launch_phys" "$conv" 2026-11-30T11:00:00Z
-rec agy-00000012 "toolbox look" "$launch_phys" - 2026-11-30T11:01:00Z
-rec agy-00000013 "toolbox look" "$launch_phys" 'bad](https://example.com/x' 2026-11-30T11:02:00Z
+rec agy-00000011 "monorepo look" "$launch_phys" "$conv" 2026-11-30T11:00:00Z
+rec agy-00000012 "monorepo look" "$launch_phys" - 2026-11-30T11:01:00Z
+rec agy-00000013 "monorepo look" "$launch_phys" 'bad](https://example.com/x' 2026-11-30T11:02:00Z
 # agy-00000014 has no record and agy-00000015's can't be read: status fails
 # for both, which prints `?`, not `-`.
 mkdir -p "$agy_home/agy-00000015"
@@ -553,7 +553,7 @@ for sh in $shells; do
 	reset_stubs
 	serve_up
 	state_file "$uuid"
-	echo "Studio" >"$STUB_DIR/computername"
+	echo "Host A" >"$STUB_DIR/computername"
 	record "$with_link" "$sh: serve up, instance read: a link, a dash for no conversation id and ? for a bad one" "$(in_env "$sh" "$where")"
 
 	# The serve's port at the address lsof reports: IPv6 loopback, or every address.
@@ -563,37 +563,37 @@ for sh in $shells; do
 	printf 'n*:5004\n' >"$STUB_DIR/lsof.4242"
 	record "$with_link" "$sh: a serve listening on every address is probed at 127.0.0.1" "$(in_env "$sh" "$where")"
 	printf 'n192.0.2.7:5004\n' >"$STUB_DIR/lsof.4242"
-	record "$(local_form Studio)" "$sh: a port on another address isn't probed" "$(in_env "$sh" "$where")"
+	record "$(local_form "Host A")" "$sh: a port on another address isn't probed" "$(in_env "$sh" "$where")"
 	serve_up
 
 	echo 400 >"$STUB_DIR/healthz.5002"
-	record "$(local_form Studio)" "$sh: serve process whose ports don't answer ok: the local form" "$(in_env "$sh" "$where")"
+	record "$(local_form "Host A")" "$sh: serve process whose ports don't answer ok: the local form" "$(in_env "$sh" "$where")"
 
 	reset_stubs
-	echo "Studio" >"$STUB_DIR/computername"
+	echo "Host A" >"$STUB_DIR/computername"
 	# Only a shell whose command line mentions the serve: the anchored match skips it.
 	printf '4343\t%s\t/bin/zsh -c agy remote-control serve > serve.log 2>&1 && pwd -P >| /tmp/cwd\n' "$me" >"$STUB_DIR/procs"
 	printf 'n127.0.0.1:5003\n' >"$STUB_DIR/lsof.4343"
 	echo '{"status":"ok"}' >"$STUB_DIR/healthz.5003"
-	record "$(local_form Studio)" "$sh: a shell that only mentions the serve isn't the serve" "$(in_env "$sh" "$where")"
+	record "$(local_form "Host A")" "$sh: a shell that only mentions the serve isn't the serve" "$(in_env "$sh" "$where")"
 
 	reset_stubs
 	serve_up
-	echo "Studio" >"$STUB_DIR/computername"
+	echo "Host A" >"$STUB_DIR/computername"
 	printf '4242\t%s\t/opt/antigravity/bin/antigravity remote-control serve\n' "$((me + 1))" >"$STUB_DIR/procs"
-	record "$(local_form Studio)" "$sh: another user's serve doesn't count" "$(in_env "$sh" "$where")"
+	record "$(local_form "Host A")" "$sh: another user's serve doesn't count" "$(in_env "$sh" "$where")"
 
 	serve_up
 	state_file "not-a-uuid"
-	record "$(local_form Studio)" "$sh: an instance that isn't a UUID: the local form" "$(in_env "$sh" "$where")"
+	record "$(local_form "Host A")" "$sh: an instance that isn't a UUID: the local form" "$(in_env "$sh" "$where")"
 	rm -f "$st"
-	record "$(local_form Studio)" "$sh: no state file: the local form" "$(in_env "$sh" "$where")"
+	record "$(local_form "Host A")" "$sh: no state file: the local form" "$(in_env "$sh" "$where")"
 
 	state_file "$uuid"
 	rm -f "$STUB_DIR/computername"
-	echo "studio-host" >"$STUB_DIR/hostname"
+	echo "host-a" >"$STUB_DIR/hostname"
 	rm -f "$STUB_DIR/procs"
-	record "$(local_form studio-host)" "$sh: no serve, no ComputerName: the host name" "$(in_env "$sh" "$where")"
+	record "$(local_form host-a)" "$sh: no serve, no ComputerName: the host name" "$(in_env "$sh" "$where")"
 	printf 'Lab|s `Box`\n' >"$STUB_DIR/computername"
 	record "$(local_form "Labs Box")" "$sh: a pipe and backticks leave the machine's name" "$(in_env "$sh" "$where")"
 	rm -f "$STUB_DIR/computername" "$STUB_DIR/hostname"

@@ -171,7 +171,7 @@ for a web user:
 
 | Session | ID | Scope |
 |---|---|---|
-| [`toolbox investigate flaky CI`](https://claude.ai/code/session_01ABC…) | `session_01ABC…` | <one-line summary> |
+| [`app investigate flaky CI`](https://claude.ai/code/session_01ABC…) | `session_01ABC…` | <one-line summary> |
 
 **Session links.** Link each Session cell to the session's page, as SKILL.md
 step 5 says: `https://claude.ai/code/<id>`, with `<id>` the id `create_session`
