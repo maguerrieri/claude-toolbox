@@ -310,8 +310,9 @@ hand until a short page).
   gets none here). Every disposition line, here and *At the cap*, has one shape:
   `<anchor>[ (<severity>: <title>)] — <disposition>`. `<anchor>` is the entry's `path:line`, or
   its title when it has none, or `summary` for the summary-sentence finding. The parenthetical is
-  there when the entry has a severity badge or a rating (*Severity is yours*). `<disposition>` is `fixed in <sha> — …` or
-  `not changing — …` (at the cap, also `agree, held at the round cap — …`). Push fixes first so
+  there when the entry has a rating (*Severity is yours*), which wins, or a severity badge, and
+  stays when its line is rewritten, in every template that shows only the anchor.
+  `<disposition>` is `fixed in <sha> — …` or `not changing — …` (at the cap, also `agree, held at the round cap — …`). Push fixes first so
   the lines can cite SHAs. Post it with `gh pr comment <pr> --body-file -`, the comment on stdin
   through a quoted heredoc and no file written, exactly as the github tracker's `CREATE` shows
   (its delimiter and zsh caveats apply; start the terminator line in column one).
@@ -804,8 +805,9 @@ hand until a short page).
       what was tried) and have the child take that part out of its PR, so the core lands.
       Splitting the child's issue is the tier above's call (`roles/implementer.md`). The removal
       is a push like any fix, raised for as a rewrite is. The held findings that part drew move
-      with it, deferred by the split. One below the floor doesn't: it is fixed once the removal takes
-      its defect out of the PR, and otherwise it is the owner's. For the rest, at its hand-back the child records each as `<anchor> — not
+      with it, deferred by the split. One below the floor is never deferred:
+      the child records it as fixed if the removal took the whole defect out of the PR, and else
+      keeps it held for the owner. At its hand-back it records each of the rest as `<anchor> — not
       changing — on #<follow-up>, by <spawner>: split` where the held line
       stands. Update `<m>` only for a disposition comment line, as FINISH
       Step 1's held-findings check requires.
@@ -1184,11 +1186,11 @@ hand until a short page).
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
   - **Severity is yours.** The reviewer's label is its claim. Rate each
-    verified finding by the charter's severity block (`roles/reviewer.md`),
-    put that level in its disposition's `(<severity>: <title>)`, and handle
-    a change's by level; a document's go where its step says (*Subjects*). A finding is in the change when the change introduces or
-    exposes it, even through a line it didn't edit (a new caller of an old
-    bug); only a defect the change leaves as it found it is outside.
+    verified finding by the charter's severity block (`roles/reviewer.md`).
+    A document's findings go where its step says (*Subjects*). For a change,
+    put the level in the disposition line and handle it as below. A
+    finding is in the change when the change introduces or exposes it, even
+    through a line it didn't edit (a new caller of an old bug); only a defect the change leaves as it found it is outside.
     - `critical` or `important` in the change: fix it, or at the cap hold
       it as *At the cap* says. A held `critical` finding is below the floor
       (FINISH Step 1's *The floor*), so only the owner declines or defers it.
@@ -1200,9 +1202,8 @@ hand until a short page).
       is live on the base branch already.
     - `nit`: fix it in a push you make anyway, or record
       `not changing — nit`. Never push for nits alone where that push
-      would start another review round: a local one (*Eligibility*: a
-      behavior change, or `always` or an explicit list) or, with Copilot
-      on, a bot round. At the cap, where nothing is pushed, always record
+      would start another review round: a local one (*Eligibility*) or, with
+      Copilot on, a bot round. At the cap, where nothing is pushed, always record
       it. So a nit never earns a review round of its own and is never
       held at the cap.
   - **Publish each completed review while its head is current**, including
@@ -1225,7 +1226,7 @@ hand until a short page).
     fixes are needed, reporting missing coverage separately. A round whose
     verified findings are all nits, or that has none, has converged: push
     or record its nits as *Severity is yours* says, and let the final
-    self-review cover what you push. An exhausted
+    self-review cover what you push, keeping the original reviewed head. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*
@@ -1242,7 +1243,7 @@ hand until a short page).
     host's range, requested and actual model, family, outcome and credit
     (omit private seat details). For local success extend the `record:` line with `<n>` filled in and `, <k> fixed` added,
     `Local review: <reviewer> (<model>) on <head sha> range <from sha>..<head sha>[ files <path>, …]: <n> findings, <k> fixed`.
-    For a declined finding record `<anchor> (<severity>: <title>) — not changing — <why>`.
+    For a declined finding record `<anchor> — not changing — <why>`.
     For held findings link to the round disposition under *At the cap*.
     When carrying holds forward, keep the link current. After a decision
     update the summary without creating a second held line.
