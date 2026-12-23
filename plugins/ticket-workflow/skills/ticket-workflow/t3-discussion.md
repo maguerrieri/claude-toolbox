@@ -70,8 +70,8 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
 - **interrupted**: an earlier capture filed it, by this thread's own record,
   and never got it into Draft, and nobody has queued or started it since. Run
   `DRAFT` again on that number.
-- **unqueued**: in Backlog or without a status, with no implementer or open
-  PR.
+- **unqueued**: in Backlog or without a status, with no work under way, checked
+  as for *Return to Draft*.
 - **not an idea**: it's queued or in progress. A Planner follows
   `t3-dispatch.md`. A discussion refers the owner to the Planner.
 - **offer Draft**, **offer to reopen**: on a yes, `DRAFT` it under its number,
