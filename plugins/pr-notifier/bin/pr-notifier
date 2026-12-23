@@ -2151,8 +2151,8 @@ private_dir() { # private_dir <dir>: a real directory, this user's or root's, th
 
 session_socket() { # session_socket <pid>: a live session's messaging address, uds:<its socket>
 	# Each live session listens on <pid>.sock in its user's private socket
-	# directory, named for the pid its claude agents row shows (checked on the
-	# Mac Studio for every live row). Addressing that socket, not the session's
+	# directory, named for the pid its claude agents row shows (checked live,
+	# for every live row). Addressing that socket, not the session's
 	# name, can't hit another session that shares or took over the name. The
 	# directory is /tmp/cc-socks when that is this user's or root's and
 	# private, else /tmp/cc-socks-<uid>; a directory or socket someone else

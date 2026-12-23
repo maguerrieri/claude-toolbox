@@ -341,7 +341,7 @@ cmd_install() {
 	render_plist "$domain" >"$run_tmp/plist" || exit 1
 	# Every refusal comes before the first write, so a refused run changes nothing.
 	if [ "$domain" = user ] && [ -e "$daemon" ]; then
-		die "the LaunchDaemon ($daemon) is installed, and the two would both run the job; Mari removes it first (INSTALL.md, Uninstall)"
+		die "the LaunchDaemon ($daemon) is installed, and the two would both run the job; the owner removes it first (INSTALL.md, Uninstall)"
 	fi
 
 	if [ -n "$wanted_path" ]; then
@@ -372,11 +372,11 @@ cmd_install() {
 			fi
 		fi
 		if [ ! -e "$daemon" ]; then
-			echo "next: the LaunchDaemon isn't installed. Mari installs it as root (INSTALL.md, step 2), then runs: $0 status"
+			echo "next: the LaunchDaemon isn't installed. The owner installs it as root (INSTALL.md, step 2), then runs: $0 status"
 		elif ! same_plist "$run_tmp/plist" "$daemon"; then
-			echo "next: $daemon differs from this version's; Mari reinstalls it as root (INSTALL.md, step 2), then runs: $0 status"
+			echo "next: $daemon differs from this version's; the owner reinstalls it as root (INSTALL.md, step 2), then runs: $0 status"
 		elif ! loaded "system/$label"; then
-			echo "next: $daemon is installed but not loaded; Mari loads it as root (INSTALL.md, step 2)"
+			echo "next: $daemon is installed but not loaded; the owner loads it as root (INSTALL.md, step 2)"
 		else
 			echo "ok: the LaunchDaemon $label is installed and loaded"
 		fi
@@ -446,7 +446,7 @@ cmd_status() {
 			fail "both the LaunchDaemon ($daemon) and the user-domain agent (user/$uid/$label) are installed; run: $0 (it removes the agent)"
 		else
 			# The install keeps the agent until the LaunchDaemon runs.
-			fail "both the LaunchDaemon ($daemon) and the user-domain agent (user/$uid/$label) are installed, and the LaunchDaemon isn't loaded; Mari loads it (INSTALL.md, step 2), then run: $0 (it removes the agent)"
+			fail "both the LaunchDaemon ($daemon) and the user-domain agent (user/$uid/$label) are installed, and the LaunchDaemon isn't loaded; the owner loads it (INSTALL.md, step 2), then run: $0 (it removes the agent)"
 		fi
 	fi
 	loaded_info() { # loaded_info <domain>/<label> <what to run when it isn't loaded>
@@ -463,9 +463,9 @@ cmd_status() {
 		if same_plist "$run_tmp/system" "$daemon"; then
 			ok "$daemon matches this version's"
 		else
-			fail "$daemon differs from this version's (see: $0 plist); Mari reinstalls it (INSTALL.md, step 2)"
+			fail "$daemon differs from this version's (see: $0 plist); the owner reinstalls it (INSTALL.md, step 2)"
 		fi
-		loaded_info "system/$label" "Mari loads it (INSTALL.md, step 2)"
+		loaded_info "system/$label" "the owner loads it (INSTALL.md, step 2)"
 	elif agent_present; then
 		if [ ! -e "$agent" ]; then
 			fail "user/$uid/$label is loaded, but $agent is gone; run: $0 --domain user"
@@ -534,7 +534,7 @@ cmd_status() {
 cmd_uninstall() {
 	[ "$uid" != 0 ] || die "run this as the user whose sessions the notifier serves, not root"
 	if [ -e "$daemon" ] || loaded "system/$label"; then
-		die "the LaunchDaemon ($daemon, system/$label) is still installed or loaded, and would keep running a job that's gone; Mari removes it first (INSTALL.md, Uninstall), then run this again"
+		die "the LaunchDaemon ($daemon, system/$label) is still installed or loaded, and would keep running a job that's gone; the owner removes it first (INSTALL.md, Uninstall), then run this again"
 	fi
 	if [ -e "$agent" ] || loaded "user/$uid/$label"; then
 		unload "user/$uid/$label" || die "couldn't boot out the user-domain agent"

@@ -120,7 +120,7 @@ record yes "install: shim is the plugin's shim" "$(same "$shim" "$plugin/scripts
 record yes "install: shim is executable" "$([ -x "$shim" ] && echo yes || echo no)"
 record yes "install: job is the plugin's job script" "$(same "$job" "$job_src")"
 record "$wake" "install: wake_path is the PATH, cleaned" "$(wake_path)"
-record yes "install: says the LaunchDaemon is Mari's next step" "$(has "$out" "next: the LaunchDaemon isn't installed")"
+record yes "install: says the LaunchDaemon is the owner's next step" "$(has "$out" "next: the LaunchDaemon isn't installed")"
 record 0 "install: system domain bootstraps nothing" "$(bootstraps)"
 record "$(PATH=$wake command -v jq)" "install: records the jq wake_path finds" "$(cat "$PR_NOTIFIER_HOME/jq-path")"
 
@@ -260,7 +260,7 @@ record 1 "user with a daemon: refused" "$?"
 # With the daemon installed but not loaded, status says to load it first,
 # since a plain install keeps the agent until then.
 st_out=$(bash "$install" status 2>&1)
-record yes "both, daemon not loaded: status says to load it" "$(printf '%s' "$st_out" | grep -qF "the LaunchDaemon isn't loaded; Mari loads it" && echo yes || echo no)"
+record yes "both, daemon not loaded: status says to load it" "$(printf '%s' "$st_out" | grep -qF "the LaunchDaemon isn't loaded; the owner loads it" && echo yes || echo no)"
 # A LaunchDaemon that's installed but not loaded doesn't replace the agent
 # yet, even asked for by name: that would leave nothing running check.
 : >"$STUB/launchctl.log"
@@ -308,7 +308,7 @@ record yes "plist: keeps a transient claude daemon alive" "$(has "$tmp/system.pl
 record "15|15" "plist: both domains run the job every 15 seconds (#349)" \
 	"$(for p in "$tmp/system.plist" "$tmp/user.plist"; do awk '/<key>StartInterval<\/key>/ { getline; gsub(/[^0-9]/, ""); print }' "$p"; done | paste -sd'|' -)"
 # The plist the root script writes is this render for bot (/Users/bot, user
-# bot, zsh), so install.sh's status agrees with what Mari installed.
+# bot, zsh), so install.sh's status agrees with what the owner installed.
 user=$(id -un)
 sed -e "s|$HOME|/Users/bot|g" -e "s|<string>$user</string>|<string>bot</string>|g" "$tmp/system.plist" >"$tmp/bot.plist"
 bash "$daemon_script" plist >"$tmp/root.plist"
@@ -522,7 +522,7 @@ record "args=check" "job: runs check" "$(grep '^args=' "$STUB/cli")"
 record "$wake" "job: PATH is wake_path" "$(sed -n 's/^path=//p' "$STUB/cli")"
 record / "job: from /" "$(sed -n 's/^pwd=//p' "$STUB/cli")"
 record "<unset>" "job: no CLAUDE_CONFIG_DIR" "$(sed -n 's/^cfg=//p' "$STUB/cli")"
-record yes "job: unlocks the default keychain, empty password" "$(has "$STUB/security.log" "unlock-keychain -p  $STUB/kc")"
+record yes "job: unlocks the default keychain" "$(has "$STUB/security.log" "unlock-keychain -p  $STUB/kc")"
 record yes "job: job.last" "$(has "$PR_NOTIFIER_HOME/job.last" "ran check")"
 
 # A jq only wake_path finds: the job reads config.json with the one the
