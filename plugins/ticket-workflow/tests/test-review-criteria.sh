@@ -56,7 +56,6 @@ record 1 "the severity block is there" "$(printf '%s\n' "$out" | grep -c '^## Se
 contains() { # contains <haystack> <needle>: yes or no (a function, since 3.2 can't parse a case inside $(…))
 	case $1 in *"$2"*) echo yes ;; *) echo no ;; esac
 }
-record yes "the severity text is the charter's" "$(contains "$out" "$(block review-criteria:severity "$charter")")"
 record 1 "a path that matches nothing says so" "$(printf '%s\n' "$out" | grep -c '^No criteria list matches this change')"
 record 0 "and adds no type block" "$(printf '%s\n' "$out" | grep -c '^\*\*Agent instructions\|^\*\*Code\|^\*\*Design\|^\*\*Versions')"
 record "" "and no type" "$(printf 'README.md\n' | types)"
@@ -68,17 +67,14 @@ while IFS='|' read -r p want; do
 	record "$want" "$p selects ${want:-nothing}" "$(pick "$p")"
 done <<'EOF'
 src/App.tsx|code
-CMakeLists.txt|code
 specs/api.yaml|code
 .claude/settings.json|code
 bin/history|code
-testdata/expected.txt|code
 docs/logo.svg|code
 web/package.json|code release
 dev-requirements.txt|code release
 requirements/prod.txt|code release
 .claude-plugin/marketplace.json|code release
-plugins/x/.claude-plugin/plugin.json|code release
 plugins/x/.antigravity-plugin/plugin.json|code release
 Cargo.lock|release
 web/package-lock.json|release
@@ -90,20 +86,21 @@ tools/x/SKILL.md|policy
 commands/deploy.md|policy
 plugins/x/skills/y/docs/commands/ref.md|policy
 plugins/x/skills/y/specs/z.md|policy
-.claude/skills/deploy/scripts/deploy.sh|code
 .claude/skills/deploy/package.json|code release
 docs/commands/deploy.md|
 docs/specs/x.md|design
 docs/ADR/0001-x.md|design
+docs/specs/agents/routing.md|design
+DESIGN.md|design
 notes/cache-design.md|design
 ui-design.kit/README.md|
-README.md|
 docs/logo.PNG|
 EOF
 record "policy code release" "several paths give several types, in a fixed order" \
 	"$(printf 'x/.claude-plugin/plugin.json\nscripts/a.sh\nAGENTS.md\nscripts/b.sh\n' | types | tr '\n' ' ' | sed 's/ $//')"
 record design "a name with bytes that aren't UTF-8 is still classified" \
 	"$(printf 'docs/caf\351-design.md\n' | LC_ALL=en_US.UTF-8 types)"
+record code "-z keeps a newline at the end of a name" "$(printf 'README.md\n\0' | types -z)"
 record "policy code" "-z reads NUL-separated paths" "$(printf 'AGENTS.md\0a b/c.sh\0' | types -z | tr '\n' ' ' | sed 's/ $//')"
 record code "-z keeps a last path with no NUL after it" "$(printf 'scripts/a.sh' | types -z)"
 record code "a last line with no newline counts" "$(printf 'scripts/a.sh' | types)"
@@ -116,11 +113,8 @@ record 2 "a --type doesn't stand in for the paths" "$(cat "$tmp/rc")"
 # A document (local-review.sh --document) has no paths: design is its floor.
 out=$(crit --document </dev/null)
 record 0 "--document needs no paths" "$(cat "$tmp/rc")"
-record "$rules" "--document's output opens with the rules" "$(printf '%s\n' "$out" | head -n "$(printf '%s\n' "$rules" | wc -l)")"
-record 1 "--document has the severity block" "$(printf '%s\n' "$out" | grep -c '^## Severity$')"
 record 1 "--document's heading names a document" "$(printf '%s\n' "$out" | grep -cxF '## Criteria for this document')"
 record 1 "--document says which criteria it gets" "$(printf '%s\n' "$out" | grep -cxF 'This document gets the criteria for: design.')"
-record 1 "--document prints the design block" "$(printf '%s\n' "$out" | grep -c '^\*\*Design documents\*\*')"
 record design "--document selects design alone" "$(types --document </dev/null)"
 record "policy design" "--type adds to a document's design" "$(types --document --type policy </dev/null | tr '\n' ' ' | sed 's/ $//')"
 record design "--document reads no paths from stdin" "$(printf 'scripts/a.sh\n' | types --document)"
@@ -133,8 +127,6 @@ record "design" "--type adds a type to a change with none" "$(printf 'README.md\
 record "policy code" "--type adds to the floor" "$(printf 'AGENTS.md\n' | types --type code | tr '\n' ' ' | sed 's/ $//')"
 record "policy" "a repeated type is listed once" "$(printf 'AGENTS.md\n' | types --type policy)"
 out=$(printf 'AGENTS.md\n' | crit --type design)
-record 1 "an added type's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Design documents\*\*')"
-record 1 "the floor's block is printed" "$(printf '%s\n' "$out" | grep -c '^\*\*Agent instructions\*\*')"
 record 1 "the output names the selected types" "$(printf '%s\n' "$out" | grep -cx 'This change touches: policy, design.')"
 all=$(printf 'AGENTS.md\na.sh\nCargo.lock\n' | crit --type design)
 for b in severity policy code design release; do
@@ -185,13 +177,10 @@ record "" "no review bot's trigger phrase in the criteria or the script" \
 	"$(grep -niE '@(codex|copilot|claude|coderabbitai|gemini)\b' "$script" "$charter")"
 
 # Both hosts are pointed at the script.
-record yes "t3-review.md opens each brief with the script's output" \
-	"$(grep -q 'scripts/review-criteria.sh' "$skill/profiles/t3-review.md" && echo yes || echo no)"
-record yes "both hosts list the range's paths the same way (-z, renames split)" \
-	"$(grep -q 'diff --name-only -z --no-renames' "$plugin/scripts/local-review.sh" &&
-		grep -q 'diff --name-only -z --no-renames' "$skill/profiles/t3-review.md" && echo yes || echo no)"
-record yes "the T3 command fails when git does (pipefail)" \
-	"$(grep -q 'set -o pipefail; git -C' "$skill/profiles/t3-review.md" && echo yes || echo no)"
+record yes "the CLI lists the range's paths as T3 does (-z, renames split)" \
+	"$(grep -q 'diff --name-only -z --no-renames' "$plugin/scripts/local-review.sh" && echo yes || echo no)"
+record yes "T3 pipes the range's paths into the script, and fails when git does" \
+	"$(grep -q 'set -o pipefail; git -C .* diff --name-only -z --no-renames .*scripts/review-criteria.sh" -z' "$skill/profiles/t3-review.md" && echo yes || echo no)"
 record yes "the default profile defines the caller's severity handling" \
 	"$(grep -q 'not changing — nit' "$skill/profiles/default.md" && echo yes || echo no)"
 

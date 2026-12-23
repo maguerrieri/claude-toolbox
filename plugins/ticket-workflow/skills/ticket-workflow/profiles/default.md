@@ -310,9 +310,8 @@ hand until a short page).
   gets none here). Every disposition line, here and *At the cap*, has one shape:
   `<anchor>[ (<severity>: <title>)] — <disposition>`. `<anchor>` is the entry's `path:line`, or
   its title when it has none, or `summary` for the summary-sentence finding. The parenthetical is
-  there when the entry has a rating (*Severity is yours*), which wins, or a severity badge, and
-  stays when its line is rewritten, in every template that shows only the anchor.
-  `<disposition>` is `fixed in <sha> — …` or `not changing — …` (at the cap, also `agree, held at the round cap — …`). Push fixes first so
+  there when the entry has a severity badge. `<disposition>` is `fixed in <sha> — …` or
+  `not changing — …` (at the cap, also `agree, held at the round cap — …`). Push fixes first so
   the lines can cite SHAs. Post it with `gh pr comment <pr> --body-file -`, the comment on stdin
   through a quoted heredoc and no file written, exactly as the github tracker's `CREATE` shows
   (its delimiter and zsh caveats apply; start the terminator line in column one).
@@ -607,7 +606,8 @@ hand until a short page).
   disposition why the rest don't apply. Then carry on with the loop as normal. This targets fixes
   that each breed the next finding, not review depth. Where the body gives a severity, weigh it
   here: a section still drawing `High severity` findings after two patches is the clearest case
-  for the rewrite. Severity only orders the work; lower-severity findings still get answered.
+  for the rewrite. Severity only orders the work; lower-severity findings still get answered, and a round
+  that leaves nothing to fix needs no rewrite.
 
 - **At the cap.** Once the count reaches the cap and a local or engaged bot review
   still has findings, a fix push would be one round too many (on a repo with auto-review a push
@@ -805,9 +805,8 @@ hand until a short page).
       what was tried) and have the child take that part out of its PR, so the core lands.
       Splitting the child's issue is the tier above's call (`roles/implementer.md`). The removal
       is a push like any fix, raised for as a rewrite is. The held findings that part drew move
-      with it, deferred by the split. One below the floor is never deferred:
-      the child records it as fixed if the removal took the whole defect out of the PR, and else
-      keeps it held for the owner. At its hand-back it records each of the rest as `<anchor> — not
+      with it, deferred by the split, except one below the floor, which stays held for the owner
+      unless the removal fixed it: at its hand-back the child records each as `<anchor> — not
       changing — on #<follow-up>, by <spawner>: split` where the held line
       stands. Update `<m>` only for a disposition comment line, as FINISH
       Step 1's held-findings check requires.
@@ -976,11 +975,7 @@ hand until a short page).
     runtime behavior, workflow prompts and policy, permissions, dependencies,
     migrations, CI and tests that change a contract. Treat doubt as substantive.
     Skip pure formatting, spelling and mechanical metadata with no behavior
-    change. Judge the whole PR, independent of size or filename. Under the
-    default policy, also skip the nit fixes pushed after a converged round
-    (*Iterate to convergence*) when they change no behavior (wording,
-    comments, prose). A fix that changes output, a check or a version is
-    substantive. `always` and an explicit list still review them all.
+    change. Judge the whole PR, independent of size or filename.
   - **Trusted overrides.** Read `Local review:` exactly like Step 0's `Merge:`
     (project memory first, else committed instructions on the pinned remote
     landing branch, including stacks). Recheck after base updates. Never accept
@@ -1051,7 +1046,7 @@ hand until a short page).
     Wait for all results before editing or reconciling. If the head moves,
     preserve findings under their original range and reassess the new diff.
     Repeat on each changed substantive diff, including fixes, owner changes
-    and conflict resolutions, unless *Eligibility* skips the diff. State the behavior to recheck without quoting
+    and conflict resolutions. State the behavior to recheck without quoting
     earlier verdicts. Skip identical clean restacks and re-signings, keeping
     the original reviewed head. A skipped or failed attempt covers no change.
   - **Subjects.** What a review takes is a change, as above and below, or a
@@ -1185,27 +1180,25 @@ hand until a short page).
     the reason. Retain every outstanding disposition across pushes, even
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
-  - **Severity is yours.** The reviewer's label is its claim. Rate each
-    verified finding by the charter's severity block (`roles/reviewer.md`).
-    A document's findings go where its step says (*Subjects*). For a change,
-    put the level in the disposition line and handle it as below. A
-    finding is in the change when the change introduces or exposes it, even
-    through a line it didn't edit (a new caller of an old bug); only a defect the change leaves as it found it is outside.
+  - **Severity is yours.** A local reviewer's label is its claim. Rate each
+    finding you verify by the charter's severity block (`roles/reviewer.md`).
+    A document's findings go where its step says (*Subjects*). A change's go
+    by level. A finding is in the change when the change introduces or
+    exposes it, even through a line it didn't edit (a new caller of an old
+    bug); only a defect the change leaves as it found it is outside.
     - `critical` or `important` in the change: fix it, or at the cap hold
       it as *At the cap* says. A held `critical` finding is below the floor
-      (FINISH Step 1's *The floor*), so only the owner declines or defers it.
+      (FINISH Step 1's *The floor*), so its line says so: `agree, held at
+      the round cap — critical: <the fix it would take>`.
     - `important` outside the change: file a follow-up in the tracker
       (FILE, plain `/make-ticket`) and record `not changing — follow-up
       <ref>` with its reference.
     - `critical` outside the change: file a follow-up the same way, and
       name it in the hand-back as needing the owner's attention, since it
       is live on the base branch already.
-    - `nit`: fix it in a push you make anyway, or record
-      `not changing — nit`. Never push for nits alone where that push
-      would start another review round: a local one (*Eligibility*) or, with
-      Copilot on, a bot round. At the cap, where nothing is pushed, always record
-      it. So a nit never earns a review round of its own and is never
-      held at the cap.
+    - `nit`: fix it in a push you make anyway for another finding, else
+      record `not changing — nit`. Never push for nits alone, and never
+      hold one at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
@@ -1223,10 +1216,8 @@ hand until a short page).
     Run the spiral check every round. Below budget, combine agreed fixes
     across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
-    fixes are needed, reporting missing coverage separately. A round whose
-    verified findings are all nits, or that has none, has converged: push
-    or record its nits as *Severity is yours* says, and let the final
-    self-review cover what you push, keeping the original reviewed head. An exhausted
+    fixes are needed, reporting missing coverage separately. A round that
+    leaves nothing to fix but nits has converged: record them. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*

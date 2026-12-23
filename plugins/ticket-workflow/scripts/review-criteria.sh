@@ -24,8 +24,8 @@
 #            prose (Markdown and the like, not .txt) under a harness's folder
 #            (.claude/, .cursor/, …) or a skills/, commands/ or agents/
 #            folder, outside a top-level docs/
-#   design   other prose under specs/, adr/, rfcs/, plans/ or design/, or
-#            named *-design.*; the rest of prose adds nothing
+#   design   other prose under a spec, adr, rfc, plan or design folder,
+#            or named design.* or *-design.*; the rest of prose adds nothing
 #   nothing  an image or a PDF
 #   code     everything else, so a kind of file no rule names still gets
 #            criteria
@@ -77,7 +77,9 @@ done
 classify() { # classify <path>: the path's types, or nothing
 	local p l
 	# LC_ALL=C: a name may hold bytes that are no text in the caller's locale.
-	p=$(printf '/%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1
+	# The x keeps a trailing newline, which $(…) drops.
+	p=$(printf '/%sx' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1
+	p=${p%x}
 	l=${p##*/}
 	case $l in
 	package.json | pyproject.toml | setup.py | setup.cfg | pipfile | *requirements*.txt | *constraints*.txt | \
@@ -93,10 +95,15 @@ classify() { # classify <path>: the path's types, or nothing
 	*.md | *.mdc | *.markdown | *.rst | *.adoc)
 		case $p in
 		*/.claude/* | */.agents/* | */.cursor/* | */.windsurf/* | */.gemini/* | */.codex/* | \
-			*/.github/instructions/* | */.github/prompts/*) echo policy ;;
-		*/skills/* | */commands/* | */agents/*) case $p in /docs/* | /doc/*) ;; *) echo policy ;; esac ;;
-		*/specs/* | */adr/* | */adrs/* | */rfcs/* | */plans/* | */design/* | */designs/*) echo design ;;
-		*) case $l in *-design.*) echo design ;; esac ;;
+			*/.github/instructions/* | */.github/prompts/*) echo policy && return ;;
+		/docs/* | /doc/*) ;;
+		*/skills/* | */commands/* | */agents/*) echo policy && return ;;
+		esac
+		case $p in
+		*/spec/* | */specs/* | */adr/* | */adrs/* | */rfc/* | */rfcs/* | */plan/* | */plans/* | */design/* | */designs/*)
+			echo design
+			;;
+		*) case $l in design.* | *-design.*) echo design ;; esac ;;
 		esac
 		;;
 	*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.pdf) ;;

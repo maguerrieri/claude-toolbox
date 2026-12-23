@@ -47,10 +47,7 @@ Read from the review bodies and disposition comments on PRs #511, #522 and
 
 `AGENTS.md` already records the matching risks: merge authority, values from
 fetched text in commands, bash 3.2 and zsh traps, jq's `//` and parameter
-shadowing, version bumps, and the description length limit. The owner's
-review of #535 added one more for workflow policy: text a plugin ships must
-hold in whatever repository its reader works in, so a reviewer flags one
-project's issue numbers, name or release steps given as a general rule.
+shadowing, version bumps, and the description length limit.
 
 ## Design
 
@@ -130,8 +127,7 @@ and a missing one can be added with `--type`.
    passed as context. A follow-up would read a repository's extra criteria
    from a trusted line on its pinned default branch, as `Merge:` is.
 4. **Whether the self-review passes use the criteria.** The manual
-   adversarial read uses them: START Step 7 now tells it to read the
-   script's output for the diff. `/code-review` isn't this repository's and
+   adversarial read uses them: START Step 7 now points it to the lists. `/code-review` isn't this repository's and
    runs unchanged. **For the owner to decide** whether to also pass the
    criteria to `/code-review` as its focus.
 5. **How severity meets the round cap.** The reviewer's severity is a claim.
@@ -154,6 +150,8 @@ Which reviewers run, their models, the cap's value, and review-bot behavior
 need is #532's, which landed first in the rules block itself, so every
 review applies it whatever its type. This change leaves it as it is and
 pins the rules block with it.
+
+To undo the change, revert its PR: nothing stored depends on it.
 
 ## Overlap
 

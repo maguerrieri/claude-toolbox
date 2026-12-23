@@ -10,7 +10,8 @@ their local execution path. The profile decides eligibility and credit.
    project files and tools beyond the diff. Where the project requires
    the CLI bundle boundary, use that adapter instead. A prompt or plan
    mode alone cannot enforce filesystem or network isolation.
-2. Start a fresh asynchronous `delegate_task` per selected route with
+2. Build the brief first (step 3), and launch nothing without it. Start a
+   fresh asynchronous `delegate_task` per selected route with
    `role:"review"`, the exact target provider instance and model, and
    the same pinned range or document. Check that the provider supports
    delegation.

@@ -50,8 +50,8 @@ runs the step from the start, reusing any plan already committed.
    the owner can settle becomes a question. A substantive revision is
    reviewed again in a fresh context, at most twice; call failures, retries
    and a withheld answer follow *Local reviewer*. Disagreement still open
-   after that, on more than a nit, becomes a question. A failed or missing
-   review isn't a clean one: say so.
+   after that becomes a question. A failed or missing review isn't a clean
+   one: say so.
 4. **Report.** Where the owner reads this session (an interactive session, a
    T3 or Projects thread), show them the reviewed plan with any questions and
    your recommendations. Wait only when you asked a question. An answer that
