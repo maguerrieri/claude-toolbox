@@ -31,10 +31,12 @@ Take each part of the owner's message separately:
 | | offer |
 
 - **implement** is an explicit request for the change, "fix this" included. It
-  takes `t3-dispatch.md` as if intake were off, and files no Draft. **file**
-  asks for an ordinary issue, and is filed there as one.
-  **promote** asks to queue a Draft. **activeWork** is about work already
-  queued or running, and needs its own permission to steer. Both go there too.
+  takes `t3-dispatch.md` as if intake were off, with its usual delivery, which
+  for ordinary work lands on approval, and files no Draft. Capturing or queueing
+  an idea is never that request. **file** asks for an ordinary issue, and is
+  filed there as one. **promote** asks to queue a Draft. **activeWork** is
+  about work already queued or running, and needs its own permission to steer.
+  Both go there too.
 - **returnToDraft** asks to move a queued issue back to Draft. Follow *Return
   to Draft*. **drop** asks to close a Draft. Follow *Drop a Draft*.
 - **idea** includes a note or attachment for one that's already a Draft.
@@ -138,8 +140,9 @@ On the owner's word it may edit, park or close its Draft, file and link
 approved children, and queue the package. It may run the review below, whose
 temporary files are the only ones it writes. It never edits the repository,
 makes a worktree, launches a thread other than that review's read-only
-reviewers, starts or steers implementation, or sends progress reports. Refer such a request to the Planner. A quiet thread
-or a finished turn settles nothing.
+reviewers, starts or steers implementation, or sends progress reports. Refer
+such a request to the Planner. A quiet thread or a finished turn settles
+nothing.
 
 **Write the brief** in the issue as decisions settle: the problem, the wanted
 behavior and why, scope and exclusions, constraints, dependencies, and checks
@@ -214,8 +217,8 @@ start one whose discussion is still open:
   summary in its own thread first, and settles after that in the same turn.
 - **settle** the discussion, and those of its included children, which need no
   update of their own. An excluded child's stays open. A child without its own
-  discussion has none to settle: never settle its parent's for it. **stay open** and tell the owner
-  what's missing.
+  discussion has none to settle: never settle its parent's for it. **stay
+  open** and tell the owner what's missing.
 
 **Drop a Draft** on the owner's word, only while `STATUS_CHECK` still prints
 it as an open Draft. Otherwise it's *not an idea*. With open children, list
