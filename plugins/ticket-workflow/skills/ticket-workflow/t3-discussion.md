@@ -164,17 +164,17 @@ shared decisions and integration checks. File each child as a Draft with its
 scope, dependencies and checks, and link it under *Confirm child membership*.
 
 **Review.** Check the brief against the discussion yourself, by *How to review*
-in `roles/reviewer.md`, and handle findings by its *For the session that called
-it*. Your own check is enough for a small change. For a substantive one, run
-the profile's *Local reviewer* with a document subject: one file with the
-issue, every child and the specs they link, never the conversation. Ask each
-reader what they would build, what they would leave out, how they would prove
-it, and where someone could follow the words and miss the point. For an epic,
-read the children again first, and also ask whether they cover the parent's
-goal, agree with each other and work in the given order. Compare the answers
-with what the owner decided, fix in one batch and recheck once. This is no PR
-review round. Then show the owner the whole package, with any disagreement or
-missing review, for one decision. A clean review queues nothing.
+in `roles/reviewer.md`. That's enough for a small change. For a substantive
+one, run the profile's *Local reviewer* with a document subject: one file with
+the issue, every child and the specs they link, never the conversation. Ask
+each reader what they would build, what they would leave out, how they would
+prove it, and where someone could follow the words and miss the point. For an
+epic, read the children again first, and also ask whether they cover the
+parent's goal, agree with each other and work in the given order. Handle the
+answers by that charter's *For the session that called it*, compare them with
+what the owner decided, fix in one batch and recheck once. This is no PR review
+round. Then show the owner the whole package, with any disagreement or missing
+review, for one decision. A clean review queues nothing.
 
 ## Queue and settle
 
@@ -186,7 +186,7 @@ children going with it. If a brief looks unfinished or a question is still
 open, it says what's missing, links the discussion and asks whether to queue
 it anyway, in the tracker's one confirmation if that's due too. It never
 finishes the brief itself. An owner who already said to queue it as it is
-isn't asked.
+isn't asked about the brief.
 
 The issue is **queued**, by `PROMOTE` or by the owner on GitHub, once fresh
 reads show it open in Todo or further along, and every open child out of Draft,
@@ -216,7 +216,7 @@ whatever happens to a child.
 it as an open Draft. Otherwise it's *not an idea*. With open children, list
 them first and ask what happens to each. Then close it with
 `gh issue close <n> -R <host>/<owner>/<repo> --reason "not planned"`, never
-`DONE`, and settle its discussion with no message.
+`DONE`, and settle as above.
 
 **Return to Draft** on the owner's word, only while no implementer or open PR
 is on the issue, and for an epic no coordinator, or implementer or open PR on

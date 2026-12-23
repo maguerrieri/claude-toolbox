@@ -534,7 +534,7 @@ class Assignment(unittest.TestCase):
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
                      "filing or reopening an issue needs their request", "It can only add to the brief",
                      "A clean review queues nothing", "*How to review* in `roles/reviewer.md`",
-                     "its *For the session that called it*", "It never edits the repository, makes a worktree, "
+                     "charter's *For the session that called it*", "It never edits the repository, makes a worktree, "
                      "launches a thread other than that review's read-only reviewers, starts or steers implementation",
                      "Once it has one, don't capture again",
                      "finish an **interrupted** capture first, then read the issue's status. Do what they ask before anything "
@@ -546,7 +546,7 @@ class Assignment(unittest.TestCase):
                       "as the parent's.", find)
         self.assertIn("Leave out this thread itself", find)
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
-        for rule in ("A Planner first reads the issue, any discussion of it", "asks whether to queue it anyway",
+        for rule in ("A Planner first reads the issue, any discussion of it", "asks whether to queue it anyway", "isn't asked about the brief",
                      "open in Todo or further along", "If it's closed, settle the discussion with no message", "then settles itself in the same turn",
                      "Never guess it from a title: with none, skip the message", "Send it once each time the issue is queued",
                      "don't send it again: tell the owner, and settle anyway", "settles the discussion and sends no message",
