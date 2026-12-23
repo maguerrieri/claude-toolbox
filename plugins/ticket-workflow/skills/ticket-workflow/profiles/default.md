@@ -806,7 +806,7 @@ hand until a short page).
       Splitting the child's issue is the tier above's call (`roles/implementer.md`). The removal
       is a push like any fix, raised for as a rewrite is. The held findings that part drew move
       with it, deferred by the split, except one below the floor, which stays held for the owner
-      unless the removal fixed it: at its hand-back the child records each as `<anchor> — not
+      unless the removal fixed it: at its hand-back the child records each deferred one as `<anchor> — not
       changing — on #<follow-up>, by <spawner>: split` where the held line
       stands. Update `<m>` only for a disposition comment line, as FINISH
       Step 1's held-findings check requires.
@@ -1191,11 +1191,12 @@ hand until a short page).
       (FINISH Step 1's *The floor*), so its line says so: `agree, held at
       the round cap — critical: <the fix it would take>`.
     - `important` outside the change: file a follow-up in the tracker
-      (FILE, plain `/make-ticket`) and record `not changing — follow-up
-      <ref>` with its reference.
+      (FILE, plain `/make-ticket`), or reuse the one an earlier round filed,
+      and record `not changing — follow-up <ref>`.
     - `critical` outside the change: file a follow-up the same way, and
       name it in the hand-back as needing the owner's attention, since it
-      is live on the base branch already.
+      is live on the base branch already. If an issue would disclose a
+      security problem, file and post nothing: tell the owner privately.
     - `nit`: fix it in a push you make anyway for another finding, else
       record `not changing — nit`. Never push for nits alone, and never
       hold one at the cap.
@@ -1216,8 +1217,7 @@ hand until a short page).
     Run the spiral check every round. Below budget, combine agreed fixes
     across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
-    fixes are needed, reporting missing coverage separately. A round that
-    leaves nothing to fix but nits has converged: record them. An exhausted
+    fixes are needed, reporting missing coverage separately. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*

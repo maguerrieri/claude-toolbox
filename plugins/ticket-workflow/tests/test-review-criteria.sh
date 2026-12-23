@@ -80,7 +80,6 @@ Cargo.lock|release
 web/package-lock.json|release
 AGENTS.md|policy
 docs/CLAUDE.md|policy
-tools/x/SKILL.md|policy
 .claude/rules/x.md|policy
 .github/prompts/x.prompt.md|policy
 commands/deploy.md|policy
@@ -88,7 +87,6 @@ plugins/x/skills/y/docs/commands/ref.md|policy
 plugins/x/skills/y/specs/z.md|policy
 .claude/skills/deploy/package.json|code release
 docs/commands/deploy.md|
-docs/specs/x.md|design
 docs/ADR/0001-x.md|design
 docs/specs/agents/routing.md|design
 DESIGN.md|design
@@ -160,6 +158,10 @@ awk '/review-criteria:code:start/ { held = $0; next } { print } /review-criteria
 	>"$tmp/p/skills/ticket-workflow/roles/reviewer.md"
 printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >/dev/null 2>&1
 record 2 "a block whose end marker comes first is refused" "$?"
+awk '/review-criteria:policy:end/ { held = $0; next } { print } /review-criteria:code:end/ { print held }' "$charter" \
+	>"$tmp/p/skills/ticket-workflow/roles/reviewer.md"
+printf 'AGENTS.md\n' | bash "$tmp/p/scripts/review-criteria.sh" >/dev/null 2>&1
+record 2 "a block that overlaps another is refused" "$?"
 rm "$tmp/p/skills/ticket-workflow/roles/reviewer.md"
 printf 'a.sh\n' | bash "$tmp/p/scripts/review-criteria.sh" >/dev/null 2>&1
 record 2 "a missing charter is refused" "$?"
