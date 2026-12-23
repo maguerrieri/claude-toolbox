@@ -38,7 +38,8 @@
 set -u
 
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
-here=$(cd "$here" && pwd)
+unset CDPATH # with it set, cd can print the directory it picks
+here=$(cd -- "$here" && pwd) || exit 2
 charter="$here/../skills/ticket-workflow/roles/reviewer.md"
 usage="usage: review-criteria.sh [--type policy|code|design|release]... [-z] [--types-only] < paths, or --document [--type <type>]... [--types-only]"
 all='policy code design release'

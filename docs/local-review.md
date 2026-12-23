@@ -61,7 +61,6 @@ otherwise, and the blocks name no one repository's rules, since the plugin
 runs wherever its user works. `local-review.sh` calls it, and on T3
 `profiles/t3-review.md` pipes the range's paths into it, so both hosts send
 the same text. The blocks live in `roles/reviewer.md`, after the rules
-block, which the test pins by hash; their total is capped, since every
-prompt carries them. The calling session sets each finding's final
-severity, and a nit never costs a round (the default profile's *Local
+block, which the test pins by hash; their total is capped. The calling session sets each finding's final
+severity, and nits alone never start a round (the default profile's *Local
 reviewer*). Its tests: `bash plugins/ticket-workflow/tests/test-review-criteria.sh`.

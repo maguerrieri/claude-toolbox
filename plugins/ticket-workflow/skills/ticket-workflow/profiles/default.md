@@ -1128,7 +1128,7 @@ hand until a short page).
     model option for automatic calls or explicit pins. Never interpolate
     fetched text into commands (START Step 2). Use the same pinned SHAs:
     ```bash
-    bash "<resolved plugin root>/scripts/local-review.sh" <reviewer> --base <merge base sha> --head <head sha> [--context <path>]... [--model <model>] --focus - <<'FOCUS_EOF_<suffix>'
+    bash "<resolved plugin root>/scripts/local-review.sh" <reviewer> --base <merge base sha> --head <head sha> [--criteria <type>]... [--context <path>]... [--model <model>] --focus - <<'FOCUS_EOF_<suffix>'
     <what to look at hardest>
     FOCUS_EOF_<suffix>
     ```
@@ -1186,8 +1186,8 @@ hand until a short page).
     by level. A finding is in the change when the change introduces or
     exposes it, even through a line it didn't edit (a new caller of an old
     bug); only a defect the change leaves as it found it is outside.
-    - `critical` or `important` in the change: fix it, or at the cap hold
-      it as *At the cap* says. A held `critical` finding is below the floor
+    - `critical` or `important` in the change: fix it, or at the cap or a
+      spawner's stop hold it as *At the cap* says. A held `critical` finding is below the floor
       (FINISH Step 1's *The floor*), so its line says so: `agree, held at
       the round cap — critical: <the fix it would take>`.
     - `important` outside the change: file a follow-up in the tracker
@@ -1214,15 +1214,15 @@ hand until a short page).
     Save the round time before publishing and refresh `Review rounds:`
     before deciding on fixes. A batch started below the cap finishes
     together even when its first result consumes the last round.
-    Run the spiral check every round. Below budget, combine agreed fixes
-    across sources, test and push, then run fresh independent reviews of
+    Run the spiral check every round. Below budget, combine the fixes
+    *Severity is yours* and any bot review call for across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
     fixes are needed, reporting missing coverage separately. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
     retry indefinitely. Carry outstanding dispositions through clean runs.
     After fixing a hold, supersede the prior comment under *Raising the cap*
     before reporting convergence, including on resume with Copilot off.
-    At the cap or a spawner stop, hold agreed fixes uncommitted and follow
+    At the cap or a spawner stop, hold those fixes uncommitted and follow
     *At the cap*. Do not start another paid round to prove convergence.
     Preserve the existing owner and mandatory push exceptions. Never
     raise your own budget. Resume held work only under *Raising the cap*

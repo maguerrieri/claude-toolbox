@@ -108,6 +108,9 @@ record 0 "and prints nothing" "$(wc -c <"$tmp/empty" | tr -d ' ')"
 printf '' | crit --type design >/dev/null
 record 2 "a --type doesn't stand in for the paths" "$(cat "$tmp/rc")"
 
+record code "a relative call works with CDPATH set" \
+	"$(cd "$plugin" && printf 'a.sh\n' | CDPATH=. bash scripts/review-criteria.sh | grep -q '^This change touches: code\.$' && echo code)"
+
 # A document (local-review.sh --document) has no paths: design is its floor.
 out=$(crit --document </dev/null)
 record 0 "--document needs no paths" "$(cat "$tmp/rc")"
