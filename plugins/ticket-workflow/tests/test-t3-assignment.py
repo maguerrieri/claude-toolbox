@@ -536,7 +536,7 @@ class Assignment(unittest.TestCase):
         # The rules behind those facts, each kept where the flow reads it.
         def part(text, start, end):
             return " ".join(text.split(start, 1)[1].split(end, 1)[0].split())
-        self.assertIn("in Backlog or without a status, with no implementer or open PR",
+        self.assertIn("in Backlog or without a status, with no work under way, checked as for *Return to Draft*",
                       part(flow, "## Capture", "## Find or open the discussion"))
         thread = part(flow, "## The discussion thread", "## Queue and settle")
         for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
