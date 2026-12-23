@@ -377,7 +377,7 @@ the owner again for each unit.
 **Idea intake.** Tell the planner to turn intake on, and each idea you
 mention becomes a Draft issue with its own discussion thread. Nothing starts
 from it until you queue the issue and ask for the work. It needs
-ticket-workflow 0.88.0 and spawn 0.24.0 or later. The installed skill's
+ticket-workflow 0.91.0 and spawn 0.27.0 or later. The installed skill's
 `t3-discussion.md` has the rules.
 
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
