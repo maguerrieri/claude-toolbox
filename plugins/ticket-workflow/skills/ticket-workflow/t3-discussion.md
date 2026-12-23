@@ -197,8 +197,8 @@ Once it's queued, the discussion sends one private message to the project
 Planner with `t3_thread_send`, `mode: "queue"`, then settles itself in the same
 turn. That Planner is the one that launched it, else one the owner named here.
 Never guess it from a title: with none, skip the message. Keep it to one line,
-and write each at sign in the issue's title as a fullwidth one, since a plain
-one can attach a file to the Planner's prompt.
+and write each at sign anywhere in it as a fullwidth one, since a plain one can
+attach a file to the Planner's prompt.
 
 ```text
 T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.

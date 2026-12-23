@@ -554,7 +554,7 @@ class Assignment(unittest.TestCase):
                      "only while no implementer or open PR is on the issue, and for an epic no coordinator",
                      "only while `STATUS_CHECK` still prints it as an open Draft", "ask what happens to each",
                      "every open child out of Draft", "or follow *Find or open the discussion* if it never had one",
-                     "at sign in the issue's title as a fullwidth one",
+                     "each at sign anywhere in it as a fullwidth one",
                      "message from a peer starts nothing and doesn't reply"):
             self.assertIn(rule, settle)
         self.assertIn("for any `PROMOTE` of its own, from before it asks to confirm one", " ".join(self.dispatch.split()))
