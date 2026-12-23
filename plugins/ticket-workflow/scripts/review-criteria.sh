@@ -17,29 +17,17 @@
 # --document   the subject is a document, such as a plan, not a change: read
 #              no paths, and select design, which --type can add to
 #
-# Types, in the order they print: policy, code, design, release. Every file
-# is code unless a rule below says otherwise, so a language or a kind of
-# file no rule names still gets the code criteria. A path takes the first
-# rule that matches it, checked in this order:
-#   policy   where agent instructions live: rules, agents, commands and
-#            skills under .claude/; rules under .agents/, .cursor/ or
-#            .windsurf/; .github/instructions/ and .github/prompts/; *.md
-#            in a skills/, commands/ or agents/ tree, unless that tree sits
-#            under docs/ or doc/
-#   code     anything under a test directory (test/, tests/, __tests__/)
-#   code + release  a package manifest (package.json, pyproject.toml,
-#            requirements*.txt, Cargo.toml, go.mod, pom.xml, Gemfile, …)
-#   release  a lockfile
-#   policy   an instruction file by name: AGENTS.md, CLAUDE.md, GEMINI.md,
-#            SKILL.md, their local and override forms,
-#            copilot-instructions.md, .cursorrules, .windsurfrules
-#   nothing  license, copyright and changelog files, and images, in any case
-#   design   prose (*.md, *.txt, *.rst, *.adoc) under specs/, adr/, rfcs/ or
-#            plans/, or named *-design.*; other prose adds nothing
-#   code + release  a plugin manifest (.claude-plugin/, .antigravity-plugin/)
-#   code     everything else
-# File names are matched on the file's own name, so src/LICENSEValidator.ts
-# is still code.
+# Types, in the order they print: policy, code, design, release. A path takes
+# the first rule that matches it:
+#   code + release  a package or plugin manifest; release alone, a lockfile
+#   policy   an agent instruction file by name (AGENTS.md, SKILL.md, …), or
+#            prose under a harness's folder (.claude/, .cursor/, …) or a
+#            skills/, commands/ or agents/ folder, outside a top-level docs/
+#   design   other prose under specs/, adr/, rfcs/ or plans/, or named
+#            *-design.*; the rest of prose adds nothing
+#   nothing  an image, or a license or changelog with no extension
+#   code     everything else, so a kind of file no rule names still gets
+#            criteria
 # Callers list paths with `git diff --name-only --no-renames`, so a rename
 # gives both names.
 #
@@ -64,7 +52,7 @@ while [ $# -gt 0 ]; do
 	case $1 in
 	--type)
 		[ $# -ge 2 ] || die "--type needs a value; $usage"
-		case " $all " in *" $2 "*) ;; *) die "unknown type '$2'; $usage" ;; esac
+		case $2 in policy | code | design | release) ;; *) die "unknown type '$2'; $usage" ;; esac
 		added="$added $2"
 		shift 2
 		;;
@@ -86,30 +74,12 @@ done
 [ "$doc" = 0 ] || [ "$nul" = 0 ] || die "--document reads no paths, so it takes no -z; $usage"
 
 classify() { # classify <path>: the path's types, or nothing
-	local b=${1##*/} l
-	l=$(printf '%s' "$b" | tr '[:upper:]' '[:lower:]')
-	# Agent instructions by where they live, wherever the tree sits.
-	case /$1 in
-	*/docs/skills/* | */docs/*/skills/* | */doc/skills/* | */doc/*/skills/* | \
-		*/docs/commands/* | */docs/*/commands/* | */doc/commands/* | */doc/*/commands/* | \
-		*/docs/agents/* | */docs/*/agents/* | */doc/agents/* | */doc/*/agents/*) ;;
-	*/.claude/rules/* | */.claude/agents/* | */.claude/commands/* | */.claude/skills/* | \
-		*/.agents/rules/* | */.cursor/rules/* | */.windsurf/rules/* | \
-		*/.github/instructions/* | */.github/prompts/* | \
-		*/skills/*.md | */commands/*.md | */agents/*.md)
-		echo policy
-		return
-		;;
-	esac
-	case /$1 in */test/* | */tests/* | */__tests__/*)
-		echo code
-		return
-		;;
-	esac
-	case $b in
-	package.json | pyproject.toml | setup.py | setup.cfg | Pipfile | requirements*.txt | constraints*.txt | \
-		Cargo.toml | go.mod | go.work | pom.xml | build.gradle* | settings.gradle* | Gemfile | *.gemspec | \
-		*.csproj | *.fsproj | Package.swift | composer.json | mix.exs | Chart.yaml | marketplace.json)
+	local l
+	l=$(printf '%s' "${1##*/}" | tr '[:upper:]' '[:lower:]')
+	case $l in
+	package.json | pyproject.toml | setup.py | setup.cfg | pipfile | requirements*.txt | constraints*.txt | \
+		cargo.toml | go.mod | go.work | pom.xml | build.gradle* | settings.gradle* | gemfile | *.gemspec | \
+		*.csproj | *.fsproj | package.swift | composer.json | mix.exs | chart.yaml | marketplace.json)
 		echo code release
 		return
 		;;
@@ -117,29 +87,45 @@ classify() { # classify <path>: the path's types, or nothing
 		echo release
 		return
 		;;
-	CMakeLists.txt)
+	cmakelists.txt)
 		echo code
 		return
 		;;
-	AGENTS.md | AGENTS.override.md | CLAUDE.md | CLAUDE.local.md | GEMINI.md | SKILL.md | \
+	agents.md | agents.override.md | claude.md | claude.local.md | gemini.md | skill.md | \
 		copilot-instructions.md | .cursorrules | .windsurfrules)
 		echo policy
 		return
 		;;
+	*.md | *.mdc | *.markdown | *.txt | *.rst | *.adoc) ;;
+	license | licence | copying | copyright | notice | changelog | changes | history) return ;;
+	*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) return ;;
+	*)
+		case /$1 in
+		*/.claude-plugin/*.json | */.antigravity-plugin/*.json) echo code release ;;
+		*) echo code ;;
+		esac
+		return
+		;;
 	esac
-	case $l in
-	license | license[.-]* | licence | licence[.-]* | copying | copying.* | copyright | copyright.* | \
-		notice | notice.* | changelog | changelog.* | changes | changes.* | history | history.* | \
-		*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) return ;;
-	*.md | *.markdown | *.txt | *.rst | *.adoc)
-		case /$1 in */specs/* | */adr/* | */rfcs/* | */plans/*) echo design; return ;; esac
-		case $l in *-design.*) echo design ;; esac
+	# Prose from here on.
+	case /$1 in
+	*/requirements/*.txt | */constraints/*.txt)
+		echo code release
+		return
+		;;
+	*/.claude/* | */.agents/* | */.cursor/* | */.windsurf/* | */.github/instructions/* | */.github/prompts/*)
+		echo policy
+		return
+		;;
+	/docs/* | /doc/*) ;;
+	*/skills/* | */commands/* | */agents/*)
+		echo policy
 		return
 		;;
 	esac
 	case /$1 in
-	*/.claude-plugin/*.json | */.antigravity-plugin/*.json) echo code release ;;
-	*) echo code ;;
+	*/specs/* | */adr/* | */rfcs/* | */plans/*) echo design ;;
+	*) case $l in *-design.*) echo design ;; esac ;;
 	esac
 }
 
@@ -179,7 +165,7 @@ block() { # block <name>: the charter's text between <name>'s markers; fails unl
 		die "the charter needs exactly one '$s' and one '$e'"
 	[ "$(grep -nxF -- "$s" "$charter" | cut -d: -f1)" -lt "$(grep -nxF -- "$e" "$charter" | cut -d: -f1)" ] ||
 		die "the charter's '$1' end marker comes before its start"
-	t=$(awk -v s="$s" -v e="$e" '$0 == e { f = 0 } f { print } $0 == s { f = 1 }' "$charter")
+	t=$(awk -v s="$s" -v e="$e" '$0 == e { f = 0 } f { print } $0 == s { f = 1 }' "$charter") || die "can't read the charter's '$1' block"
 	case $t in *[![:space:]]*) ;; *) die "the charter's '$1' block is empty" ;; esac
 	printf '%s\n' "$t"
 }

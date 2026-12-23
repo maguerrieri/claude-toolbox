@@ -84,13 +84,8 @@ scale and types were drawn from this repository's own failure modes, and it
 sent every program file, in any language, to a checklist written for shell
 scripts and hooks. So:
 
-- **Severity is defined by consequence.** `critical` is a security exposure,
-  lost or corrupted data, a bypassed check, a broken build or main path, or
-  a failure hidden in a way that leads to one of these. `important` is a
-  wrong result for a nameable input or sequence, a broken contract for
-  existing callers or data, or another failure that reads as success.
-  `nit` keeps its meaning and takes the rules block's growth findings when
-  nothing breaks.
+- **Severity is defined by consequence**, in `roles/reviewer.md`'s severity
+  block. `nit` takes the rules block's growth findings when nothing breaks.
 - **The code block is about code in general**: errors and state, input,
   access, concurrency and resources, compatibility (callers, APIs, stored
   data, migrations, platforms), and tests.
@@ -111,24 +106,16 @@ reviewer's copy of the profile's handling rules, now only in the profile.
 
 ### Path rules
 
-Every file is `code` unless a rule says otherwise, so a language or a kind
-of file no rule names still gets the code criteria. Each path takes the
-first matching rule, in this order:
+Every file is `code` unless a rule says otherwise, so a kind of file no rule
+names still gets criteria. Only prose can be `policy` or `design`, so a
+script or a manifest in a skill's folder is still code. `review-criteria.sh`'s
+header lists the rules. A path that adds no type (a README, say) leaves the
+rules' default order.
 
-| Type | Paths |
-| --- | --- |
-| `policy` | where agent instructions live: `.claude/` rules, agents, commands and skills; rules under `.agents/`, `.cursor/` or `.windsurf/`; `.github/instructions/` and `.github/prompts/`; `*.md` in a `skills/`, `commands/` or `agents/` tree not under `docs/` or `doc/` |
-| `code` | anything under `test/`, `tests/` or `__tests__/` |
-| `code` and `release` | a package manifest (`package.json`, `pyproject.toml`, `requirements*.txt`, `Cargo.toml`, `go.mod`, `pom.xml`, `Gemfile`, …) |
-| `release` | a lockfile |
-| `policy` | an instruction file by name: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, their local and override forms, Copilot's, Cursor's and Windsurf's |
-| none | license, copyright and changelog files, images, in any case |
-| `design` | prose (`*.md`, `*.txt`, `*.rst`, `*.adoc`) under `specs/`, `adr/`, `rfcs/` or `plans/`, or named `*-design.*`; other prose adds nothing |
-| `code` and `release` | a plugin manifest (`.claude-plugin/`, `.antigravity-plugin/`) |
-| `code` | everything else |
-
-File names match on the file's own name, so `src/LICENSEValidator.ts` is
-still code. A path that adds no type (a README, say) leaves the rules' default order.
+The first version's ordered list of exceptions sent a `history.js` and a
+skill's own scripts to the wrong criteria or to none (GPT's and Gemini's
+reviews of #535). The rules are kept coarse on purpose: an extra checklist
+costs a few lines, and a missing one can be added with `--type`.
 
 ## The six questions
 
@@ -192,20 +179,6 @@ pins the rules block with it.
 
 ## Overlap and landing order
 
-- **#511** changes `t3-review.md` (it appends identity steps after step 4)
-  and the *Selection* bullets in `default.md`. This change edits step 3 of
-  `t3-review.md` and the *One range*, *Read and verify* and *Iterate*
-  bullets. The edits sit next to each other but don't overlap. Either can land
-  first, and the second needs a rebase that should apply cleanly.
-- **#514** inserts text before *Privacy before launch* in `default.md` and
-  edits `SKILL.md`'s settings list. This change edits START Step 7 in
-  `SKILL.md`. There is no textual conflict.
-- **#529** is a design spec only. Its reviewers would get `design` criteria
-  once this change lands. There is no conflict.
-- **Versions.** #511 and #514 also bump ticket-workflow. Whichever of the
-  three lands later re-bumps above `main`.
-- **Since the review.** #511, #514 and #532 landed first, and this branch is
-  restacked on them with no conflict but the version.
 - **#546** separated the review action from its subject and rewrote
   `roles/reviewer.md` and `scripts/local-review.sh`. The owner chose to land
   it first (2026-12-14). It landed on 2026-12-20, and this branch is rebased
