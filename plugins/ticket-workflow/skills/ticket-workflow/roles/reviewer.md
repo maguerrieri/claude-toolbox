@@ -117,8 +117,8 @@ Rate each finding by what happens if the change merges as it is:
 
 A finding that says "consider" or "clarify" with no trigger is a nit. An
 edge case the code already handles safely, as intended, is no finding.
-Don't report what the change's own text already rules out. If you think
-that text is wrong, quote it.
+The change's own text rules a finding out only once you have checked that
+it is right. If it is wrong, quote it.
 <!-- review-criteria:severity:end -->
 
 <!-- review-criteria:policy:start -->

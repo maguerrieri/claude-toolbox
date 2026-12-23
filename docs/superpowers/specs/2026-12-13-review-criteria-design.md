@@ -134,7 +134,7 @@ and a missing one can be added with `--type`.
    The calling session sets each finding's final severity by the same
    definitions, after verifying it.
    `critical` and `important` findings block as today, a held `critical` one
-   is only the owner's to decline or defer, and a `nit` never costs a round.
+   is only the owner's to decline or defer, and nits alone never start a round.
    The handling lives in the profile only (*Severity is yours*); the charter
    defines the levels.
    The owner approved this redesign's plan on 2026-12-14.
