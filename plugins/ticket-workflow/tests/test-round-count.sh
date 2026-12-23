@@ -4,10 +4,10 @@
 # pulled out of the profile, against a gh stub that serves fixture reviews and
 # PR comments, so the docs can't drift from what is tested:
 #
-# - only automated review rounds count. In the maguerrieri/home#35 sequence
+# - only automated review rounds count. In the first sequence below
 #   the pushes that land the owner's setting, account and hostname decisions
 #   don't move the count, and a decision folded into a fix push costs only the
-#   round the fixes cost. In the sprue-works/sonder#509 shape, the owner
+#   round the fixes cost. In the second, the owner
 #   iterating in the child's session costs nothing, while a bot-finding fix
 #   between the iterations still counts;
 # - an Owner head: marker frees its head only when it cites an
@@ -165,65 +165,65 @@ for sh in "${shells[@]}"; do
   rounds="Local round: malformed"
   record '' "$sh: corrupt record blocks count" "$(count "$sh")"
 
-	# --- maguerrieri/home#35 ------------------------------------------------
+	# --- Decisions pushed alone -----------------------------------------------
 	# Rounds 1-5 on heads 1-5. Mid-review the owner adds a setting (head 6),
-	# answers the admin account (head 7), a fix round follows (head 8), and
+	# answers the service account (head 7), a fix round follows (head 8), and
 	# the hostname arrives while head 8's review is in flight; it comes back
 	# clean, so the hostname goes out alone (head 9).
 	reset
 	for h in 1 2 3 4 5; do review "$h"; done
-	request 101 'add the autorestartatconnect setting'
+	request 101 'add the retry setting'
 	marker 102 6 101
 	review 6
-	request 103 'the admin account is admin'
+	request 103 'the service account is svc'
 	marker 104 7 103
 	review 7
 	review 8
-	request 105 'the hostname is abzu'
+	request 105 'the hostname is host-a'
 	marker 106 9 105
 	review 9 '### 🟢 Approval recommended'
-	record 6 "$sh: #35, the three decision pushes don't count" "$(count "$sh")"
-	record 6 "$sh: #35 with comments over two pages" "$(PAGES=2 count "$sh")"
+	record 6 "$sh: three decision pushes don't count" "$(count "$sh")"
+	record 6 "$sh: the same, with comments over two pages" "$(PAGES=2 count "$sh")"
 
 	# The same, but the hostname rides head 8's fix push (no marker): the
 	# fixes cost their round, the decision costs nothing more.
 	reset
 	for h in 1 2 3 4 5; do review "$h"; done
-	request 101 'add the autorestartatconnect setting'
+	request 101 'add the retry setting'
 	marker 102 6 101
 	review 6
-	request 103 'the admin account is admin'
+	request 103 'the service account is svc'
 	marker 104 7 103
 	review 7
-	request 105 'the hostname is abzu'
+	request 105 'the hostname is host-a'
 	review 8
-	record 6 "$sh: #35, the hostname folded into a fix push" "$(count "$sh")"
+	record 6 "$sh: a decision folded into a fix push" "$(count "$sh")"
 
 	# Without the rule's comments, every head is a round.
 	reset
 	for h in 1 2 3 4 5 6 7 8 9; do review "$h"; done
 	record 9 "$sh: no owner-request comments, every head counts" "$(count "$sh")"
 
-	# --- sprue-works/sonder#509 ----------------------------------------------
+	# --- Iterating in the child's session -------------------------------------
 	# Three bot rounds, then the owner iterates in the child's session: four
 	# requests, each recorded and pushed alone (heads 4, 5, 7, 8), with one fix
 	# for a finding the bot raised on head 5 in between (head 6).
 	reset
 	for h in 1 2 3; do review "$h"; done
-	request 101 'rename the flow to goods-you-can-follow'
+	request 101 'rename the flow'
 	marker 102 4 101
 	review 4
-	request 103 'split bulk from packaged'
+	request 103 'split the second step'
 	marker 104 5 103
 	review 5
 	review 6
-	request 105 'formal trade first'
+	request 105 'put the main case first'
 	marker 106 7 105
 	review 7
-	request 107 'tighten the ADR summary'
+	request 107 'tighten the summary'
 	marker 108 8 107
 	review 8 '### 🟢 Approval recommended'
-	record 4 "$sh: sonder#509, in-session iteration costs no round, the bot fix does" "$(count "$sh")"
+	record 4 "$sh: in-session iteration costs no round, the bot fix does" "$(count "$sh")"
 
 	# --- What a marker needs --------------------------------------------------
 	# Two ordinary rounds, then each case's comments, then head 3's review

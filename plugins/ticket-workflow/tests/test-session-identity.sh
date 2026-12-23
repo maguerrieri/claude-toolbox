@@ -310,7 +310,7 @@ notify_seen() { # notify_seen [name ...] -- [VAR=value ...]
 	env -i PATH="$PATH" CLAUDE_SESSION_ROLES_DIR="$roles_dir" CLAUDE_TICKET_WORKFLOW_ROOT="$plugin" "$@" \
 		bash -c "$read_notify" 2>/dev/null | sed -n 's/^notify: //p'
 }
-name="widgets epic #40 — o'brien [ad63a1]"
+name="widgets epic #40 — o'brien [aaaa01]"
 record "$name" "the read returns the recorded name" "$(notify_seen "$name" -- CLAUDE_CODE_SESSION_ID=child)"
 record "second" "a re-brief's name replaces the earlier one" \
 	"$(notify_seen first second -- CLAUDE_CODE_SESSION_ID=child)"

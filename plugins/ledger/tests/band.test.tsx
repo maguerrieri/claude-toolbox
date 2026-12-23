@@ -7,8 +7,8 @@ import { expect, mock, test } from 'claude-code/testing'
 import { isResolvable, parseLedger, viewOf } from '../hooks/model'
 
 const NOW = Date.parse('2026-11-16T02:00:00Z')
-const ME = '064d2730-a02f-402d-a56b-b51e807c396e'
-const OTHER = 'b55d97c7-d2d7-4968-92fc-11bf386f1ac9'
+const ME = 'aaaa0001-0000-4000-8000-000000000001'
+const OTHER = 'aaaa0002-0000-4000-8000-000000000002'
 const DIR = '/home/u/.claude/session-ledger'
 const MINE = `${DIR}/${ME}.jsonl`
 const THEIRS = `${DIR}/${OTHER}.jsonl`

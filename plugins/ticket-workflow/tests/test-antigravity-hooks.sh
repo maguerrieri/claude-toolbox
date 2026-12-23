@@ -20,7 +20,7 @@ hook="$plugin/hooks/antigravity-hook.sh"
 tmp=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 roles_dir="$tmp/roles"
-cid=6f1c2a9e-0b7d-4c55-9e1a-1d2f3a4b5c6d
+cid=aaaa0001-0000-4000-8000-000000000001
 . "$here/lib.sh"
 
 # Runs the hook for <event> on <payload>, with <marker> as this conversation's

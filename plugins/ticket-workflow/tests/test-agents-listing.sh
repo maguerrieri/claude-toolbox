@@ -61,7 +61,7 @@ row() { # row <name> <state|-> <status|-> <pid|-> <startedAt minute> [cwd]
 	jq -nc --arg n "$1" --arg st "$2" --arg su "$3" --arg p "$4" --argjson m "$5" \
 		--arg c "${6:-/home/me/widgets}" '
 		{id: "a1b2c3d4", cwd: $c, kind: "background", name: $n,
-		 sessionId: "5f0c2a9e-3b1d-4c7a-9e21-6d8f0b4a7c13", startedAt: (1790380000000 + $m * 60000)}
+		 sessionId: "aaaa0001-0000-4000-8000-000000000001", startedAt: (1790380000000 + $m * 60000)}
 		+ (if $st == "-" then {} else {state: $st} end)
 		+ (if $su == "-" then {} else {status: $su} end)
 		+ (if $p == "-" then {} else {pid: ($p | tonumber)} end)'
@@ -82,8 +82,8 @@ row() { # row <name> <state|-> <status|-> <pid|-> <startedAt minute> [cwd]
 	row "widgets #26: status only" - stopped - 12
 	row "widgets #263: decoy" stopped - - 13
 	row "widgets #26: other clone" stopped - - 14 /home/me/elsewhere/widgets
-	row "toolbox #263: add retry backoff" stopped - - 15 /home/me/toolbox
-	row "toolbox #263: older" done idle 4107 -60 /home/me/toolbox
+	row "monorepo #263: add retry backoff" stopped - - 15 /home/me/monorepo
+	row "monorepo #263: older" done idle 4107 -60 /home/me/monorepo
 } | jq -s . >"$tmp/agents.json"
 
 # Runs a snippet with the stub first on PATH, and prints each match as
@@ -104,8 +104,8 @@ for sh in "${shells[@]}"; do
 	stopped=$(printf '%s' "$got" | tr '|' '\n' | grep -c '^widgets #26: stopped=resumable$')
 	record 1 "$sh: a stopped row with no status is resumable (#275)" "$stopped"
 
-	got=$(classes "$sh" /home/me/toolbox "$epic_lookup")
-	record "toolbox #263: older=running|toolbox #263: add retry backoff=resumable" \
+	got=$(classes "$sh" /home/me/monorepo "$epic_lookup")
+	record "monorepo #263: older=running|monorepo #263: add retry backoff=resumable" \
 		"$sh: epic.md's worked example classes the stopped child resumable" "$got"
 done
 

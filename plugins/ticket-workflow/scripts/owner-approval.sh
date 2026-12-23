@@ -73,7 +73,7 @@
 # Why the body's editor matters: anyone with write access can edit anyone's
 # review body (GraphQL's updatePullRequestReview, which changes the body and
 # nothing else; checked on 2026-11-16, when the sessions' own write login read
-# viewerCanUpdate true on the owner's approval of maguerrieri/config#108), so
+# viewerCanUpdate true on one of the owner's approvals), so
 # an edit could strip a hold from it. A review's state changes after
 # submission only by dismissal (dismissPullRequestReview, to DISMISSED, which
 # anyone with write access can do), nothing changes its commit, and nobody can

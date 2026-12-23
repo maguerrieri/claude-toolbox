@@ -77,7 +77,7 @@ completed sessions; resuming it, not a fresh spawn, is the way back to it.
 - **Confirm-with-ref:** a cross-session send to a bare session name that isn't
   already part of your conversation may be **rejected pending confirmation** —
   re-send with the ` [ref]` suffix exactly as a `ListAgents` row prints it
-  (e.g. `to: "claude-toolbox planning [ad63a1]"`) to confirm the target. The
+  (e.g. `to: "claude-toolbox planning [aaaa01]"`) to confirm the target. The
   same suffix disambiguates genuine name collisions across spawn trees.
 
 ## Naming a PR

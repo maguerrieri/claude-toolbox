@@ -147,57 +147,57 @@ gh_calls() { # gh_calls: how many stub calls the last run made
 
 # The usual distinct-mode setup: the owner is admin, the sessions' own login
 # has write, and so do two collaborators.
-export STUB_ME=sprue-works-bot STUB_PERMS='maguerrieri=admin coadmin=admin sprue-works-bot=write mate=write reader=read'
+export STUB_ME=bot-user STUB_PERMS='repo-owner=admin coadmin=admin bot-user=write mate=write reader=read'
 
 t1=2026-11-17T05:00:00Z t2=2026-11-17T06:00:00Z t3=2026-11-17T07:00:00Z
 copilot=$(review 10 'copilot-pull-request-reviewer[bot]' COMMENTED "$head" 2026-11-17T04:00:00Z Bot 'Copilot reviewed 3 files')
-approve=$(review 11 maguerrieri APPROVED "$head" "$t1")
+approve=$(review 11 repo-owner APPROVED "$head" "$t1")
 
 # The acceptance case: the owner approves the head with an empty body.
 record 0 'the owner'"'"'s approval of the head, empty body' "$(STUB_REVIEWS=$(reviews "$copilot" "$approve") run)"
 record "$head" 'prints the head it covers' "$(out .head)"
-record 'maguerrieri https://github.com/o/r/pull/7#pullrequestreview-11 2026-11-17T05:00:00Z' \
+record 'repo-owner https://github.com/o/r/pull/7#pullrequestreview-11 2026-11-17T05:00:00Z' \
 	'and the approval' "$(out '"\(.reviewer) \(.url) \(.submitted_at)"')"
 record '"" 7' 'its body, empty, and the PR' "$(out '"\(.body | tojson) \(.pr)"')"
-record 1 'the approver is checked once' "$(calls 'collaborators/maguerrieri/')"
+record 1 'the approver is checked once' "$(calls 'collaborators/repo-owner/')"
 record 0 'the bot'"'"'s review gets no owner check' "$(calls 'copilot')"
-body_review=$(review 11 maguerrieri APPROVED "$head" "$t1" User $'looks good\nhold until Friday')
+body_review=$(review 11 repo-owner APPROVED "$head" "$t1" User $'looks good\nhold until Friday')
 record 0 'an approval with a body is still read' "$(STUB_REVIEWS=$(reviews "$body_review") run)"
 record "looks good
 hold until Friday" 'and prints its body whole, for the session to read' "$(out '.body')"
 record 1 'it reads the body with its editor, from GraphQL' "$(calls '^api graphql ')"
 
 # It counts only for the commit approved.
-record 1 'an approval of an older commit' "$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$old" "$t1")") run)"
-record 1 'an approval with no commit' "$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED '' "$t1")") run)"
-record 1 'an approval when the PR reads no head' "$(STUB_HEAD= STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED '' "$t1")") run)"
+record 1 'an approval of an older commit' "$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$old" "$t1")") run)"
+record 1 'an approval with no commit' "$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED '' "$t1")") run)"
+record 1 'an approval when the PR reads no head' "$(STUB_HEAD= STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED '' "$t1")") run)"
 record 0 'the owner'"'"'s newer approval of the head after one of an older commit' \
-	"$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$old" "$t1")" "$(review 12 maguerrieri APPROVED "$head" "$t2")") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$old" "$t1")" "$(review 12 repo-owner APPROVED "$head" "$t2")") run)"
 
 # Nothing decisive may follow the approval: a request for changes or a
 # dismissal, by anyone. A later COMMENTED review changes nothing.
-record 1 'a dismissed approval' "$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri DISMISSED "$head" "$t1")") run)"
+record 1 'a dismissed approval' "$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner DISMISSED "$head" "$t1")") run)"
 record 1 'an approval, then changes requested' \
-	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 maguerrieri CHANGES_REQUESTED "$head" "$t2")") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 repo-owner CHANGES_REQUESTED "$head" "$t2")") run)"
 record 1 'an approval, then a dismissed one' \
-	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 maguerrieri DISMISSED "$head" "$t2")") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 repo-owner DISMISSED "$head" "$t2")") run)"
 record 1 'changes requested, then dismissed: the earlier approval does not come back' \
-	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 maguerrieri DISMISSED "$head" "$t2")" "$(review 13 maguerrieri COMMENTED "$head" "$t3")") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 repo-owner DISMISSED "$head" "$t2")" "$(review 13 repo-owner COMMENTED "$head" "$t3")") run)"
 record 0 'changes requested, then an approval' \
-	"$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri CHANGES_REQUESTED "$old" "$t1")" "$(review 12 maguerrieri APPROVED "$head" "$t2")") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner CHANGES_REQUESTED "$old" "$t1")" "$(review 12 repo-owner APPROVED "$head" "$t2")") run)"
 record 0 'an approval, then a COMMENTED review' \
-	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 maguerrieri COMMENTED "$head" "$t2" User 'one more thing')") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 repo-owner COMMENTED "$head" "$t2" User 'one more thing')") run)"
 record 11 'which leaves the approval as the one printed' "$(out '.url | sub(".*-"; "")')"
 record 1 'the newest by submission time, whatever the order GitHub lists them in' \
-	"$(STUB_REVIEWS=$(reviews "$(review 12 maguerrieri CHANGES_REQUESTED "$head" "$t2")" "$approve") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 12 repo-owner CHANGES_REQUESTED "$head" "$t2")" "$approve") run)"
 record 1 'two decisive reviews at one time: the higher id is the later' \
-	"$(STUB_REVIEWS=$(reviews "$(review 12 maguerrieri CHANGES_REQUESTED "$head" "$t1")" "$approve") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 12 repo-owner CHANGES_REQUESTED "$head" "$t1")" "$approve") run)"
 record 0 'and the other way round' \
-	"$(STUB_REVIEWS=$(reviews "$(review 10 maguerrieri CHANGES_REQUESTED "$head" "$t1")" "$approve") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 10 repo-owner CHANGES_REQUESTED "$head" "$t1")" "$approve") run)"
 record 1 'the same login in another case requested changes' \
-	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 MaGuerrieri CHANGES_REQUESTED "$head" "$t2")") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 Repo-Owner CHANGES_REQUESTED "$head" "$t2")") run)"
 record 0 'a pending review is not a review' \
-	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 maguerrieri PENDING '' '')") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 repo-owner PENDING '' '')") run)"
 record 1 'no reviews at all' "$(STUB_REVIEWS='[]' run)"
 record 1 'only the bot'"'"'s' "$(STUB_REVIEWS=$(reviews "$copilot") run)"
 
@@ -208,7 +208,7 @@ record 1 'even one made before the owner approved' \
 	"$(STUB_REVIEWS=$(reviews "$(review 9 mate CHANGES_REQUESTED "$old" 2026-11-17T04:30:00Z)" "$approve") run)"
 record 0 'but not once that collaborator approved' \
 	"$(STUB_REVIEWS=$(reviews "$(review 9 mate CHANGES_REQUESTED "$old" 2026-11-17T04:30:00Z)" "$approve" "$(review 12 mate APPROVED "$head" "$t2")") run)"
-record maguerrieri 'and the owner'"'"'s approval is the one printed' "$(out .reviewer)"
+record repo-owner 'and the owner'"'"'s approval is the one printed' "$(out .reviewer)"
 record 0 'or once it was dismissed before the owner approved' \
 	"$(STUB_REVIEWS=$(reviews "$(review 9 mate DISMISSED "$old" 2026-11-17T04:30:00Z)" "$approve") run)"
 # A dismissal keeps the review's submission time, so dismissing a request for
@@ -239,8 +239,8 @@ record 1 'a request for changes after the approval is said once' "$(grep -c 'mat
 
 # Only the owner's approval: owner-check exits 0 for its author.
 record 1 'a write collaborator'"'"'s approval' "$(STUB_REVIEWS=$(reviews "$(review 11 mate APPROVED "$head" "$t1")") run)"
-record 1 'the sessions'"'"' own login'"'"'s' "$(STUB_REVIEWS=$(reviews "$(review 11 sprue-works-bot APPROVED "$head" "$t1")") run)"
-record 1 'a Bot of the owner'"'"'s login' "$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$head" "$t1" Bot)") run)"
+record 1 'the sessions'"'"' own login'"'"'s' "$(STUB_REVIEWS=$(reviews "$(review 11 bot-user APPROVED "$head" "$t1")") run)"
+record 1 'a Bot of the owner'"'"'s login' "$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$head" "$t1" Bot)") run)"
 record 0 'which gets no owner check' "$(calls 'permission')"
 record 1 'a deleted account'"'"'s' "$(STUB_REVIEWS=$(reviews "$(review 11 '' APPROVED "$head" "$t1")") run)"
 record 0 'another admin'"'"'s approval is the owner'"'"'s too' \
@@ -248,7 +248,7 @@ record 0 'another admin'"'"'s approval is the owner'"'"'s too' \
 record 0 'two owners'"'"' approvals of the head' \
 	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 coadmin APPROVED "$head" "$t2" User 'not yet')") run)"
 record 'coadmin not yet' 'print the newest, whose body is the latest word' "$(out '"\(.reviewer) \(.body)"')"
-record 0 'the newer owner approval checked first, the older never' "$(calls 'collaborators/maguerrieri/')"
+record 0 'the newer owner approval checked first, the older never' "$(calls 'collaborators/repo-owner/')"
 record 1 'a failed owner check of the newer approver fails closed, never falling back to the older approval' \
 	"$(STUB_PERM_FAIL=coadmin STUB_REVIEWS=$(reviews "$approve" "$(review 12 coadmin APPROVED "$head" "$t2" User 'do not merge yet')") run)"
 record 1 'and says it couldn'"'"'t read the check' "$(grep -c "can't read whether coadmin" "$tmp/err")"
@@ -260,18 +260,18 @@ record 1 'another owner'"'"'s newer approval of an older commit is the owners'"'
 	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 coadmin APPROVED "$old" "$t2")") run)"
 record 0 'and a collaborator'"'"'s approval of the head' \
 	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 mate APPROVED "$head" "$t2")") run)"
-record maguerrieri 'leaves the owner'"'"'s as the one printed' "$(out .reviewer)"
+record repo-owner 'leaves the owner'"'"'s as the one printed' "$(out .reviewer)"
 record 1 'and the collaborator is checked once, however many approvals it gave' \
 	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 mate APPROVED "$head" "$t2")" "$(review 13 mate APPROVED "$head" "$t3")") run >/dev/null; calls 'collaborators/mate/')"
 
 # Sessions posting as the owner's own account: nothing changes.
-same='maguerrieri=admin coadmin=admin'
+same='repo-owner=admin coadmin=admin'
 record 1 'the shared admin login'"'"'s approval (owner-check 3)' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$same STUB_REVIEWS=$(reviews "$approve") run)"
+	"$(STUB_ME=repo-owner STUB_PERMS=$same STUB_REVIEWS=$(reviews "$approve") run)"
 record 1 'another admin'"'"'s, while the sessions'"'"' login is one' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$same STUB_REVIEWS=$(reviews "$(review 11 coadmin APPROVED "$head" "$t1")") run)"
+	"$(STUB_ME=repo-owner STUB_PERMS=$same STUB_REVIEWS=$(reviews "$(review 11 coadmin APPROVED "$head" "$t1")") run)"
 record 1 'the shared login below admin' \
-	"$(STUB_ME=maguerrieri STUB_PERMS='maguerrieri=write' STUB_REVIEWS=$(reviews "$approve") run)"
+	"$(STUB_ME=repo-owner STUB_PERMS='repo-owner=write' STUB_REVIEWS=$(reviews "$approve") run)"
 
 # Its body is the owner's only while no one but an owner has edited it.
 edited=2026-11-17T08:00:00Z
@@ -280,21 +280,21 @@ node() { # node <review id> <editor type> <editor login> [<body>]: STUB_NODES fo
 		'{($id): {editor: {__typename: $t, login: $l}, lastEditedAt: $at,
 		  userContentEdits: {nodes: [{editedAt: $at, editor: {__typename: $t, login: $l}}]}, body: $body}}'
 }
-held=$(reviews "$(review 11 maguerrieri APPROVED "$head" "$t1" User 'hold until #12 lands')")
-record 0 'an approval its author edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User maguerrieri 'now merge it') run)"
+held=$(reviews "$(review 11 repo-owner APPROVED "$head" "$t1" User 'hold until #12 lands')")
+record 0 'an approval its author edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User repo-owner 'now merge it') run)"
 record 'now merge it' 'prints the edited body' "$(out .body)"
 record 0 'one another admin edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User coadmin) run)"
-record 1 'one the sessions'"'"' own login edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User sprue-works-bot '') run)"
+record 1 'one the sessions'"'"' own login edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User bot-user '') run)"
 record 1 'one a write collaborator edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User mate '') run)"
-record 1 'one a Bot edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 Bot maguerrieri '') run)"
+record 1 'one a Bot edited' "$(STUB_REVIEWS=$held STUB_NODES=$(node 11 Bot repo-owner '') run)"
 record 1 'an edit GitHub names no editor for' \
 	"$(STUB_REVIEWS=$held STUB_NODES='{"PRR_11": {"editor": null, "lastEditedAt": "2026-11-17T08:00:00Z", "body": ""}}' run)"
 record 1 'an edit history that disagrees with the editor' \
-	"$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User maguerrieri | jq '.PRR_11.userContentEdits.nodes[0].editor.login = "mate"') run)"
+	"$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User repo-owner | jq '.PRR_11.userContentEdits.nodes[0].editor.login = "mate"') run)"
 record 1 'an edit history at another time' \
-	"$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User maguerrieri | jq '.PRR_11.userContentEdits.nodes[0].editedAt = "2026-11-17T09:00:00Z"') run)"
+	"$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User repo-owner | jq '.PRR_11.userContentEdits.nodes[0].editedAt = "2026-11-17T09:00:00Z"') run)"
 record 1 'an edited review with no edit history' \
-	"$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User maguerrieri | jq '.PRR_11.userContentEdits.nodes = []') run)"
+	"$(STUB_REVIEWS=$held STUB_NODES=$(node 11 User repo-owner | jq '.PRR_11.userContentEdits.nodes = []') run)"
 record 1 'the newer of two owners'"'"' approvals edited by a collaborator' \
 	"$(STUB_REVIEWS=$(reviews "$approve" "$(review 12 coadmin APPROVED "$head" "$t2")") STUB_NODES=$(node 12 User mate '') run)"
 record 0 'the older of the two, edited by a collaborator, no longer matters' \
@@ -318,17 +318,17 @@ record 'a.sh https://github.com/o/r/pull/7#discussion_r301 rename this before me
 	'prints each, for the session to read for a hold or a change' "$(out '[.comments[] | "\(.path) \(.url) \(.body)"] | join("|")')"
 record '[]' 'an approval with none prints an empty list' "$(STUB_REVIEWS=$(reviews "$approve") run >/dev/null; out '.comments | tojson')"
 record 0 'a line comment its author edited' \
-	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 x User maguerrieri)") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 x User repo-owner)") run)"
 record 0 'one another owner edited' \
 	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 x User coadmin)") run)"
 record 1 'one a collaborator edited' \
 	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 x)" "$(lc 302 '' User mate)") run)"
 record 1 'one the sessions'"'"' own login edited' \
-	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 '' User sprue-works-bot)") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 '' User bot-user)") run)"
 record 1 'one a Bot edited' \
-	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 '' Bot maguerrieri)") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 '' Bot repo-owner)") run)"
 record 1 'one whose edit history disagrees' \
-	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 '' User maguerrieri | jq '.userContentEdits.nodes[0].editor.login = "mate"')") run)"
+	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 '' User repo-owner | jq '.userContentEdits.nodes[0].editor.login = "mate"')") run)"
 record 1 'more line comments than the read returns' \
 	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES=$(with_comments "$(lc 301 x)" | jq '.PRR_11.comments.totalCount = 101') run)"
 record 1 'no line-comment count' \
@@ -345,15 +345,15 @@ record 1 'GraphQL returns another type of node' \
 	"$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES='{"PRR_11": {"__typename": "IssueComment"}}' run)"
 record 1 'GraphQL returns no node' "$(STUB_REVIEWS=$(reviews "$approve") STUB_NODES='{"PRR_11": null}' run)"
 record 1 'a review GitHub files under another PR' \
-	"$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$head" "$t1" | jq '.html_url = "https://github.com/o/r/pull/8#pullrequestreview-11"')") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$head" "$t1" | jq '.html_url = "https://github.com/o/r/pull/8#pullrequestreview-11"')") run)"
 record 1 'or under a URL that would break the JSON' \
-	"$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$head" "$t1" | jq '.html_url += "\","')") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$head" "$t1" | jq '.html_url += "\","')") run)"
 record 0 'a review URL in another case is the same review' \
-	"$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$head" "$t1" | jq '.html_url = "https://github.com/O/R/pull/7#pullrequestreview-11"')") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$head" "$t1" | jq '.html_url = "https://github.com/O/R/pull/7#pullrequestreview-11"')") run)"
 record 1 'a submission time not in GitHub'"'"'s form' \
-	"$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$head" '2026-11-17T05:00:00Z"')") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$head" '2026-11-17T05:00:00Z"')") run)"
 record 1 'a review with no node id' \
-	"$(STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$head" "$t1" | jq '.node_id = null')") run)"
+	"$(STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$head" "$t1" | jq '.node_id = null')") run)"
 
 # The PR itself.
 record 1 'a closed PR' "$(STUB_PR_STATE=closed STUB_REVIEWS=$(reviews "$approve") run)"
@@ -361,8 +361,8 @@ record 1 'a draft PR' "$(STUB_DRAFT=true STUB_REVIEWS=$(reviews "$approve") run)
 record 1 'a PR whose draft flag reads nothing' "$(STUB_DRAFT= STUB_REVIEWS=$(reviews "$approve") run)"
 record 1 'a failed PR read' "$(STUB_PR_FAIL=1 STUB_REVIEWS=$(reviews "$approve") run)"
 record 1 'a failed reviews read' "$(STUB_REVIEWS_FAIL=1 STUB_REVIEWS=$(reviews "$approve") run)"
-record 1 'a head that is not a SHA' "$(STUB_HEAD='1111;id' STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED '1111;id' "$t1")") run)"
-STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$old" "$t1")") run >/dev/null
+record 1 'a head that is not a SHA' "$(STUB_HEAD='1111;id' STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED '1111;id' "$t1")") run)"
+STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$old" "$t1")") run >/dev/null
 record 1 'stderr says why there is no grant' "$(grep -q "^owner-approval.sh: no grant: .*$old" "$tmp/err" && echo 1)"
 record 0 'and stdout carries nothing' "$(wc -c <"$tmp/out" | tr -d ' ')"
 
@@ -370,11 +370,11 @@ record 0 'and stdout carries nothing' "$(wc -c <"$tmp/out" | tr -d ' ')"
 STUB_REVIEWS=$(reviews "$approve") run >/dev/null
 record 1 'the PR is read on its host' "$(calls '^api repos/o/r/pulls/7 --hostname github.com ')"
 record 1 'its reviews, every page' "$(calls '^api repos/o/r/pulls/7/reviews?per_page=100 --hostname github.com --paginate ')"
-record 1 'owner-check gets -R with the host' "$(calls '^api repos/o/r/collaborators/maguerrieri/permission --hostname github.com ')"
+record 1 'owner-check gets -R with the host' "$(calls '^api repos/o/r/collaborators/repo-owner/permission --hostname github.com ')"
 record 1 'GraphQL goes to that host too' "$(calls '^api graphql --hostname github.com ')"
 STUB_REVIEWS=$(reviews "$approve") REPO=ghe.example.com/acme/app run >/dev/null
 record 1 'an enterprise PR is read on its own host' "$(calls '^api repos/acme/app/pulls/7 --hostname ghe.example.com ')"
-record 1 'and its approver checked there' "$(calls '^api repos/acme/app/collaborators/maguerrieri/permission --hostname ghe.example.com ')"
+record 1 'and its approver checked there' "$(calls '^api repos/acme/app/collaborators/repo-owner/permission --hostname ghe.example.com ')"
 record 0 '-R compared as given' "$(REPO=GitHub.com/o/r STUB_REVIEWS=$(reviews "$approve") run)"
 
 # An approval of an earlier head still covers the head when the PR's diff is
@@ -434,7 +434,7 @@ landed() { # landed [<base> [<merged at>]]: STUB_MERGED_PRS with the parent merg
 		'[{headRefName: "parent", headRefOid: $o, baseRefName: $b, mergedAt: $at, isCrossRepository: false}]'
 }
 export STUB_BASE_TIP=$M STUB_BASE_CHANGES=$retarget STUB_MERGED_PRS=$(landed)
-carried=$(reviews "$(review 11 maguerrieri APPROVED "$A" "$t1")")
+carried=$(reviews "$(review 11 repo-owner APPROVED "$A" "$t1")")
 record 0 'an approval of the head before a restack, after the parent landed: the same diff' \
 	"$(STUB_HEAD=$H STUB_REVIEWS=$carried in_repo)"
 record "$H $A" 'prints the head it covers and the commit approved' "$(out '"\(.head) \(.approved)"')"
@@ -475,25 +475,25 @@ record 1 'a force-push of the base in the approval'"'"'s own second counts as af
 record 1 'two that could be the parent' \
 	"$(STUB_MERGED_PRS=$(landed | jq '. + .') STUB_HEAD=$H STUB_REVIEWS=$carried in_repo)"
 record 1 'an approved commit this checkout lacks' \
-	"$(STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED 3333333333333333333333333333333333333333 "$t1")") in_repo)"
+	"$(STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED 3333333333333333333333333333333333333333 "$t1")") in_repo)"
 record 1 'and stderr names it to fetch' "$(grep -c 'lacks 3333333333333333333333333333333333333333' "$tmp/err")"
 record 1 'the same final tree through a commit nobody approved' "$(STUB_HEAD=$HS STUB_REVIEWS=$carried in_repo)"
 record 1 'the owner'"'"'s newer approval of another commit, though an older one covers the head' \
-	"$(STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$A" "$t1")" "$(review 12 maguerrieri APPROVED "$H2" "$t2" User 'hold until Friday')") in_repo)"
-record 1 'which stderr names as the owner'"'"'s newest' "$(grep -c "the owner's newest approval, by maguerrieri, is of $H2" "$tmp/err")"
+	"$(STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$A" "$t1")" "$(review 12 repo-owner APPROVED "$H2" "$t2" User 'hold until Friday')") in_repo)"
+record 1 'which stderr names as the owner'"'"'s newest' "$(grep -c "the owner's newest approval, by repo-owner, is of $H2" "$tmp/err")"
 record 1 'a base tip GitHub won'"'"'t give' "$(STUB_BASE_TIP= STUB_HEAD=$H STUB_REVIEWS=$carried in_repo)"
 record 1 'a base tip this checkout lacks' \
 	"$(STUB_BASE_TIP=3333333333333333333333333333333333333333 STUB_HEAD=$H STUB_REVIEWS=$carried in_repo)"
 record 1 'the base change unreadable (GraphQL refused)' "$(STUB_GQL_FAIL=1 STUB_HEAD=$H STUB_REVIEWS=$carried in_repo)"
 record 0 'an unstacked PR rebased onto its moved base: no base change, so the base'"'"'s tip' \
-	"$(STUB_BASE_CHANGES='[]' STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$A0" "$t1")") in_repo)"
+	"$(STUB_BASE_CHANGES='[]' STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$A0" "$t1")") in_repo)"
 record 1 'a carried approval followed by a request for changes' \
-	"$(STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$A" "$t1")" "$(review 12 maguerrieri CHANGES_REQUESTED "$H" "$t2")") in_repo)"
+	"$(STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$A" "$t1")" "$(review 12 repo-owner CHANGES_REQUESTED "$H" "$t2")") in_repo)"
 record 1 'a carried approval GraphQL names another commit for' \
 	"$(STUB_HEAD=$H STUB_REVIEWS=$carried STUB_NODES="{\"PRR_11\": {\"commit\": {\"oid\": \"$H\"}}}" in_repo)"
 record 1 'outside a git repository' "$(cd / && STUB_HEAD=$H STUB_REVIEWS=$carried run_raw -R github.com/o/r 7)"
 record 0 'an approval of the head itself needs no repository' \
-	"$(cd / && STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 maguerrieri APPROVED "$H" "$t1")") run_raw -R github.com/o/r 7)"
+	"$(cd / && STUB_HEAD=$H STUB_REVIEWS=$(reviews "$(review 11 repo-owner APPROVED "$H" "$t1")") run_raw -R github.com/o/r 7)"
 record "$H" 'and prints the head as the commit approved' "$(out .approved)"
 record 0 'nor any base-change read' "$(calls 'BASE_REF_CHANGED_EVENT')"
 unset STUB_BASE_TIP STUB_BASE_CHANGES STUB_MERGED_PRS
