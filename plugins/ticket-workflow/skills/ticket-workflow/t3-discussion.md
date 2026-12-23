@@ -149,7 +149,8 @@ nothing.
 
 **Write the brief** in the issue as decisions settle: the problem, the wanted
 behavior and why, scope and exclusions, constraints, dependencies, and checks
-someone can observe. A small fix may need a few sentences. Summarize what
+someone can observe. A small fix may need a few sentences. Read the issue
+again right before each edit, and keep what others changed. Summarize what
 changed when the owner returns.
 
 **Split when it helps.** If one PR can't sensibly carry and prove the change,

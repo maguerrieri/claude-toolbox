@@ -538,6 +538,7 @@ class Assignment(unittest.TestCase):
         thread = part(flow, "## The discussion thread", "## Queue and settle")
         for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
                      "call and result that match this environment, project, thread, repository and Draft",
+                     "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
                      "filing or reopening an issue needs their request", "It can only add to the brief",
                      "A clean review queues nothing", "It never edits the repository, makes a worktree, "
