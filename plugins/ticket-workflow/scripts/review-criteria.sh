@@ -132,7 +132,7 @@ classify() { # classify <path>: the path's types, or nothing
 		notice | notice.* | changelog | changelog.* | changes | changes.* | history | history.* | \
 		*.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.svg | *.pdf) return ;;
 	*.md | *.markdown | *.txt | *.rst | *.adoc)
-		case /$1 in */specs/* | */adr/* | */rfcs/* | */plans/*) echo design ;; esac
+		case /$1 in */specs/* | */adr/* | */rfcs/* | */plans/*) echo design; return ;; esac
 		case $l in *-design.*) echo design ;; esac
 		return
 		;;
