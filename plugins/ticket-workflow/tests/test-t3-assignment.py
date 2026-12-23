@@ -533,7 +533,8 @@ class Assignment(unittest.TestCase):
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
                      "filing or reopening an issue needs their request", "It can only add to the brief",
-                     "A clean review queues nothing", "It never edits the repository, makes a worktree, "
+                     "A clean review queues nothing", "*How to review* in `roles/reviewer.md`",
+                     "its *For the session that called it*", "It never edits the repository, makes a worktree, "
                      "launches a thread other than that review's read-only reviewers, starts or steers implementation",
                      "Once it has one, don't capture again",
                      "finish an **interrupted** capture first, then read the issue's status. Do what they ask before anything "
@@ -541,14 +542,14 @@ class Assignment(unittest.TestCase):
                      "Draft, go to *Queue and settle*"):
             self.assertIn(rule, thread)
         find = part(flow, "## Find or open the discussion", "## The discussion thread")
-        self.assertIn("A Draft epic's discussion covers its children too: for a child of a Draft, follow these steps for "
-                      "the parent.", find)
+        self.assertIn("whoever opens it, a discussion of a Draft's child is the parent's, so bind, title and look for it "
+                      "as the parent's.", find)
         self.assertIn("Leave out this thread itself", find)
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
-        for rule in ("Until then leave the discussion open", "then settles itself in the same turn",
+        for rule in ("open in Todo or further along", "If it's closed, settle the discussion with no message", "then settles itself in the same turn",
                      "Never guess it from a title: with none, skip the message", "Send it once each time the issue is queued",
-                     "don't send it again: tell the owner, and settle anyway", "sends no message",
-                     "stays open until the epic itself is queued or dropped",
+                     "don't send it again: tell the owner, and settle anyway", "settles the discussion and sends no message",
+                     "stays open until the epic itself is queued or closed",
                      "only while no implementer or open PR is on the issue, and for an epic no coordinator",
                      "only while `STATUS_CHECK` still prints it as an open Draft", "ask what happens to each",
                      "every open child out of Draft", "or follow *Find or open the discussion* if it never had one",

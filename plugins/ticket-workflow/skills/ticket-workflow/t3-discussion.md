@@ -89,9 +89,9 @@ go on GitHub.
 ## Find or open the discussion
 
 Every Draft has one discussion, titled `Discuss #<n> · <topic>` and linked to
-the issue. That title tells it from an implementer's thread. A Draft epic's
-discussion covers its children too: for a child of a Draft, follow these steps
-for the parent.
+the issue. A Draft epic's discussion covers its children too: whoever opens it,
+a discussion of a Draft's child is the parent's, so bind, title and look for it
+as the parent's.
 
 1. List this project's threads, settled ones included, whose title contains
    `Discuss #<n> · `, and keep those linked to this repository's issue, or
@@ -163,28 +163,28 @@ gets no such question. On a yes, this issue becomes the parent and keeps the
 shared decisions and integration checks. File each child as a Draft with its
 scope, dependencies and checks, and link it under *Confirm child membership*.
 
-**Review.** Check the brief against the discussion yourself. That's enough for
-a small change. For a substantive one, run the profile's *Local reviewer* with
-a document subject: one file with the issue, every child and the specs they
-link, never the conversation. Ask each reader what they would build, what they
-would leave out, how they would prove it, and where someone could follow the
-words and miss the point. For an epic, read the children again first, and also
-ask whether they cover the parent's goal, agree with each other and work in
-the given order. Compare the
-answers with what the owner decided, fix in one batch and recheck once. This
-is no PR review round. Then show the owner the whole package, with any
-disagreement or missing review, for one decision. A clean review queues
-nothing.
+**Review.** Check the brief against the discussion yourself, by *How to review*
+in `roles/reviewer.md`, and handle findings by its *For the session that called
+it*. Your own check is enough for a small change. For a substantive one, run
+the profile's *Local reviewer* with a document subject: one file with the
+issue, every child and the specs they link, never the conversation. Ask each
+reader what they would build, what they would leave out, how they would prove
+it, and where someone could follow the words and miss the point. For an epic,
+read the children again first, and also ask whether they cover the parent's
+goal, agree with each other and work in the given order. Compare the answers
+with what the owner decided, fix in one batch and recheck once. This is no PR
+review round. Then show the owner the whole package, with any disagreement or
+missing review, for one decision. A clean review queues nothing.
 
 ## Queue and settle
 
 To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
 epic with its whole package in one go.
 
-The issue is **queued** once `PROMOTE` printed `ready`, or the owner queued it
-on GitHub and fresh reads show it and every open child out of Draft, except
-one the owner said to leave out. Until then leave the discussion open and tell
-the owner what's missing.
+The issue is **queued**, by `PROMOTE` or by the owner on GitHub, once fresh
+reads show it open in Todo or further along, and every open child out of Draft,
+except one the owner said to leave out. If it's closed, settle the discussion
+with no message. Otherwise leave it open and tell the owner what's missing.
 
 Once it's queued, the discussion sends one private message to the project
 Planner with `t3_thread_send`, `mode: "queue"`, then settles itself in the same
@@ -198,13 +198,12 @@ T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on 
 ```
 
 Send it once each time the issue is queued. If it failed, or you can't tell,
-don't send it again: tell the owner, and settle anyway. GitHub holds the
-status.
+don't send it again: tell the owner, and settle anyway.
 
 A Planner that queued or closed the issue itself, or is about to start one
-whose discussion is still open, sends no message. It puts the same summary in
-its reply and settles the discussion. An epic's discussion stays open until
-the epic itself is queued or dropped, whatever happens to a child.
+whose discussion is still open, settles the discussion and sends no message. An
+epic's discussion stays open until the epic itself is queued or closed,
+whatever happens to a child.
 
 **Drop a Draft** on the owner's word, only while `STATUS_CHECK` still prints
 it as an open Draft. Otherwise it's *not an idea*. With open children, list
