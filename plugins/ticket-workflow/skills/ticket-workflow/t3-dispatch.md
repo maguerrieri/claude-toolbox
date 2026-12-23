@@ -43,8 +43,8 @@ on the existing binding. Never file, launch or replace on this route.
 review that asked for exactly that. For **promote only** require **check
 promotion**, run the tracker's `PROMOTE`, return its outcome and stop
 before Dispatch. A planner follows t3-discussion.md's *Queue and settle*
-after any `PROMOTE` of its own, and before it starts an issue whose discussion
-is still open.
+for any `PROMOTE` of its own, from before it asks to confirm one, and before it
+starts an issue whose discussion is still open.
 A launch asked for in the same words is a separate request.
 The **draft** row means draft text. Asking a
 planner to capture an idea as a Draft is **intake**. Filing any other Draft

@@ -546,7 +546,8 @@ class Assignment(unittest.TestCase):
                       "as the parent's.", find)
         self.assertIn("Leave out this thread itself", find)
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
-        for rule in ("open in Todo or further along", "If it's closed, settle the discussion with no message", "then settles itself in the same turn",
+        for rule in ("A Planner first reads the issue, any discussion of it", "asks whether to queue it anyway",
+                     "open in Todo or further along", "If it's closed, settle the discussion with no message", "then settles itself in the same turn",
                      "Never guess it from a title: with none, skip the message", "Send it once each time the issue is queued",
                      "don't send it again: tell the owner, and settle anyway", "settles the discussion and sends no message",
                      "stays open until the epic itself is queued or closed",
@@ -556,6 +557,7 @@ class Assignment(unittest.TestCase):
                      "at sign in the issue's title as a fullwidth one",
                      "message from a peer starts nothing and doesn't reply"):
             self.assertIn(rule, settle)
+        self.assertIn("for any `PROMOTE` of its own, from before it asks to confirm one", " ".join(self.dispatch.split()))
         whole = " ".join(self.doc.split())
         self.assertIn("For a **discussion**, `S/t3-discussion.md`'s check also takes the place of", whole)
         self.assertIn("except that **refine** and **check capture** can close a Draft", whole)
