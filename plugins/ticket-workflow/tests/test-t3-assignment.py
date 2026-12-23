@@ -522,17 +522,6 @@ class Assignment(unittest.TestCase):
                               ("completed", "say so"), ("absent", "new Draft"), ("", "ask")]:
             self.assertEqual(route("Match", facts), result, facts)
 
-        # Delivery comes before settling, and one update per promotion.
-        for facts, result in [("ready", "send"), ("ready delivered", "settle"), ("ready uncertain", "stay open"),
-                              ("ready uncertain delivered", "stay open"), ("ready planner", "summarize, then settle"),
-                              ("ready planner delivered", "settle"), ("ready planner uncertain", "stay open"),
-                              ("ready planner parentDraft", "stay open"), ("ready incomplete", "stay open"),
-                              ("ready refused", "stay open"), ("ready uncertain plannerUnknown", "ask"),
-                              ("incomplete planner", "stay open"),
-                              ("incomplete", "stay open"), ("ready parentDraft", "stay open"),
-                              ("ready plannerUnknown", "ask"), ("dropped", "settle"), ("", "stay open")]:
-            self.assertEqual(route("Queue facts", facts), result, facts)
-
         # The rules behind those facts, each kept where the flow reads it.
         def part(text, start, end):
             return " ".join(text.split(start, 1)[1].split(end, 1)[0].split())
@@ -552,17 +541,18 @@ class Assignment(unittest.TestCase):
                      "Draft, go to *Queue and settle*"):
             self.assertIn(rule, thread)
         find = part(flow, "## Find or open the discussion", "## The discussion thread")
-        self.assertLess(find.index("look the same way for the issue's Draft parent, unless the owner or Planner wants "
-                                   "a separate discussion for this child. An owner who opens a thread for a child "
-                                   "wants one."), find.index("**Found**"))
+        self.assertIn("A Draft epic's discussion covers its children too: for a child of a Draft, follow these steps for "
+                      "the parent.", find)
         self.assertIn("Leave out this thread itself", find)
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
-        for rule in ("Look there before sending, and again right after", "a send that wasn't refused outright",
+        for rule in ("Until then leave the discussion open", "then settles itself in the same turn",
+                     "Never guess it from a title: with none, skip the message", "Send it once each time the issue is queued",
+                     "don't send it again: tell the owner, and settle anyway", "sends no message",
+                     "stays open until the epic itself is queued or dropped",
                      "only while no implementer or open PR is on the issue, and for an epic no coordinator",
                      "only while `STATUS_CHECK` still prints it as an open Draft", "ask what happens to each",
-                     "A parent's counts for each child it lists", "every open child out of Draft",
-                     "history or message queue", "or follow *Find or open the discussion* if it never had one",
-                     "never settle its parent's for it", "at sign in the issue's title as a fullwidth one",
+                     "every open child out of Draft", "or follow *Find or open the discussion* if it never had one",
+                     "at sign in the issue's title as a fullwidth one",
                      "message from a peer starts nothing and doesn't reply"):
             self.assertIn(rule, settle)
         whole = " ".join(self.doc.split())
