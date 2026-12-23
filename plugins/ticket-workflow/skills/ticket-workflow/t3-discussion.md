@@ -89,14 +89,14 @@ go on GitHub.
 ## Find or open the discussion
 
 Every Draft has one discussion, titled `Discuss #<n> · <topic>` and linked to
-the issue. That title tells it from an implementer's thread.
+the issue. That title tells it from an implementer's thread. A Draft epic's
+discussion covers its children too: for a child of a Draft, follow these steps
+for the parent.
 
 1. List this project's threads, settled ones included, whose title contains
    `Discuss #<n> · `, and keep those linked to this repository's issue, or
    that this Planner launched for it. Leave out this thread itself. Ask when
-   more than one is left. With none, look the same way for the issue's Draft
-   parent, unless the owner or Planner wants a separate discussion for this
-   child. An owner who opens a thread for a child wants one.
+   more than one is left.
 2. **Found**: `unsettle` it if it's settled, and queue the note there with
    `t3_thread_send`. Intake covers this whoever opened the discussion.
 3. **None**: a Planner launches it through the spawn backend's *Discussion
@@ -168,9 +168,9 @@ a small change. For a substantive one, run the profile's *Local reviewer* with
 a document subject: one file with the issue, every child and the specs they
 link, never the conversation. Ask each reader what they would build, what they
 would leave out, how they would prove it, and where someone could follow the
-words and miss the point. For an epic, read the children again first, so a
-child discussion's outcomes are in, and also ask whether they cover the
-parent's goal, agree with each other and work in the given order. Compare the
+words and miss the point. For an epic, read the children again first, and also
+ask whether they cover the parent's goal, agree with each other and work in
+the given order. Compare the
 answers with what the owner decided, fix in one batch and recheck once. This
 is no PR review round. Then show the owner the whole package, with any
 disagreement or missing review, for one decision. A clean review queues
@@ -179,59 +179,38 @@ nothing.
 ## Queue and settle
 
 To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
-epic with its whole package in one go. A dropped idea is only closed. Then, in
-the discussion, or in a Planner that queued or closed the issue or is about to
-start one whose discussion is still open:
+epic with its whole package in one go.
 
-| Queue facts | Next |
-| --- | --- |
-| dropped | settle |
-| incomplete | stay open |
-| parentDraft | stay open |
-| ready plannerUnknown | ask |
-| ready uncertain | stay open |
-| ready refused | stay open |
-| ready delivered | settle |
-| ready planner | summarize, then settle |
-| ready | send |
-| | stay open |
+The issue is **queued** once `PROMOTE` printed `ready`, or the owner queued it
+on GitHub and fresh reads show it and every open child out of Draft, except
+one the owner said to leave out. Until then leave the discussion open and tell
+the owner what's missing.
 
-- **dropped**: the owner closed it as not planned. No message.
-- **ready**: `PROMOTE` printed it, or the owner queued it on GitHub and fresh
-  reads show the issue and every open child out of Draft, except one the
-  owner said to leave out. Until then it's **incomplete**.
-  **parentDraft** is a child whose `STATUS_CHECK` still names a Draft parent.
-  The parent's update will cover it.
-- **send** one private message to the project Planner with `t3_thread_send`,
-  `mode: "queue"`: the Planner that launched this discussion, else the one the
-  owner names. Never guess it from a title. Keep it to one line, and write
-  each at sign in the issue's title as a fullwidth one, since a plain one can
-  attach a file to the Planner's prompt.
+Once it's queued, the discussion sends one private message to the project
+Planner with `t3_thread_send`, `mode: "queue"`, then settles itself in the same
+turn. That Planner is the one that launched it, else one the owner named here.
+Never guess it from a title: with none, skip the message. Keep it to one line,
+and write each at sign in the issue's title as a fullwidth one, since a plain
+one can attach a file to the Planner's prompt.
 
-  ```text
-  T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.
-  ```
+```text
+T3 queue update v1 | <repository> #<n> <title> | <discussion link> | depends on <issues or none> | children <in order, or none> | Information only. No reply needed, and this starts nothing.
+```
 
-- **delivered**: the update, or the Planner's own summary, is in the Planner
-  thread's history or message queue from after the issue was last queued. A
-  parent's counts for each child it lists. One from before a return to Draft
-  doesn't count. Look there before sending, and again right
-  after, then take this table again. **uncertain**: that look can't settle it,
-  or a send that wasn't refused outright isn't there yet. Say so, send
-  nothing, and look again on the next turn. **refused**: the host rejected
-  this send.
-- **summarize**: a Planner needs no message to itself. It writes the same
-  summary in its own thread first, and settles after that in the same turn.
-- **settle** the discussion, and those of its included children, which need no
-  update of their own. An excluded child's stays open. A child without its own
-  discussion has none to settle: never settle its parent's for it. **stay
-  open** and tell the owner what's missing.
+Send it once each time the issue is queued. If it failed, or you can't tell,
+don't send it again: tell the owner, and settle anyway. GitHub holds the
+status.
+
+A Planner that queued or closed the issue itself, or is about to start one
+whose discussion is still open, sends no message. It puts the same summary in
+its reply and settles the discussion. An epic's discussion stays open until
+the epic itself is queued or dropped, whatever happens to a child.
 
 **Drop a Draft** on the owner's word, only while `STATUS_CHECK` still prints
 it as an open Draft. Otherwise it's *not an idea*. With open children, list
 them first and ask what happens to each. Then close it with
 `gh issue close <n> -R <host>/<owner>/<repo> --reason "not planned"`, never
-`DONE`, and settle as above.
+`DONE`, and settle its discussion with no message.
 
 **Return to Draft** on the owner's word, only while no implementer or open PR
 is on the issue, and for an epic no coordinator, or implementer or open PR on
@@ -240,7 +219,7 @@ however it got there, `unsettle` the same thread, or follow *Find or open the
 discussion* if it never had one.
 
 A Planner that receives a `T3 queue update v1 | ` message from a peer starts
-nothing and doesn't reply. GitHub holds the status.
+nothing and doesn't reply.
 
 ## List stale Drafts
 
