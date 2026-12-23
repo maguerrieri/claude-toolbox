@@ -99,14 +99,9 @@ Don't pad. If you find fewer real problems, report fewer, and write
 ## Review criteria
 
 `scripts/review-criteria.sh` prints the rules above, then the severity block
-below, then one criteria block for each kind of change the diff touches. Its
-header has the path rules: every file is code unless a rule says otherwise.
-The calling session can add types but never drop one. `local-review.sh` and
-`profiles/t3-review.md` open every prompt with that output. Every review
-carries these blocks, in any repository, so keep each one a few lines long
-and true of any codebase: a repository's own rules reach a reviewer through
-its documents, not through these blocks. The test caps their total size and
-pins the rules block above, which this section never changes.
+below, then the criteria for each kind of change the diff touches. These
+blocks open reviews in any repository, so keep them short and true of any
+codebase.
 
 <!-- review-criteria:severity:start -->
 Rate each finding by what happens if the change merges as it is:

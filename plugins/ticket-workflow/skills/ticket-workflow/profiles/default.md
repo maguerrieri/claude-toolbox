@@ -310,7 +310,7 @@ hand until a short page).
   gets none here). Every disposition line, here and *At the cap*, has one shape:
   `<anchor>[ (<severity>: <title>)] — <disposition>`. `<anchor>` is the entry's `path:line`, or
   its title when it has none, or `summary` for the summary-sentence finding. The parenthetical is
-  there when the entry has a severity badge. `<disposition>` is `fixed in <sha> — …` or
+  there when the entry has a severity badge or a rating (*Severity is yours*). `<disposition>` is `fixed in <sha> — …` or
   `not changing — …` (at the cap, also `agree, held at the round cap — …`). Push fixes first so
   the lines can cite SHAs. Post it with `gh pr comment <pr> --body-file -`, the comment on stdin
   through a quoted heredoc and no file written, exactly as the github tracker's `CREATE` shows
@@ -765,8 +765,7 @@ hand until a short page).
     blocking the merge over, the default for a minor one: decline it. Worth doing later: defer it
     to a follow-up issue (FILE, plain `/make-ticket`). Record each decline or deferral on the PR
     by rewriting its held line, as that check says. Below that check's floor (FINISH Step 1's
-    *The floor*: a change that misses its issue, a security or data-loss problem, or a finding
-    rated `critical`), a finding is fixed or goes to
+    *The floor*), a finding is fixed or goes to
     the owner: never decline or defer it, and when no raise can fix it, it's the owner's, as a
     need in your ledger. Once every held finding is decided, tell the child: a `finish:`
     clearance when you hold a grant (a coordinator, until #207, lands the layer itself in EPIC
@@ -805,7 +804,8 @@ hand until a short page).
       what was tried) and have the child take that part out of its PR, so the core lands.
       Splitting the child's issue is the tier above's call (`roles/implementer.md`). The removal
       is a push like any fix, raised for as a rewrite is. The held findings that part drew move
-      with it, deferred by the split: at its hand-back the child records each as `<anchor> — not
+      with it, deferred by the split. One below the floor doesn't: it is fixed once the removal takes
+      its defect out of the PR, and otherwise it is the owner's. For the rest, at its hand-back the child records each as `<anchor> — not
       changing — on #<follow-up>, by <spawner>: split` where the held line
       stands. Update `<m>` only for a disposition comment line, as FINISH
       Step 1's held-findings check requires.
@@ -1186,7 +1186,7 @@ hand until a short page).
   - **Severity is yours.** The reviewer's label is its claim. Rate each
     verified finding by the charter's severity block (`roles/reviewer.md`),
     put that level in its disposition's `(<severity>: <title>)`, and handle
-    it by level. A finding is in the change when the change introduces or
+    a change's by level; a document's go where its step says (*Subjects*). A finding is in the change when the change introduces or
     exposes it, even through a line it didn't edit (a new caller of an old
     bug); only a defect the change leaves as it found it is outside.
     - `critical` or `important` in the change: fix it, or at the cap hold
@@ -1242,7 +1242,7 @@ hand until a short page).
     host's range, requested and actual model, family, outcome and credit
     (omit private seat details). For local success extend the `record:` line with `<n>` filled in and `, <k> fixed` added,
     `Local review: <reviewer> (<model>) on <head sha> range <from sha>..<head sha>[ files <path>, …]: <n> findings, <k> fixed`.
-    For a declined finding record `<anchor> — not changing — <why>`.
+    For a declined finding record `<anchor> (<severity>: <title>) — not changing — <why>`.
     For held findings link to the round disposition under *At the cap*.
     When carrying holds forward, keep the link current. After a decision
     update the summary without creating a second held line.

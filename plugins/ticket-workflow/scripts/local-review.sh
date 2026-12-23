@@ -1392,7 +1392,6 @@ rules=$(criteria_for) || {
 	refuse "review-criteria.sh couldn't build the prompt's rules from $charter"
 }
 rm -f "$out/paths"
-[ -n "$rules" ] || refuse "the reviewer's rules are missing from $charter"
 scope_files=''
 [ $# -eq 0 ] || scope_files=", limited to the files listed below"
 {
