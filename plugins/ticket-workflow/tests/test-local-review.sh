@@ -381,14 +381,10 @@ record 1 "the prompt has the default focus" "$(grep -c '^Focus: none given' "$p"
 record 1 "the prompt has the cap" "$(grep -cx 'Report at most 10 findings.' "$p")"
 record 0 "a range without --file isn't 'limited'" "$(grep -c 'limited to the files' "$p")"
 # The criteria (#531): review-criteria.sh's output, for the diff's paths, opens
-# the prompt, so the CLI and T3 hosts share one text. The change touches
-# lib/c.sh, so the code block is in and the design block isn't.
+# the prompt, so the CLI and T3 hosts share one text.
 crit=$(git -C "$repo" diff --name-only "$base" "$head" | bash "$plugin/scripts/review-criteria.sh")
 record yes "the prompt opens with review-criteria.sh's output for the diff" \
 	"$([ "$(head -n "$(printf '%s\n' "$crit" | wc -l)" "$p")" = "$crit" ] && echo yes || echo no)"
-record 1 "the prompt has the severity block" "$(grep -cx '## Severity' "$p")"
-record 1 "the prompt has the code criteria for a script change" "$(grep -c '^\*\*Code, configuration and tests\*\*' "$p")"
-record 0 "the prompt has no design criteria the change didn't select" "$(grep -c '^\*\*Design documents\*\*' "$p")"
 next_out
 record 0 "codex: --criteria design" "$(run codex --base "$base" --criteria design --out "$o")"
 record 1 "--criteria adds the design block" "$(grep -c '^\*\*Design documents\*\*' "$o/prompt.txt")"

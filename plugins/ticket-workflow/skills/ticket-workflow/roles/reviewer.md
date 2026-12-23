@@ -28,9 +28,9 @@ use:
 
 ## The reviewer's rules
 
-`scripts/local-review.sh` opens every prompt with the text between the two
-markers below, unchanged. It follows that with the *Review criteria* below,
-then appends the task: what the subject is, where its
+`scripts/review-criteria.sh` opens every prompt with the text between the two
+markers below, unchanged, and what *Review criteria* selects. The caller then
+appends the task: what the subject is, where its
 files are, the focus and the number of findings to report. So every harness
 gets the same rules from this one place. Keep the text addressed to the
 reviewer, in the second person, and keep any review bot's trigger phrase out of
@@ -98,9 +98,8 @@ Don't pad. If you find fewer real problems, report fewer, and write
 
 ## Review criteria
 
-`scripts/review-criteria.sh` prints the rules above, then the severity block
-below, then the criteria for each kind of change the diff touches. These
-blocks open reviews in any repository, so keep them short and true of any
+After the rules above come the severity block below and the criteria for each
+kind of change the diff touches. These blocks open reviews in any repository, so keep them short and true of any
 codebase.
 
 <!-- review-criteria:severity:start -->
