@@ -23,7 +23,7 @@ sessions it serves, polls that user's GitHub account through `gh`, and wakes
 sessions through `claude`: a live one by a relay's message, a stopped one by a resume.
 
 **Installing it** (#295): a launchd job runs it every 15 seconds, as the `bot` user, from a
-LaunchDaemon. [INSTALL.md](INSTALL.md) has the checklist Mari runs, what
+LaunchDaemon. [INSTALL.md](INSTALL.md) has the checklist the owner runs, what
 `scripts/install.sh` writes, and why the job is a LaunchDaemon.
 
 ## Files
@@ -41,9 +41,9 @@ LaunchDaemon. [INSTALL.md](INSTALL.md) has the checklist Mari runs, what
 | `scripts/agy-runner.sh` | Antigravity's runner (#392): launches a conversation and runs each turn detached, *Antigravity* below. Reached as `pr-notifier antigravity` |
 | `scripts/pr-notifier-shim.sh` | What the install copies to the stable path |
 | `scripts/install.sh` | The install: the shim, the job script, `wake_path`, and the launchd job |
-| `scripts/install-daemon.sh` | The one root step: writes and loads the LaunchDaemon's plist. Mari runs it from their own checkout |
+| `scripts/install-daemon.sh` | The one root step: writes and loads the LaunchDaemon's plist. The owner runs it from their own checkout |
 | `scripts/pr-notifier-job.sh` | What launchd runs: keychain, `PATH`, log rotation, then `check` |
-| `INSTALL.md` | Mari's install checklist, and why the job is a LaunchDaemon |
+| `INSTALL.md` | The owner's install checklist, and why the job is a LaunchDaemon |
 | `skills/pr-notifier/SKILL.md` | When sessions call it, and the wake prompt's exact shape |
 | `tests/test-pr-notifier.sh` | Tests against stubbed `gh` and `claude` |
 | `tests/test-agy-runner.sh` | Tests of the runner, its harness, and `wake` and `ping` end to end, against stubbed `agy` and `claude`; also run under macOS's `/bin/bash` 3.2 |
@@ -139,10 +139,10 @@ skipped=locked` and exits 0), then:
    last one is marked to be read, as the feed marks it.
 3. **Read every PR that is marked, or due a sweep** (`sweep_interval`, five minutes):
    the PR itself and its issue timeline. The sweep is what makes a missed notification
-   harmless. The spike couldn't yet say whether the owner's reviews and line comments
-   move the notification thread (its Q4 owner rows wait on Mari's actions on #296), so
-   the feed is only the fast path, and every subscribed PR is read on the sweep whether
-   or not a notification came. A failed read leaves the PR marked, retried by the first
+   harmless. In the spike every comment and review of the owner's reached the feed, but
+   two of the bot's own events moved a thread and never showed up in a poll. So the feed
+   is only the fast path, and every subscribed PR is read on the sweep whether or not a
+   notification came. A failed read leaves the PR marked, retried by the first
    check about a minute later (not every check, which would hammer GitHub through an
    outage), until it has failed for `hold_bound`: then it's reported once (log and stderr) and
    read only on the sweep, so a PR that's gone, or a ref that was never a PR, costs one
@@ -216,7 +216,7 @@ to rebuild: it runs one copy at a time, skips a firing that comes while a run is
 going (so a slow pass delays the next by under 15 seconds and never overlaps it), and
 stops the job between runs on a `bootout`, with every state write atomic. A loop would
 need its own signal handling, and would have to line its exits up with launchd's firings
-or lose one after a slow pass. The cost is the plist change, which Mari installs once with
+or lose one after a slow pass. The cost is the plist change, which the owner installs once with
 `install-daemon.sh` ([INSTALL.md](INSTALL.md), *After a plugin update*). Until then the
 new code runs every minute, as before, with the direct poll in each run.
 
@@ -407,7 +407,7 @@ First match wins:
 ### The relay
 
 A one-shot headless session sends the wake prompt to the live session, which takes it
-as a new turn in the same process: no stop and no fork. Tested on the Mac Studio (#305),
+as a new turn in the same process: no stop and no fork. Tested live (#305),
 it cost $0.0003 to $0.0009 and about three seconds a wake.
 
 - **How it runs.** `claude -p --safe-mode --name pr-notifier --no-session-persistence
@@ -1275,8 +1275,8 @@ sessions), never by spending an allowance to cause one:
    ahead of time; the owner chose the hook instead (on #368), since it doesn't depend on a
    model remembering to, and for every background session, not only those that asked.
 3. **How fresh the status line's cache is.** `cache/statusline/latest.json` is written
-   only while some session in that root renders a status line, and in the sprue-works
-   root's last day of history it once went 7.3 hours unwritten. Its `resets_at` stays true
+   only while some session in that root renders a status line, and in one root's
+   last day of history it once went 7.3 hours unwritten. Its `resets_at` stays true
    while it's stale; its `used_percentage` doesn't. The notifier doesn't read it at all:
    the cut-off entry names the limit that stopped the session and when that one resets,
    which settles the issue's *both limits* case too (a session the weekly limit cut off
@@ -1284,7 +1284,7 @@ sessions), never by spending an allowance to cause one:
 4. **What a session woken into a limit does.** It fails the same way, at no cost: each of
    the 148 `usage_limit_reached` entries in main transcripts records zero tokens. But
    whatever started that turn is lost. On 2026-11-24 the notifier resumed the #353 session
-   (`4a7e66cd`) at 01:44:45Z with a wake for seven events on PR #354, and ten seconds
+   at 01:44:45Z with a wake for seven events on PR #354, and ten seconds
    later the turn it started ran into the account's limit. The wake was logged as
    delivered, and the session never read it. Its two relays just before had failed with no
    tool call, which is consistent with the relay's own Haiku call hitting the same limit.
