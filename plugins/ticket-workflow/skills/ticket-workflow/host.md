@@ -1,4 +1,4 @@
-# Workflow host contract v12
+# Workflow host contract v13
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
