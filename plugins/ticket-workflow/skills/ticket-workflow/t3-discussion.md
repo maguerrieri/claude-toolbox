@@ -59,6 +59,7 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
 | ambiguous | ask |
 | open draft | go to its discussion |
 | open interrupted | finish the capture |
+| open unqueued | offer Draft |
 | open | not an idea |
 | dropped | offer to reopen |
 | completed regressed | new Draft |
@@ -69,10 +70,12 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
 - **interrupted**: an earlier capture filed it, by this thread's own record,
   and never got it into Draft, and nobody has queued or started it since. Run
   `DRAFT` again on that number.
+- **unqueued**: in Backlog or without a status, with no implementer or open
+  PR.
 - **not an idea**: it's queued or in progress. A Planner follows
   `t3-dispatch.md`. A discussion refers the owner to the Planner.
-- **offer to reopen**: on a yes, `DRAFT` it under its number, then go to its
-  discussion.
+- **offer Draft**, **offer to reopen**: on a yes, `DRAFT` it under its number,
+  then go to its discussion.
 - A note that names its issue needs no search, but takes this table the same.
 - **new Draft**: run `support`, and as a Planner check that you can launch a
   thread. Then file a short title and one safe sentence,
