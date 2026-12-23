@@ -181,6 +181,13 @@ missing review, for one decision. A clean review queues nothing.
 To queue on the owner's word, run **check promotion** and `PROMOTE`, for an
 epic with its whole package in one go.
 
+A Planner first reads the issue, any discussion of it and, for an epic, the
+children going with it. If a brief looks unfinished or a question is still
+open, it says what's missing, links the discussion and asks whether to queue
+it anyway, in the tracker's one confirmation if that's due too. It never
+finishes the brief itself. An owner who already said to queue it as it is
+isn't asked.
+
 The issue is **queued**, by `PROMOTE` or by the owner on GitHub, once fresh
 reads show it open in Todo or further along, and every open child out of Draft,
 except one the owner said to leave out. If it's closed, settle the discussion
