@@ -434,6 +434,95 @@ progress. That thread watches its own PR until handoff. See the
 [spawn skill](../plugins/spawn/skills/spawn/backends/t3.md#independent-threads)
 for launch requirements and recovery rules.
 
+### Can I shorten that to “spawn”?
+
+Use ticket-workflow 0.92.0 and spawn 0.28.0 together for this shorthand.
+It works only if the host accepts the definition and request together. For a
+one-off request you can say “File this and spawn a new supervised thread
+for it.” In the planner conversation, tell the planner what the word means and
+what work you authorize. For example, you could say
+
+> In this conversation, when I directly ask you to spawn work, I am
+> asking for a new supervised thread if appropriate. For the next issue
+> in this repository, use Codex in a fresh worktree from origin/main,
+> implement and test, push a PR, handle authorized reviews and CI, report
+> privately here and stop for my review.
+
+Your own definition counts as acceptance. You can include “spawn #123”
+in the same message. If your planner proposes the convention, explicitly
+accept the proposal before using it.
+
+For shorthand to authorize a thread, both sides must be able to verify
+the original owner turns and satisfy their own host rules, even across
+providers. If that evidence is unavailable, the planner asks for literal
+thread wording before launch. A direct answer about that same task keeps
+the pending filing request and its limits. A bounded review needs no such wording.
+“Spawn a reviewer” normally selects a bounded task. So does a generic
+“/spawn fix the flaky CI test” when one task can do the job without
+owning a ticket or PR. “Spawn a new thread”
+requires a thread.
+“Delegate” and “do not create a thread” rule one out. Parallel or
+background work alone never requests one. Reviewer account access and
+publication still need their own permissions.
+
+To set the delivery default too, tell the planner
+
+> For concrete implementation requests here, use the file and spawn
+> workflow including PR publication, reviews, CI and fixes through owner
+> feedback, with private milestone reports here. A separate supervised
+> thread is allowed when appropriate.
+
+Then “file and spawn” on an agreed feature supplies delivery permission even if the proposal
+never mentioned a PR or reporting. The planner checks for duplicates,
+verifies both stages before creating anything, and files or reuses one
+issue. The implementer checks the original request and convention,
+implements and tests, pushes a branch, opens a PR and runs permitted
+reviews and CI. It fixes findings within budget, requests your review,
+addresses in-scope feedback and repeats checks and review as needed.
+It reports milestones privately to the planner. Merge needs separate
+permission. Account access, holds and host requirements still apply.
+
+A narrower convention supplies only the permissions you gave. Asking
+for PR review without follow-up edits keeps monitoring without granting
+fixes. Missing publication or reporting grants need clarification.
+“File an issue” alone ends at filing. Asking for a reviewer grants no
+implementation rights. “Local only” ends before push. “Stop at review
+request” ends responsibility there. Draft-only work needs a compatible
+route. “No reports” rules out the independent issue route. The planner
+explains missing permissions before acting. With reporting withheld,
+you can instead assign the issue directly in its own thread.
+“Spawn #123” alone uses the existing issue without filing. A delivery
+agreement limited to “file and spawn” does not extend to that request. These defaults never expand
+an existing assignment.
+
+A fresh conversation needs your definition again or an explicit new
+thread request. After compaction the planner verifies the original turns,
+permissions, issue and writer before acting. If the chosen route needs literal
+thread wording, the planner asks for that alone. A successful handoff in
+one conversation (#516) establishes no guarantee for another host.
+
+When resuming a v5–v13 issue assignment after upgrading, the workflow can
+recover a literal thread request from the verified original owner turn.
+The installed contract read in launch history must prove the version.
+Missing evidence stops recovery. Generic legacy threads without intent
+records cannot resume under this exception. New launches record v14.
+You can still explicitly stop a verified older active run when the
+original binding and current stop permission are clear.
+
+**Supervised validation plan.** In a disposable project with owner consent,
+compare a bounded review and a local-only issue launch after the definition.
+Check the host records for the selected tool, project, provider, checkout
+and one writer. Resume after compaction and repeat the request. Confirm
+the same issue and launch are reused. Withhold the launch result and
+verify dispatch stops for reconciliation. In a new conversation, try
+filing alone and a revoked definition and verify neither launches.
+Repeat with an implementation proposal omitting publication and reports
+as in #588. Verify feedback and private reporting on both sides, one PR
+after recovery and no merge on approval. Repeat with reports withheld
+and confirm no issue thread launches.
+The offline tests exercise the decision tables. Live interpretation,
+recovery and cross-provider behavior of this revision remain unverified.
+
 ### Ways to handle owner review
 
 “Address my feedback, and leave the merge decision to me.” New

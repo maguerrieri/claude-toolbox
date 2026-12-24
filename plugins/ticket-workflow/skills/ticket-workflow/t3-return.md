@@ -37,6 +37,12 @@ that PR is terminal. Never treat it as a launched child's own PR.
 
 At an independently authorized top-level issue launch (including through
 spawn’s installed T3 backend), the planner must explicitly arrange reporting in both threads.
+For a single planner issue, the verified private milestone permission
+from t3-assignment.md’s *File and spawn delivery* qualifies. Match the
+Intent record at both ends for v14 planner issue launches, including
+on recovery. For earlier planner issue launches use host.md’s *Intent
+evidence* and its verified legacy literal exception instead. Withheld reporting
+blocks that launch and any subsequent send.
 Outside that backend, reporting alone requires a separate direct user
 assignment in the new thread before supervised work.
 Keep the installed workflow reference in the planner's private assignment.
