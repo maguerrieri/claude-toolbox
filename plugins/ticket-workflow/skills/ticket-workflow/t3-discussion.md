@@ -134,9 +134,13 @@ ask for nothing like that and the issue is out of Draft, go to *Queue and
 settle*. There is no worktree, delivery or `t3-return.md` binding, and the
 project checkout's branch may change under it.
 
-Whoever opened it, the discussion links the issue, sets its own title and
-joins the project's triage group: the group with "triage" in its name that
-this project's threads use, else a new `<project> triage`.
+The discussion sets itself up once, as soon as it has verified who opened it
+and which issue it's for, and before it researches the issue or works on the
+brief. One the owner opened first checks that no other discussion has the
+issue. It links the issue, sets its own title and joins the project's triage
+group: the group with "triage" in its name that this project's threads use,
+else a new `<project> triage`. Find that group first. If the thread is in a
+different group, `ungroup` it, then `group` it.
 
 A note a Planner forwards counts as the owner's once you find their item in
 that Planner's history. It can only add to the brief. Everything else below
