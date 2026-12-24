@@ -30,18 +30,9 @@ their local execution path. The profile decides eligibility and credit.
    do not establish that the reviewer could inspect the diff.
 
 3. Use the shared checkout only where permitted. Open each brief with the
-   output of `scripts/review-criteria.sh`, unchanged. That output is the
-   rules from `roles/reviewer.md`, the severity block, and the criteria for
-   the pinned range's paths, deletions included. Give the script the same
-   `--type` additions the profile's *One range* chose:
-
-   ```bash
-   set -o pipefail; git -C "<checkout>" diff --name-only -z --no-renames <base> <head> | bash "<resolved plugin root>/scripts/review-criteria.sh" -z [--type <type>]...
-   ```
-
-   A non-zero exit means no brief: git couldn't list the range, or the
-   script refused. Report that as a gap, and never send a brief without
-   the script's output. Then add both validated commit IDs (for a document,
+   output of `bash "<resolved plugin root>/scripts/review-criteria.sh"`,
+   unchanged. If it fails or prints nothing, send no brief and report the
+   gap. Then add both validated commit IDs (for a document,
    see below instead) and the same read-only task to each brief. Forbid
    edits, tests, network, posts and delegation.
    Ask for the reviewed range and any gaps. Never pass chat history,
@@ -63,10 +54,7 @@ their local execution path. The profile decides eligibility and credit.
    For a document subject (the profile's *Subjects*), the private directory
    is the transport, not a fallback. Write the document and what it is for
    to neutral text files there, and verify the document's bytes with
-   `git hash-object --no-filters` against `subject.id`. The brief opens with
-   the output of `bash "<resolved plugin root>/scripts/review-criteria.sh"
-   --document [--type <type>]...` in place of the range's listing, with the
-   same refusal rule. In place of the
+   `git hash-object --no-filters` against `subject.id`. In place of the
    commit IDs, the brief carries the task as `local-review.sh` words it for
    a document, the pinned head, the document id and pointers to those files
    and to any context read at the head; the rules and prohibitions above

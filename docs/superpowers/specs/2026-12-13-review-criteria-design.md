@@ -52,29 +52,21 @@ shadowing, version bumps, and the description length limit.
 ## Design
 
 One file holds every definition: `roles/reviewer.md`. The rules block stays
-byte for byte as it was. A new section, *Review criteria*, holds five more
-marked blocks: `severity`, which every prompt carries, and one block each for
-`policy`, `code`, `design` and `release`.
+byte for byte as it was. A new section, *Review criteria*, holds one more
+marked block: the severity scale, then four checklists (agent instructions;
+code, configuration and tests; design documents; versions, manifests and
+dependencies).
 
-`scripts/review-criteria.sh` is the only way they reach a prompt. It reads
-the change's paths on stdin, picks the criteria types, and prints, in order:
-
-1. the rules block, unchanged;
-2. the severity block;
-3. one block for each selected type, or a line saying that none matched.
-
-`local-review.sh` calls it with the range's paths, listed with
-`git diff --name-only -z --no-renames` so that deletions and both names of a
-rename count.
-Its new `--criteria <type>` option adds a type. On T3, `profiles/t3-review.md`
-has the implementer pipe the same listing into the script and open every
-brief with its output, replacing a hand-copied charter. Both hosts get the
-same bytes. An empty listing or a failed `git diff` is refused, never read as
-a change with no criteria.
+`scripts/review-criteria.sh` is the only way they reach a prompt. It takes no
+arguments and prints the rules block, then the criteria block.
+`local-review.sh` opens every prompt with it. On T3, `profiles/t3-review.md`
+has the implementer open every brief with it, replacing a hand-copied
+charter. Both hosts get the same bytes, for a change and for a document
+alike, and a failed or empty run sends no prompt.
 
 ### Criteria for any repository
 
-The plugin's text runs wherever its user works, so every block must hold for
+The plugin's text runs wherever its user works, so every list must hold for
 an application, a library or infrastructure as much as for this repository.
 The first version failed that (the owner's review of #535): its severity
 scale and types were drawn from this repository's own failure modes, and it
@@ -82,44 +74,41 @@ sent every program file, in any language, to a checklist written for shell
 scripts and hooks. So:
 
 - **Severity is defined by consequence**, in `roles/reviewer.md`'s severity
-  block. `nit` takes the rules block's growth findings when nothing breaks.
-- **The code block is about code in general**: errors and state, input,
+  scale. `nit` takes the rules block's growth findings when nothing breaks.
+- **The code list is about code in general**: errors and state, input,
   access, concurrency and resources, compatibility (callers, APIs, stored
   data, migrations, platforms), and tests.
-- **The agent-workflow checks live in the policy block**, which only agent
-  instruction files select, and its reuse check applies only to text
-  shipped for other repositories, never to a repository's own `AGENTS.md`.
-- **Release and design ask in general terms**: the version change the
+- **The agent-workflow checks live in the agent instructions list**, and its
+  reuse check applies only to text shipped for other repositories, never to a repository's own `AGENTS.md`.
+- **The version and design lists ask in general terms**: the version change the
   repository's rules require, dependencies and lockfiles, unintended
   manifest changes; existing users, callers, data and deployments.
 - **A repository's own rules reach a reviewer through its documents.** A
   CLI reviewer sees only its bundle, so the caller passes those documents
   with `--context` where the criteria lean on them.
 
-### Path rules
+### The reviewer picks the lists
 
-Every file is `code` unless a rule says otherwise, so a kind of file no rule
-names still gets criteria. Only prose can be `policy` or `design`, so a
-script or a manifest in a skill's folder is still code. `review-criteria.sh`'s
-header lists the rules. A path that adds no type (a README, say) leaves the
-rules' default order.
+Every review gets all four checklists. The reviewer uses the ones that fit
+what each file is for, and names them in its answer, so a wrong skip shows.
 
-The rules are kept coarse on purpose: an extra checklist costs a few lines,
-and a missing one can be added with `--type`.
+An earlier version picked the lists by path rules, with options to add one.
+The owner asked for the reviewer's judgment instead (2026-12-23). A path
+can't say that a `.txt` file is a prompt or that a README carries policy, a
+reviewer reading the file can, and all four lists together are only about
+2.4 KB. Rejected: keeping the path rules with a line telling the reviewer to
+look elsewhere, since a reviewer in another repository can't open a list it
+wasn't sent.
 
 ## The six questions
 
 1. **Where the criteria live.** In `roles/reviewer.md`, in their own marked
-   blocks after the rules block, so the charter stays the one definition.
-   Each review gets only the blocks its change selects, which keeps prompts
-   small, and the rules block itself is unchanged.
-   *Rejected:* putting the criteria inside the rules block, because every
-   prompt would then carry all four lists. Also rejected: separate files per
-   type, which would be a second definition the charter has to point at.
-2. **Who classifies the change.** Both. The paths set a floor of types, and
-   the calling session can add types with `--criteria` (on T3, the script's
-   `--type`). It can't remove a type the paths selected. The caller adds what a name doesn't show: a
-   proposal called `docs/architecture.md`, or a README that carries policy.
+   block after the rules block, so the charter stays the one definition.
+   The rules block itself is unchanged, and stays pinned on its own.
+   *Rejected:* separate files per type, which would be a second definition
+   the charter has to point at.
+2. **Who classifies the change.** The reviewer (*The reviewer picks the
+   lists*).
 3. **Whether a repository can add its own criteria.** Not in this change:
    the owner agreed to leave it for a follow-up (2026-12-14). The blocks
    name no project's specifics, and a repository's own rules (this one's
@@ -127,9 +116,9 @@ and a missing one can be added with `--type`.
    passed as context. A follow-up would read a repository's extra criteria
    from a trusted line on its pinned default branch, as `Merge:` is.
 4. **Whether the self-review passes use the criteria.** The manual
-   adversarial read uses them: START Step 7 now points it to the lists. `/code-review` isn't this repository's and
-   runs unchanged. **For the owner to decide** whether to also pass the
-   criteria to `/code-review` as its focus.
+   adversarial read uses them: START Step 7 now points it to the lists.
+   `/code-review` runs unchanged, as an independent look (the owner agreed,
+   2026-12-23).
 5. **How severity meets the round cap.** The reviewer's severity is a claim.
    The calling session sets each finding's final severity by the same
    definitions, after verifying it.
@@ -138,10 +127,8 @@ and a missing one can be added with `--type`.
    The handling lives in the profile only (*Severity is yours*); the charter
    defines the levels.
    The owner approved this redesign's plan on 2026-12-14.
-6. **Prompt size.** The severity block plus all four type blocks are capped
-   at 3,500 bytes, and the test enforces the cap. They total about
-   3.2 KB now. A code-only change adds about 1.5 KB (severity plus code)
-   to the 3.0 KB of rules every prompt already opens with.
+6. **Prompt size.** The test caps the criteria block at 4,000 bytes, on top of
+   the 3.0 KB of rules every prompt already opens with.
 
 ## Out of scope
 
@@ -156,8 +143,5 @@ To undo the change, revert its PR: nothing stored depends on it.
 ## Overlap
 
 - **A document subject.** #546's `local-review.sh --document` reviews a
-  document, such as a plan, which has no paths for this script to read.
-  `review-criteria.sh --document` reads none: it gives the rules, severity
-  and the design block, and `--criteria`/`--type` add to that as they do
-  for a change. #544's plan review (`plan.md`), landed since,
-  gets it through `--document` and the T3 adapter's document brief.
+  document, such as a plan. It gets the same opening as a change.
+  #544's plan review (`plan.md`), landed since, gets it too.
