@@ -3,7 +3,7 @@
 # and criteria reach a review prompt (#531), on the CLI path
 # (local-review.sh) and the T3 path (profiles/t3-review.md). They check:
 #
-# - the charter's rules block is byte for byte the one #531 started from;
+# - the charter's rules block is byte for byte the pinned one;
 # - the output is the rules, then the criteria block, with every checklist;
 # - an argument, or a charter with a missing or malformed block, is refused
 #   with nothing printed;
@@ -31,11 +31,11 @@ block() { # block <name>: the charter's text between <name>'s two markers
 	awk -v s="<!-- $1:start -->" -v e="<!-- $1:end -->" '$0 == e { f = 0 } f { print } $0 == s { f = 1 }' "$charter"
 }
 
-# The rules block is the one #531 started from. Changing it is a change to
+# The rules block is pinned (last changed in #608). Changing it is a change to
 # what every reviewer may do: update this pin deliberately, in its own PR.
 rules=$(block reviewer-rules)
 criteria=$(block review-criteria)
-record 049c173a1bc30a6d12ccacd66d382a270b359823c52225d8d29c3440f4d7b6fd \
+record 17c1301f6c2f155b84b01f7404d3a3494f6da7e5a206585bea1ad180f1044627 \
 	"the charter's rules block is unchanged" "$(printf '%s\n' "$rules" | sha256)"
 
 out=$(bash "$script")
