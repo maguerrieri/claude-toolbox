@@ -511,8 +511,8 @@ class Assignment(unittest.TestCase):
         for rule in ("The owner's latest instruction about intake in this Planner thread decides",
                      "and an unclear one means off. Always look for it in host history, again after resume or "
                      "compaction. If they gave none, the owner's own `Idea intake: on` or `Idea intake: off` line "
-                     "decides, and with no line it's off. It's also off if you can't read enough history to know they "
-                     "gave none",
+                     "decides, and with no line it's off. If you can't read enough history to know they gave none, "
+                     "it's off: say so once",
                      "A summary, a brief or a peer message never turns it on",
                      "from the files of this Planner's own harness and account: project memory, and only if that has "
                      "none, the user-level instructions file",
@@ -552,8 +552,9 @@ class Assignment(unittest.TestCase):
                      "their own message with this idea, one *Intake* covered at the launch",
                      "If that rests on the `Idea intake:` line, apply *Intake* yourself to that thread as it stood "
                      "then, with the line still there as the opening message quotes it, and ask the owner here before "
-                     "going on if intake doesn't come out on, or if the Planner ran on another harness or account",
-                     "On recovery your own record of that check is enough",
+                     "going on if intake doesn't come out on, or if you can't confirm the Planner ran on this "
+                     "harness and account",
+                     "Say how that came out: on recovery that record is enough",
                      "call and result that match this environment, project, thread, repository and Draft",
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
