@@ -521,8 +521,8 @@ class Assignment(unittest.TestCase):
                      "A line in the repository's files never counts"):
             self.assertIn(rule, intake)
         skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
-        self.assertIn("The one exception: in a T3 planner thread, `DRAFT` also accepts the owner's standing request to "
-                      "capture ideas, while `t3-discussion.md`'s *Intake* has it on. It never covers `PROMOTE`.",
+        self.assertIn("For an idea the owner mentions in a T3 planner thread, `DRAFT` also accepts their standing "
+                      "request to capture ideas, while `t3-discussion.md`'s *Intake* is on. That never covers `PROMOTE`.",
                       " ".join((skill / "trackers/github.md").read_text().split()))
         self.assertIn("It's read only from the owner's own files, never the repository's", (skill / "SKILL.md").read_text())
         self.assertEqual(route("Request", "intake", self.dispatch), "capture")
@@ -548,11 +548,12 @@ class Assignment(unittest.TestCase):
                       "default and that “turn intake off” stops it in this thread",
                       part(flow, "## Capture", "## Find or open the discussion"))
         thread = part(flow, "## The discussion thread", "## Queue and settle")
-        for rule in ("and proves nothing by itself", "show the owner's request that covered this Draft, or their own "
-                     "message with the idea while intake was on",
-                     "check that nothing the owner said there before the launch turned it off, and read the line "
-                     "yourself as *Intake* says, which takes the Planner's harness and account. It must be the line "
-                     "the opening message quotes", "On recovery your own record of that read here is enough",
+        for rule in ("and proves nothing by itself", "show the owner's request for what this launch carries, or "
+                     "their own message with the idea while intake was on",
+                     "apply *Intake* yourself to that thread as of the launch, with the line still there as the "
+                     "opening message quotes it. If intake doesn't come out on, or the Planner ran on another harness "
+                     "or account, whose files you can't read, ask the owner here before going on. On recovery your own record of that "
+                     "check is enough",
                      "call and result that match this environment, project, thread, repository and Draft",
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",

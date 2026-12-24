@@ -127,14 +127,14 @@ recovery, verify in host history who opened it:
 
 - **A Planner launched it.** The opening message names the Planner's thread,
   and proves nothing by itself. Read that thread. It must be a planner's, show
-  the owner's request that covered this Draft, or their own message with the
-  idea while intake was on, and hold the launch call and result that match this
-  environment, project, thread, repository and Draft. If intake was on only by
-  the `Idea intake:` line and there's no such request, check that nothing the
-  owner said there before the launch turned it off, and read the line yourself
-  as *Intake* says, which takes the Planner's harness and account. It must be
-  the line the opening message quotes. On recovery your own record of that read
-  here is enough, so a later change to the line undoes nothing.
+  the owner's request for what this launch carries, or their own message with
+  the idea while intake was on, and hold the launch call and result that match
+  this environment, project, thread, repository and Draft. If that rests on the
+  `Idea intake:` line, apply *Intake* yourself to that thread as of the launch,
+  with the line still there as the opening message quotes it. If intake doesn't
+  come out on, or the Planner ran on another harness or account, whose files you
+  can't read, ask the owner here before going on. On recovery your own record of
+  that check is enough, so a later change to the line undoes nothing.
 - **The owner opened it**, by an item of their own here, to talk an idea
   through. Take the idea, or the issue it names, through *Capture* once. A
   question gets an answer first, and filing or reopening an issue needs their
