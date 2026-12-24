@@ -185,6 +185,16 @@ class Assignment(unittest.TestCase):
                 kind = "granted" if granted == "granted" else None
             fields = dict(self.rows("Launch record")).get(kind, "").split()
             if current.get("originRole") == "planner" and current["role"] == "implementer":
+                # Launcher copy is part of the immutable launch message,
+                # distinct from the revision proven by installation history.
+                installed = int(self.host.splitlines()[0].rsplit("v", 1)[1])
+                copy_facts = {"usable"}
+                if "launcherRevision" in original and original["launcherRevision"] != installed:
+                    copy_facts.add("revision-differs")
+                if self.select("Copy facts", copy_facts, self.host) != "use":
+                    return "refuse"
+                if original.get("launcherRevision") != current.get("launcherRevision"):
+                    return "refuse"
                 revision = original.get("verifiedRevision")
                 matches = matches and revision == current.get("verifiedRevision")
                 classifications = {}
@@ -194,6 +204,8 @@ class Assignment(unittest.TestCase):
                         classifications[number] = result
                 category = classifications.get(revision)
                 if category == "legacyIssue":
+                    if "launcherRevision" in original or "launcherRevision" in current:
+                        return "refuse"
                     evidence = {category, "omitted", "original", "literal"}
                     matches = matches and self.select("Intent evidence", evidence, self.host) == "recover literal"
                     matches = matches and all(
@@ -775,10 +787,17 @@ class Assignment(unittest.TestCase):
         self.assertEqual(self.select("Dispatch facts", {"explicit", "thread", "existing"},
                                      self.host), "independent")
         self.assertEqual(self.decide(legacy, legacy, "deliver"), "deliver")
-        for rev, expected in [(4, "refuse"), (9, "deliver"), (13, "deliver"),
-                              (14, "refuse"), (15, "refuse")]:
+        for rev, expected in [(4, "refuse"), (9, "deliver"), (10, "deliver"),
+                              (11, "refuse"), (13, "refuse"), (14, "refuse"), (15, "refuse")]:
             candidate = dict(legacy, verifiedRevision=rev)
             self.assertEqual(self.decide(candidate, candidate, "deliver"), expected)
+        # A recorded mismatch stops before intent recovery, even for a
+        # revision otherwise eligible to reconstruct missing sources.
+        for rev in (10, 11, 13):
+            pinned = dict(legacy, verifiedRevision=rev, launcherRevision=rev)
+            self.assertEqual(self.decide(pinned, pinned, "deliver"), "refuse")
+            stripped = {k: v for k, v in pinned.items() if k != "launcherRevision"}
+            self.assertEqual(self.decide(pinned, stripped, "deliver"), "refuse")
         for field in ("intentSources", "contractRevision"):
             altered = dict(legacy, **{field: "unexpected"})
             self.assertEqual(self.decide(altered, altered, "deliver"), "refuse")

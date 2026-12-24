@@ -215,22 +215,33 @@ question naming the new thread and unit. Otherwise ask for literal words.
 private record binds **contractRevision** 14 to its clientRequestId.
 Never assume an unknown revision is compatible.
 
+Apply *Resources* and its *Copy facts* first, including on resume.
+**Recover literal** reconstructs missing intent only. It never overrides
+a copy stop or an earlier launch instruction. A planner verifying an
+older binding must also check the recipient's original launch terms.
+Never steer or resume a recipient stopped by a revision mismatch.
+
 Use the installed header for the current revision. For a verified
 planner issue with literal wording, classify the original revision below.
 An unlisted revision stops. Only legacyIssue permits missing sources.
 
 | Launch revision | Classification |
 | --- | --- |
-| 5–13 | legacyIssue |
+| 5–10 | legacyIssue |
+| 11–13 | stop |
 | 14 | current |
 
-**LegacyIssue** is a separate case. For a pre-v14 launch require trusted host activity tying the installed
+**LegacyIssue** is a separate case. For a pre-v11 launch require trusted host activity tying the installed
 contract read (header and plugin path) to that launch in the same run,
 before submission with no intervening version change. A missing field,
 today's install or a planner assertion proves no revision. Stop on
 unknown or contradictory evidence. Mark **legacyIssue** only for a
-verified v5–v13 planner-to-implementer issue assignment. Generic threads
-from those versions without intent evidence cannot resume or be steered.
+verified v5–v10 planner-to-implementer issue assignment whose complete
+original launch did not specify a contract revision. Releases v11–v13
+required the Launcher copy declaration. On v14 a different revision
+stops under *Resources*, and a missing required declaration is incomplete
+evidence. Neither case permits recovery. Generic pre-v14 threads without
+intent evidence cannot resume or be steered.
 For a stop alone use *Stop an older run* below.
 **Omitted** means intentSources was absent from the original launch record.
 Never mark omitted on a new request before recording it. Mark

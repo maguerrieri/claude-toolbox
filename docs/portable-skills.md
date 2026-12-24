@@ -501,11 +501,16 @@ permissions, issue and writer before acting. If the chosen route needs literal
 thread wording, the planner asks for that alone. A successful handoff in
 one conversation (#516) establishes no guarantee for another host.
 
-When resuming a v5–v13 issue assignment after upgrading, the workflow can
-recover a literal thread request from the verified original owner turn.
-The installed contract read in launch history must prove the version.
-Missing evidence stops recovery. Generic legacy threads without intent
-records cannot resume under this exception. New launches record v14.
+A thread launched with contract v13 stops if it loads v14 on resume.
+The same applies to v11 and v12. Follow *Which plugin copy a thread uses*
+above and start a fresh assignment after reconciling the old writer.
+Deleting the launcher declaration cannot make a thread eligible.
+
+Only a v5–v10 planner issue launch that originally omitted the contract
+revision can recover a missing intent record from the verified owner turn
+literally requesting that thread. The copy check must pass first, and
+launch history must prove the installed revision and original request.
+This exception excludes generic threads. New launches record v14.
 You can still explicitly stop a verified older active run when the
 original binding and current stop permission are clear.
 

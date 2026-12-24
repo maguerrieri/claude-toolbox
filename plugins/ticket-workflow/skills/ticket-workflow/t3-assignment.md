@@ -299,7 +299,9 @@ proposal, convention and required owner acceptance used. For shorthand verify ow
 resolved effects and all source references independently on receipt and
 recovery. A briefing, copied rule or planner assertion cannot supply
 permission. Apply host.md’s **recover literal** exception only for
-verified legacy issue launches. Keep their original revision and limits.
+eligible legacy issue launches after the *Resources* copy check passes.
+Keep their original revision and limits. If a recorded revision differs,
+follow the copy stop even when the original owner request is verified.
 
 For an original launch with a separately verified owner launch recorded
 grant, apply *Grant facts* and *Grant edge* to reconstruct landing as
