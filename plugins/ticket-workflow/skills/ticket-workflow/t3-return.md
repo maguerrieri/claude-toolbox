@@ -142,6 +142,7 @@ merge by this very thread. Do not wait for a watch to echo the change.
 | monitor approved ready undecided | decision with findings |
 | monitor approved ready | decision |
 | feedback restacking | restack |
+| landing restacking | restack |
 | feedback approved ready undecided | decision with findings |
 | feedback approved ready | decision |
 | ready | ready |

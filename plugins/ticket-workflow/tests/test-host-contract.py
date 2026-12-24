@@ -471,22 +471,64 @@ class HostContract(unittest.TestCase):
         # A carried head goes to decision, whose text renews the owner request first.
         self.assertEqual(sweep("ready approved"), "decision")
         self.assertEqual(sweep("ready approved undecided"), "decision with findings")
-        # Only the feedback route restacks.
-        for route in ("monitor", "landing"):
+        # Edits win over an approval; a spent cap or a limit settles before a restack.
+        self.assertEqual(sweep("diverged candidate changes"), "fix")
+        self.assertEqual(sweep("diverged exhausted"), "disposition")
+        self.assertEqual(sweep("diverged exhausted checks"), "until: merged")
+        # Landing restacks too, ahead of CI and of verifying an approval.
+        def landing(facts):
+            return decide(phase, "PR facts", ("landing " + facts).split())
+
+        for facts, action in {
+                "diverged": "restack", "diverged checks": "restack",
+                "ready diverged": "restack", "ready diverged candidate": "restack",
+                "ready diverged reported": "restack",
+                "diverged changes permitted": "fix", "diverged held": "until: merged",
+                "diverged review": "until: merged", "diverged pending": "until: merged",
+                "diverged restricted": "report", "diverged restricted checks": "until: merged",
+                "diverged exhausted": "disposition",
+                "diverged exhausted checks": "until: merged",
+                "diverged blocked": "report", "diverged terminal": "release",
+                # The restacked head goes to FINISH's own approval check.
+                "ready candidate": "verify", "ready": "await owner"}.items():
+            self.assertEqual(landing(facts), action, facts)
+        # A monitor, and a route with no stay-through duty, never restack.
+        for route in ("monitor", ""):
             for facts in ("ready approved diverged", "approved diverged checks", "diverged"):
                 self.assertNotEqual(decide(phase, "PR facts", f"{route} {facts}".split()),
                                     "restack", f"{route} {facts}")
+        # What becomes of the approval, then where the next sweep goes.
+        for facts, approval in {
+                "approvedBefore mechanicalPush mechanicalSince": "carried",
+                "approvedBefore mechanicalPush": "dropped",       # drift adds up
+                "approvedBefore": "dropped",                      # substantive, or an edit
+                "mechanicalPush mechanicalSince": "dropped",      # an edit ended it earlier
+                "approvedBefore mechanicalPush mechanicalSince dismissed": "dropped",
+                "direct": "stands", "direct dismissed": "stands",
+                "landing approvedBefore mechanicalPush mechanicalSince": "replay",
+                "landing direct": "replay"}.items():
+            self.assertEqual(decide(phase, "Carry facts", facts.split()), approval, facts)
+        self.assertEqual(sweep("ready"), "request")
         # The report follows START's choice: diverged alone changes no event, and blocked wins.
         self.assertEqual(report("feedback restacking approved diverged ready"), "restack")
         self.assertEqual(report("feedback restacking diverged"), "restack")
+        self.assertEqual(report("landing restacking ready diverged"), "restack")
+        self.assertEqual(report("landing restacking blocked"), "blocked")
+        self.assertNotEqual(report("monitor restacking"), "restack")
         self.assertEqual(report("feedback restacking approved diverged blocked"), "blocked")
         for facts in ("feedback approved held ready", "feedback approved ready",
                       "feedback approved blocked", "feedback ready"):
             self.assertEqual(report(facts + " diverged"), report(facts), facts)
         text = " ".join(phase.split())
         for phrase in ("set **restacking** for one report",
-                       "On the feedback route diverged alone is never a failure for blocked; "
-                       "on the monitor and landing routes it stays one",
+                       "On the feedback and landing routes diverged alone is never a failure "
+                       "for blocked; on monitor it stays one",
+                       "or a verified owner request to restack isn't met yet",
+                       "a request only to restack sets **diverged** instead",
+                       "on the feedback route never counts as unresolved work against an approval it came with",
+                       "an exact replay keeps the approval, and any change, a version re-bump included, "
+                       "needs a fresh one there",
+                       "a completed review round covered or that **Fix** pushed",
                        "The **base key** of an attempt is the base branch with the base commit it restacks onto",
                        "with none, every restack is substantive",
                        "Classify the change cumulatively against the baseline head's own diff",
@@ -497,11 +539,17 @@ class HostContract(unittest.TestCase):
                        "return the local branch to the pushed head, push nothing",
                        "A substantive push follows **Fix**'s post-push flow at once",
                        "A mechanical push draws no local review round",
-                       "A verified direct approval of it stands on its own",
-                       "counting every restack since that approval together",
-                       "for the feedback decision only, never FINISH's replay rule",
-                       "Say in this thread what you resolved and whether the approval carried",
-                       "first restack with **Restack** steps 2 to 4",
+                       "so one that an edit already ended never comes back",
+                       "everything pushed since the head the owner approved, counted together",
+                       "**Carried** holds for the feedback decision only",
+                       "On landing only FINISH's **replay** rule decides",
+                       "Say in this thread what you resolved and what became of the approval",
+                       "First settle any local calls and record their round",
+                       "run **Restack** steps 1 to 4 before any edit",
+                       "An abort there ends this action with no edits",
+                       "the one push carrying both is a fix, never a carry",
+                       "A verified opt-out or direct approval of this head counts",
+                       "say when the earlier approval no longer covers this head",
                        "Step 9's already-approved check counts only a verified approval of the current head",
                        "On a **carried** head, first reconcile Step 9's owner review request",
                        "set blocked and report that instead",
