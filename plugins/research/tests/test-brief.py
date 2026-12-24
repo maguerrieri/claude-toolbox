@@ -18,8 +18,13 @@ def table(header):
 
 
 def choose(header, facts):
-    return next(action for required, action in table(header)
-                if set(required.split()) <= set(facts.split()) or required == "otherwise")
+    rows = table(header)
+    supplied = set(facts.split())
+    known = {word for required, _ in rows for word in required.split()} - {"otherwise"}
+    if supplied - known:
+        raise ValueError(f"Unknown {header} facts: {sorted(supplied - known)}")
+    return next(action for required, action in rows
+                if set(required.split()) <= supplied or required == "otherwise")
 
 
 class Brief(unittest.TestCase):
@@ -76,23 +81,30 @@ class Brief(unittest.TestCase):
 
     def test_one_follow_up_across_launches_and_resumes(self):
         ready = {"both", "gap", "funded", "authorized"}
-        for action in ("launch", "resume"):
-            facts = ready | {action}
-            self.assertEqual(choose("Follow-up", " ".join(facts)), "allow one")
-            for missing in ready:
-                self.assertEqual(choose("Follow-up", " ".join(facts - {missing})), "stop")
-            for previous in ("launched", "resumed"):
-                self.assertEqual(choose("Follow-up", " ".join(facts | {previous})), "stop")
+        self.assertEqual(choose("Follow-up", " ".join(ready)), "allow one")
+        for missing in ready:
+            self.assertEqual(choose("Follow-up", " ".join(ready - {missing})), "stop")
+        for previous in ("launched", "resumed"):
+            self.assertEqual(choose("Follow-up", " ".join(ready | {previous})), "stop")
+
+    def test_unknown_facts_are_rejected(self):
+        for header, facts in [("Follow-up", "resume"), ("Evidence", "summary supported"),
+                              ("Evidence", "otherwise")]:
+            with self.subTest(facts=facts), self.assertRaises(ValueError):
+                choose(header, facts)
 
     def test_summary_only_disclosure(self):
         skill = (PLUGIN / "skills/brief/SKILL.md").read_text()
         self.assertIn("Low confidence — search summaries only", skill)
         self.assertIn("including any separate chat summary", skill)
+        self.assertIn("Search snippets and generated summaries are leads only. They never count "
+                      "toward corroboration.", " ".join(skill.split()))
 
     def test_requirement_audit(self):
         for facts, expected in [
-            ("summary", "unverified"),
-            ("summary supported", "met"),
+            ("exception", "unverified"),
+            ("contradicted exception", "unmet"),
+            ("supported contradicted exception", "unresolved"),
             ("", "unverified"),
             ("supported", "met"),
             ("supported exception", "conditional"),

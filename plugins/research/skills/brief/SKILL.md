@@ -179,7 +179,9 @@ option and item, match the exact scope, dates, units and exceptions against
 citations or record missing evidence. Apply the first matching row.
 **supported** and **contradicted** require the source standard above,
 including worker-inspected originals with checkable excerpts and locators.
-**exception** means support depends on a documented condition. Conflicting
+Use **exception** when a documented condition still allows the required case.
+If the condition excludes that case, mark it **contradicted**. Support for
+other cases does not count as support for this one. Conflicting
 evidence about the same scope stays unresolved until reconciled.
 
 | Evidence | Status |
@@ -190,8 +192,8 @@ evidence about the same scope stays unresolved until reconciled.
 | supported | met |
 | otherwise | unverified |
 
-For example, a preview feature limited to same-repository changes cannot
-satisfy a requirement covering forks. Check each mandatory case. Never
+For example, if previews are limited to same-repository changes, mark
+fork previews **unmet**. Check each mandatory case. Never
 claim full fit unless every required case is met. Revise the recommendation
 to reflect gaps and conditions. Show the results alongside the findings
 or in a compact table. A single cited sentence can cover a simple lookup.
