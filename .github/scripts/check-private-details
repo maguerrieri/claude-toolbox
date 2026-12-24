@@ -188,6 +188,8 @@ def without_author_names(name, text):
         return text
 
     def empty(string):
+        if "owner-name" not in dict(matches(plain(string[0]))):
+            return string[0]
         # It is one of those names if putting something else there changes them.
         changed = author_names(name, f"{text[:string.start()]}[]{text[string.end():]}")
         return string[0] if changed in (None, names) else '""'

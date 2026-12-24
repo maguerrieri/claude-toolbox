@@ -354,7 +354,7 @@ class Check(unittest.TestCase):
 
     def test_reports_anything_else_in_a_manifest(self):
         author, owner = {"author": {"name": OWNER}}, {"owner": {"name": OWNER}}
-        for name, manifest, line, kind in (
+        for case, (name, manifest, line, kind) in enumerate((
             (PLUGIN, {**author, "description": f"{OWNER}'s"}, 5, "owner-name"),
             (PLUGIN, {**author, "name": OWNER}, 5, "owner-name"),
             (PLUGIN, {"author": {"name": OWNER, "url": OWNER}}, 4, "owner-name"),
@@ -370,8 +370,8 @@ class Check(unittest.TestCase):
             (MARKETPLACE, {**owner, "plugins": [OWNER]}, 6, "owner-name"),
             (MARKETPLACE, {**owner, "plugins": OWNER}, 5, "owner-name"),
             (MARKETPLACE, author, 3, "owner-name"),
-        ):
-            with self.subTest(name=name, manifest=manifest):
+        )):
+            with self.subTest(case=case, name=name):
                 self.write(name, json.dumps(manifest, indent=2))
                 code, out = self.check()
                 self.assertEqual(code, 1, out)
