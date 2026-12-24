@@ -549,11 +549,11 @@ class Assignment(unittest.TestCase):
                       part(flow, "## Capture", "## Find or open the discussion"))
         thread = part(flow, "## The discussion thread", "## Queue and settle")
         for rule in ("and proves nothing by itself", "show the owner's request for what this launch carries, or "
-                     "their own message with an idea that *Intake* captures",
-                     "If that rests on the `Idea intake:` line, apply *Intake* yourself to that thread as of the "
-                     "launch, with the line still there as the opening message quotes it, and ask the owner here "
-                     "before going on if intake doesn't come out on, or if the Planner ran on another harness or "
-                     "account", "On recovery your own record of that check is enough",
+                     "their own message with this idea, one *Intake* covered at the launch",
+                     "If that rests on the `Idea intake:` line, apply *Intake* yourself to that thread as it stood "
+                     "then, with the line still there as the opening message quotes it, and ask the owner here before "
+                     "going on if intake doesn't come out on, or if the Planner ran on another harness or account",
+                     "On recovery your own record of that check is enough",
                      "call and result that match this environment, project, thread, repository and Draft",
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
