@@ -371,16 +371,15 @@ class Check(unittest.TestCase):
             (MARKETPLACE, {**owner, "plugins": OWNER}, 5, "owner-name"),
             (MARKETPLACE, author, 3, "owner-name"),
         )):
-            with self.subTest(case=case, name=name):
-                self.write(name, json.dumps(manifest, indent=2))
-                code, out = self.check()
-                self.assertEqual(code, 1, out)
-                found = [finding.split(": write")[0] for finding in out.split("\n\n")[0].split("\n")]
-                self.assertEqual(found, [f"{name}:{line}: {kind}"])
-                self.assertNotIn(OWNER, out)
-                self.write(name, json.dumps(manifest))
-                self.assertIn(f"{name}:1: {kind}:", self.check()[1])
-                (self.root / name).unlink()
+            for indent, number in ((2, line), (None, 1)):
+                with self.subTest(case=case, name=name, indent=indent):
+                    self.write(name, json.dumps(manifest, indent=indent))
+                    code, out = self.check()
+                    self.assertEqual(code, 1, out)
+                    found = [finding.split(": write")[0] for finding in out.split("\n\n")[0].split("\n")]
+                    self.assertEqual(found, [f"{name}:{number}: {kind}"])
+                    self.assertNotIn(OWNER, out)
+            (self.root / name).unlink()
 
     def test_reports_an_author_outside_a_manifest(self):
         text = json.dumps({"author": {"name": OWNER}})
