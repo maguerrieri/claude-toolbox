@@ -360,6 +360,8 @@ class Check(unittest.TestCase):
             (PLUGIN, {"author": {"name": OWNER, "url": OWNER}}, 4, "owner-name"),
             (PLUGIN, {"author": {"name": "pat@" "corp.com"}}, 3, "email"),
             (PLUGIN, {"author": OWNER}, 2, "owner-name"),
+            (PLUGIN, {"author": {"name": [OWNER]}}, 4, "owner-name"),
+            (PLUGIN, {"author": {"name": {"name": OWNER}}}, 4, "owner-name"),
             (PLUGIN, {"x": author}, 4, "owner-name"),
             (PLUGIN, owner, 3, "owner-name"),
             (PLUGIN, [OWNER], 2, "owner-name"),
