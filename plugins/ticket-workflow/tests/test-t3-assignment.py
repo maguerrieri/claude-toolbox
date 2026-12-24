@@ -537,10 +537,10 @@ class Assignment(unittest.TestCase):
                      "charter's *For the session that called it*", "It never edits the repository, makes a worktree, "
                      "launches a thread other than that review's read-only reviewers, starts or steers implementation",
                      "Once it has one, don't capture again",
-                     "sets itself up once, right after it has verified who opened it and its Draft (if the owner opened it, "
-                     "after *Capture* and *Find or open the discussion*), and before it researches the issue or works on the "
-                     "brief. It links the issue, sets its own title and finds the project's triage group",
-                     "It joins that group, with `ungroup` first if it's in a different one",
+                     "Right after it has verified who opened it and its Draft (if the owner opened it, after *Capture* and "
+                     "*Find or open the discussion*), and before it researches the issue or works on the brief, the "
+                     "discussion links the issue, sets its own title and joins the project's triage group, each once",
+                     "find it first, and `ungroup` from a different one before joining",
                      "finish an **interrupted** capture first, then read the issue's status. Do what they ask before anything "
                      "else, *Return to Draft* included", "When they ask for nothing like that and the issue is out of "
                      "Draft, go to *Queue and settle*"):
