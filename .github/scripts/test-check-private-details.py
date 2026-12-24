@@ -358,7 +358,7 @@ class Check(unittest.TestCase):
             (PLUGIN, {**author, "description": f"{OWNER}'s"}, 5, "owner-name"),
             (PLUGIN, {**author, "name": OWNER}, 5, "owner-name"),
             (PLUGIN, {"author": {"name": OWNER, "url": OWNER}}, 4, "owner-name"),
-            (PLUGIN, {"author": {"name": "pat@" "corp.com"}}, 3, "email"),
+            (PLUGIN, {"author": {"name": f"{OWNER} <pat@" "corp.com>"}}, 3, "email"),
             (PLUGIN, {"author": OWNER}, 2, "owner-name"),
             (PLUGIN, {"author": {"name": [OWNER]}}, 4, "owner-name"),
             (PLUGIN, {"author": {"name": {"name": OWNER}}}, 4, "owner-name"),

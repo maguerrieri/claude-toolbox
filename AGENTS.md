@@ -34,10 +34,9 @@ session or a private repo:
 | How an account or a machine is secured | Nothing. It belongs in the owner's private config |
 
 Keep a real name that something depends on: the marketplace's, an install
-command's repo, a public repo's. The `author` field of a manifest under
-`plugins/`, and the marketplace's `owner` field and its entries' `author` fields,
-may also name a person, and the check accepts a name there, but not in a
-description.
+command's repo, a public repo's. The `author.name` in a plugin's manifest,
+and the marketplace's `owner.name` and its entries' `author.name`, may also be a
+person's name. The check accepts one there, so it needs no exception line.
 
 CI runs `.github/scripts/check-private-details` on every PR, so run it before you
 push. It reads what's staged and finds the obvious patterns, not a host name or a
