@@ -32,7 +32,11 @@ The available operations depend on the host.
   plus `/make-ticket`, `/start-ticket`, `/finish-ticket`, `/spawn-tickets`,
   `/start-epic`, and `/spawn-epic`. Files an issue from conversation context and
   takes it from open to a reviewed PR and on to merged, with a pluggable
-  **tracker** (GitHub Issues or Jira) and **profile**. Builds on `spawn` for its
+  **tracker** (GitHub Issues or Jira) and **profile**. An issue in GitHub's
+  `Draft` status, and what it holds, never starts until you promote it. On T3
+  you can turn on idea intake in a planner thread: each idea becomes a Draft
+  with its own discussion thread, which writes the brief and can propose a
+  split, and nothing starts until you queue it and ask for it. Builds on `spawn` for its
   parallel fan-out. In a repo that sets a tracker, a plain "fix this bug" or "add
   this feature" with no issue named also triggers it: it files the issue, then
   starts it (a pinned planner spawns it instead). New work that overlaps an
@@ -117,7 +121,8 @@ The available operations depend on the host.
   plus 8 `/gm:*` commands (`/gm:new-campaign`, `/gm:play`, `/gm:wrap`,
   `/gm:oracle`, `/gm:forge`, `/gm:checkpoint`, `/gm:rewind`, `/gm:backup`).
   Pluggable system adapters (generic / Ironsworn / Starforged), true dice,
-  git-versioned saves that autosave every turn's dialogue, and a GM screen (a
+  git-versioned saves, and [open play on Codex, Antigravity and T3](plugins/gm/README.md#open-play).
+  Standalone Claude Code adds dialogue autosave and a GM screen (a
   `gm:screen` subagent plus state sealed on disk) that keeps secrets out of the
   player's transcript.
 - **provenance** — researcher and verifier agents plus the orchestration skill
@@ -183,6 +188,27 @@ Or user-wide: `claude plugin marketplace add maguerrieri/claude-toolbox && claud
 — that path does resolve `defaults`' dependencies, so one install pulls in the
 six default plugins. Install `gm`, `research`, `provenance` and `pr-notifier`
 separately.
+
+### Completed work in T3
+
+When you authorize link management, a supervised planner or implementer
+can remove its own workflow links after a verified milestone or recovery.
+A merged PR stays visible while a plugin update or other required work
+is pending. Its issue stays linked until the tracker confirms resolution
+and every associated PR is finished. Manual and uncertain links stay put.
+Review and feedback handoffs leave open work linked. A planner can recheck its own
+links on your request after a later merge, even if the implementer stopped
+at review. Recovery requires a recorded, verified report and complete
+launch history for every involved thread. Keep both threads unarchived
+for direct work. For a child launched by an epic coordinator, the planner
+checks both launches and requires the planner, coordinator and child
+threads to remain unarchived.
+If any of that evidence is missing, the planner leaves the links in place
+and explains why. Unfinished checks are recorded privately during an active
+assignment. After release, the owner clears remaining links manually once
+the work is complete. Other hosts do nothing.
+The decision tables have offline coverage.
+Live removal and concurrent changes between listing and removal are unverified.
 
 ### T3 follow-ups in an existing worktree
 

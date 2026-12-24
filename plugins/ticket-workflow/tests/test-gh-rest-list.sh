@@ -23,6 +23,8 @@ printf '%s\n' "$*" >>"$STUB_ARGS"
 page=1
 for a in "$@"; do case $a in page=*) page=${a#page=} ;; esac; done
 [ "${STUB_FAIL_PAGE:-}" = "$page" ] && { echo 'HTTP 403' >&2; exit 1; }
+[ "${STUB_EMPTY_PAGE:-}" = "$page" ] && exit 0
+[ "${STUB_DOUBLE_PAGE:-}" = "$page" ] && { echo '[]'; echo '[]'; exit 0; }
 [ -n "${STUB_IGNORE_PAGE:-}" ] && page=1
 start=$(( (page - 1) * 100 + 1 ))
 end=$(( page * 100 ))
@@ -64,6 +66,9 @@ record '[100,10]' '--pages after a gh argument' "$(run 110 'repos/o/r/issues' -f
 
 record 'exit 1' 'gh failing on page 2 fails the run' "$(STUB_FAIL_PAGE=2 run 150 'repos/o/r/issues')"
 record 'exit 2' 'no endpoint' "$(run 0)"
+record 'exit 5' 'an empty page 1 is no empty list' "$(STUB_EMPTY_PAGE=1 run 0 'repos/o/r/issues')"
+record 'exit 5' 'a page of two arrays' "$(STUB_DOUBLE_PAGE=1 run 0 'repos/o/r/issues')"
+record 'exit 5' 'an empty page 2 cuts nothing silently' "$(STUB_EMPTY_PAGE=2 run 150 'repos/o/r/issues')"
 record 'exit 3' 'an endpoint that ignores page= stops' "$(STUB_IGNORE_PAGE=1 run 150 'repos/o/r/issues')"
 
 # It only reads: nothing that could change gh's method or body gets

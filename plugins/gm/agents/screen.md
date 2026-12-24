@@ -64,10 +64,11 @@ Given the type, a count N and the frame to use:
    word) and none of the others' output: nested subagents if you can spawn them, else
    sequential passes that don't look back. In each pass, list N short entries as
    distinct paths through the axes, make them bolder and more different (no two
-   alike), then expand each to 1–3 sentences tagged with its axis values. Pool the
-   passes, merging only near-duplicates.
+   alike), then for each write a one-line gist and expand it in at most 50 more words,
+   tagged with its axis values. Pool the passes, merging only near-duplicates.
 2. Write the pool to `<campaign>/.gm/forge/<type>.md`: a `## Reservoir` heading, then one
-   `- ` entry per candidate. That file is the only one you write.
+   `- ` entry per candidate, any line after its first indented two spaces. That file is
+   the only one you write.
 3. Harvest with `--sealed --consume` (rule 2).
 
 Reply: `sealed <n> entries → .gm/tables/<type>.md`.

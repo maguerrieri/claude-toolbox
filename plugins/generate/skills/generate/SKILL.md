@@ -81,6 +81,40 @@ reached via the Promotion adapter), to *critique options toward a winner*, or to
 If the reservoir file doesn't exist yet, run **`frame`** first — don't generate
 against a missing frame; that's how you get samey output.
 
+## An entry's layout
+
+A frame's **tag syntax** says what goes on an entry's tag line (its axis-values, and
+any per-type anchor it puts there). An **entry layout** says how an entry's parts sit
+on the page. A frame that spells out a complete entry layout (at least where the
+body goes, not only the tag line) keeps it. Otherwise, including a frame that gives
+only tag syntax, every entry takes this default:
+
+```markdown
+- **<Title>** — `[<axis-values>]`
+
+  <One-line gist.> <The expansion, at most 50 more words.>
+
+  - *<Label>:* <note>
+  - *<Label>:* <note>
+```
+
+- **The title and tag line** comes first. The frame's tag syntax replaces
+  `[<axis-values>]`, brackets included, and keeps the template's backticks unless
+  it brings code spans of its own. A value for an axis the tag syntax leaves out
+  goes in a labeled note.
+- **The body** follows a blank line, indented two spaces: the gist opens the
+  paragraph and the expansion continues it.
+- **Notes**, when the entry has any, follow another blank line as an indented list,
+  one item per note. Anything beyond the body goes in a labeled note, the per-type
+  anchor included unless the tag syntax puts it on the tag line. Long supporting
+  material (sources, provenance) goes in a companion file that a note links to.
+
+Why the blank lines: Markdown joins adjacent lines of text into one paragraph, so an
+entry written line by line without them renders as one block. Keeping every part
+indented under one top-level `- ` also lets a tool that reads a pool entry by entry
+(each top-level `- ` starts one, and the indented lines below belong to it) find each
+entry whole.
+
 ## `generate` mode (default)
 
 The discipline below is what defeats mode collapse — follow it exactly.
@@ -107,13 +141,14 @@ The discipline below is what defeats mode collapse — follow it exactly.
    > "List `N` short `<type>` titles, each a distinct path through these axes:
    > `<axes>`. Then go through the list and decide whether the ideas are
    > different and bold; **make them bolder and more different — no two alike.
-   > This is important.** Then expand each to 1–3 sentences and tag it with its
-   > axis-values."
+   > This is important.** Then for each, write a one-line gist and expand it in at
+   > most 50 more words, and tag it with its axis-values."
    Green-hat only: generate and self-critique-for-sameness, **never** for quality.
 4. **Pool, dedupe, axis-tag, append.** Combine the passes. **Merge only
    near-identical** items (when in doubt, keep both — diversity beats tidiness).
-   Tag every survivor with its full axis-line, plus any **per-type anchor** the
-   frame's tagging format defines. **Append** to the `## Reservoir` section —
+   Give every survivor its axis-values and any **per-type anchor** the frame
+   defines, laid out as [An entry's layout](#an-entrys-layout) says. **Append** to
+   the `## Reservoir` section —
    **never overwrite**; nothing is rejected *for quality* (incoherent cells go to
    cold storage with a `CCA: incoherent` note — see step 5, not the trash).
 5. **Honor the type's shape constraints.** Read and respect any "what a `<type>`
@@ -163,7 +198,19 @@ For a type that has no reservoir yet:
 2. Note any **shape constraints** the type must honor, and any **per-type anchor**
    (a coordinate in a separate model the items attach to) if it has one.
 3. Scaffold `docs/generation/<type>.md`: the frame table, the tagging format, an
-   empty `## Reservoir`, and an empty `## Cold storage` section.
+   empty `## Reservoir`, and an empty `## Cold storage` section. If the frame you
+   were given spells out a complete entry layout, the tagging format is that
+   layout. Otherwise write out the default [entry layout](#an-entrys-layout) for
+   this type in a fenced code block, with its tag syntax on the title and tag line
+   (with no tag syntax given, every axis-value in brackets, `[<a> × <b> × …]`).
+   In place of the template's two generic note lines, the notes list below the body
+   holds one indented placeholder named for each axis the tag syntax leaves out,
+   and for any per-type anchor it leaves out (`- *<Axis or anchor>:* <note>`), or
+   one generic `- *<Label>:* <note>` if it leaves nothing out. Below that block,
+   say in a sentence that anything beyond the body goes in a labeled note, and long
+   supporting material in a companion file that a note links to. Write the block
+   with placeholders only, never a sample title, gist or note: every pass reads the
+   frame, and an example in it seeds them all.
 4. **Stop there** — `frame` scaffolds; it does not generate. Run `generate` next.
 
 ## Promotion: the one seam to a decision
@@ -209,8 +256,8 @@ own (e.g. to wire an ADR/RFC skill or a tracker):
   `slot`. `type` is the **current reservoir's content type**, passed as calling
   context — use it to label the record (e.g. "promoted from the `<type>`
   reservoir"). Seed the artifact with `rivals` (the competing items, verbatim with
-  their tags) as its starting options. Return a reference (an issue URL, a file
-  path, an ADR number, or "(surfaced to the human)").
+  their tags and labeled notes) as its starting options. Return a reference (an
+  issue URL, a file path, an ADR number, or "(surfaced to the human)").
 - **`BACKLINK(ref)`** — how to note, back in the **current `type`'s** reservoir
   cold storage, that these items promoted to `<ref>` so the trail persists.
 

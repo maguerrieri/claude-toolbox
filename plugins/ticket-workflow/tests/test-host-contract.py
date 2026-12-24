@@ -151,19 +151,109 @@ class HostContract(unittest.TestCase):
             resource.symlink_to(stale)
             self.assertEqual(resolve(resource, [anchor]), "refused", operation)
         self.assertTrue({"workflow", "spawn", "marker", "charter", "messaging", "backend",
-                         "tracker", "profile", "assignment", "supervised START"} <= resources.keys())
+                         "tracker", "profile", "assignment", "supervised START", "link completion"} <= resources.keys())
+
+    def test_copy_identity(self):
+        """#560: a thread ran from another harness's versioned cache, which vanished under it."""
+        def copy(*facts):
+            return decide(self.contract, "Copy facts", set(facts) | {"usable"})
+
+        self.assertEqual(copy(), "use")
+        for fact in ("missing", "unreadable", "revision-differs", "version-lower"):
+            self.assertEqual(copy(fact), "stop", fact)
+        # A brief naming another harness's cache never makes it usable.
+        self.assertEqual(copy("foreign"), "refuse")
+        self.assertEqual(copy("foreign", "version-lower"), "refuse")
+        self.assertEqual([facts for facts, _ in rows(self.contract, "Copy facts")],
+                         ["foreign", "missing", "unreadable", "revision-differs", "version-lower", "usable"])
+        # The rule has one definition: START points to it and restates no row.
+        start = (self.skill / "phases/t3-start.md").read_text()
+        self.assertIn("Its Resources section", start)
+        self.assertNotIn("revision-differs", start)
+        # A planner's report instruction names the reader's own copy.
+        reports = (self.skill / "t3-return.md").read_text()
+        self.assertIn("the new thread's own copy of this file", reports)
+        self.assertNotIn("apply this installed file", reports)
+
+    def test_review_monitoring(self):
+        phase = (self.skill / "phases/t3-start.md").read_text()
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        reports = (self.skill / "t3-return.md").read_text()
+        for facts, expected in [
+            ("new supervised review monitorOnly", "monitor"),
+            ("new supervised review coordinator monitorOnly", "monitor"),
+            ("new supervised review", "handoff"),
+            ("new supervised review coordinator handoff", "handoff"),
+            ("new supervised review handoff", "handoff"),
+            ("existing review", "retain"), ("delegate review", "handoff"),
+            ("new supervised review conflict", "stop"),
+            # An explicit stop, a delegate or an existing assignment outranks monitorOnly.
+            ("new supervised review handoff monitorOnly", "handoff"),
+            ("delegate new supervised review monitorOnly", "handoff"),
+            ("existing review monitorOnly", "retain"),
+        ]:
+            self.assertEqual(decide(assignment, "Review monitoring", facts.split()), expected)
+
+        def sweep(facts):
+            return decide(phase, "PR facts", ("monitor " + facts).split())
+
+        self.assertEqual(sweep("checks"), "until: merged")
+        self.assertEqual(sweep("ready"), "request")
+        self.assertEqual(sweep("ready reported"), "until: merged")
+        # A body-only change request has a vote but no inline items.
+        self.assertEqual(decide(phase, "Vote facts", {"verified", "blocking", "actionable"}),
+                         "classify")
+        self.assertEqual(sweep("changes permitted"), "fix")
+        self.assertEqual(sweep("requested changes permitted"), "notify")
+        self.assertEqual(sweep("requested changes notified"), "until: merged")
+        for event in ("inline", "comment", "body"):
+            self.assertEqual(decide(phase, "Feedback facts", {"verified", "duplicate", event}),
+                             "skip")
+        self.assertEqual(sweep("requested blocked"), "report")
+        self.assertEqual(sweep("requested"), "report")
+        for extra, covered in [("", "notify"), (" notified", "until: merged")]:
+            self.assertEqual(sweep("requested changes blocked" + extra), "report")
+            self.assertEqual(sweep("requested changes blocked waiting" + extra), covered)
+        for budget, settled in [("restricted", "report"), ("exhausted", "disposition")]:
+            for pending in ("", "blocked waiting"):
+                facts = f"changes {budget} {pending}"
+                for event in ("checks", "review", "held"):
+                    self.assertEqual(sweep(f"{facts} {event}"), "until: merged")
+                self.assertEqual(sweep(facts), settled)
+                self.assertEqual(sweep("requested " + facts), "notify")
+            self.assertEqual(sweep("requested " + budget), "report")
+        final = "monitor landing owner current clean ready gate pinned".split()
+        self.assertEqual(decide(phase, "Final facts", final), "stop")
+        terminal = "monitor landing merged outstanding".split()
+        self.assertEqual(decide(phase, "Terminal facts", terminal), "release")
+        self.assertEqual(sweep("requested changes final"), "report")
+        self.assertEqual(sweep("requested ready"), "until: merged")
+        self.assertEqual(sweep("requested changes approved ready"), "notify")
+        self.assertEqual(sweep("ready candidate"), "assess")
+        for extra, outcome in [("", "decision"), ("undecided", "decision with findings")]:
+            facts = "ready approved " + extra
+            self.assertEqual(sweep(facts), outcome)
+            self.assertEqual(decide(reports, "PR facts", ("monitor " + facts).split()), outcome)
+        for extra in ("changes", "ready", "approved", "blocked"):
+            self.assertEqual(sweep("terminal " + extra), "release")
+        self.assertEqual(sweep("landing ready candidate"), "report")
+        self.assertEqual(sweep("feedback changes permitted"), "report")
+        self.assertEqual(decide(phase, "Watch facts", {"owner", "swept", "lost"}), "register")
+        self.assertEqual(decide(phase, "Watch facts", {"owner", "release", "active"}), "unwatch")
 
     def test_feedback_lifetime(self):
         phase = (self.skill / "phases/t3-start.md").read_text()
         assignment = (self.skill / "t3-assignment.md").read_text()
-        for extra, result in [("", "feedback"), ("handoff", "review"),
+        # Staying through owner review is the default; a stop or watch-only opts out.
+        for extra, result in [("", "feedback"), ("coordinator", "feedback"),
+                              ("handoff", "review"), ("monitorOnly", "review"),
+                              ("handoff monitorOnly", "review"),
                               ("existing", "retain"), ("conflict", "stop")]:
-            facts = "new supervised reviewAllowed fixes " + extra
+            facts = "new supervised reviewAllowed " + extra
             self.assertEqual(decide(assignment, "Delivery facts", facts.split()), result)
-        self.assertEqual(decide(assignment, "Delivery facts",
-                                "new supervised reviewAllowed".split()), "review")
-        for facts, expected in [("new supervised fixes", "stop"),
-                                ("new reviewAllowed fixes", "stop"),
+        self.assertNotIn("fixes", assignment.split("| Delivery facts |", 1)[1].split("\n\n", 1)[0])
+        for facts, expected in [("new supervised", "stop"),
+                                ("new reviewAllowed", "stop"),
                                 ("existing handoff", "retain")]:
             self.assertEqual(decide(assignment, "Delivery facts", facts.split()), expected)
         for extra in ("", "plannerLaunched", "delegate", "landing", "draftPR",
@@ -352,7 +442,15 @@ class HostContract(unittest.TestCase):
         doc = (self.skill / "phases/t3-start.md").read_text()
         for facts, expected in [
             ("verified supervised eligible landing", "land"),
+            ("verified supervised eligible plannerLaunched granted landing", "land"),
+            # A planner launch needs the positive grant fact, not just eligible.
             ("verified supervised eligible plannerLaunched landing", "stop"),
+            ("verified supervised eligible plannerLaunched granted ungranted landing", "stop"),
+            ("verified supervised eligible plannerLaunched granted landing reviewHandoff", "stop"),
+            ("verified supervised eligible plannerLaunched granted landing feedback", "stop"),
+            ("verified supervised plannerLaunched ungranted landing", "stop"),
+            ("verified supervised eligible plannerLaunched ungranted landing", "stop"),
+            ("verified supervised plannerLaunched landing", "stop"),
             ("verified supervised landing", "stop"),
             ("verified delegate eligible landing", "stop"),
             ("verified supervised eligible landing reviewHandoff", "stop"),
@@ -485,6 +583,191 @@ class HostContract(unittest.TestCase):
         first = "wake" if catch_up else "resume"
         expected = [(first, "stop")] if event == "hold" else [(first, "finish"), (first, "cleanup")]
         self.assertEqual(effects, expected)
+
+    def test_link_permission(self):
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        routes = {"planner", "deliver", "follow", "land"}
+        for route in routes:
+            grant = {"active", "verified", "ownerGrant", "inScope", route}
+            self.assertEqual(decide(assignment, "Link permission", grant), "authorized")
+            for missing in grant:
+                self.assertEqual(decide(assignment, "Link permission", grant - {missing}), "refuse")
+            stops = {"revoked", "transferred", "assignmentReleased", "conflict", "optOut",
+                     "delegate", "localOnly", "draftOnly", "inspectOnly"} | routes
+            for stop in stops - {route}:
+                self.assertEqual(decide(assignment, "Link permission", grant | {stop}), "refuse")
+        for file, guards in {
+            "host.md": ["Omit thread and environment overrides throughout",
+                        "Call the selected tool once with only the verified full `url`",
+                        "Only PRs may use **created**"],
+            "t3-return.md": ["unfinished link check recorded against this exact disposition"],
+            "t3-assignment.md": ["immediate planner or coordinator",
+                                 "host accepts that mandate for this actor and unit",
+                                 "Agent-authored launch arguments never supply permission"],
+            "phases/t3-start.md": ["For deliver, follow or land", "after required reporting and **watch** release",
+                                   "before final assignment hand-back",
+                                   "release, revocation or transfer ends it immediately"],
+            "link-completion.md": ["Exclude the final status message"],
+        }.items():
+            body = " ".join((self.skill / file).read_text().split())
+            for guard in guards:
+                self.assertIn(guard, body)
+
+    def test_link_completion(self):
+        policy = (self.skill / "link-completion.md").read_text()
+        for ref in ("phases/t3-start.md", "t3-return.md", "SKILL.md", "t3-assignment.md"):
+            self.assertIn("link-completion.md", (self.skill / ref).read_text())
+        assignment = (self.skill / "t3-assignment.md").read_text()
+        self.assertIn("No delegate, inspection or local-only route inherits this permission",
+                      " ".join(assignment.split()))
+        clear = {"fresh", "released", "clean", "postMergeDone", "dependenciesDone"}
+        for state, expected in [
+            ("pr merged", "complete"), ("issue open", "keep"),
+            ("issue closed allFinished", "complete"), ("issue closed", "keep"),
+            ("pr closedUnmerged", "keep"), ("pr closedUnmerged abandoned", "complete"),
+            ("pr merged conflict", "keep"), ("pr issue merged", "keep"),
+            ("pr merged closedUnmerged", "keep"), ("pr merged open", "keep"), ("issue closed allFinished reopened", "keep"),
+            ("pr reopened", "keep"), ("issue reopened allFinished", "keep"),
+        ]:
+            facts = clear.union(state.split())
+            self.assertEqual(decide(policy, "Completion facts", facts), expected, state)
+            if expected == "complete":
+                for missing in clear:
+                    self.assertEqual(decide(policy, "Completion facts", facts - {missing}),
+                                     "keep", (state, missing))
+
+    def test_reclosure(self):
+        doc = (self.skill / "link-completion.md").read_text()
+        self.assertIn("latest reopen", doc)
+        closed = {"issue", "closed", "allFinished", "fresh", "released", "clean",
+                  "postMergeDone", "dependenciesDone"}
+        self.assertEqual(decide(doc, "Completion facts", closed | {"reopened"}), "keep")
+        self.assertEqual(decide(doc, "Completion facts", closed), "complete")
+
+    def test_stack_recovery(self):
+        policy = (self.skill / "link-completion.md").read_text()
+        clear = {"fresh", "released", "clean", "postMergeDone", "dependenciesDone"}
+        lower = clear.union({"pr", "merged"}) - {"postMergeDone"}
+        upper = clear.union({"pr", "merged"}) - {"clean"}
+
+        def sweep():
+            layers = [decide(policy, "Completion facts", layer) for layer in (lower, upper)]
+            issue = clear.union({"issue", "closed"})
+            if layers == ["complete", "complete"]:
+                issue.add("allFinished")
+            return layers + [decide(policy, "Completion facts", issue)]
+
+        self.assertEqual(sweep(), ["keep", "keep", "keep"])
+        lower.add("postMergeDone")  # Plugin update verified.
+        self.assertEqual(sweep(), ["complete", "keep", "keep"])
+        upper.add("clean")  # Failed cleanup recovered.
+        self.assertEqual(sweep(), ["complete"] * 3)
+        upper.add("reopened")
+        self.assertEqual(sweep(), ["complete", "keep", "keep"])
+
+    def test_current_thread_links(self):
+        fields = dict(rows(self.contract, "Link key"))["subject"].split()
+        target = dict(environment="home", thread="planner", project="toolbox",
+                      tracker="github", host="github.com", repository="org/a", kind="pr", identifier="12")
+        self.assertEqual(set(fields), set(target))
+
+        def action(link, source="agent", omit=(), extra=()):
+            facts = {"t3", "authorized", "complete", "listed", "owned", "idle",
+                     "supported", "pr", source, *extra} - set(omit)
+            if all(link.get(k) == target[k] for k in fields):
+                facts.add("exact")
+            return decide(self.contract, "Link facts", facts)
+
+        self.assertEqual(action(target), "unlink_pull_request")
+        self.assertEqual(action(target, "created"), "unlink_pull_request")
+        for conflict in ("conflict", "absent", "issue", "manual", "stack",
+                         "stack-dismissed", "unknown", "created", "duplicate"):
+            self.assertEqual(action(target, extra=[conflict]), "retain", conflict)
+        for key in fields:
+            self.assertEqual(action(dict(target, **{key: "other"})), "retain", key)
+        for source in ("manual", "stack", "stack-dismissed", "unknown"):
+            self.assertEqual(action(target, source), "retain", source)
+        for fact in ("authorized", "owned", "listed", "complete", "idle", "supported"):
+            self.assertEqual(action(target, omit=[fact]), "retain", fact)
+        self.assertEqual(action(target, omit=["t3"]), "noop")
+        target.update(thread="implementer", kind="issue")
+        for source in ("agent", "manual", "created", "unknown"):
+            expected = "unlink_issue" if source == "agent" else "retain"
+            self.assertEqual(action(target, source, omit=["pr", "idle"], extra=["issue"]),
+                             expected, source)
+
+    def test_planner_after_review_delivery(self):
+        receipt = (self.skill / "t3-return.md").read_text()
+        policy = (self.skill / "link-completion.md").read_text()
+        # A ready event is no longer current after the owner merges.
+        event = {"sender", "intent", "duplicate", "stale"}
+        self.assertEqual(decide(receipt, "Receipt facts", event), "ignore")
+        delayed = (event - {"duplicate"}) | {"unseen"}
+        self.assertEqual(decide(receipt, "Receipt facts", delayed), "historical")
+        self.assertEqual(decide(receipt, "Receipt facts", delayed | {"unverified"}), "flag")
+        self.assertIn("owner request to recheck completed links", " ".join(receipt.split()))
+        recovery = {"owner", "authorized", "bound", "allEdges", "recorded", "fresh"}
+        self.assertEqual(decide(receipt, "Planner recovery", recovery | {"stale"}), "check")
+        for missing in recovery:
+            self.assertEqual(decide(receipt, "Planner recovery", recovery - {missing}), "stop")
+        for stop in ("peer", "conflict", "unverified"):
+            self.assertEqual(decide(receipt, "Planner recovery", recovery | {stop}), "stop")
+        facts = {"pr", "merged", "fresh", "released", "clean", "dependenciesDone"}
+        self.assertEqual(decide(policy, "Completion facts", facts), "keep")
+        self.assertEqual(decide(policy, "Completion facts", facts | {"postMergeDone"}), "complete")
+
+    def test_child_link_recovery(self):
+        receipt = (self.skill / "t3-return.md").read_text()
+        facts = {"owner", "authorized", "bound", "recorded", "fresh", "allEdges"}
+        for extra in ("archived", "missingHistory", "conflict", "peer"):
+            self.assertEqual(decide(receipt, "Planner recovery", facts | {extra}), "stop")
+        self.assertIn("both launches and all three threads", " ".join(receipt.split()))
+
+    def test_duplicate_watch_coverage(self):
+        receipt = (self.skill / "t3-return.md").read_text()
+        event = {"sender", "intent", "current", "duplicate"}
+        for extra, result in [(set(), "ignore"), ({"pendingLinks"}, "recover")]:
+            self.assertEqual(decide(receipt, "Receipt facts", event | extra), result)
+        self.assertIn("For both **ignore** and **recover**, reconcile any pending watch assessment",
+                      " ".join(receipt.split()))
+
+    def test_link_recovery(self):
+        receipt = (self.skill / "t3-return.md").read_text()
+        duplicate = {"sender", "intent", "duplicate", "pendingLinks"}
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate), "flag")
+        duplicate.add("current")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate), "recover")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"stale"}), "flag")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"racing"}), "pending")
+        self.assertEqual(decide(receipt, "Receipt facts", duplicate | {"unseen"}), "flag")
+        for pair in ("stale current", "duplicate unseen", "unseen pendingLinks"):
+            racing = {"sender", "racing"}.union(pair.split())
+            self.assertEqual(decide(receipt, "Receipt facts", racing), "flag")
+        stale = (duplicate - {"current"}) | {"stale"}
+        self.assertEqual(decide(receipt, "Receipt facts", stale), "retire")
+        self.assertEqual(decide(receipt, "Receipt facts", stale | {"unverified"}), "flag")
+        self.assertEqual(decide(receipt, "Receipt facts", stale - {"duplicate"}), "flag")
+        self.assertEqual(decide(receipt, "Receipt facts", (stale - {"duplicate"}) | {"unseen"}), "flag")
+        for facts, expected in [
+            ("t3 authorized complete listed absent agent", "retain"),
+            ("t3 authorized complete listed absent created", "retain"),
+            ("t3 authorized complete listed absent owned", "done"),
+            ("t3 authorized complete listed absent", "done"),
+            ("authorized complete listed absent", "noop"),
+            ("t3 authorized complete listed absent exact", "retain"),
+            ("t3 authorized complete listed exact manual owned idle supported pr", "retain"),
+            ("t3 authorized complete listed exact agent owned idle supported pr", "unlink_pull_request"),
+            ("t3 authorized listed exact agent owned idle supported pr", "retain"),
+        ]:
+            self.assertEqual(decide(self.contract, "Link facts", facts.split()), expected)
+        for facts, expected in [
+            ("lost", "pending"), ("failed", "pending"), ("verified absent", "done"),
+            ("absent", "pending"), ("verified superseded pending unchanged", "retire"),
+            ("verified conflict absent", "pending"), ("verified superseded conflict", "pending"),
+            ("conflict pending unchanged", "quiet"), ("verified present absent", "pending"),
+            ("verified present", "pending"), ("pending unchanged", "quiet"),
+        ]:
+            self.assertEqual(decide(self.contract, "Link result", facts.split()), expected)
 
     def test_return_binding(self):
         doc = (self.skill / "t3-return.md").read_text()
@@ -678,7 +961,9 @@ class HostContract(unittest.TestCase):
             ("sender racing", "pending"),
             ("sender intent current unseen", "record"),
             ("sender intent current duplicate", "ignore"),
-            ("sender intent stale", "ignore"),
+            ("sender intent duplicate", "flag"),
+            ("sender intent stale", "flag"),
+            ("sender intent stale duplicate", "ignore"),
             ("intent stale", "flag"),
             ("sender duplicate", "flag"),
             ("sender intent conflicting duplicate", "flag"),
@@ -694,6 +979,14 @@ class HostContract(unittest.TestCase):
             ("ready", "ready"), ("ready cleanupFailed", "blocked"),
             ("released", "none"), ("resumed merged cleanupFailed", "merged"),
             ("resumed closed", "closed"),
+            # A child limited to local work, or stopped by a later hold, keeps
+            # terminal PR events and is otherwise blocked.
+            ("local merged", "merged"), ("local closed", "closed"), ("local ready", "blocked"),
+            ("local monitor approved ready", "blocked"),
+            # #548: coordinator children default to feedback, which a local limit also blocks.
+            ("local feedback approved ready", "blocked"),
+            ("local feedback approved ready undecided", "blocked"),
+            ("blocked", "blocked"), ("blocked ready", "blocked"), ("blocked merged", "merged"),
         ]:
             self.assertEqual(decide(doc, "PR facts", facts.split()), expected, facts)
         # An ended run with no receipt must never cause another send.

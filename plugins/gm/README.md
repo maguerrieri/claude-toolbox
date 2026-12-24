@@ -1,8 +1,94 @@
 # gm — solo RPG game master
 
-A system-agnostic, persona-driven solo tabletop-RPG game master for Claude Code. Bring a system (or none); `gm` runs the world, the oracle, and true dice, narrates in the voice you pick, and keeps a durable, git-versioned campaign in *your* space.
+A system-agnostic, persona-driven solo tabletop-RPG game master for Claude Code, Codex and Antigravity. Bring a system (or none); `gm` runs the world, the oracle, and true dice, narrates in the voice you pick, and keeps a durable, git-versioned campaign in *your* space.
 
-## Install
+## Open play
+
+Use the same campaign folder and one writer at a time. Starforged and
+Ironsworn keep their clocks and vows in public view. For generic, agree
+to play openly and leave hidden answers undecided until a public roll.
+If the campaign has private material, stay in a private-capable session.
+Sealing obscures text on disk and provides no encryption.
+
+| Host | Entry | Capture | Private GM work |
+| --- | --- | --- | --- |
+| Standalone Claude Code with plugin | `/gm:play /absolute/save` | Bound Stop and SessionEnd hooks | Only with isolated gm:screen and no draft previews |
+| Codex | Select `gm:gm`, ask for `play /absolute/save` | Explicit public recap | Disabled |
+| Antigravity | Ask the installed `gm` skill for `play /absolute/save` | Explicit public recap | Disabled |
+| T3, any provider | Use the provider's skill or the file below | Explicit public recap | Disabled |
+
+From a toolbox checkout with Git and Python 3, use the commands for your host.
+Keep Antigravity installs separate from accounts reserved for local reviews.
+
+```sh
+# Codex
+codex plugin marketplace add "$PWD"
+codex plugin add gm@maguerrieri-toolbox
+
+# Antigravity
+agy plugin install "$PWD/plugins/gm"
+```
+
+Start a fresh conversation. If discovery is unavailable, including on T3,
+give the agent read access to the **whole** plugin and ask it to read
+`/absolute/path/to/plugins/gm/skills/gm/SKILL.md` and follow the open-play
+route. Use a folder it can write outside the plugin. For example, ask
+“Use gm to new-campaign Starforged in /absolute/save” or “Use gm to
+oracle likely: Is the beacon still active?” All eight operations under
+**Play** below work by name without the slash prefix. Forge is public only.
+
+Open play has no verified transcript hook. Before play the GM announces
+the limit and during play saves a short public recap with each outcome.
+If interrupted, ask to resume from the same directory. Check the last
+entry and sheet together and say “save turn” for a missing recap. You
+can also run this yourself with a unique UTC key and the public outcome.
+Reuse the same key and text on retry. A managed campaign gets a Git
+checkpoint, while saves inside another repo defer history to that repo.
+
+```sh
+gm_root=/absolute/path/to/plugins/gm
+save=/absolute/save
+printf '%s\n' 'Finch hailed the beacon. The station answered.' |
+  "$gm_root/bin/campaign" --open-only save-turn "$save" 20261215-120001
+"$gm_root/bin/campaign" --open-only unwrapped "$save"
+```
+
+The [host instructions](skills/gm/references/hosts.md) describe dispatch
+and privacy limits. The guard rejects existing screens and managed screen
+history. A folder alias resolves to its real save. Keep state files and
+tables directly in the campaign. Open play refuses links inside the save
+and rewind targets containing links. It cannot hide anything typed in a prompt or enforce tool isolation.
+
+Standalone Claude Code can still use its private screen when autosave is
+unavailable, subject to the preview requirements below. In that case use
+`/gm:wrap` before leaving. Start a fresh, unbound session for open play.
+
+### Reproduce the smoke test
+
+From the toolbox root run `uvx pytest plugins/gm/tests/test_portable.py -q`.
+With all three CLIs on PATH, prefix that command with `GM_HOST_SMOKE=1`.
+It installs copies under a temporary home, checks discovery and runs the
+bundled tools from outside the plugin. Codex's copy starts a disposable
+Starforged save, rolls an action and oracle and logs a turn. Antigravity's
+copy retries after a simulated interruption, checks continuity and wraps.
+Claude Code's copy checks for leftover play. Tested with Codex 0.177.4,
+Antigravity 1.5.31 and Claude Code 2.1.348. These are CLI checks. The
+autosave suite feeds simulated hook events. Signed-in play and live T3
+capture or secrecy have not been verified.
+
+For a live check use a new disposable directory. Start Starforged, pick
+a persona and character, make a move and ask an oracle question. Close
+before wrap. Resume in another host and check the same sheet, voice,
+recap and checkpoint history. Ask for a secret forge on the open host and
+expect refusal before any generation or tool call. Wrap once and confirm
+`unwrapped` is empty. Never use a real secret as a test marker.
+
+## Install on Claude Code
+
+```sh
+claude plugin marketplace add maguerrieri/claude-toolbox
+claude plugin install gm@maguerrieri-toolbox
+```
 
 Enable the plugin from the `maguerrieri-toolbox` marketplace, then allowlist the bundled CLIs so play never prompts — add this to **your own** Claude Code settings (`~/.claude/settings.json`, or the project's `.claude/settings.json`):
 
@@ -18,10 +104,12 @@ If you play in a permission mode that asks before file writes, also allow the `g
 
 ## Play
 
+These are the standalone Claude Code commands. For open play apply the limits above.
+
 - `/gm:new-campaign` — pick a **system**, choose a saves folder, then bring your own premise or say *surprise me* to have it rolled from the oracle; asks your lines & veils; sets up the world + a character (following the system's own truths and creation steps when it ships them, as Starforged does); starts a git repo for the saves. The persona starts as `house`; change `persona:` in the campaign's `campaign.md` to switch voices (the save's commit identity stays the one `campaign init` set).
 - `/gm:play` — start or continue a session. It turns on **autosave**: after every turn, the plugin's Stop hook appends your prompt and the GM's narration to the campaign's `log/raw/` and checkpoints it — no `/gm:wrap` needed to keep the play record.
 - `/gm:wrap` — end a session (summarizes the raw log into the session log + recap, checkpoints the save).
-- `/gm:oracle` — a quick yes/no or inspiration pull.
+- `/gm:oracle` — a quick yes/no or inspiration pull, rolled on the system's own oracle (generic's yes/no table; Ironsworn's and Starforged's Ask the Oracle odds).
 - `/gm:forge` — bulk-ideate a diverse pool via `generate` into a rollable table; converge-and-seal a canonical secret behind the screen.
 - `/gm:checkpoint` · `/gm:rewind` · `/gm:backup` — save-state the campaign (and undo a bad turn).
 
@@ -48,7 +136,7 @@ roll 1d20 --adv             # advantage
 roll 3d6!                   # exploding
 roll ironsworn-action --stat 2 --adds 1
 roll ironsworn-progress --boxes 7
-roll table <adapter>/oracles/yes-no.md
+roll table <plugin>/adapters/generic/oracles/yes-no.md   # generic's yes/no; each system names its own
 roll table <campaign>/tables/rumors.md   # campaign table (hand-authored or forged)
 ```
 

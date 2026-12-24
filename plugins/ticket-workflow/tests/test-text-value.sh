@@ -414,8 +414,12 @@ record '' 'no doc shows a literal --name argument' "$bad"
 # (Main's "file mailbox", which SendMessage's degrade rules out, is another
 # thing.)
 top=$(cd "$plugin/../.." && pwd)
+for doc in AGENTS.md README.md docs/antigravity.md; do
+	[ -s "$top/$doc" ] && got=yes || got=no
+	record yes "$doc exists and has text to check" "$got"
+done
 bad=$(grep -rniE --include='*.md' -e 'mailbox' -e 'pings?,? (are|as|in|posted as) (pr )?comments' \
-	"$plugin/skills" "$top/AGENTS.md" "$top/README.md" | grep -vi 'file mailbox' || true)
+	"$plugin/skills" "$top/AGENTS.md" "$top/docs/antigravity.md" "$top/README.md" | grep -vi 'file mailbox' || true)
 record '' 'no doc describes a foreign child'"'"'s pings as comments or names a comment mailbox' "$bad"
 section=$(awk '/^## A child on another harness/ { on = 1; next } on && /^## / { exit } on' "$skill/messaging.md")
 # A renamed or moved heading would leave the section empty and pass the next

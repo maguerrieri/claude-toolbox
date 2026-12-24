@@ -134,8 +134,11 @@ the session to use its installed `ticket-workflow:start-ticket` (Antigravity
 name `start-ticket`) with arguments `--check 42 two words`. If the host
 exposes no entry, supply the absolute path to the installed
 `skills/start-ticket/SKILL.md` from the plugin's install result and explicitly
-ask it to read and follow that file with those arguments. Record which route
-worked. Never treat a model repeating the prompt as proof of a file read.
+ask it to read and follow that file with those arguments. The path has to be
+in the config directory that session runs with. A T3 Antigravity thread
+refuses the `~/.gemini` one
+([Antigravity threads under T3](#antigravity-threads-under-t3)). Record which
+route worked. Never treat a model repeating the prompt as proof of a file read.
 
 The response should preserve ID `42` and briefing `two words`. Verify the
 file reads in the turn. The sibling `../ticket-workflow/SKILL.md` supplies
@@ -202,11 +205,15 @@ the thread one assignment and an explicit stopping point. For example:
   limits in their task and return findings or draft text only. They cannot
   edit, push, open PRs or delegate.
 - For implementation, assign one existing issue to a foreground implementer
-  with `/start-ticket`. Specify whether to stop before push or continue
-  through PR creation, CI and handoff for owner review. The implementer
-  verifies exclusive use of the assigned branch before editing.
-- Only local and review handoff assignments allow bounded implementation
-  delegation. To hand off part of that same issue, ask the foreground
+  with `/start-ticket`. Specify whether to stop before push. Ordinary
+  PR work on local Codex or Claude Code lands on your approval; other PR
+  work stays through your review and addresses your feedback unless you
+  stop it at the review request or ask only to watch (below). The
+  implementer verifies exclusive use of the assigned branch before editing.
+- Only local and review assignments allow bounded implementation
+  delegation, since feedback and landing keep one writer. To delegate on PR work,
+  also say to stop when the implementer requests your review, or to
+  only watch through it. To hand off part of that same issue, ask the foreground
   implementer to delegate a bounded task in its shared checkout and return
   local changes. For a review assignment you may instead explicitly allow
   the delegate to push and open a new draft PR. The parent must pass that
@@ -218,17 +225,124 @@ the thread one assignment and an explicit stopping point. For example:
 
 Use `/role show` to inspect the assignment. T3 roles rely on instructions.
 There is no durable pin or host enforcement. Missing trusted assignment
-facts stop the operation. Only supervised epics qualify. Planner-launched
-issue threads can do local work, hand off at review or address owner
-feedback. They cannot land the PR.
+facts stop the operation. Only supervised epics qualify. Issue threads
+launched by a planner or an epic coordinator can do local work, hand off
+at review or address owner feedback. Ordinary implementation that you or
+a planner assign also lands on your approval (*Ways to handle owner
+review*, below).
+
+### Which plugin copy a thread uses
+
+Each thread works from the copy of ticket-workflow its own harness
+loaded. A launch message never carries the launcher's plugin path. It
+carries one line, `Launcher copy: ticket-workflow <version>, host
+contract <revision>`, and the new thread compares its own copy with it
+before doing anything else, and again if it resumes. The thread stops
+when its contract revision differs or its version is lower, so a plugin
+update between turns is fine unless it changes the contract revision. It
+also stops if its copy is gone when it needs it, and never goes looking
+for another one. It doesn't notice a copy that changes in place between
+those checks.
+
+A stopped thread tells you the path, version and revision it found, and
+releases its PR watch and its hold on the checkout. A delegated task
+reports that to its launcher. An independent thread reports it in its
+own thread, and to its planner once it has a verified return route.
+Update whichever install is behind, the thread's or the launcher's, and
+start a fresh thread. Don't tell the stopped thread to continue.
+
+This rule came from a run on 2026-12-14 (#560). A planner on Codex wrote
+its own cache path, `~/.codex/plugins/cache/…/ticket-workflow/0.72.0`,
+into the brief of a thread on Antigravity. Codex then updated its cache.
+The directory vanished mid-run, and the thread switched itself to 0.77.0
+while `main` was at 0.80.0.
+
+### Antigravity threads under T3
+
+T3 starts Antigravity as `antigravity acp --gemini-dir <instance>`, where
+`<instance>` is a folder under `~/.t3/userdata/providers/antigravity/`.
+That folder replaces `~/.gemini` for the thread. The process list shows
+the exact path while a thread runs. Checked on agy 1.5.31 on 2026-12-15
+by driving `agy acp` with T3's flags, not from a live T3 thread:
+
+- A plugin installed with `agy plugin install` goes to
+  `~/.gemini/config/plugins/`, and a T3 thread doesn't load it. A fresh
+  session listed none of the workflow's skills.
+- A copy of the plugin folder at
+  `<instance>/config/plugins/ticket-workflow` is loaded. A fresh session
+  then listed `start-ticket`, `ticket-workflow` and the rest. Whether the
+  plugin's role hooks run from there wasn't tested, and neither were
+  spawn and conventions, which `agy plugin install` converts from Claude
+  format.
+- `agy plugin install` has no switch for that folder, so copy the folder
+  from a fresh clone of `main`, and again after each release. Replace the
+  old copy whole, or files a release deleted stay behind:
+
+```sh
+(
+  set -e
+  test -d "$instance/antigravity-acp"
+  mkdir -p "$instance/config/plugins"
+  new=$(mktemp -d "$instance/config/new.XXXXXX")
+  echo "working in $new"
+  git clone -q --depth 1 https://github.com/maguerrieri/claude-toolbox "$new/src"
+  test -f "$new/src/plugins/ticket-workflow/skills/ticket-workflow/SKILL.md"
+  dest="$instance/config/plugins/ticket-workflow"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then mv "$dest" "$new/old"; fi
+  mv "$new/src/plugins/ticket-workflow" "$dest"
+)
+```
+
+The folder it prints holds the clone and the old copy. If the last step
+fails, move `old` back from there. Delete the folder once a thread has
+loaded the new copy. Do this while no Antigravity thread is mid-issue.
+
+This leaves `~/.gemini/config/plugins` alone, so it doesn't affect the
+local reviewer account above. The path has no version directory, so an
+approval rule that names a script keeps matching after an update.
+
+#### Approval prompts on the workflow's scripts
+
+In T3's "auto" mode on agy 1.5.31, a command run outside Antigravity's
+sandbox goes to its reviewer, which reads what the command would do.
+`gh` can't reach its sign-in from inside the sandbox, so every script
+that calls GitHub runs outside it. Repeated runs against a pull request
+number that doesn't exist, so nothing was written:
+
+| Command, outside the sandbox | Asked for approval |
+| --- | --- |
+| `owner-review.sh request` | 5 of 5 |
+| `owner-review.sh clear` | 2 of 5 |
+| the same script under another name, `clear` | 2 of 5 |
+| a script of the same name that only prints | 0 of 5 |
+| `branch-name.sh`, a `gh api` read, `git status` | 0 of 3 |
+| `owner-review.sh request` with the rule below | 1 of 13 |
+
+The results point to the script's contents, not its name. Its write to
+GitHub is the likely trigger, though no run isolated it. That write is
+the script's purpose, so the script stays as it is. To stop the prompts,
+add an allow rule to
+`<instance>/antigravity-acp/settings.json`, beside the keys already
+there:
+
+```json
+{"permissions": {"allow": ["command(bash <plugin root>/scripts/owner-review.sh)"]}}
+```
+
+`<plugin root>` is the absolute path of the copy the thread runs. The
+test used a copy at `~/.gemini/config/plugins/ticket-workflow`. The rule
+isn't a guarantee: the one run that still asked had first tried the
+command inside the sandbox. The approval rules are yours. No thread
+edits them for you.
 
 ### Planner filing and supervised epics
 
-Use ticket-workflow 0.76.0 and spawn 0.18.0 together for this change.
-Update the marketplace and both plugins in the active provider's install,
-then open a fresh thread. Check the loaded manifest versions, matching
-host contract v7, t3-assignment.md, t3-dispatch.md, t3-return.md and
-spawn's T3 backend. Check tracker search and write access separately
+Use ticket-workflow 0.89.0 and spawn 0.26.0 or later together, which
+also bring the stay-through-review default below; 0.76.0 and 0.18.0 are
+the minimum for filing. Update the marketplace and both plugins in the
+active provider's install, then open a fresh thread. Check the loaded
+manifest versions, the same host contract version in both plugins,
+t3-assignment.md, t3-dispatch.md, t3-return.md and spawn's T3 backend. Check tracker search and write access separately
 from task, launch, read, send and PR tools. Versions before
 0.76.0 lack supervised planner filing. Report the missing capability and keep
 the plan. Never substitute the project copy. Filing alone needs only
@@ -252,17 +366,29 @@ For example, for a project like Sonder, the owner can ask the planner:
 > from there to this planner. Stop before merge.
 
 The coordinator verifies its own instructions and both reporting edges.
-If the host needs a direct request there, confirm just that operation
-in that thread. A new tracker child never expands this mandate.
+It launches each approved unit on that request, which it reads itself in
+the planner thread (`t3-dispatch.md`, *Child launch request*). It asks in
+its own thread when the request is missing or in conflict, and holds a
+unit the owner narrowed, saying so in its next report. A new tracker
+child never expands this mandate. Launching on that request needs
+ticket-workflow 0.82.0 or later and spawn 0.21.0 or later; earlier versions ask
+the owner again for each unit.
+
+**Idea intake.** Tell the planner to turn intake on, and each idea you
+mention becomes a Draft issue with its own discussion thread. Nothing starts
+from it until you queue the issue and ask for the work. It needs
+ticket-workflow 0.91.0 and spawn 0.27.0 or later. The installed skill's
+`t3-discussion.md` has the rules.
 
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
 require a user request for a new thread and exclude “subagent”,
 “delegate” and “parallel”. The launch schema exposes a request ID,
 workspace strategy and origin metadata. None proves consent. Neither
 a standing planner initialization grant for unknown future threads nor
-cross-thread mandate recognition is established. Until the host documents
-or exposes verifiable scoped consent, require an explicit request per
-new unit. Steering and resuming unfinished work in the same thread are
+cross-thread mandate recognition is established. So the workflow
+doesn't wait for the host to accept one: since #559 the coordinator and
+each child verify the owner's own request in host history themselves,
+and no host check is claimed. Steering and resuming unfinished work in the same thread are
 workflow defaults under an orchestration grant where the host permits.
 A launch-only grant excludes both. Interruption remains separate.
 
@@ -272,7 +398,10 @@ test project with a fresh installation, record tool outcomes privately.
 1. Replay a planning question, filing-only workflow bug, duplicate
    evidence and interrupted create. Verify one issue, no role change
    and no launch. Repeat concrete approval with and without a grant.
-2. Try the epic example with child authority withheld, then granted.
+2. Try the epic example three ways: a planner request that says nothing
+   about child launches (verify the coordinator launches without asking
+   again), one that expressly excludes them, then a request in the
+   coordinator thread.
    Test a closed duplicate before filing and an interrupted membership
    update. Verify the unit blocker and reuse the resolved ID on recovery.
    Check the coordinator's owner evidence, dependency order, child
@@ -305,17 +434,28 @@ progress. That thread watches its own PR until handoff. See the
 [spawn skill](../plugins/spawn/skills/spawn/backends/t3.md#independent-threads)
 for launch requirements and recovery rules.
 
-### Three ways to handle owner review
+### Ways to handle owner review
 
-“Open the PR and hand it back for review” ends at delivery, even with
-an existing approval. The responsible implementer watches pending checks
-and, where needed, review events. It releases monitoring before handoff.
+“Address my feedback, and leave the merge decision to me.” New
+supervised PR work that doesn't land on your approval (below) does this
+by default, including every child an epic coordinator launches. A limit
+you set, such as at most one more push, still applies. An explicit
+earlier stop wins. Existing assignments keep their original limits.
 
-“Open the PR, request my review and address my feedback. Leave the
-merge decision to me.” For new supervised PR work that authorizes
-follow-up fixes, pushes and re-review, this is the default. A planner
-can launch it with those same permissions. An explicit earlier stop
-wins. Existing assignments keep their original limits.
+“Stop when you request my review.” The implementer hands back at the
+request and releases its watch, even if you have already approved.
+
+“Watch through my review and tell me what arrives, but don't change
+anything.” The implementer keeps watching through your review, flags
+requests for changes and waits for your decision. Monitoring alone
+permits no edits, pushes, restacks or merge. A final handback always
+releases the watch.
+
+A provider that can't keep that watch through review stops before
+editing and names what is missing. If it can still watch checks up to
+the review request, ask for a stop at the request to run there.
+
+When addressing feedback without landing:
 
 The implementer keeps one watch after CI passes. It reads review bodies
 even when there are no inline threads, checks the author and current
@@ -336,34 +476,53 @@ FINISH on this route. Holds, missing evidence or a changed diff prevent
 landing. On merge, closure or explicit release check the actual issue
 state and confirm monitoring stopped.
 
+With ticket-workflow 0.86.0 and spawn 0.23.0 together, this is the
+default for new supervised implementation through PR delivery and fixes,
+whether assigned directly or launched by a planner. The default assumes
+PR delivery and fixes are already authorized. The local Codex or
+Claude Code implementer checks your original request and records that
+default. No extra merge prompt follows a qualifying approval. Local,
+draft, watch-only and review-only requests, explicit limits and existing
+assignments keep their scope. Coordinator launches and delegates never
+qualify.
+
+You can also request landing explicitly (#528) in your own words, either when asking the planner for
+the thread (“spawn it and let it land on my approval”) or later in the
+issue thread itself. The planner quotes your words verbatim in the
+launch, and the thread checks them against your message in the planner’s
+history. Words the planner wrote, or a merge request relayed by another
+thread, grant nothing. Withdraw a grant the same way, or through the
+planner. Withdrawing ordinary landing keeps feedback fixes unless you
+also limit them. Withdrawing an explicit upgrade restores the previous
+delivery. An assignment that began with explicit landing returns to review.
+If no review monitoring was agreed, the implementer hands back at readiness
+and stops watching. The trigger for landing is still
+your approval of the PR’s current head on GitHub. The explicit grant design is in
+[the spec](superpowers/specs/2026-12-13-t3-planner-launch-landing-grant.md).
+
 #### Watch coverage and recovery
 
-T3's `watch_pull_request` describes `until: merged` as keeping a thread
-working until merge, closure or unwatch. It lists new comments and reviews
-as wake sources. The setting grants no permission to merge. The feedback
-route needs those wakes beyond green checks, visible registration and
-confirmed unwatch. A host offering only check completion needs upstream
-support for continued review wakes and verifiable release. If coverage
-fails, check GitHub yourself, including review bodies. A final blocked
-handoff ends the assignment. Confirm watch release, then give the
-original thread a fresh assignment, for example “For issue #42, reconcile
-missed feedback on PR #43, fix in-scope requests, test, push, rerun
-reviews and CI, then stop at the owner review request.”
-Unwatch ends coverage regardless of whether the link is retained.
+T3's `until: merged` keeps one watch through green checks for new
+comments and reviews. If the thread is canceled, the watch fails or a
+wake never arrives, resume the original thread. On any resume it checks
+GitHub first, including review bodies, inline threads and comments since
+the last sweep. It restores missing coverage only while authorized.
+After final release give it a fresh assignment. A link alone delivers
+no events. A host without review wakes beyond CI needs that capability.
 
 **Supervised live validation plan (unrun).** With separate permission
 and distinct owner and implementer accounts, use a test PR assigned
-through feedback. Verify one active merged-mode watch after green CI
+through feedback and repeat with monitored review. Verify one active merged-mode watch after green CI
 and the owner request. Submit a body-only request for changes then
-confirm a wake, one fix, fresh checks and re-review. Approve the new
-head. Verify the decision report, absent watch, open PR and open issue.
+confirm a wake. Expect one fix and re-review for feedback, one notice
+and no edit for monitoring alone. Resolve the objection and approve the
+current head. Verify the decision report, absent watch, open PR and open issue.
 Record any missed wake and test manual reconciliation. The offline
 tests exercise decisions, not host delivery.
 
 The [#472 run](https://github.com/maguerrieri/claude-toolbox/pull/472)
 observed an approval wake with distinct accounts on an unstacked PR.
-It did not establish atomic registration. If the PR stays quiet after
-an approval or hold, resume the responsible thread to reconcile GitHub.
+It did not establish atomic registration.
 An event between the last read and the watch baseline may have no wake.
 The offline fixtures model both outcomes on first registration, recovery
 and transfer. Live catch-up, stacked waits and recovery remain unverified.
@@ -373,11 +532,13 @@ and transfer. Live catch-up, stacked waits and recovery remain unverified.
 For an independently authorized launch, the planner and issue thread can
 arrange [private milestone reports](../plugins/ticket-workflow/skills/ticket-workflow/t3-return.md)
 at launch. Both must recover the original host records before use. The
-issue thread reports blockers and review readiness. Feedback and landing
-assignments keep their watch through approval. For a feedback decision
+issue thread reports blockers and review readiness. Monitored review, feedback and landing
+assignments keep their watch through approval. A planner-launched landing
+assignment, ordinary or explicit, also reports
+its own merge. For a monitored review or feedback decision
 the planner checks the current held findings against the implementer's
 count and references, including local reviews and the PR body's self-review.
-Approval leaves those decisions to the owner. After review-only handoff
+Approval leaves those decisions to the owner. After final handoff
 a later merge or closure needs a separate resume for the issue thread
 to observe and report it. Missing evidence leaves the report local.
 Delegated work continues to use native completion. Live delivery remains

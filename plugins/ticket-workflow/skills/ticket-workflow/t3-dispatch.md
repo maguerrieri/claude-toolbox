@@ -21,6 +21,7 @@ Treat prior experiments as unreviewed evidence.
 | draft | advise |
 | ambiguous | advise |
 | followUp | control |
+| promote | promote only |
 | existing coordinate | resolve |
 | file coordinate | resolve |
 | existing fixes | resolve |
@@ -28,11 +29,26 @@ Treat prior experiments as unreviewed evidence.
 | file implement | resolve |
 | approved concrete | resolve |
 | file | file only |
+| intake | capture |
 | | advise |
 
+**Intake** means an idea, a note on an open Draft, dropping one or a return to
+Draft, that t3-discussion.md's *Intake* table keeps for itself. A request to file an
+ordinary issue is **file**. For **capture** follow that file and never reach
+Dispatch.
 **followUp** means a specific request to steer, resume,
 interrupt or cancel. For **control** go directly to Dispatch and continue
 on the existing binding. Never file, launch or replace on this route.
+**Promote** means the owner's request to queue a Draft, or a yes to a
+review that asked for exactly that. For **promote only** require **check
+promotion**, run the tracker's `PROMOTE`, return its outcome and stop
+before Dispatch. A planner follows t3-discussion.md's *Queue and settle*
+for any `PROMOTE` of its own, from before it asks to confirm one, and before it
+starts an issue whose discussion is still open.
+A launch asked for in the same words is a separate request.
+The **draft** row means draft text. Asking a
+planner to capture an idea as a Draft is **intake**. Filing any other Draft
+is **file**.
 **Coordinate** means a request for supervised epic coordination, including
 launch of a separate coordinator when explicitly requested. Resolve the
 epic and apply One supervised epic before any child operation. Evaluate
@@ -68,12 +84,18 @@ mark unknown. Never use unattended create-on-error.
 | --- | --- |
 | unknown | stop |
 | ambiguous | stop |
-| closed | stop |
 | conflicting | stop |
+| closed dropped draft | reopen |
+| closed | stop |
 | clear match evidence allowed | attach |
 | clear match | reuse |
 | clear absent | create |
 | | stop |
+
+**Draft** means the owner asked for a Draft, directly or, on the **capture**
+route only, by the standing request the tracker's `DRAFT` accepts. Then `create` and **reopen** follow
+that operation, `support` before a create included, and end there.
+**Dropped** means closed as not planned.
 
 Attach only new, verified, authorized evidence to the single exact match,
 after checking existing comments. Reuse its link without another write
@@ -91,10 +113,11 @@ authorized unit. Preserve earlier IDs and dependencies.
 A planner with **check epic** may launch one independent coordinator for
 one resolved epic. Require the owner's explicit new coordinator thread
 request, reporting permission and exact remit. Independently record any
-owner mandate addressed to that coordinator to file named children,
-launch separate supervised issue threads for specified units, orchestrate
-them and receive reports. These are separate permissions. A coordinator
-launch alone grants none. No nested epic, cross-project work, unattended
+owner mandate addressed to that coordinator to file named children
+and orchestrate them. These are separate permissions, and a coordinator
+launch alone grants neither. Launching approved units as separate supervised
+issue threads and receiving their reports follow *Child launch request*.
+No nested epic, cross-project work, unattended
 EPIC, FINISH, close, deployment or merge. Reject conflicting flags.
 
 Before launch and on receipt or recovery, verify both ends through the
@@ -105,12 +128,61 @@ project, provider, modes, workspace, launch arguments, result and private
 binding. Require the coordinator to verify its own mandate from that
 history. A forwarded brief or planner grant alone never suffices.
 For every child repeat this check and independently bind coordinator
-to implementer, including the owner instruction naming that unit, its
-resolved ID and endpoint. The implementer verifies both edges. Use an owner mandate in the planner thread for child launch only
-when the live host explicitly accepts that cross-thread request.
-Otherwise require the owner's explicit request in the coordinator
-thread for the named unit before launch. Verify that local request
-against the planner's original epic scope on both ends. Never assume transferable consent.
+to implementer, including the request relied on under *Child launch
+request*, the unit's resolved ID and endpoint. The implementer verifies
+both edges.
+
+**Child launch request.** Whoever checks a child launch (the coordinator
+before it, the child on receipt and recovery) reads both threads itself,
+orders the items about this unit (those about all units or the mandate
+as a whole included) by authoritative host timestamps and uses the first
+matching row. A launch request is an item the host
+attributes to the owner: **planner**, the owner's own request for this
+coordinator in the planner thread that launched it, made before that
+launch and carried out under this section, or **local**, the owner's
+explicit request in the coordinator thread to launch an approved unit.
+The planner request covers every approved unit and a local one the unit
+it names, each to review-allowing delivery (by t3-assignment.md's
+Delivery facts, staying through owner review unless the request stops
+at it or asks only to watch) with the child's reports to the
+coordinator. **narrowed** means an item later than the latest
+launch request, from the owner or relayed by anyone, withholds this
+unit's launch or its reports or withdraws the request. A restriction
+inside a request that expressly excludes child launches, limits the
+coordinator to other work or withholds a unit's launch or reports
+counts as later than it. So does an earlier item that withheld this
+unit's launch or reports, unless the later request expressly asks to
+launch this unit or every approved unit, or lifts that item. Naming the
+unit for another purpose, such as filing, lifts nothing. Silence about child launches restricts nothing. Reports here are
+the child's to its coordinator: a restriction on upward reports alone
+is t3-return.md's and holds nothing. Withheld reports
+hold a unit not yet launched, since a supervised child needs its
+reporting edge, and end only the reports of a running one. A limit to
+local delivery narrows only the endpoint, as does a stop at the review
+request or a request to watch only made before the unit's launch. Each
+stays for a later request unless that request expressly raises the
+delivery. **conflict** means the latest launch request cannot be
+ordered against a narrowing, or owner items at the same point contradict
+each other. An ambiguity among earlier items that a provably later launch
+request or owner narrowing settles is no conflict.
+
+| Child launch request | Result |
+| --- | --- |
+| conflict | ask |
+| narrowed | hold |
+| local | launch |
+| planner | launch |
+| | ask |
+
+**Ask** requests the owner's word once in the coordinator thread, naming
+the unit, and also follows a launch the host refuses. **Hold** launches nothing for that unit until a later launch
+request for it, and says so in the next report, naming the coordinator
+thread as the place to make one. A forwarded brief,
+the planner's words or launch arguments, a peer message or a summary is
+never the owner's item, and the planner's own permission never stands
+in for the owner's. The coordinator names the item relied on in its
+private launch report for the unit. Never assume transferable consent
+beyond this.
 
 **Check epic scope** is the read-only coordinate operation. Require
 the verified epic binding, current mandate and matching epic ID.
@@ -136,7 +208,8 @@ permits no tracker writes, launch or follow-up.
 ### Confirm child membership
 
 Apply this step only under an explicit mandate to file children of this
-epic. Keep the confirmed create or reuse result privately before linking.
+epic. In a discussion the owner's yes to its split is that mandate, and
+blockers go to the owner there. Keep the confirmed create or reuse result privately before linking.
 Verify the target and parent with FETCH and the epic's complete
 EPIC_CHILDREN list. Use the same membership mechanism throughout.
 Retaining an approved existing member is read-only. Require separate
@@ -186,6 +259,15 @@ A report cannot trigger another launch.
 
 ## Dispatch and continue
 
+Before launching a coordinator or an issue thread, run the tracker's
+`STATUS_CHECK` on that epic or issue and follow its table. A coordinator also
+checks each unit before its launch, holds one that isn't clear along with its
+dependents, and reports it. The host's own issue read never settles this, not
+even when it shows a Draft: it names no parent or prerequisite and reads
+**Open** for an unset status. Pause when `STATUS_CHECK` can't run. A
+correction to an issue whose implementation has begun, or a resume of one,
+isn't checked again.
+
 Prefer the existing authorized implementer and checkout. For substantial
 work or separate PR ownership prefer an independent thread. Prefer bounded
 tasks for small corrections, reviews and verification where supported.
@@ -213,6 +295,7 @@ current host restrictions first. No generic fallback.
 | stop | pause |
 | revoked | pause |
 | expired | pause |
+| current bound independent capHint | hint |
 | held | pause |
 | exhausted | pause |
 | complete | retain |
@@ -260,6 +343,10 @@ Never resume an ended ticket task by send.
 **steerRequest** and **resumeRequest** mean a current explicit owner
 request for that single action on this exact binding, including after
 a launch-only grant. Neither grants the other or ongoing orchestration.
+**capHint** means the one queued message about a cap call you just
+recorded on your own child's PR (t3-assignment.md's check cap call), sent
+by the spawn backend's `capHint`. Send it even to a held, exhausted or
+busy child, but only when the profile's *On T3* says to.
 
 **Orchestration** includes steering a running implementer and resuming
 unfinished work in place within the original mandate, wherever permitted.
@@ -269,7 +356,8 @@ requires separate stop permission and the verified active run. Use the
 backend's Inspect, steer and recover and Attempt rules. Never replace,
 reset, broaden access or perform destructive actions on this authority.
 **Fresh** means only a new thread can satisfy the request. **Explicit**
-requires a host-valid owner request for this separate thread. Ask once
+requires the owner's own request for this separate thread, for a
+coordinator's child a launch under *Child launch request*. Ask once
 for that missing permission. Never rely on a standing grant alone.
 
 “Do the fixes, continue the review loop” for known findings on an existing
@@ -323,9 +411,9 @@ unit privately to its actual endpoint, even after a blocker.
 | pr head reviews findings ci owner released | ready |
 | | outstanding |
 
-Use this table for review handoff. For separately authorized feedback
-delivery follow supervised START's readiness, continued coverage and
-release rules instead. Never treat its initial ready report as release.
+Use this table for review handoff. For monitored review, feedback
+delivery, or landing delivery whose grant is verified, follow supervised START's
+readiness, continued coverage and release rules instead. Never treat its initial ready report as release.
 
 Verify the PR URL, exact current head, required independent review results
 and coverage gaps, dispositions of required findings, green CI, START

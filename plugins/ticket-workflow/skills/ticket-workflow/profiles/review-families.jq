@@ -1,4 +1,16 @@
 # Default REVIEW_BOT. See default.md for trusted inputs and host evidence.
+# A subject is a change (top-level distinct `base` and `head`) or a document
+# (`subject` {kind, id} and `head`, no `base`); default.md's *Subjects* defines them.
+def hex40: type == "string" and test("^[0-9a-f]{40}\\z");
+def pinned:
+  if has("subject")
+  then (has("base") | not) and (.head | hex40) and
+       (.subject | type == "object" and keys == ["id","kind"] and .kind == "document" and (.id | hex40))
+  else ([.base,.head] | all(hex40)) and .base != .head end;
+# The fields that name what was reviewed. Null for a record holding both forms.
+def scope:
+  if has("subject") and has("base") then null
+  elif has("subject") then {subject,head} else {base,head} end;
 def families: ["claude","gpt","gemini"];
 def family:
   if type != "string" then "unknown"
@@ -74,7 +86,7 @@ def resolve($slot; $run):
     elif $proof.taskId != $run.taskId or $proof.runId != $run.runId or
          $proof.provider != .provider or $proof.model != .model or
          $proof.options != (.options // {}) or $proof.options != $run.effectiveOptions or
-         $proof.base != $run.base or $proof.head != $run.head or $proof.executedModel != $id
+         ($proof | scope) != ($run | scope) or $proof.executedModel != $id
     then {reason:"unmatched identity evidence"}
     elif ($proof.canonicalModel | family) == "unknown" or
          ($id == .model and $proof.canonicalModel != canonical) or
@@ -90,7 +102,7 @@ def assess($input; $slot):
     else
       ([$input.runs[]? | select(.reviewer == $r.reviewer and .provider == $r.provider and
         .model == $r.model and .options == $r.options and .canonicalModel == $r.canonicalModel and
-        .head == $input.head and .base == $input.base)] | last) as $run
+        scope == ($input | scope))] | last) as $run
       | (if $run.outcome == "reviewed" then $r | resolve($slot; $run) else {} end) as $result
       | ($result.actual | family) as $actual
       | $r + {expected:($r | canonical | family), family:$actual, executedModel:$run.executedModel,
@@ -105,7 +117,8 @@ def assess($input; $slot):
           .effectiveOptions = $run.effectiveOptions | .resolvedModel = $result.actual
         else . end
       | if .credit then .
-        elif $run == null then .reason = "no matching launch and range"
+        elif $run == null then .reason = "no matching launch and " +
+          (if $input | has("subject") then "document" else "range" end)
         elif .outcome != "reviewed" then .reason = .outcome
         elif $result.reason then .reason = $result.reason
         elif $actual == "unknown" then .reason = "unknown executed model"
@@ -113,16 +126,17 @@ def assess($input; $slot):
         else .reason = "ineligible reviewer or family" end
     end;
 
-if ([.base,.head] | all(type == "string" and test("^[0-9a-f]{40}\\z"))) and .base != .head
-then . else error("expected distinct pinned commit ids") end
+if pinned then .
+elif has("subject") then error("expected a document subject and a pinned head, without a base")
+else error("expected distinct pinned commit ids") end
 | .unknown = ((.authors | length) == 0 or ((.authors - families) | length) > 0)
 | .target = (if .unknown then families else families - .authors end)
 | . as $input
 | requests as $plan
 | [$plan.slots[] | assess($input; .)] as $report
 | (families - (families - [$report[] | select(.credit) | .family])) as $covered
-| {base,head,authors,unknown,mode:$plan.mode,
+| ($input | scope) + {authors,unknown,mode:$plan.mode,
    launch:([$plan.slots[] as $slot | $input | select_route($slot)
-           | select(. != null) | . + {base:$input.base, head:$input.head}] | distinct),
+           | select(. != null) | . + ($input | scope)] | distinct),
    report:$report, covered:$covered, missing:(if $plan.mode == "skipped" then [] else .target - $covered end),
    shortfall:(if $plan.mode == "skipped" then 0 else [0,2 - ($covered | length)] | max end)}

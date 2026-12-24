@@ -263,4 +263,47 @@ record 1 "a clean round supersedes the last held comment" "$(has "$profile" 'pos
 record 3 "both owner exclusions and fix-commit counting include local reviews" \
   "$(grep -cF 'a bot, local or self-review finding' "$profile")"
 
+# --- The cap call on T3 (#543) ----------------------------------------------
+# One rule for both hosts: a T3 spawner makes the call as written, and only the
+# parts *On T3* names differ.
+on_t3=$(awk '/^  - \*\*On T3\.\*\* / { on = 1; print; next } on && /^(  )?- \*\*/ { exit } on { print }' "$profile" |
+	tr '\n' ' ' | sed -E 's/ +/ /g')
+t3_has() { printf '%s' "$on_t3" | grep -cF -- "$1"; }
+record 1 "A spawner's call has an On T3 part, inside the bullet" \
+	"$(awk '/^- \*\*A spawner.s call: /{on=1; next} on && /^- \*\*/{exit} on' "$profile" | grep -c '^  - \*\*On T3\.\*\* ')"
+record 1 "a T3 spawner makes the call as written, on its own children only" \
+	"$(t3_has 'makes this call there too, as written, on each implementer whose verified launch record names it as the origin')"
+record 1 "in doubt, or with the child still working, the call is the owner's" \
+	"$(t3_has "When it can't tell whether a call is its to make, or a newer run of the child is still working, it makes none and tells the owner")"
+record 1 "an owner limit or shared reservation bounds a T3 raise" \
+	"$(t3_has "an owner's round limit or a shared reservation (\`t3-dispatch.md\`) bounds a raise too")"
+record 1 "a T3 round needs a review route in force, a saved grant included" \
+	"$(t3_has 'only while the child has a review route in force: an engaged bot, or a local reviewer the *Local reviewer* authorizes for it, a saved grant included')"
+record 1 "the child acts on its PR, not the message" \
+	"$(t3_has 'The child acts on what its PR shows, not on the message')"
+record 1 "a stop, or a child that can't fix, gets no message and goes to the owner" \
+	"$(t3_has 'Send none for a stop, or to a child whose assignment has ended or has no fix route (`phases/t3-start.md`'"'"'s PR facts; monitored review after its owner request has none): tell the owner instead')"
+record 1 "only a call that gives the child work sends a message" \
+	"$(t3_has 'Once a raise, rewrite, split or lift that gives the child work is on the PR, queue it one message')"
+record 1 "a T3 spawner reports ready only once every gate holds" \
+	"$(t3_has 'once every held finding is decided and every other gate holds, else blocked')"
+record 1 "a blocker is still reported after a message to the child" \
+	"$(t3_has 'a blocker of its own is still reported now')"
+record 1 "a T3 spawner passes no merge authority" "$(t3_has 'Send no `finish:` or `approval:`')"
+record 1 "Who raises names the T3 spawner" "$(grep -cF "on T3 as *A spawner's call*'s *On T3* says" "$profile")"
+record 1 "a T3 report's receipt may carry the cap call" \
+	"$(joined "$skill/SKILL.md" | grep -cF "and a cap call \`t3-assignment.md\`'s *check cap call* allows on that report, then stop")"
+record 1 "the receipt makes the cap call before its report" \
+	"$(joined "$skill/t3-return.md" | grep -cF "first make any cap call \`t3-assignment.md\`'s check cap call allows, then report")"
+for f in roles/planner.md roles/epic-coordinator.md; do
+	record 0 "$f no longer forbids raising caps on T3" "$(sed -n 1,8p "$skill/$f" | grep -c 'raise caps')"
+	record 1 "$f points to the T3 cap call" "$(sed -n 1,8p "$skill/$f" | tr '\n' ' ' | grep -cF "(*A spawner's call*, *On T3*)")"
+done
+record 1 "a T3 child reads a raise on its PR line as the cap in force" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF 'line is a recorded raise: the cap in force, within any explicit owner limit, and not **tighter**')"
+record 1 "a raise, rewrite, split or lift gives a T3 child changes to make" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF "The findings it covers, and a \`Cap call:\` rewrite, split or, while rounds remain, lift from the tree's login, are **changes** there")"
+record 1 "a standing stop outweighs a raise" \
+	"$(joined "$skill/t3-assignment.md" | grep -cF "outweighs a raise: push nothing until it is lifted")"
+
 finish

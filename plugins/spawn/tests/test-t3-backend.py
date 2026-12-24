@@ -54,7 +54,7 @@ def facts(request):
     independent = request.get("independent", False)
     if independent:
         planner = (role in ("planner", "epic-coordinator") and request.get("operation") == "check independent"
-                   or role == "planner" and request.get("operation") == "check epic")
+                   or role == "planner" and request.get("operation") in ("check epic", "check capture"))
     handoff = not independent and role == "implementer" and request.get("operation") == "check handoff"
     handoff |= not independent and role == "planner" and request.get("operation") == "check correction"
     return {
@@ -200,18 +200,73 @@ class Independent(unittest.TestCase):
             self.assertEqual(authorize(dict(request, role=role, operation=op)), "refused")
         required = "owner topLevel supervised planner issue bound"
         self.assertEqual(self.decide("Launch facts", required), "issue thread")
-        self.assertEqual(self.decide("Launch facts", required + " feedback"), "stop")
-        self.assertEqual(self.decide("Launch facts", required + " feedback fixes"), "issue thread")
-        for conflict in ("landing", "handoff", "upgrade"):
-            self.assertEqual(self.decide("Launch facts", required + " feedback fixes " + conflict),
+        self.assertEqual(self.decide("Launch facts", required + " feedback"), "issue thread")
+        # Opting out of the default still launches, just without feedback delivery.
+        for stop in ("handoff", "monitorOnly"):
+            self.assertEqual(self.decide("Launch facts", required + " " + stop), "issue thread")
+        generic = "owner topLevel supervised generic free"
+        self.assertEqual(self.decide("Launch facts", generic), "thread")
+        self.assertEqual(self.decide("Launch facts", generic + " feedback"), "stop")
+        for conflict in ("landing", "handoff", "monitorOnly", "upgrade"):
+            self.assertEqual(self.decide("Launch facts", required + " feedback " + conflict),
                              "stop")
         for fact in required.split():
             self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
         for conflict in ("delegated", "implementer", "epic", "unattended", "unknown", "conflict",
                          "missingTool", "landing", "generic free"):
             self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
+        # #528: an issue launch may stay through merge only on the owner's own
+        # grant, a positive fact; any other request to land stops (fails closed).
+        self.assertEqual(self.decide("Launch facts", required + " landing granted"), "issue thread")
+        for conflict in ("handoff", "feedback", "monitorOnly", "upgrade"):
+            self.assertEqual(self.decide("Launch facts", required + " landing granted " + conflict),
+                             "stop", conflict)
+        for fact in required.split():
+            self.assertEqual(self.decide("Launch facts",
+                                         required.replace(fact, "") + " landing granted"), "stop")
+        for generic in ("owner topLevel supervised generic free landing",
+                        "owner topLevel supervised generic free landing granted"):
+            self.assertEqual(self.decide("Launch facts", generic), "stop")
+        for phrase in ("For landing use its *Grant facts* and *Grant edge* instead",
+                       "owner ordinary recorded", "resolved target harness",
+                       "Resolve the target provider read-only", "Preserve the ordinary mode",
+                       "Recheck it before launch and stop on uncertainty or change",
+                       "Never add a review stop", "owner launch recorded", "landing delivery with the owner's grant",
+                       "verbatim", "The planner never adds one", "and not withdrawn",
+                       "or FINISH except a granted landing",
+                       "any owner landing grant verbatim",
+                       "No merge or close except FINISH's on a granted landing launch"):
+            self.assertIn(phrase, " ".join(DOC.split()))
         self.assertEqual(self.decide("Launch facts", "owner topLevel supervised generic free"),
                          "thread")
+
+    def test_discussion_launch(self):
+        required = "owner topLevel supervised planner discussion"
+        self.assertEqual(self.decide("Launch facts", required), "discussion thread")
+        for fact in required.split():
+            self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
+        for conflict in ("fromDiscussion", "delegated", "implementer", "unattended", "unknown", "conflict",
+                         "missingTool", "issue", "epic", "landing", "feedback", "upgrade", "generic free",
+                         "coordinator"):
+            self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
+        # Each of these launches on its own, and stops once a discussion is mixed in or asks for it.
+        for unit in ("planner issue bound", "planner issue bound feedback fixes", "planner issue bound landing granted",
+                     "planner epic mandate bound", "coordinator issue mandate bound", "generic free"):
+            facts = "owner topLevel supervised " + unit
+            self.assertIn("thread", self.decide("Launch facts", facts))
+            for mixed in ("discussion", "fromDiscussion"):
+                self.assertEqual(self.decide("Launch facts", facts + " " + mixed), "stop", unit)
+        self.assertIn("so does a planner's **check capture** for a discussion thread", " ".join(DOC.split()))
+        rules = " ".join(DOC.split("### Discussion threads", 1)[1].split("### Prepare", 1)[0].split())
+        for phrase in ('`workspaceStrategy: {"type": "root"}`', "Leave out `notifyOnCompletion`",
+                       "`delegatedFrom`", "`clientRequestId`", "`Discuss #<n> · <topic>`", "**check capture**"):
+            self.assertIn(phrase, rules)
+        self.assertIn("Only the planner can request `launch-coordinator` → **check epic**, or `capture` → "
+                      "**check capture** for a discussion thread. Refuse every other request",
+                      " ".join(section(DOC, "Who may launch").split()))
+        request = dict(source="user", prompt="Discuss #42", independent=True, tool=False, role="planner")
+        self.assertEqual(authorize(dict(request, operation="check capture")), "independent")
+        self.assertEqual(authorize(dict(request, role="discussion", operation="check capture")), "refused")
 
     def test_existing_write_target(self):
         fields = dict(rows(DOC, "Target record"))["matched"].split()
@@ -313,8 +368,14 @@ class Independent(unittest.TestCase):
                 self.assertEqual(self.decide("Launch facts", required.replace(fact, "")), "stop")
             for conflict in ("landing", "unknown", "delegated", "generic free", "unattended",
                              "coordinator planner", "epic issue", "missingTool", "conflict",
-                             "feedback fixes", "upgrade"):
+                             "feedback handoff", "feedback monitorOnly", "upgrade"):
                 self.assertEqual(self.decide("Launch facts", required + " " + conflict), "stop")
+            # A coordinator's issue child stays through owner review by default;
+            # an epic launch never takes feedback delivery.
+            self.assertEqual(self.decide("Launch facts", required + " feedback"),
+                             result if edge == "coordinator issue" else "stop")
+            for stop in ("handoff", "monitorOnly"):
+                self.assertEqual(self.decide("Launch facts", required + " " + stop), result)
         self.assertEqual(authorize(dict(source="user", role="planner",
                                         operation="check correction")), "handoff")
 
@@ -326,6 +387,21 @@ class Independent(unittest.TestCase):
         for role, independent in [("epic-coordinator", True), ("planner", False)]:
             self.assertEqual(authorize(dict(source="user", role=role, independent=independent,
                                             operation="check epic")), "refused")
+
+    def test_coordinator_child_request(self):
+        flat = " ".join(section(DOC, "Independent threads").split())
+        self.assertIn("a launch under ticket-workflow's t3-dispatch.md *Child launch request* "
+                      "also counts as a user request in both launch tables", flat)
+        self.assertIn("A planner's permission cannot supply a coordinator's", flat)
+        whole = " ".join(DOC.split())
+        for clause in ("issue edge a launch under t3-dispatch.md's *Child launch request* is",
+                       "(for a coordinator's child, the endpoint *Child launch request* supplies)",
+                       "reporting permission (for a coordinator's child, a launch under *Child launch request*)"):
+            self.assertIn(clause, whole)
+        for stale in ("explicitly accepts", "under the live host rules",
+                      "cannot verify an original request across threads",
+                      "Otherwise require a local request in the coordinator thread"):
+            self.assertNotIn(stale, flat)
 
     def test_base(self):
         for facts, expected in [("requested dependent", "requested base"),
@@ -347,7 +423,11 @@ class Independent(unittest.TestCase):
         for facts, expected in [("verified running", "steer"), ("verified waiting", "inspect"),
                                 ("verified stopped outstanding", "resume"),
                                 ("verified complete", "retain"), ("stopped outstanding", "stop"),
-                                ("verified stopped", "stop"), ("verified unknown running", "stop")]:
+                                ("verified stopped", "stop"), ("verified unknown running", "stop"),
+                                # #543: a cap call's one hint is queued, even to a running turn.
+                                ("verified capHint running", "queue"), ("verified capHint stopped", "queue"),
+                                ("verified capHint complete", "retain"),
+                                ("capHint running", "stop"), ("verified capHint unknown", "stop")]:
             self.assertEqual(self.decide("Thread facts", facts), expected)
         for facts in ("", "local", "local sender", "sender matched", "local sender matched duplicate"):
             self.assertEqual(self.decide("Sender facts", facts), "ignore")
@@ -452,7 +532,7 @@ class Launch(unittest.TestCase):
         self.assertIn("**verbatim**", launch)
 
     def test_return_block_adds_no_limit_and_keeps_watch(self):
-        block = section(DOC, "Launch").rsplit("```text\n", 1)[1].split("```", 1)[0]
+        block = section(DOC, "Launch").split("### Naming the plugin copy\n", 1)[0].rsplit("```text\n", 1)[1].split("```", 1)[0]
         self.assertIn("head commit", block)
         self.assertIn("final inventory", block)
         self.assertIn("delegating thread owns its watch", block)
@@ -462,7 +542,7 @@ class Launch(unittest.TestCase):
         launch = section(DOC, "Launch")
         self.assertIn(r'"task": "<assignment block>\n\n<prompt>\n\n<return block>"', launch)
         planner, child, _ = [part.split("```", 1)[0].replace("\n", " ")
-                             for part in launch.split("```text\n")[1:]]
+                             for part in launch.split("### Naming the plugin copy\n", 1)[0].split("```text\n")[1:]]
         for phrase in ("Planner helper", "<limits>", "Read only", "No edits",
                        "push, PR", "further delegation", "entry and recovery"):
             self.assertIn(phrase, planner)
@@ -543,6 +623,24 @@ class Entry(unittest.TestCase):
         self.assertIn("delegate-bounded", rules)
         self.assertIn("fresh batch ID", section(DOC, "Launch"))
         self.assertIn("fresh delegate", section(DOC, "Inspect and steer"))
+
+    def test_briefs_never_name_the_launchers_copy(self):
+        """#560: a Codex planner put its own cache path into an Antigravity thread's brief."""
+        launch = section(DOC, "Launch")
+        blocks, rules = launch.split("### Naming the plugin copy\n", 1)
+        self.assertIn("Never write a plugin path into it", rules)
+        # No example path into a harness's plugin cache.
+        self.assertIsNone(re.search(r"plugins/cache/|\.codex/|\.gemini/", DOC))
+        # Each assignment block takes the text from its one definition.
+        planner, child, _ = [part.split("```", 1)[0] for part in blocks.split("```text\n")[1:]]
+        for block in (planner, child):
+            self.assertEqual(block.count("<plugin copy text>"), 1)
+        self.assertEqual(DOC.count("Launcher copy: ticket-workflow"), 1)
+        text = rules.split("```text\n", 1)[1].split("```", 1)[0]
+        for part in ("another harness's or instance's", "on resume", "plugin.json version",
+                     "stop", "PR watch", "writer rights", "Never"):
+            self.assertIn(part, text)
+        self.assertIn("*Naming the plugin copy*", section(DOC, "Independent threads"))
 
 
 if __name__ == "__main__":

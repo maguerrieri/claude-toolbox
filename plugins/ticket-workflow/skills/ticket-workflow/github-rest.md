@@ -75,9 +75,15 @@ the base comes from the briefing or the default branch, and the hand-back says w
 unused. The `login` form reads only REST, so it runs here as written wherever a step checks a
 PR's author (SPAWN Step 1's tip walk, say).
 
+**`STATUS_CHECK`, `PROMOTE`, `DRAFT`** — as trackers/github.md writes them:
+`issue-status.sh` reads and writes over REST. Two answers need GraphQL, which the proxy refuses, and
+exit 1 here: `support`, so a new Draft stays private in this session, and a `check` of an issue that
+shows no status at all, which pauses.
+
 **`LINK_CHILD`** — for supervised T3 only, use trackers/github.md's
-LINK_CHILD procedure unchanged. It uses REST for lookup and write.
-Verify membership through this adapter's EPIC_CHILDREN.
+LINK_CHILD procedure unchanged. Its script reads and writes through
+REST and reads the epic's sub-issues through gh-rest-list.sh, so its
+exit 0 also confirms membership here.
 
 **`SEARCH`** — for supervised T3 replace `-f state=open` with `-f state=all`. Otherwise keep the open filter. For both, lowercase the 2–4 terms; every term must appear in the title or body. If nothing
 matches, drop the least distinctive term and run it once more.
@@ -87,7 +93,7 @@ bash "${CLAUDE_TICKET_WORKFLOW_ROOT:?}/scripts/gh-rest-list.sh" 'repos/{owner}/{
   | {number, title, state, url: .html_url}'
 ```
 
-**`CREATE`** — prints the new number itself. Only pass a label that exists (the check under
+**`CREATE`** — for supervised T3, file with the host's `create_issue` tool as trackers/github.md's CREATE says, and use this only as its fallback. It prints the new number itself. Only pass a label that exists (the check under
 `START`); REST may create a missing label rather than fail, so `CREATE`'s retry-without-it
 never triggers.
 ```bash
@@ -401,6 +407,12 @@ tracker ops, `list_pull_requests`, `pull_request_read` (`get`, `get_check_runs`,
 `get_comments`, `get_review_comments`, which returns thread node ids), `create_pull_request`,
 `update_pull_request`, `merge_pull_request`, `add_reply_to_pull_request_comment`,
 `resolve_review_thread` and `request_copilot_review` for the PR ones. `phases/epic.md` Step 6
-spells out the MCP version of the coordinator's poll, including its pagination. START Step 9's
-owner-review request is skipped here, and the hand-back says so: `owner-check.sh`, which must
-accept the login first, needs `gh` too.
+spells out the MCP version of the coordinator's poll, including its pagination.
+`STATUS_CHECK` there reads the issue, its parents and the prerequisites their bodies name with
+`issue_read`, and holds on an open `Draft`. `status: null` is an unset status and holds nothing.
+Pause when a read fails. A result with no `status` key means the tool can't show statuses: pause,
+say so, and let the owner say once to go ahead for the whole session. Read native prerequisites
+with `issue_dependency_read` where the session has it. Otherwise go on, and say in the hand-back
+that they weren't checked. Leave `PROMOTE` and `DRAFT` to a session with `gh`.
+START Step 9's owner-review request is skipped here, and the hand-back says so: `owner-check.sh`,
+which must accept the login first, needs `gh` too.

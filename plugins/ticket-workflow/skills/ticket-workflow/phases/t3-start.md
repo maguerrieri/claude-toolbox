@@ -5,7 +5,8 @@
 On entry, takeover, resume, compaction and wake require the installed
 `t3-assignment.md` check beside the workflow skill. Stop before even fetching
 the issue on failure, ambiguity or a missing reference. Follow `host.md` for
-identity, resources and capabilities. Use only trusted assignment facts.
+identity, resources and capabilities. Its Resources section decides which
+plugin copy counts and when a missing or mismatched copy stops the run. Use only trusted assignment facts.
 
 - **verified** requires a successful check for this environment and thread,
   repository, implementer role, one existing issue, scope and limits.
@@ -28,16 +29,31 @@ identity, resources and capabilities. Use only trusted assignment facts.
 - **feedback** requires the verified `follow` result. It ends at a separate
   owner decision and never enters FINISH, even on approval.
 - **landing** includes any requirement to stay through merge. **eligible**
-  requires a direct owner assignment to land in this issue thread,
-  never a planner or coordinator launch (**plannerLaunched**), and a verified local
-  harness under `t3-assignment.md`. Read `phases/finish.md` whole from
+  requires an ordinary or explicit landing assignment under
+  `t3-assignment.md` in this issue thread, or for
+  a planner launch the owner's verified ordinary or explicit landing grant (**granted**,
+  `t3-assignment.md`'s *Grant facts*), never a coordinator launch, and a
+  verified local harness under `t3-assignment.md`. **plannerLaunched**
+  covers planner and coordinator launches. An `owner thread direct`
+  grant on a review or feedback assignment resumes this thread on the landing
+  route: sweep and decide under *Decide after every sweep*, so an approval
+  already on the current head is verified at once, and register or
+  reuse a merged-mode watch under *One native wait* whenever that
+  decision calls for a wait, pending checks or reviews included.
+  **ungranted** means a planner launch without that verified grant, or
+  any coordinator launch: a planner's or relayed grant is no grant.
+  Read `phases/finish.md` whole from
   the installed skill before accepting it. Check all required capabilities
   including verified GitHub identity, pinned merge, dependency handling
   and cleanup. No unattended launch, second issue, epic, deploy or
   privilege escalation. No other T3 START route may FINISH, merge or close.
 
 Use the first matching row (all named facts required, blank matches anything).
-Keep any earlier stop or narrower permission from the assignment.
+Keep any earlier stop or narrower permission from the assignment, except
+that an owner upgrade on either a direct assignment or a launch is evaluated on `t3-assignment.md`'s *Effective
+record*: an upgraded review assignment, before or after its handoff, sets no
+**reviewHandoff** fact, and an upgraded feedback assignment sets no
+**feedback** fact.
 
 | Assignment facts | Route |
 | --- | --- |
@@ -49,11 +65,13 @@ Keep any earlier stop or narrower permission from the assignment.
 | feedback reviewHandoff | stop |
 | verified supervised feedback | follow |
 | feedback | stop |
-| plannerLaunched landing | stop |
 | delegate landing | stop |
 | local landing | stop |
 | reviewHandoff landing | stop |
 | draftPR landing | stop |
+| plannerLaunched ungranted landing | stop |
+| verified supervised eligible plannerLaunched granted landing | land |
+| plannerLaunched landing | stop |
 | verified supervised eligible landing | land |
 | landing | stop |
 | local draftPR | stop |
@@ -76,7 +94,7 @@ and delivery checks at supervised local completion, each actionable blocker, rea
 merge or closure before returning. Reconcile pending reports on resume
 and duplicate wakes without restarting released work. A reporting failure
 stays local and never changes watch ownership or delays required release.
-Review-only handoff still unwatches. There is no later merge or closure
+Only final handback unwatches. A monitored review request is interim. There is no later merge or closure
 notification unless an authorized resume observes it and reporting
 permission still applies. Surface pending delivery and release failures
 at hand-back. Never keep or rearm a watch to complete a report.
@@ -98,7 +116,9 @@ incompatible installations before reserving the checkout.
 Reject draft publication for an existing PR or when a required stack
 operation cannot wait for the parent. Keep the parent's original
 endpoint, issue, PR and watch responsibility. Delegate one bounded portion
-of Steps 5–6 or, for a new draft, through Step 7. Never delegate a second
+of Steps 5–6 or, for a new draft, through Step 7. Run Step 5's plan step
+(`plan.md`) yourself first; the task carries the settled plan, the delegate
+never runs the step, and it returns any new open point through its completion. Never delegate a second
 issue or start another issue session.
 
 1. Compare the intended write target with the parent's actual binding
@@ -151,6 +171,10 @@ task has sole writing rights for that branch.
    effective adapters whole. Use the installed plugin root for scripts.
    Replace Step 1's marker, role and Notify operations with the assignment
    above. Keep `FETCH`, untrusted text handling and the verified budget.
+   Keep its status check too. The owner's direct start of a Draft in this
+   thread gets the one confirmation, then `promote` in the assignment. A
+   launched thread that isn't clear changes nothing and returns a
+   **blocked** report. A delegate returns it through its completion.
    Apply Step 2 in full, including trusted authors, value checks, dependency
    and base selection. Respect dependency order. Stop on unmet prerequisites
    or an unsupported stack operation. Re-evaluate policy on the trusted
@@ -160,7 +184,9 @@ task has sole writing rights for that branch.
    and writes, scripts, reviewer requirements and return route. Use native
    T3 PR operations where available and equivalent. Use shared adapter
    commands where permitted and needed for complete evidence, including
-   pagination. Check link, watch and release support individually. A delegate
+   pagination. Check link, watch and release support individually. For
+   feedback and monitor also check here, before any edit, the review and
+   comment wake support that *One native wait* requires. A delegate
    needs no watch tools. Name missing capabilities and stop before dependent
    effects. Never switch providers, raise permissions or assume another harness's
    tools. Replace TaskList with a private checklist if necessary.
@@ -199,7 +225,10 @@ task has sole writing rights for that branch.
    from the first outstanding checkpoint. Run `SUBMODULES`, report the
    path and branch per Step 4 and honor setup only. Skip optional tracker
    transitions. Link the issue with `link_issue` where available.
-4. Run Steps 5–6 including `TESTS`, `DOCS` and commit conventions. Honor
+4. Run Steps 5–6 including Step 5's plan step (`plan.md`: report the plan in
+   this thread; a thread with an origin also sends it a pre-PR `blocked`
+   report while waiting on owner questions; a delegate never runs the step
+   and follows its task's settled plan or scope), `TESTS`, `DOCS` and commit conventions. Honor
    stop before push. Use the actual authoring harness and known model for
    each artifact, including the PR footer. Preserve earlier authors' flags.
 5. Run Step 7's pre-push full-range self-review (manual adversarial read
@@ -248,7 +277,10 @@ Never infer a timeout, absent required checks or a clean review from silence.
 
 ## Feedback through owner review
 
-For **follow**, the owner request is a milestone. Keep this thread as
+For **follow**, and for **deliver** when Review monitoring selects **monitor**,
+the owner request is an interim milestone. Apply the same reconciliation,
+approval evidence, private reporting and watch rules to both. Only follow
+sets **feedback**. Monitor never sets feedback or landing. Keep this thread as
 sole receiver. Before each wait and on every wake or authorized resume,
 page through GitHub reviews (including bodies with zero inline threads),
 inline and issue comments, edits, dismissals and changes requested.
@@ -374,7 +406,7 @@ the gap. If no wait remains, loss alone does not set **blocked**. Verify
 an existing approval against GitHub before any landing action.
 **Review** means a required verdict is pending, **checks** pending CI.
 **Waiting** requires authority and coverage for a specific outstanding
-event while reporting a blocker. For feedback set it only from the table
+event while reporting a blocker. For feedback and monitor set it only from the table
 below. For this routing test only, compute **covered** from One native
 wait's Watch facts after a fresh sweep. **Supported** requires the
 event and duration contract, inspection and release capabilities.
@@ -425,12 +457,46 @@ preserve their review and CI waits.
 means an outstanding possible owner approval, including one predating
 registration. Inspect approvals and holds during every sweep, even while
 waiting. Resolve actionable work before waiting. Use only the assignment's
-verified **feedback** or **landing** fact, never infer it from a review or watch mode.
+verified **monitor**, **feedback** or **landing** fact, never infer it from a review or watch mode.
 
 | PR facts | Action |
 | --- | --- |
 | delegate | return |
 | terminal | release |
+| monitor landing | report |
+| monitor feedback | report |
+| monitor final | report |
+| monitor requested blocked waiting changes notified | until: merged |
+| monitor requested blocked waiting changes | notify |
+| monitor requested blocked waiting | until: merged |
+| monitor requested blocked | report |
+| monitor requested changes notified | until: merged |
+| monitor requested changes | notify |
+| monitor blocked waiting held | until: merged |
+| monitor blocked waiting review | until: merged |
+| monitor blocked waiting checks | until: merged |
+| monitor blocked waiting restricted | report |
+| monitor blocked waiting exhausted | disposition |
+| monitor blocked waiting | until: merged |
+| monitor blocked | report |
+| monitor review | until: merged |
+| monitor held | until: merged |
+| monitor restricted checks | until: merged |
+| monitor exhausted checks | until: merged |
+| monitor requested restricted | report |
+| monitor requested exhausted | report |
+| monitor restricted | report |
+| monitor exhausted | disposition |
+| monitor changes permitted | fix |
+| monitor changes | report |
+| monitor checks | until: merged |
+| monitor ready candidate | assess |
+| monitor ready approved undecided | decision with findings |
+| monitor ready approved | decision |
+| monitor ready requested | until: merged |
+| monitor ready reported | until: merged |
+| monitor ready | request |
+| monitor | report |
 | feedback landing | report |
 | feedback blocked waiting held | until: merged |
 | feedback blocked waiting review | until: merged |
@@ -461,8 +527,11 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
 | feedback | report |
 | landing pending | until: merged |
 | landing review | until: merged |
-| landing checks | until: merged |
 | landing held | until: merged |
+| landing changes permitted | fix |
+| landing checks | until: merged |
+| landing exhausted | disposition |
+| landing changes | report |
 | landing ready candidate | verify |
 | landing ready reported | until: merged |
 | landing ready | await owner |
@@ -472,14 +541,32 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
 | ready | handoff |
 | | report |
 
+- For **monitor** only, **requested** starts at the first owner request or equivalent readiness
+  notice and persists through head changes and wakes until final release.
+  Before it, finish authorized START work normally, including fixes
+  under Step 8. Never mark ready with outstanding changes. Afterwards monitor
+  only. Even if a shared step says to fix, restack, push or request again,
+  do not write to the PR. Treat **changes** as outstanding feedback,
+  including a body-only objection. Use **final** for a stop, unresolvable
+  coverage or evidence gap, or other final blocker. A request for an edit
+  alone does not end a permitted monitoring wait. **Notify** the owner in this thread
+  and report the blocker privately where authorized. Include the PR,
+  head and action needed. Mark **notified** only for the same verified
+  items and revisions. Reconcile prior effects before retrying. Then
+  retain the merged-mode watch. Never treat notification as resolution.
+  On a new head invalidate readiness, recheck the gates and report any
+  missing work. If the new head cannot meet the gates within authority,
+  report the blocker. Never repeat the owner request during observation.
+  For approval, assess only after resolving objections and verifying the
+  new head. Use the same decision and release steps as feedback.
 - **Assess** an outstanding candidate under the feedback approval checks
   above. Record the outcome and clear candidate for that revision before
   choosing again. Set approved only on success, blocked on missing
   evidence. Never enter landing verification.
 - **Restricted** forbids the proposed fix. While permitted, finish
   pending checks and required reviews and respect active holds. Then
-  report the restriction and release even if a clarification remains
-  pending. An explicit stop always takes precedence.
+  report the restriction and, except on landing, release even if a
+  clarification remains pending. An explicit stop always takes precedence.
 - **Disposition** records a completed review at the automated cap. Settle
   local calls, required reviews and checks first. A separate clarification
   or a restriction on pushing (`unsafe`) does not prevent recording the
@@ -508,7 +595,7 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
   A changed head invalidates earlier readiness and approval. Keep routine
   progress private. Respect active holds and applicable limits.
 - **Request** runs Step 9 as for await owner, reporting readiness once
-  and retaining the watch with `until: merged`. Re-request only for a
+  and retaining the watch with `until: merged`. Only follow may re-request for a
   new head or changed disposition requiring review. Reconcile an existing
   request before retrying. If owner review is impossible or required
   evidence unavailable, report the blocker and manual next action.
@@ -536,12 +623,15 @@ verified **feedback** or **landing** fact, never infer it from a review or watch
   Report its actual result, including failure. Give Step 9's report with
   issue, GitHub PR link, exact head, review outcome and next action.
   Use only a supplied private thread link in place of a Claude header.
-  For handoff release before the final report, even if approved.
+  For an explicit handoff stop release before the final report, even if approved.
   Never offer a standalone FINISH invocation on this route.
+  Only on the landing route with grant mode `ordinary`, tell the owner
+  that approving this head triggers FINISH and merge if all gates pass.
+  They can say “do not merge” to opt out.
   For landing say when awaiting owner review, retain responsibility and
   wait with `until: merged`. If approval is impossible (shared account,
   opt-out), name the blocker and ask for direction. Never promise landing.
-- **Report** blockers with needed intervention. For review-only delivery and feedback,
+- **Report** blockers with needed intervention. For delivery and feedback,
   the report action ends the assignment with a blocked hand-back even
   if a watch is active. Release any owned watch and verify
   absence before returning, even if GitHub is unavailable. A covered wait
@@ -557,7 +647,7 @@ No notifier subscriptions, runner, polling, timers or second listener.
 Replace shared waits with native coverage, preserving required check,
 review and timeout evidence. If equivalent evidence is unavailable,
 stop the dependent step. Keep merged mode through green CI, owner request,
-fixes, pushes and re-review. Delivery uses checks mode when only CI remains.
+fixes, pushes and re-review. Only delivery ending at the request uses checks mode when only CI remains.
 A temporary merged watch for a required review ends by delivery. Keep
 existing sufficient coverage. Never overlap watches to change mode.
 
@@ -600,7 +690,11 @@ Never claim coverage on an attempt. Before registering or reusing a wait,
 finish any branch update and push, process existing activity and send
 required reports. For reuse leave the live watch in place and end the turn. For register
 confirm success and **end the turn after registration**. For failed
-or uncertain feedback registration apply the recovery rule below.
+or uncertain feedback registration apply the recovery rule below. For
+landing delivery whose grant is verified, with a return binding, report
+the missing coverage as blocked through that route and keep
+responsibility, never the feedback release-only stop. On an immediate
+turn end keep that report pending for the next authorized turn.
 For other routes report failure locally. Never add a duplicate on a wake. If checks coverage must extend
 to reviews, verify release of the old mode and sweep again before replacing.
 
@@ -610,7 +704,7 @@ and request a resume if quiet. On the next turn, even without a wake,
 sweep from authoritative history including edits across the gap. Compare
 prior effects by PR, head, review ID and disposition before retrying.
 
-For feedback, check the current host contract before the first wait.
+For feedback and monitor, check the current host contract before the first wait.
 Require explicit support for new review and comment wakes beyond green
 CI with `until: merged` and a working unwatch operation. This proves
 capability only. To claim active coverage require a successful response
@@ -658,6 +752,8 @@ Then stop. New work requires a fresh assignment.
 
 ## Approval-driven landing only
 
+For either grant mode keep **landing** through readiness and recovery.
+Never release at a separate decision on approval (#555).
 Apply FINISH's *The owner's approval* items 1–5 in order. Use the final
 check below inside item 5 before any merge. Keep
 `owner-approval.sh`, owner/editor checks, retry and replay rules. Reject
@@ -705,6 +801,7 @@ Any doubt is **unknown**. A changed head or base is **moved**.
 | parent | stop |
 | failed | stop |
 | feedback | stop |
+| monitor | stop |
 | landing owner current clean ready gate pinned | finish |
 | | stop |
 
@@ -749,6 +846,7 @@ and authorized cleanup, including after a manual merge.
 | unknown | report |
 | closedUnmerged | release |
 | feedback | release |
+| monitor | release |
 | landing merged outstanding | complete |
 | | release |
 
@@ -761,7 +859,7 @@ Never remove a managed checkout or its checked-out branch. Skip Claude
 session operations. Closure without merge proves no completion. Explicit
 release ends work. Neither authorizes issue close.
 
-On merge, closure, explicit release or delivery, stop waiting even if
+On merge, closure, explicit release or final delivery, stop waiting even if
 cleanup failed. Run **unwatch** with `unwatch_pull_request` before final
 hand-back. Verify absence (**done**), including automatic expiry. Record
 watch release separately from assignment release. Mark unfinished cleanup
@@ -769,3 +867,19 @@ pending even after unwatch. Explicit revocation ends cleanup authority.
 Report actual PR and issue state, failed or uncertain
 release and outstanding cleanup. Retry only unfinished authorized cleanup
 on recovery. Never transfer on uncertain release or restart from a late wake.
+
+For deliver, follow or land, after required reporting and **watch** release but
+before final assignment hand-back, apply `link-completion.md` beside the
+workflow skill for this thread's own links. Also apply it after a fresh
+sweep on authorized recovery while the assignment remains active. Watch
+release alone leaves link permission unchanged. Explicit assignment
+release, revocation or transfer ends it immediately. Never reopen an
+assignment for this check. Link failure stays local and cannot delay
+release or change the milestone. Keep open work linked at review handoff and at
+either feedback decision. A terminal merge or closure observed during
+feedback still requires the full completion check. Skip link work on a
+release-only turn. Only work already verified complete at hand-back qualifies for
+removal. For authorized link management, distinguish kept work from
+failed removals in the final status. Include the reason for each unfinished
+link and explain that the owner clears it manually once complete. There
+is no automatic retry after assignment release.

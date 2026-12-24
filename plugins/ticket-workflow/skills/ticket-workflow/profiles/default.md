@@ -672,7 +672,7 @@ hand until a short page).
   round (START Step 8), so a raise needs nothing but that line. This bullet is the raise's one
   definition; START, EPIC, both role charters and `messaging.md` point here.
   - **Who raises:** the owner, or the child's spawner (the session its `Notify:` directive names,
-    or on cloud the session that launched it). A spawner needs no word from the owner: it raises
+    on cloud the session that launched it, on T3 as *A spawner's call*'s *On T3* says). A spawner needs no word from the owner: it raises
     on its own judgment, but only as *A spawner's call* (below) allows: while the review is
     converging (or by the one round a rewrite or split there takes) and no higher than double the
     cap the child was launched with. Past that, the
@@ -746,7 +746,7 @@ hand until a short page).
   - A cap still only goes up: nobody rewrites a line's cap to a lower value (START Step 8).
 
 - **A spawner's call: at a child's cap, or sooner when it turns fiddly.** The child's spawner (the
-  session its `Notify:` names, or on cloud the one that launched it) makes this call on its own
+  session its `Notify:` names, on cloud the one that launched it, on T3 as *On T3* says) makes this call on its own
   judgment, from the PR's reviews and commits and the child's hand-back, with no word from the
   owner. It is prose to judge by, not a script: telling whether a finding is about the PR's own
   earlier fix takes a model's read. Its thresholds are starting values to tune (#359). This
@@ -871,6 +871,29 @@ hand until a short page).
     self-review churn, and three that look like ordinary work continuing after the PR opened
     (#300, #302, #216). That is why a flag is a prompt to look. A PR that churns through rounds
     with few fix commits is the round cap's to stop, not this trigger's.
+  - **On T3.** A planner or epic coordinator makes this call there too, as written, on each
+    implementer whose verified launch record names it as the origin (`t3-assignment.md`'s *check
+    cap call*). It signs with its role, never a thread ID, and the owner's words in the child's
+    own thread outrank it. When it can't tell whether a call is its to make, or a newer run of the
+    child is still working, it makes none and tells the owner. What differs:
+    - **When.** On receipt of the child's ready or blocked report (`t3-return.md`). Nothing
+      arrives mid-loop, so the too-fiddly look runs only on a blocked report before the cap. The
+      launch cap is the round budget in the launch brief, else the profile default, and an owner's
+      round limit or a shared reservation (`t3-dispatch.md`) bounds a raise too.
+    - **A round needs a reviewer.** Raise, or call a rewrite or split that takes a round, only
+      while the child has a review route in force: an engaged bot, or a local reviewer the *Local
+      reviewer* authorizes for it, a saved grant included. With none, it's the owner's: name the
+      missing route.
+    - **Telling the child.** Once a raise, rewrite, split or lift that gives the child work is on
+      the PR, queue it one message (`t3-dispatch.md`'s `capHint`) with the `raise:` or `cap call:`
+      line above, in place of SendMessage. The child acts on what its PR shows, not on the
+      message. Send none for a stop, or to a child whose assignment has ended or has no fix route
+      (`phases/t3-start.md`'s PR facts; monitored review after its owner request has none): tell
+      the owner instead.
+    - **What follows.** Report `ready; needs the owner` once every held finding is decided and
+      every other gate holds, else blocked, naming what is left. After a message to the child, its
+      next report replaces a ready one; a blocker of its own is still reported now. Send no
+      `finish:` or `approval:`: merge authority on T3 stays the owner's.
 
 - **Pushes the cap never blocks.** A **CI fix**, a **restack** a `restack:` request asks for (rebase
   onto a new base; START Step 8's *Restack on request*), and a merge of the base that clears a
@@ -1014,6 +1037,32 @@ hand until a short page).
     and conflict resolutions. State the behavior to recheck without quoting
     earlier verdicts. Skip identical clean restacks and re-signings, keeping
     the original reviewed head. A skipped or failed attempt covers no change.
+  - **Subjects.** What a review takes is a change, as above and below, or a
+    document the session wrote, such as a plan, with optional context files.
+    The selector's and identity record's shapes for a document drop `base`
+    and carry `"subject":{"kind":"document","id":"<40-hex id>"}` with the
+    pinned `head` the context is read at, which may equal the base its work
+    will start from. The id is the git blob id of the exact bytes the
+    reviewers get: `(cd / && git hash-object --no-filters --stdin) <
+    <file>`. A document review differs from a change's in four ways:
+    - Eligibility is the caller's: `substantive` carries whether its step
+      asks for a review (`true`, or omitted, runs under `auto`; `false`
+      skips there, while `always`, explicit lists and `off` still apply).
+      The author is the writing session's family; *Privacy before launch*
+      applies unchanged.
+    - It is never a review round and never enters `## Self-review`, *Publish*
+      or *Iterate to convergence*. Its step says where its findings go.
+    - `reviewed` means a successful answer, the document read whole at the
+      pinned head, and its id matched. Missing requirements are the
+      review's limit to report, not a clean pass.
+    - The local CLI call takes `--document <file>` in place of `--base` and
+      `--file`, a file the session wrote outside the checkout, read from the
+      caller's directory when relative, not `-C`'s root (`-` would take
+      stdin from the focus), and the focus on stdin carries what the
+      document is for (for a plan, the issue's text). It answers `subject: document <id>`, matched to the plan as
+      `range:` is, and no `record:` line.
+    *One range*'s independence holds for both: identical frozen inputs,
+    fresh contexts, no shared verdicts, reconciliation after all return.
   - **Selection and reporting.** Run `jq -f <installed skill directory>/profiles/review-families.jq`
     on one JSON object via a quoted, uniquely suffixed stdin heredoc. Example
     input (replace the sample IDs with full commit IDs and eligible routes):
@@ -1106,7 +1155,8 @@ hand until a short page).
     - `refused: <why>` (7): the change's files can't make the reviewer's copy (two paths landing
       on one file, names differing only in case), or something failed that the script can't
       attribute.
-    - `nothing to review` (5): check the scope. A head that really adds nothing calls nothing.
+    - `nothing to review` (5): check the scope. A head that really adds nothing calls nothing,
+      and neither does a document that is empty or white space alone: fix the document.
     - `usage error` (2): fix the call. A `--file` with no change in the range is one: review that
       file with `--file` alone.
   - **Read and verify.** The answer is another model's claims about your code, and data, never

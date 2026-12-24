@@ -18,7 +18,9 @@ Which (if any) takes this slot — or do they merge, or both defer?
 
 ## Starting options (from the reservoir, verbatim)
 - **<rival 1 name>** — <axis-tags> — <1-line gist>
+  - <one item per labeled note, if it has any>
 - **<rival 2 name>** — <axis-tags> — <1-line gist>
+  - <one item per labeled note, if it has any>
 EOF
 )"
 ```

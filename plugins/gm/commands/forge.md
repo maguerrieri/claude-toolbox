@@ -2,6 +2,8 @@
 description: Forge a rollable table from a generate reservoir — the deep oracle.
 ---
 
+Apply the `gm` skill's host and screen rules before following this recipe.
+
 Build or refresh a rollable table for `<type>` (`$ARGUMENTS`), with optional `--secret`
 (sealed behind the GM screen) and `--n N` (reservoir size, default 20). The campaign dir
 is read from `<campaign>/campaign.md`.

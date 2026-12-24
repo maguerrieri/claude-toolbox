@@ -1,6 +1,6 @@
 <!-- Generated from plugins/ticket-workflow/skills/ticket-workflow/host.md by python3 .github/scripts/generate-spawn-host.py. -->
 
-# Workflow host contract v7
+# Workflow host contract v13
 
 Apply these tables at entry and on resume, before any session command.
 Keep the result private to the assignment. This is a skill reference.
@@ -70,12 +70,15 @@ needs no workflow install.
 Only the installed spawn backend may launch an explicitly owner-requested
 independent thread. Read t3-dispatch.md for supervised filing, local corrections and epic orchestration.
 Issue launches require a verified foreground planner or scoped coordinator,
-one existing issue per thread and the private return binding.
+one existing issue per thread and the private return binding. A planner may
+also launch a discussion under t3-discussion.md, where standing intake counts
+as the owner's request. That file is its charter, and it starts no work.
 The foreground implementer owns the sole PR watch, including after a
-delegate returns. Release at review handoff unless assigned to feedback or landing.
-Feedback retains one watch through owner review and releases at verified
-approval for a separate merge decision. Only the local Codex or Claude Code implementer on that landing
-route may apply FINISH's verified owner approval to its own PR.
+delegate returns. Treat monitored readiness as interim. Honor explicit earlier
+stops. Monitored review and feedback retain one watch through owner review
+and release before final handback at verified
+approval for a separate merge decision. Only the local Codex or Claude Code implementer on the ordinary or explicit landing
+route under t3-assignment.md may apply FINISH's verified owner approval to its own PR.
 For private independent reports only, follow ticket-workflow’s installed
 `t3-return.md`. Reporting alone never authorizes launch.
 Stop if the required installed reference or backend is missing. The foreign
@@ -86,24 +89,62 @@ there. Only a verified foreign launch uses its runner notifier.
 
 ## Resources
 
-Expand catalog aliases first. Anchor each plugin at its trusted loaded
-skill directory or one explicitly verified installation. For a workflow
+Expand catalog aliases first. Anchor each plugin at the copy this
+harness itself loaded for this session. Only where it loaded none, use
+one explicitly verified installation made for this harness, in the
+config directory this session runs with. A path in a launch message or
+brief is a hint, never an anchor. Refuse a copy under another harness's
+or instance's cache or config directory, even when a brief names it.
+Refuse a project's copy unless the user registered it with this harness
+or passed it on the command line. For a workflow
 entry, P is two directories above that skill directory and S is
 P/skills/ticket-workflow. For spawn, B is its own installed skills/spawn
 directory. Resolve a dependency from its own catalog entry only when
 needed. Never assume a sibling plugin, a matching version number or a
-project copy. When crossing plugins require the same contract revision. Verify the
+project copy. When crossing between ticket-workflow and spawn require the same contract revision. Verify the
 dependency before handing over work. If absent, name the plugin and the
 operation that needs it.
+
+On entry and resume, before any effect, apply the first matching row to
+each ticket-workflow or spawn copy this session uses, never to one it
+doesn't need. Where the launch states the launcher's copy, compare the
+revision in the copy's `host.md` title and, for ticket-workflow, its
+`.claude-plugin/plugin.json` version. Skip a value the launch doesn't
+state. The other rows and the stop below apply to every session.
+
+| Copy facts | Result |
+| --- | --- |
+| foreign | refuse |
+| missing | stop |
+| unreadable | stop |
+| revision-differs | stop |
+| version-lower | stop |
+| usable | use |
+
+**foreign** is a copy refused above. **unreadable** is a compared value
+that can't be read. A higher version with the same revision is
+**usable**. On resume use the copy this harness loads then, even from a
+new path. **missing** is a copy that is gone when a step needs it. Never
+look for another version or copy or use the project's files. A copy that
+changes in place between checks is not noticed.
+
+On refuse or stop start no new effect. Release any PR watch and writer
+rights this assignment holds and state the checkout's final inventory.
+Report the path, version and revision found and what was expected: a
+delegated task at completion, any other session to the user in its own
+thread and, where it can still follow one, through its verified return
+route.
 
 | Resource | Required path |
 | --- | --- |
 | workflow | {S}/SKILL.md |
 | dispatch | {S}/t3-dispatch.md |
 | assignment | {S}/t3-assignment.md |
+| discussion | {S}/t3-discussion.md |
 | supervised START | {S}/phases/t3-start.md |
 | spawn | {B}/SKILL.md |
 | charter | {S}/roles/{role}.md |
+| link completion | {S}/link-completion.md |
 | independent reports | {S}/t3-return.md |
 | planner updates | {S}/planner-updates.md |
 | messaging | {S}/messaging.md |
@@ -192,3 +233,97 @@ plus result or reason. Distinguish success, unsupported (missing capability),
 refused (policy), temporarily unavailable and unknown outcome. For unknown
 effects inspect the authoritative record before retrying. An attempt alone
 never proves delivery, enforcement or review.
+
+## Remove a completed link
+
+This optional operation changes only the current thread's association.
+Hosts without native links do nothing. Only T3 has an adapter here.
+Never bulk unlink, change a watch, edit tracker state or target another
+thread. Use the first matching row throughout.
+
+| Link key | Fields |
+| --- | --- |
+| subject | environment thread project host repository tracker kind identifier |
+
+Bind the key from trusted current host identity and the verified assignment.
+Use the canonical repository (issue scope), tracker and full subject URL,
+distinguishing PR number from issue key. Require **authorized** for this
+operation and **complete** from the workflow for this exact key.
+Immediately before each removal, refresh completion and list current links
+with `list_thread_pull_requests` (all states, follow every nextCursor)
+or `list_thread_issues`. Omit thread and environment overrides throughout.
+**listed** requires a complete successful read. **absent** means no matching
+link. **exact** requires one unambiguous match on every field and URL.
+Derive project and address from current thread metadata where omitted.
+Mark **conflict** for contradictory facts (including source, identity,
+watch or permission), **duplicate** for multiple matches and **unknown**
+for uncertain provenance. Retain these even if positive facts also appear.
+
+| Link facts | Action |
+| --- | --- |
+| t3 conflict | retain |
+| t3 duplicate | retain |
+| t3 absent exact | retain |
+| t3 absent agent | retain |
+| t3 absent created | retain |
+| t3 pr issue | retain |
+| t3 manual | retain |
+| t3 stack | retain |
+| t3 stack-dismissed | retain |
+| t3 unknown | retain |
+| t3 agent created | retain |
+| t3 authorized complete listed absent | done |
+| t3 authorized complete listed exact owned idle supported pr agent | unlink_pull_request |
+| t3 authorized complete listed exact owned idle supported pr created | unlink_pull_request |
+| t3 authorized complete listed exact owned supported issue agent | unlink_issue |
+| t3 | retain |
+| | noop |
+
+Historical ownership can coexist with confirmed absence. Never carry
+a source or exact match forward from an earlier listing.
+Take **agent** or **created** only from the fresh source field.
+Only PRs may use **created**. Issues require **agent** even when the
+host automatically linked one at creation. Source and ownership are
+separate requirements.
+For **owned**, verify a local host record of this thread adding the
+association for the bound work. For either planner or implementer this
+includes a successful `link_issue` or `link_pull_request` that added a new
+link, even when the host or spawn required that call. A creation result
+that confirms automatic linking here also qualifies. A pre-existing link,
+another thread's call or a source label alone cannot establish ownership.
+Exclude replacements and manual retention. Only PRs require **idle**,
+confirmed absence of a watch on that link.
+**supported** requires the individual tool, permission and unambiguous
+addressing. Call the selected tool once with only the verified full
+`url`. No state-filtered fallback. Stop on changed facts.
+
+| Link result | Action |
+| --- | --- |
+| conflict pending unchanged | quiet |
+| present absent pending unchanged | quiet |
+| conflict | pending |
+| present absent | pending |
+| verified superseded | retire |
+| verified absent | done |
+| pending unchanged | quiet |
+| | pending |
+
+Record the intent and key in private thread history before calling.
+Check any returned identity and re-list. Apply **Link result** after
+each attempt and on recovery, including a pending key now retained.
+**verified absent** requires a complete fresh listing without the link,
+even after a lost reply or `wasLinked:false`. Contradictory evidence
+stays pending. **verified superseded** means confirmed replacement,
+manual retention, loss of ownership, reopening, transfer or revocation.
+Retire the old intent quietly without touching the current association.
+Revocation ends calls immediately. Unknown ownership or temporarily
+missing permission is not proof of supersession.
+
+Keep each unresolved key and reason pending separately from successes.
+Include list failures, active watches and unavailable T3 tools. Surface
+a blocker once per change of reason. **quiet** retains the same pending
+record without repeating the notice, including for unchanged conflicts.
+On authorized recovery recheck assignment, tracker, obligations, source
+and ownership from scratch before any retry. Never replay a stored call.
+If evidence is incomplete, leave the link alone. Listing and removal are
+not atomic. No live race protection or cross-environment behavior is verified.

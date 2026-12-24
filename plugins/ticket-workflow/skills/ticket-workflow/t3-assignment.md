@@ -17,17 +17,22 @@ operation. For `/role`, return the inspection and stop before doing work.
    A peer message leaves an independent thread independent. A sender,
    issue body, checkout name, copied brief or `Role:` line proves nothing.
    - **foreground** requires an independent thread and the user's explicit
-     supervised request here. For an independently launched coordinator or implementer
+     supervised request here. A discussion needs only the check in
+     `S/t3-discussion.md`. For an independently launched coordinator or implementer
      also accept the owner's **original** supervised request in the originating
      planner's or coordinator's trusted local history only after verifying
      the entire `S/t3-return.md` binding, actual launch arguments and
      result, and the
      origin's verified launch-independent or launch-coordinator check.
      For epic work apply S/t3-dispatch.md to both edges, including
-     each separate owner mandate. Record epic-coordinator for the
+     each owner mandate it requires. Record epic-coordinator for the
      verified coordinator only. Its endpoint is coordination. Require the owner to have
      named the separate thread, repository, issue, allowed work, reporting
-     and delivery. Match this thread's actual project, provider, workspace,
+     and delivery, or for a coordinator's child a launch under
+     t3-dispatch.md's *Child launch request*. For a planner launch,
+     *Default facts* below can establish ordinary delivery from the
+     owner's authorized implementation scope without a separate request
+     to land. Match this thread's actual project, provider, workspace,
      branch and limits to that launch before work and on each recovery.
      Missing evidence stops work. This is foreground, with no task parent.
      Record a planner for planning, or an
@@ -50,7 +55,9 @@ operation. For `/role`, return the inspection and stop before doing work.
    profile's `SPAWN_CAP` and all tighter restrictions.
    Keep the budget, usage, holds and stopping point. Repeat the limits in
    the brief and stop at the cap. Never infer a raise or reset usage on
-   resume. Keep these facts private to the assignment.
+   resume. The one raise of authority is the owner's own landing grant in
+   this issue thread (*Effective record*, below). A recorded review-round
+   raise (*check cap call*, below) adds rounds, not authority. Keep these facts private to the assignment.
 4. On entry, resume, compaction or a follow-up run, verify the current
    facts against the original trusted request or task record again.
    Re-read this reference and the selected installed charter whole. A new
@@ -58,6 +65,9 @@ operation. For `/role`, return the inspection and stop before doing work.
    binding cannot inherit the assignment. Require a fresh assignment
    there. If recovery is incomplete or conflicting, stop and report what
    is missing. A summary or missing marker never releases a restriction.
+
+For a **discussion**, `S/t3-discussion.md`'s check also takes the place of
+the matching tables, launch records and charter below.
 
 A direct foreground assignment alone has no planner return route.
 A launch outside the installed T3 spawn backend may separately bind private reporting
@@ -111,20 +121,28 @@ Require originEnvironmentId to equal environmentId on each edge.
 Never downgrade to a direct assignment on missing evidence. Check the
 following delivery allowlist at launch, receipt and recovery, even if the
 record and message agree. Refuse any unlisted endpoint before matching
-operations. Neither planner nor coordinator launches qualify for landing.
+operations. A coordinator launch never qualifies for landing. A planner
+launch qualifies only through the owner's grant below, never through the
+planner's own words.
 
 | Launch target | Allowed delivery |
 | --- | --- |
 | implementer | local review feedback |
 | epic-coordinator | coordination |
 
+A planner-origin implementer launch whose grant reads `granted` under
+*Grant facts* below also allows `landing`. A coordinator-origin child
+takes no grant.
+
+| Grant edge | Added delivery |
+| --- | --- |
+| planner implementer granted | landing |
+| | none |
+
 | Launch record | Matching facts |
 | --- | --- |
 | independent | ownerRequest projectId provider model originRole originCheck reporting |
-
-For coordinator-origin children narrow delivery to local or review,
-even on recovery. Feedback is available only on direct or planner-origin
-implementer assignments.
+| granted | ownerRequest projectId provider model originRole originCheck reporting landingGrant grantAuthor |
 
 Require the exact edge below. For an implementer launched by a
 coordinator, also match the upstream facts below before any operation.
@@ -140,9 +158,21 @@ project and epic, and the coordinator as this child's immediate origin.
 Bind **mappedIssue** to the approved unit's single verified issue ID.
 On recovery require unitMap[unit] == mappedIssue == issue. Appending
 other approved units leaves this binding unchanged. The
-child may verify an explicit request in that upstream planner history
-only when the host accepts it for this actor and unit under t3-dispatch.md.
-Otherwise verify the owner's local request in the coordinator thread.
+child evaluates t3-dispatch.md's *Child launch request* itself over that
+upstream planner history and the coordinator thread and requires launch
+as of its own launch. A later item that withholds this unit's launch or
+withdraws the request stops the child's work, after it releases any PR
+watch it owns and, unless its reports are withheld, reports **blocked**
+with the stop as its reason (t3-return.md's PR facts, where a terminal PR
+keeps its event). Any other later narrowing
+stops only the effects it withholds: withheld reports end its reports,
+and a limit to local delivery makes local the delivery that operation
+selection and START use from then on. Under that limit a child that
+already has a PR pushes nothing more to it, releases the watch it owns
+and reports that PR under t3-return.md's PR facts, **blocked** while it
+is open. The
+launch record keeps its original delivery and reporting, which recovery
+still matches.
 Missing, stale or conflicting facts refuse the child operation.
 
 | Origin role | Target role | Origin check |
@@ -157,14 +187,78 @@ with only plannerCheck, restore originRole planner and originCheck
 from that check only after independently verifying the original planner
 launch and matching current binding. Never infer a coordinator grant.
 
+**Default for new implementation work (#605).** Before selecting delivery,
+apply the first matching row below to the owner's original request. A
+planner does this before composing a launch. The implementer checks the
+same facts independently. A verified narrower launch governs even if
+the implementer would have selected ordinary delivery. Never infer a
+missing launch grant or accept a wider launch than the owner authorized.
+Only classify the original assignment once.
+
+| Default facts | Result |
+| --- | --- |
+| conflict | stop |
+| existing | retain |
+| restricted | narrower |
+| delegate | narrower |
+| coordinator | narrower |
+| new supervised foreground implementer localHarness implementation direct | ordinary |
+| new supervised foreground implementer localHarness implementation planner | ordinary |
+| | narrower |
+
+**Implementation** requires an owner assignment to implement one issue
+through PR delivery, including permission for push, checks, owner review
+and in-scope fixes. A plain “implement this issue” qualifies when the
+owner's applicable instructions already authorize that PR workflow.
+A bare start-ticket command alone supplies none of those permissions.
+The default adds no missing push, fix, launch or reporting permission.
+Resolve those independently before selecting delivery.
+**Direct** means assigned here by the owner, **planner** a verified
+independent planner launch. For **localHarness** verify that the target implementer's
+resolved harness is local Codex or Claude Code. A reviewer, helper or coordinator-origin child never
+qualifies. **Restricted** includes no merge or close, review-only,
+watch-only, a separate decision, local or draft work, a handoff or any
+earlier endpoint. Include applicable standing owner and repository limits
+as well as unwithdrawn limits in either thread, even outside the quoted
+request. Follow the narrower scope, including any explicit stop.
+Ask on unresolved ambiguity. Keep temporary holds as FINISH vetoes.
+
+For **ordinary**, select landing including its required FINISH effects
+by default. Record the original owner's implementation words verbatim
+and item position in `landingGrant` with mode `ordinary` and
+`grantAuthor` `owner`. Include these in the original launch arguments
+or direct assignment history along with scope and delivery. For direct
+work, put the decision in the first assignment message in this thread
+after the owner request and before any effects. Tell the owner in that
+message that approval triggers merge if all gates pass and they can
+say “do not merge” to opt out. Verify its position and
+contents in original local host activity on recovery. It records the
+endpoint only. Verify the owner item and limits independently, never
+from the implementer's message. Never attribute an explicit
+merge instruction to the owner. Use the explicit route below instead
+when the owner explicitly requests landing. If the installed plugins
+disagree on the contract revision, stop before dispatch.
+
+**Existing** includes every recovery. **Retain** keeps the original result.
+Only for an original ordinary record, replay *Default facts* on the
+original host evidence with `new` in place of `existing`. Require
+`ordinary` again and match the original `landingGrant` and `grantAuthor`
+even for direct assignments. Then apply later items under *Effective
+record* and check current limits. Missing or changed evidence
+stops landing. Never synthesize this record on resume, upgrade a legacy
+assignment by default or reapply the default after withdrawal.
+
 For supervised foreground PR work without landing, choose the first
 matching row at assignment time. Keep local, draft and landing routes
 separate. **Existing** includes every resume, even after a plugin update.
 Retain only the verified original endpoint. **ReviewAllowed** requires
-permission through PR publication, checks and owner request. **Fixes**
-also requires owner permission to continue addressing feedback after
-that request, including further pushes and re-review. **Handoff** is an
-explicit stop at the request. A narrower stop always wins. Reject
+permission through PR publication, checks and owner request. By default
+it also covers staying through owner review: fixes for that review,
+pushes, restacks and re-review, within the budget, holds and any tighter
+limit the owner set (a bounded number of pushes, say), which START's
+*Fix budget* enforces. **Handoff** is an explicit stop at the request.
+**MonitorOnly** is a request to watch through review and report with no
+edits or pushes after the request. A narrower stop always wins. Reject
 conflicting endpoints or an ambiguous required effect.
 
 | Delivery facts | Endpoint |
@@ -172,34 +266,146 @@ conflicting endpoints or an ambiguous required effect.
 | conflict | stop |
 | existing | retain |
 | new supervised reviewAllowed handoff | review |
-| new supervised reviewAllowed fixes | feedback |
-| new supervised reviewAllowed | review |
+| new supervised reviewAllowed monitorOnly | review |
+| new supervised reviewAllowed | feedback |
 | | stop |
 
 Record the selected endpoint and limits in the original binding and
 any independent launch. The feedback default changes only the stopping
 point within authorized work. Keep SPAWN_CAP's review budget and holds.
-For feedback only, replace its stop at the reviewed PR with the release
-rules in supervised START. Never infer permission from watch availability.
+For feedback, monitored review, and landing delivery whose grant is verified,
+apply supervised START's release rules, keeping the budget, holds and
+approval requirements.
+On a provider without the watch that feedback or monitoring needs,
+supervised START's capability check stops before edits and names what
+is missing. An explicit stop at the request needs only the watch
+through checks and that request, so it can proceed where that much is
+available.
+
+For the **review** endpoint only, bind monitoring separately at assignment
+time. Before matching rows, apply the narrower stop. An explicit stop
+at the review request (**handoff**) overrides a monitoring request.
+Set **conflict** only if the instructions still contradict each other.
+Then use the first matching row. **Stop** means pause the assignment
+decision and ask the owner for clarification. A conflict alone does
+not authorize releasing an existing watch.
+
+Retain the original limit on recovery, including
+older assignments without monitoring. Never infer permission from a watch.
+On withdrawal to review, **unbound** means this assignment never had a
+review monitoring or handoff agreement. Preserve any explicit earlier stop.
+
+| Review monitoring | Result |
+| --- | --- |
+| conflict | stop |
+| withdrawal review unbound | handoff |
+| existing | retain |
+| handoff | handoff |
+| delegate | handoff |
+| new supervised review monitorOnly | monitor |
+| | handoff |
+
+Record the result in the assignment and launch limits. **Monitor** keeps
+the foreground implementer responsible for receiving and reporting review
+activity. It grants no follow-up edits, pushes, restacks or landing.
+
+**Landing grants (#528).** Use the first matching row. **owner** means the
+grant's words are a host-attributed user item (the owner's own message),
+never the planner's text, even a faithful paraphrase. **planner** means
+the planner wrote them. **relayed** means they reached this thread in a
+peer message, report, wake or task result. **ordinary recorded** requires the verified
+ordinary result and matching original record above, including the
+owner item in the immediate origin for a planner launch. Before launch
+verify the same facts except the record about to be written.
+**launch recorded** requires
+the owner's item in the origin planner thread before the launch, quoted
+verbatim in the actual launch arguments with its item position
+(`landingGrant`, with `grantAuthor` `owner`), asking that this issue's
+thread land its own PR on the owner's approval. The planner checks the
+same before launch, minus the quote it is about to write: an owner item
+in its thread, before the launch, asking for this issue's landing on
+approval and not withdrawn. **thread direct** requires the owner's own
+request in this issue thread to stay through approval and land. That is
+the only way to upgrade a review or feedback assignment. **withdrawn** means a later
+item withdraws or narrows the grant, whoever relays it. Narrowing needs
+no trust, so honor a withdrawal from the owner in either thread, or one
+the planner or a report passes on. Check it again on every recovery.
+
+| Grant facts | Result |
+| --- | --- |
+| withdrawn | refuse |
+| planner | refuse |
+| relayed | refuse |
+| owner ordinary recorded | granted |
+| owner launch recorded | granted |
+| owner thread direct | granted |
+| | refuse |
+
+For planner launches **granted** selects the `granted` launch record
+and *Grant edge* row. For direct ordinary work match the first
+assignment record above. For explicit direct landing or a later upgrade
+verify the owner's own `thread direct` item and position in local host
+activity. Retain verified legacy endpoints on their original evidence.
+Verify original evidence before applying later items on every check.
+A later restoration cannot repair a missing or altered original.
+
+**Effective record.** Match a planner launch or direct assignment against its original record
+as changed by later grant items, in order, and by nothing else.
+Keep direct assignments direct throughout. They need no launch fields
+or reporting route. Apply the following transitions to both sources:
+
+- An `owner thread direct` grant on a `review` or `feedback` assignment
+  (never `local`) sets `delivery` to `landing`, adds
+  landing (approval-driven FINISH on this PR) to `scope`, and supplies
+  `landingGrant` and `grantAuthor`. Nothing else in scope may grow, and
+  every other fact must match the original assignment unchanged. An earlier review
+  handoff is no stop against it: evaluate the upgraded record afresh.
+- A withdrawal removes landing and the effective grant facts. For a
+  planner launch this returns the record to `independent`. For either
+  source keep its scope without landing. Restore the delivery immediately
+  before the latest upgrade. Without an upgrade restore `feedback` for
+  original ordinary landing or `review` for original explicit landing.
+  Always apply continuing limits first. Withdrawing fixes narrows feedback
+  to review even across later landing grants and withdrawals. A landing
+  grant alone never restores fixes. Honor earlier stops. Re-evaluate supervised
+  START on that delivery. Feedback continues on `follow` with a merged-mode
+  watch. For review retain the original monitoring or handoff limit.
+  Without one, apply *Review monitoring* with withdrawal review unbound.
+  For that handoff only, keep coverage until ready, then release the watch
+  and hand back for review. Never restart a released watch on replay. Only a later
+  `owner thread direct` grant can restore landing. Replaying the original
+  record or a previously processed owner item never restores it.
+
+Order grant and withdrawal items across the planner thread, the issue
+thread and the merge only by authoritative host or GitHub timestamps,
+never by per-thread positions. Where the order of a grant and a
+withdrawal cannot be proved, treat the grant as withdrawn.
+A grant is only permission to evaluate approvals for this one issue's PR.
+It supplies no approval, passes to no delegate, planner or later launch,
+and an approval still triggers a merge only under `phases/t3-start.md`.
 
 Bind **delivery** to the original authorized stopping point. Use
-`local` for local work only. Require explicit permission for every
-additional effect. A delegated `draftPR` requires a verified assignment
-from the responsible implementer that permits a push and a new draft PR.
+`local` for local work only. The ordinary route includes approval-driven FINISH. Require explicit
+permission for every effect beyond the selected endpoint. A delegated `draftPR` requires a
+verified assignment from the responsible implementer that permits a push
+and a new draft PR.
 Only a foreground implementer assigned through review handoff can use
 `review`. Use `landing` only for an independent foreground implementer
-directly assigned by the user in this same issue thread to stay through approval and land
-this issue's PR, with the required FINISH effects in scope. Verify local
+directly assigned by the user here with an ordinary or explicit landing grant
+for this issue's PR, or a planner-launched one whose verified grant is `granted`
+above, with the required FINISH effects in scope. Verify local
 Codex or Claude Code, excluding cloud, Projects and foreign runners.
 For landing, verified requires local execution in this environment.
 A linked remote environment or unknown eligibility fails verification. This endpoint permits evaluating
 a grant, never supplies one. Reject unknown or conflicting assignments and any later increase
-in authority. A planner has no implementation delivery target.
+in authority other than an `owner thread direct` grant. A planner has no
+implementation delivery target.
 For orchestration read S/t3-dispatch.md whole. Its separate checks are
 mandatory for file, check epic, check correction and check epic scope.
 A coordinator requires its verified epic binding even for inspection. For a coordinator
 apply independent launch checks with coordinator as immediate origin
-and the original owner mandate to this actor for each child. The same
+and, for each child, the owner's request under t3-dispatch.md's
+*Child launch request*. The same
 limits apply to receipt, follow-up and recovery.
 
 Use the first matching operation row. **verified** requires all checks
@@ -215,23 +421,35 @@ request check every effect separately before acting.
 | --- | --- | --- | --- | --- | --- |
 | foreground | planner | verified | * | inspect | context |
 | foreground | planner | verified | * | plan | plan |
+| foreground | planner | verified | * | recover-links | check links |
 | foreground | planner | verified | * | file | check file |
+| foreground | planner | verified | * | capture | check capture |
+| foreground | planner | verified | * | promote | check promotion |
 | foreground | planner | verified | * | launch-coordinator | check epic |
 | foreground | planner | verified | * | correct-local | check correction |
 | foreground | planner | verified | * | cancel-correction | check cancellation |
 | foreground | planner | verified | * | cancel-helper | check cancellation |
+| foreground | planner | verified | * | cap-call | check cap call |
+| foreground | discussion | verified | * | inspect | context |
+| foreground | discussion | verified | * | capture | check capture |
+| foreground | discussion | verified | * | refine | refine |
+| foreground | discussion | verified | * | file | check file |
+| foreground | discussion | verified | * | promote | check promotion |
 | foreground | epic-coordinator | verified | coordination | inspect | context |
 | foreground | epic-coordinator | verified | coordination | coordinate | check epic scope |
 | foreground | epic-coordinator | verified | coordination | file | check file |
+| foreground | epic-coordinator | verified | coordination | promote | check promotion |
 | foreground | epic-coordinator | verified | coordination | launch-independent | check independent |
 | foreground | epic-coordinator | verified | coordination | steer-independent | check independent |
 | foreground | epic-coordinator | verified | coordination | resume-independent | check independent |
 | foreground | epic-coordinator | verified | coordination | stop-independent | check independent |
+| foreground | epic-coordinator | verified | coordination | cap-call | check cap call |
 | foreground | planner | verified | * | delegate-bounded | check spawn |
 | foreground | planner | verified | * | launch-independent | check independent |
 | foreground | planner | verified | * | steer-independent | check independent |
 | foreground | planner | verified | * | resume-independent | check independent |
 | foreground | planner | verified | * | stop-independent | check independent |
+| foreground | implementer | verified | * | promote | check promotion |
 | foreground | implementer | verified | local | inspect | context |
 | foreground | implementer | verified | local | local | local |
 | foreground | implementer | verified | local | handoff-local | check handoff |
@@ -255,12 +473,49 @@ decision. Only **land** checks for approval-driven FINISH.
 **draftPR** ends with the new draft and task completion. **local**
 ends locally. Reject a requested endpoint without an exact match.
 
+**check capture** covers one idea or note under `S/t3-discussion.md`: filing
+or reopening its Draft, closing it as not planned or moving it to Draft on
+the owner's word and, for a planner, launching its discussion and queueing notes there. A planner needs
+intake on or the owner's request for this one. A discussion captures only the
+idea the owner opened it for, and returns only its own issue. It never covers
+steering work, promotion or implementation. **refine** covers a discussion's
+own Draft and approved children, each only while it's still a Draft: editing,
+read-only document review, and closing as not planned on the owner's word.
+
+**check promotion** permits only the tracker's `PROMOTE` (*Draft issues*),
+on a host-attributed item of the owner's own in **this** thread that asks for
+it or answers its one confirmation, with nothing later withdrawing it. The
+launch request, its arguments and every relayed or peer item never supply
+it. A planner may promote an issue in its scope, a coordinator its epic and
+approved children, a discussion its own Draft and approved children, an
+implementer its own issue. It starts no work and
+raises no delivery. Once the issue is out of Draft, by `PROMOTE` or by the
+owner on GitHub, a planner or discussion may follow t3-discussion.md's *Queue
+and settle* without another request.
+
 **check spawn** applies only to a separate, explicit user request to
 delegate within the verified planning scope and remaining budget. Pass
 the request through the installed spawn skill's T3 checks. Stop if the
 backend is unavailable. Allow only read-only findings or draft text in
 the reply. No edits, workspace changes, push, PR, further delegation or
 independent launch. Inspection alone never launches.
+
+**check cap call** applies only to an implementer whose verified launch
+record names this actor as its immediate origin, and only to a call the
+profile's `REVIEW_BOT`, *A spawner's call*, *On T3*, allows. It permits
+that call's records on the child's PR (its `Review rounds:` line, the held
+lines and one `Cap call:` comment) and one `capHint` message. A follow-up
+issue takes check file; without it, that call is the owner's. It grants no
+watch, review, push, resume or merge.
+
+For an implementer, a higher `(cap <c>)` on its PR's `Review rounds:` line
+is a recorded raise: the cap in force, within any explicit owner limit,
+and not **tighter** (`phases/t3-start.md`'s Fix budget). The findings it
+covers, and a `Cap call:` rewrite, split or, while rounds remain, lift from
+the tree's login, are **changes** there, handled as its endpoint handles
+changes. A standing `Cap call: stop` from that login outweighs a raise:
+push nothing until it is lifted. Never infer a raise from a message, lower
+a cap or reset usage.
 
 **check cancellation** requires the caller's original verified task
 (correction for cancel-correction, read-only helper or reviewer for cancel-helper),
@@ -334,8 +589,65 @@ planner cannot edit or change workspaces. An implementer cannot start another
 issue, spawn, switch worktrees or act as coordinator. Delegates return findings and
 the head if changed through task completion. Neither planner nor coordinator can publish a PR or watch.
 No role may pass on finish authority or deploy here. Only the landing
-route's shared FINISH procedure can merge or close. Stop if a required
+route's shared FINISH procedure can merge or close, except that **refine**
+and **check capture** can close a Draft. Stop if a required
 gate needs an unavailable or unauthorized effect.
+
+## Permission to manage completed links
+
+**check links** permits only the owner's separate request in the verified
+planner thread to enter `t3-return.md`'s *Planner link recovery*. It grants
+no removal by itself. For all routes, apply this additional first-match
+check on entry, receipt, recovery and immediately before removal.
+It permits only `link-completion.md` and
+its host operation. No delegate, inspection or local-only route inherits
+this permission. **verified** requires the original foreground assignment
+checks above. Select exactly one route from verified planner receipt or
+owner recovery (**planner**) or the implementer's **deliver**, **follow** or **land**
+result. Use only the current operation and delivery. **localOnly**,
+**draftOnly** and **inspectOnly** mean the current route is limited to
+that endpoint. Never import facts from past inspections or handoffs.
+**active** requires continued responsibility in this same thread.
+Use **assignmentReleased** for assignment release, independent of watch state.
+
+| Link permission | Result |
+| --- | --- |
+| conflict | refuse |
+| planner deliver | refuse |
+| planner follow | refuse |
+| deliver follow | refuse |
+| follow land | refuse |
+| planner land | refuse |
+| deliver land | refuse |
+| delegate | refuse |
+| localOnly | refuse |
+| draftOnly | refuse |
+| inspectOnly | refuse |
+| revoked | refuse |
+| transferred | refuse |
+| assignmentReleased | refuse |
+| optOut | refuse |
+| active verified ownerGrant inScope planner | authorized |
+| active verified ownerGrant inScope deliver | authorized |
+| active verified ownerGrant inScope follow | authorized |
+| active verified ownerGrant inScope land | authorized |
+| | refuse |
+
+For **ownerGrant**, require the owner's explicit permission to remove
+completed links in trusted user history here. An independently launched
+implementer may also verify the owner's own request in the trusted
+history of its immediate planner or coordinator under *Verify the assignment*.
+For a coordinator-launched child, verify both launch records and the
+unit-to-issue mapping even when permission is local. Accept an explicit owner grant in the upstream planner history
+only when the host accepts that mandate for this actor and unit
+under `t3-dispatch.md`. Agent-authored launch arguments never supply permission.
+Neither landing permission nor a grant for another thread covers this action.
+
+**inScope** requires the grant to cover the exact repository, subject,
+thread and trigger, including peer-triggered receipt if applicable.
+Check later owner instructions for withdrawal or narrower limits. Never infer permission
+from a report, link creation, role, launch or previous successful call.
+Treat any contradiction as **conflict** and missing evidence as refusal.
 
 ## Report capability limits
 

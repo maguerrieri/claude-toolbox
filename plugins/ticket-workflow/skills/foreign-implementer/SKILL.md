@@ -47,6 +47,7 @@ absolute path:
 - `<root>/skills/ticket-workflow/roles/implementer.md`: your scope. Its
   Claude Code mechanics (the marker, SendMessage, helper sessions,
   clearances) are replaced as below.
+- `<root>/skills/ticket-workflow/plan.md`: the plan step Step 5 runs first.
 - `<root>/skills/ticket-workflow/messaging.md`, *Naming a PR* and *When to
   ping*: the shapes of your pings.
 - `<root>/skills/ticket-workflow/notifier.md`, *Handle a wake* and *A wait's
@@ -220,7 +221,7 @@ Follow START in `SKILL.md`, with these differences:
 - **Step 0:** skip project memory and Projects mode, neither of which exists
   here. Read the repo's `AGENTS.md` (or the `CLAUDE.md` fallbacks) for the
   tracker and profile, as written.
-- **Step 1:** `FETCH` the issue as the tracker says. On Antigravity, then
+- **Step 1:** `FETCH` the issue as the tracker says, then, on Antigravity,
   self-pin as an implementer with that issue, `<id>` being its ID in the
   tracker's ID format (GitHub: the number, no `#`), and check that `show`
   prints `implementer` and `issue: <id>`, each as one call:
@@ -237,7 +238,11 @@ Follow START in `SKILL.md`, with these differences:
   the script here without it. If it says it wrote nothing, carry on without
   the pin and say why in your hand-back. On another harness, skip the
   self-pin. No one-issue guard and no notify record (your launch prompt has
-  no `Notify:`). `Budget:` as written.
+  no `Notify:`). `Budget:` as written. Then run the tracker's `STATUS_CHECK`.
+  On GitHub that is `bash <root>/scripts/issue-status.sh check -R
+  <host>/<owner>/<repo> <n>`; Jira has none. Skip it when you resume an issue
+  whose implementation has begun. Unless it exits 0, start nothing and send a
+  `blocked` ping with what it printed. You never promote a Draft.
 - **Step 2:** as written, its *Trusted text*, *Branch names* and *Commit ids*
   checks included, with `trusted-author.sh`, `owner-check.sh`,
   `branch-name.sh` and `commit-id.sh` run by their paths under
@@ -250,7 +255,10 @@ Follow START in `SKILL.md`, with these differences:
   the worktree itself, but for a command that can't name a directory. If your working directory is already the worktree, on
   `<branch>`, you were launched or resumed in it: keep working there.
 - **Step 4:** say the path in your reply. The tracker's `START` op is optional.
-- **Steps 5 and 6:** as written, with the tests run in your worktree as *One
+- **Steps 5 and 6:** as written, Step 5's plan step included. You run no
+  local reviewer, so its review falls back as `plan.md` says; your owner
+  questions go to your spawner as a `blocked` ping (*Pings*), and the turn
+  ends there. The tests are run in your worktree as *One
   plain command per call* says for a command that can't name a directory. The
   PR's test plan says where they ran.
 - **Step 7:** the self-review is the manual read. The rest is as written: the
@@ -281,8 +289,8 @@ Follow START in `SKILL.md`, with these differences:
 
 ## Pings
 
-One ping per state change, sent to your spawner through the pr-notifier, in
-`messaging.md`'s shapes. A ping's word is its kind, which goes on the command
+One ping per state change, apart from the repeats *Your inputs* asks for (a
+`done` again, or a paused plan step's `blocked`), sent to your spawner through the pr-notifier, in `messaging.md`'s shapes. A ping's word is its kind, which goes on the command
 line, and the rest of its line is its text, which goes in a file:
 
 - `pushed`, `<header>`: once the PR is open;
@@ -399,7 +407,10 @@ Four kinds of message reach you, and each is read its own way:
    log`, the PR's head, CI and review) for START work you hadn't finished,
    and carry it on from where the record shows it stopped. Only when you had
    handed back, or are parked on a wait the notifier still holds, does such a
-   wake end the turn, with one line saying so. A textless `message
+   wake end the turn without a ping, with one line saying so. Paused on owner
+   questions you pinged `blocked` (`plan.md`), ping the same `blocked` again
+   and end the turn, a repeat *Pings* allows: before a PR, a turn with
+   no ping reads as cut off. A textless `message
    from=other` line is a pointer from a session the notifier doesn't know
    to be your spawner: re-read as above, and say in your reply that it
    came.

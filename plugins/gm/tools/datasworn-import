@@ -34,7 +34,11 @@ Usage:
                                     (exit 1 on any drift; CI runs this)
 
 To move the pin: change UPSTREAM_REF, UPSTREAM_TAG and UPSTREAM_SHA256 below,
-re-run, review the diff, and update adapters/starforged/SOURCE.md and NOTICE.
+then re-run and review the diff. Update CLASSIC_URL and CLASSIC_SHA256 in
+.github/workflows/gm-ci.yml and the same hash in tests/test_oracle_command.py.
+Update both adapters' SOURCE.md files and NOTICE. Run the gm tests with
+DATASWORN_CLASSIC_JSON pointing to the new classic.json and sync Ironsworn's
+Ask the Oracle fixtures and tables if the upstream rows changed.
 """
 import argparse
 import hashlib
