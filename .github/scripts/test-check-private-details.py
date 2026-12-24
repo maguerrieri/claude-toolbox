@@ -375,7 +375,8 @@ class Check(unittest.TestCase):
                 self.write(name, json.dumps(manifest, indent=2))
                 code, out = self.check()
                 self.assertEqual(code, 1, out)
-                self.assertEqual(out.split("\n\n")[0].split(": write")[0], f"{name}:{line}: {kind}")
+                found = [finding.split(": write")[0] for finding in out.split("\n\n")[0].split("\n")]
+                self.assertEqual(found, [f"{name}:{line}: {kind}"])
                 self.assertNotIn(OWNER, out)
                 self.write(name, json.dumps(manifest))
                 self.assertIn(f"{name}:1: {kind}:", self.check()[1])
@@ -388,7 +389,9 @@ class Check(unittest.TestCase):
             ("plugins/a/plugin.json", text),
             ("plugins/a/.other-plugin/plugin.json", text),
             ("plugins/a/tests/.claude-plugin/plugin.json", text),
-            ("plugins/a/.claude-plugin/marketplace.json", text),
+            (f"x/{PLUGIN}", text),
+            (f"{PLUGIN}.bak", text),
+            (f"plugins/a/{MARKETPLACE}", json.dumps({"owner": {"name": OWNER}})),
             (PLUGIN, text[:-1]),  # not JSON
         ):
             with self.subTest(name=name):
