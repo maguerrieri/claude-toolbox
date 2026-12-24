@@ -7,21 +7,12 @@
 
 owner-name LICENSE  # the copyright holder
 
-# The owner's name in plugin metadata and the conventions skills: #169.
+# The owner's name in descriptions and the conventions skills: #169.
 owner-name .claude-plugin/marketplace.json  # #169
 owner-name plugins/conventions/.claude-plugin/plugin.json  # #169
 owner-name plugins/conventions/skills/commit-conventions/SKILL.md  # #169
 owner-name plugins/conventions/skills/pr-conventions/SKILL.md  # #169
 owner-name plugins/defaults/.claude-plugin/plugin.json  # #169
-owner-name plugins/generate/.claude-plugin/plugin.json  # #169
-owner-name plugins/gm/.antigravity-plugin/plugin.json  # #169
-owner-name plugins/gm/.claude-plugin/plugin.json  # #169
-owner-name plugins/ledger/.claude-plugin/plugin.json  # #169
-owner-name plugins/pr-notifier/.claude-plugin/plugin.json  # #169
-owner-name plugins/spawn/.claude-plugin/plugin.json  # #169
-owner-name plugins/ticket-workflow/.antigravity-plugin/plugin.json  # #169
-owner-name plugins/ticket-workflow/.claude-plugin/plugin.json  # #169
-owner-name plugins/yaml/.claude-plugin/plugin.json  # #169
 
 # The notifier's installed LaunchDaemon names its account and label, and changing
 # either means reinstalling it as root: #375.
