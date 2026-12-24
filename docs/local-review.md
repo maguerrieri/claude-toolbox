@@ -54,13 +54,12 @@ Its tests stub all three CLIs: `bash plugins/ticket-workflow/tests/test-local-re
 ## Review criteria
 
 Every review prompt opens with `scripts/review-criteria.sh`'s output (#531):
-the charter's rules unchanged, its severity block, and a criteria block per
-kind of change the diff's paths select (policy, code, design, release), to
-which the caller may add types. Every file is code unless a path rule says
-otherwise, and the blocks name no one repository's rules, since the plugin
-runs wherever its user works. `local-review.sh` calls it, and on T3
-`profiles/t3-review.md` pipes the range's paths into it, so both hosts send
-the same text. The blocks live in `roles/reviewer.md`, after the rules
-block, which the test pins by hash; their total is capped. The calling session sets each finding's final
+the charter's rules unchanged, then its criteria block: the severity scale
+and four checklists (agent instructions, code, design, versions). Every
+review gets all four, and the reviewer picks the ones that fit and names
+them, since it reads the files and a path rule can't. The blocks name no one
+repository's rules, since the plugin runs wherever its user works. They live
+in `roles/reviewer.md`. The test pins the rules block by hash and caps the
+criteria block's size. The calling session sets each finding's final
 severity, and nits alone never start a round (the default profile's *Local
 reviewer*). Its tests: `bash plugins/ticket-workflow/tests/test-review-criteria.sh`.

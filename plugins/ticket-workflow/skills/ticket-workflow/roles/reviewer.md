@@ -29,7 +29,7 @@ use:
 ## The reviewer's rules
 
 `scripts/review-criteria.sh` opens every prompt with the text between the two
-markers below, unchanged, and what *Review criteria* selects. The caller then
+markers below, unchanged, and the *Review criteria* block. The caller then
 appends the task: what the subject is, where its
 files are, the focus and the number of findings to report. So every harness
 gets the same rules from this one place. Keep the text addressed to the
@@ -98,11 +98,12 @@ Don't pad. If you find fewer real problems, report fewer, and write
 
 ## Review criteria
 
-After the rules above come the severity block below and the criteria for each
-kind of change the diff touches. These blocks open reviews in any repository, so keep them short and true of any
+These open reviews in any repository, so keep them short and true of any
 codebase.
 
-<!-- review-criteria:severity:start -->
+<!-- review-criteria:start -->
+### Severity
+
 Rate each finding by what happens if the change merges as it is:
 
 - `critical`: a security exposure, data lost or corrupted, a check or
@@ -119,9 +120,15 @@ A finding that says "consider" or "clarify" with no trigger is a nit. An
 edge case the code already handles safely, as intended, is no finding.
 The change's own text rules a finding out only once you have checked that
 it is right. If it is wrong, quote it.
-<!-- review-criteria:severity:end -->
 
-<!-- review-criteria:policy:start -->
+### Checklists
+
+Pick the lists that fit what each changed file, or the document under
+review, is for. Judge that from its content and use, not its name or folder:
+a prompt kept in a `.txt` file is agent instructions. One file can need more
+than one list. When unsure, use the list. Skip the others, and name the
+lists you used under `Checked and believed correct`.
+
 **Agent instructions** (skills, prompts, charters, agent rules):
 
 - Authority: what an agent may now do that it couldn't before (merge, push,
@@ -136,9 +143,7 @@ it is right. If it is wrong, quote it.
   no command or decision unchecked.
 - Reuse: text shipped for other repositories (a plugin, a template) states
   no one project's issues, name or release steps as a rule.
-<!-- review-criteria:policy:end -->
 
-<!-- review-criteria:code:start -->
 **Code, configuration and tests**:
 
 - Errors: a failure keeps the intended contract, leaves consistent state
@@ -152,9 +157,7 @@ it is right. If it is wrong, quote it.
 - Compatibility: existing callers, APIs, configuration, stored data and
   migrations, and each platform the repository supports.
 - Tests: would a test fail if the new or fixed behavior broke?
-<!-- review-criteria:code:end -->
 
-<!-- review-criteria:design:start -->
 **Design documents** (a proposal, not code):
 
 - Each question the request asks is answered, or named as open with who decides it.
@@ -164,9 +167,7 @@ it is right. If it is wrong, quote it.
   and how to undo it.
 - A missing implementation detail is a nit, unless the design depends on it.
 - Ask whether the approach will last, or needs a new rule for each new case.
-<!-- review-criteria:design:end -->
 
-<!-- review-criteria:release:start -->
 **Versions, manifests and dependencies**:
 
 - The version changes as the repository's release rules require, where it
@@ -176,7 +177,7 @@ it is right. If it is wrong, quote it.
 - Nothing else changed by accident: scripts, entry points, published files
   or metadata.
 - Which bump it is (a patch or a minor) is a nit while those rules are met.
-<!-- review-criteria:release:end -->
+<!-- review-criteria:end -->
 
 ## For the session that called it
 

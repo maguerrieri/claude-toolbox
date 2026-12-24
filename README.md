@@ -276,9 +276,9 @@ Copilot off. Missing coverage stays visible and held fixes block merge.
 
 Every reviewer gets the same written criteria from
 [`roles/reviewer.md`](plugins/ticket-workflow/skills/ticket-workflow/roles/reviewer.md):
-a severity scale and a short checklist for each kind of change the diff
-touches (agent instructions, code, design documents, versions), written to
-hold in any repository. A round whose findings are all nits ends the loop.
+a severity scale and four short checklists (agent instructions, code,
+design documents, versions), written to hold in any repository. The
+reviewer picks the ones that fit the change. A round whose findings are all nits ends the loop.
 
 Reviewers stay read-only. The authorized implementer or coordinator uses
 the project bot to post one GitHub COMMENT review per completed call,

@@ -7,7 +7,7 @@
 # with that charter's rules.
 #
 #   local-review.sh <reviewer> [--base <rev>] [--head <rev>] [--file <path>]...
-#                   [--document <path>] [--context <path>]... [--focus <text>] [--criteria <type>]...
+#                   [--document <path>] [--context <path>]... [--focus <text>]
 #                   [--max <n>]
 #                   [--model <name>] [--effort <level>] [--timeout <dur>]
 #                   [--out <dir>] [-C <repo dir>]
@@ -51,10 +51,6 @@
 #                    it from stdin, so text that quotes a finding or the code
 #                    never sits in a command line's quotes. For a document,
 #                    also what it is for (for a plan, the issue's text)
-#   --criteria <type> add a criteria type (policy, code, design or release)
-#                    to those the change's paths select, or to design for
-#                    a document (repeatable); scripts/review-criteria.sh
-#                    says how paths select them
 #   --max <n>        the most findings to report (default 10)
 #   --model <name>   the reviewer's model (default: its own configured one)
 #   --effort <level> its reasoning effort (default high; `default` passes
@@ -270,7 +266,7 @@ export PATH
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 here=$(cd "$here" && pwd)
 charter="$here/../skills/ticket-workflow/roles/reviewer.md"
-usage="usage: local-review.sh codex|agy|claude [--base <rev>] [--head <rev>] [--file <path>]... [--document <path>] [--context <path>]... [--focus <text>] [--criteria <type>]... [--max <n>] [--model <name>] [--effort <level>] [--timeout <dur>] [--out <dir>] [-C <repo dir>]"
+usage="usage: local-review.sh codex|agy|claude [--base <rev>] [--head <rev>] [--file <path>]... [--document <path>] [--context <path>]... [--focus <text>] [--max <n>] [--model <name>] [--effort <level>] [--timeout <dur>] [--out <dir>] [-C <repo dir>]"
 nl=$'\n'
 
 die() { # die <message>: the call's own mistake, exit 2, the message on stderr
@@ -329,10 +325,9 @@ base='' head=HEAD focus='' max=10 model='' effort=high timeout=20m out='' repo=.
 files='' contexts='' # newline-separated paths
 document='' ndocument=0 # --document's value, and how many were given
 based='' # set when --base was given, even empty
-criteria='' # the --criteria types, space-separated
 while [ $# -gt 0 ]; do
 	case $1 in
-	--base | --head | --file | --document | --context | --focus | --criteria | --max | --model | --effort | --timeout | --out | -C)
+	--base | --head | --file | --document | --context | --focus | --max | --model | --effort | --timeout | --out | -C)
 		[ $# -ge 2 ] || die "$1 needs a value"
 		case $1 in
 		--base)
@@ -353,12 +348,6 @@ while [ $# -gt 0 ]; do
 			contexts="$contexts$2$nl"
 			;;
 		--focus) focus=$2 ;;
-		--criteria)
-			case $2 in
-			policy | code | design | release) criteria="$criteria --type $2" ;;
-			*) die "--criteria '$2' is not one of policy, code, design or release" ;;
-			esac
-			;;
 		--max) max=$2 ;;
 		--model) model=$2 ;;
 		--effort) effort=$2 ;;
@@ -1359,39 +1348,9 @@ fi
 
 # --- the prompt ---------------------------------------------------------------
 
-# The charter's rules, its severity block and the criteria for the kinds of
-# change the diff touches (#531). review-criteria.sh is their one source, on
-# this host and on T3, and both list the range's paths the same way: NUL-
-# separated, so git quotes no name, and with renames split, so a renamed
-# file's old name counts too, as every deletion does. $criteria holds only the
-# words the option check above let through.
-# The listing runs here, outside the substitution, so a failure refuses
-# under its own name.
-if [ -n "$from" ]; then
-	g diff --name-only -z --no-renames --no-ext-diff "$from" "$head_sha" -- "$@" >"$out/paths" || {
-		rm -f "$out/paths"
-		refuse "git diff failed for $from..$head_sha"
-	}
-fi
-criteria_for() { # criteria_for: review-criteria.sh's text for the change's paths, or a document's
-	if [ -n "$document" ]; then
-		# shellcheck disable=SC2086
-		"$BASH" "$here/review-criteria.sh" --document $criteria </dev/null
-	elif [ -n "$from" ]; then
-		# shellcheck disable=SC2086
-		"$BASH" "$here/review-criteria.sh" -z $criteria <"$out/paths"
-	else
-		# shellcheck disable=SC2086
-		"$BASH" "$here/review-criteria.sh" $criteria <<EOF
-$under
-EOF
-	fi
-}
-rules=$(criteria_for) || {
-	rm -f "$out/paths"
+# The charter's rules and criteria (#531), from the one script both hosts use.
+rules=$("$BASH" "$here/review-criteria.sh" </dev/null) && [ -n "$rules" ] ||
 	refuse "review-criteria.sh couldn't build the prompt's rules from $charter"
-}
-rm -f "$out/paths"
 scope_files=''
 [ $# -eq 0 ] || scope_files=", limited to the files listed below"
 {

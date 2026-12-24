@@ -1032,16 +1032,10 @@ hand until a short page).
   - **One range.** Pin the full head and the merge base with the fetched
     target once. Give each reviewer that exact full diff, identical context
     and neutral focus in a fresh context. Dispatch in parallel where possible.
-    The diff's paths pick the review criteria (`scripts/review-criteria.sh`).
-    Add a type the paths miss, and only that, with `--criteria` on the CLI
-    or `--type` on T3: for example `design` for a proposal the path rules
-    don't recognize, or `policy` for any other file that sets rules an
-    agent follows. Give every reviewer of the range the same types. A
-    document (*Subjects*) has no paths: it gets the design criteria
-    (`review-criteria.sh --document`), plus any type added the same way. A CLI
-    reviewer sees only its bundle, so where the criteria lean on the
-    repository's own rules (the platforms it supports, how it releases),
-    pass the files that state them with `--context`.
+    Every review gets the same criteria (`scripts/review-criteria.sh`), and
+    the reviewer picks the checklists that fit. A CLI reviewer sees only its
+    bundle, so where the criteria lean on the repository's own rules (the
+    platforms it supports, how it releases), pass the files that state them with `--context`.
     Never share another verdict or the PR record, even when sequential.
     Wait for all results before editing or reconciling. If the head moves,
     preserve findings under their original range and reassess the new diff.
@@ -1128,7 +1122,7 @@ hand until a short page).
     model option for automatic calls or explicit pins. Never interpolate
     fetched text into commands (START Step 2). Use the same pinned SHAs:
     ```bash
-    bash "<resolved plugin root>/scripts/local-review.sh" <reviewer> --base <merge base sha> --head <head sha> [--criteria <type>]... [--context <path>]... [--model <model>] --focus - <<'FOCUS_EOF_<suffix>'
+    bash "<resolved plugin root>/scripts/local-review.sh" <reviewer> --base <merge base sha> --head <head sha> [--context <path>]... [--model <model>] --focus - <<'FOCUS_EOF_<suffix>'
     <what to look at hardest>
     FOCUS_EOF_<suffix>
     ```
@@ -1181,7 +1175,7 @@ hand until a short page).
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
   - **Severity is yours.** A local reviewer's label is its claim. Rate each
-    finding you verify by the charter's severity block (`roles/reviewer.md`).
+    finding you verify by the charter's severity scale (`roles/reviewer.md`).
     A document's findings go where its step says (*Subjects*). A change's go
     by level. A finding is in the change when the change introduces or
     exposes it, even through a line it didn't edit (a new caller of an old
