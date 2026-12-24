@@ -61,5 +61,5 @@ them, since it reads the files and a path rule can't. The blocks name no one
 repository's rules, since the plugin runs wherever its user works. They live
 in `roles/reviewer.md`. The test pins the rules block by hash and caps the
 criteria block's size. The calling session sets each finding's final
-severity, and nits alone never start a round (the default profile's *Local
-reviewer*). Its tests: `bash plugins/ticket-workflow/tests/test-review-criteria.sh`.
+severity, and nits alone never start a round (the same file's *For the
+session that called it*). Its tests: `bash plugins/ticket-workflow/tests/test-review-criteria.sh`.
