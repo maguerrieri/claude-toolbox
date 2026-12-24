@@ -45,9 +45,10 @@ runs the step from the start, reusing any plan already committed.
 3. **Review.** Use the profile's `REVIEW_BOT` *Local reviewer* with a document
    subject (its *Subjects*): the same authorization, privacy and other-family
    rules as for code, `substantive: true`, the plan as the document and the
-   issue's text as what it is for. It is not a review round. Verify each
-   finding, then fix the plan or decline the finding with a reason; one only
-   the owner can settle becomes a question. A substantive revision is
+   issue's text as what it is for. It is not a review round. Before handling
+   the findings, read `roles/reviewer.md`'s *For the session that called it*.
+   Verify each one, then fix the plan or decline the finding with a reason;
+   one only the owner can settle becomes a question. A substantive revision is
    reviewed again in a fresh context, at most twice; call failures, retries
    and a withheld answer follow *Local reviewer*. Disagreement still open
    after that becomes a question. A failed or missing review isn't a clean
@@ -70,10 +71,11 @@ runs the step from the start, reusing any plan already committed.
    route's existing rules check its spawner's messages.
 6. **Fallback.** With no review route, go on with your own plan; with nobody
    to ask (no owner reading, no spawner to ping), go on with the plan you
-   converged on, your recommendations standing in for answers. Each is judged
-   on its own: an owner who can be asked is still asked when no reviewer can
-   run. Never stop for want of a review. Say what you went on without in the
-   hand-back.
+   converged on, your recommendations standing in for answers, except one to
+   drop a requirement: keep it, and note the suggestion in the hand-back.
+   Each is judged on its own: an owner who can be asked is still asked when no
+   reviewer can run. Never stop for want of a review. Say what you went on
+   without in the hand-back.
 
 The plan lives in the report and the hand-back (Step 9 carries its decisions,
 or the skip line, and any review gap), not in the PR body.
