@@ -1195,9 +1195,8 @@ hand until a short page).
       name it in the hand-back as needing the owner's attention, since it
       is live on the base branch already. If an issue would disclose a
       security problem, file and post nothing: tell the owner privately.
-    - `nit`: fix it, if it's worth it, in a push you make anyway
-      for another finding, else record `not changing — nit: <why>`.
-      Never push for nits alone, and never hold one at the cap.
+    - `nit`: take or decline it as the charter says. Record a declined one
+      as `not changing — nit: <why>`.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
