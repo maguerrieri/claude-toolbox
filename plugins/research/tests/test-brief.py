@@ -74,6 +74,34 @@ class Brief(unittest.TestCase):
             with self.subTest(facts=facts):
                 self.assertEqual(choose("Conditions", facts), expected)
 
+    def test_one_follow_up_across_launches_and_resumes(self):
+        ready = {"both", "gap", "funded", "authorized"}
+        for action in ("launch", "resume"):
+            facts = ready | {action}
+            self.assertEqual(choose("Follow-up", " ".join(facts)), "allow one")
+            for missing in ready:
+                self.assertEqual(choose("Follow-up", " ".join(facts - {missing})), "stop")
+            for previous in ("launched", "resumed"):
+                self.assertEqual(choose("Follow-up", " ".join(facts | {previous})), "stop")
+
+    def test_summary_only_disclosure(self):
+        skill = (PLUGIN / "skills/brief/SKILL.md").read_text()
+        self.assertIn("Low confidence — search summaries only", skill)
+        self.assertIn("including any separate chat summary", skill)
+
+    def test_requirement_audit(self):
+        for facts, expected in [
+            ("summary", "unverified"),
+            ("summary supported", "met"),
+            ("", "unverified"),
+            ("supported", "met"),
+            ("supported exception", "conditional"),
+            ("supported contradicted", "unresolved"),
+            ("contradicted", "unmet"),
+        ]:
+            with self.subTest(facts=facts):
+                self.assertEqual(choose("Evidence", facts), expected)
+
     def test_delivery(self):
         for facts, expected in [
             ("short artifact", "cited reply"),

@@ -15,8 +15,10 @@ workflow, create a ticket or change settings.
 
 ## Decide how much work to do
 
-List the questions that could change the answer. Separate two kinds of
-user instructions before deciding how much to delegate.
+Keep a checklist of the original requirements, including thresholds,
+qualifiers and user constraints. Split compound requirements into separately
+checkable items. List the questions that could change the answer. Separate
+two kinds of user instructions before deciding how much to delegate.
 
 - **reserved** means the user assigns specific work to a named worker
   model, as in “Have X verify the release date.” Only X may do that part.
@@ -118,12 +120,28 @@ below and a return of this form:
 > Queries and reads used, remaining gaps, then about 300 words at most of
 > findings. For each claim include the source link or local reference, date
 > or version, a short supporting excerpt, its locator and uncertainty.
+> Identify which originals you inspected. Mark search summaries separately
+> and never present their wording as a quote from an original.
 
-Reconcile all worker returns. A run with fewer than two initial workers
-gets no extra worker. Only when two initial workers both return evidence
-may one extra worker investigate a material conflict or missing fact.
-Treat this follow-up as part of the split. Apply the same model and
-permission checks and use only the reserve left after protecting verification.
+Reconcile all worker returns. There is one separate follow-up slot per run.
+Count each new worker or resumption asked to do more research against that
+same slot, even when batched. Receiving an existing result costs no slot.
+Apply the first matching row before each dispatch. **launched** and
+**resumed** refer only to prior follow-up attempts, including failed ones.
+Record the attempt before dispatch. Never reset the slot on resume.
+
+| Follow-up | Decision |
+| --- | --- |
+| launched | stop |
+| resumed | stop |
+| both gap funded authorized | allow one |
+| otherwise | stop |
+
+**both** requires evidence from two initial workers. **gap** means a
+material conflict or missing fact. **funded** requires enough reserve after
+protecting verification. **authorized** requires the same split-work model,
+provider and permission checks for the new or resumed worker. A stop ends
+worker dispatch only. The lead can still check sources within budget.
 No separate writer or voting pass.
 
 ## Check the evidence
@@ -140,11 +158,43 @@ Open originals for disputed, indirect or poorly documented claims. Check
 dates, versions and populations before explaining disagreements. Give an
 as-of date for changing facts.
 
-Finish when each central claim has a primary source or two independent
-credible sources and no material gaps remain. Also stop when searches repeat
+Search snippets and generated summaries are leads only. They never count
+toward corroboration. When all research relies on them, state
+**Low confidence — search summaries only** at the start of the answer and report,
+including any separate chat summary. Explain why originals were unavailable
+and label conclusions provisional. With mixed access, flag affected claims
+individually as low confidence and unverified. Report opaque search activity
+separately from direct reads. Zero direct reads says nothing about backend usage.
+
+Finish when each central claim has an inspected primary source or two independent
+credible inspected sources and no material gaps remain. Also stop when searches repeat
 evidence or the allowance runs out. Label unsupported claims unverified.
 Distinguish contrary evidence from a failed lookup. Explain what could
 change the answer.
+
+## Audit every requirement before delivery
+
+Return to the original checklist even when the budget runs out. For each
+option and item, match the exact scope, dates, units and exceptions against
+citations or record missing evidence. Apply the first matching row.
+**supported** and **contradicted** require the source standard above,
+including worker-inspected originals with checkable excerpts and locators.
+**exception** means support depends on a documented condition. Conflicting
+evidence about the same scope stays unresolved until reconciled.
+
+| Evidence | Status |
+| --- | --- |
+| supported contradicted | unresolved |
+| contradicted | unmet |
+| supported exception | conditional |
+| supported | met |
+| otherwise | unverified |
+
+For example, a preview feature limited to same-repository changes cannot
+satisfy a requirement covering forks. Check each mandatory case. Never
+claim full fit unless every required case is met. Revise the recommendation
+to reflect gaps and conditions. Show the results alongside the findings
+or in a compact table. A single cited sentence can cover a simple lookup.
 
 ## Deliver once
 
