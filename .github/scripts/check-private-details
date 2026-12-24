@@ -10,8 +10,9 @@ short handle on its own, a repo named without its owner, or a sentence about how
 an account is set up: those are the rule's. It prints the file, the line, the kind
 and what to write instead, never the text, since CI logs are public too.
 
-A plugin may name its author: the author's name in a plugin's manifest, and the
-owner's and each author's in the marketplace's, isn't an owner-name match.
+A plugin may name its author: the author's name in a manifest under plugins/, and
+the owner's and each entry's author's in the marketplace's, isn't an owner-name
+match.
 
 Any other match that has to stay gets a line in .github/private-details-exceptions.txt:
 
@@ -176,7 +177,8 @@ def author_names(name, text):
         plugins = field(manifest, "plugins")
         entries = plugins if isinstance(plugins, list) else []
         people = [field(manifest, "owner")] + [field(entry, "author") for entry in entries]
-    return [field(person, "name") for person in people]
+    names = [field(person, "name") for person in people]
+    return [name if isinstance(name, str) else None for name in names]
 
 
 def without_author_names(name, text):
