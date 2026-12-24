@@ -35,9 +35,10 @@ session or a private repo:
 
 Keep a real name that something depends on: the marketplace's, an install
 command's repo, a public repo's. The `author.name` in a plugin's own
-manifest (`plugins/<name>/.*-plugin/plugin.json`), and the marketplace's
-`owner.name` and its entries' `author.name`, may also be a person's name. The
-check accepts one there, so it needs no exception line.
+manifest (`.claude-plugin/plugin.json` or `.antigravity-plugin/plugin.json` in
+`plugins/<name>/`), and the marketplace's `owner.name` and its entries'
+`author.name`, may also be a person's name. The check accepts one there, so it
+needs no exception line.
 
 CI runs `.github/scripts/check-private-details` on every PR, so run it before you
 push. It reads what's staged and finds the obvious patterns, not a host name or a
