@@ -4,6 +4,7 @@
 The check scans this file too, so no input that it should catch is written
 whole here: each is split in two, and Python joins the halves.
 """
+import json
 import subprocess
 import tempfile
 import unittest
@@ -12,6 +13,9 @@ from pathlib import Path
 CHECK = Path(__file__).resolve().with_name("check-private-details")
 EXCEPTIONS = ".github/private-details-exceptions.txt"
 UUID = "3f2b9c1e-" "7d4a-4b6f-9c2d-5e8a1b7f3c60"
+OWNER = "Ma" "ri Guer" "rieri"
+PLUGIN = "plugins/a/.claude-plugin/plugin.json"
+MARKETPLACE = ".claude-plugin/marketplace.json"
 
 CAUGHT = [
     ("home-path", "cd /Users/" "pat/Developer"),
@@ -334,6 +338,63 @@ class Check(unittest.TestCase):
         self.assertIn("a b.md:1: owner-name:", out)
         self.assertIn("c.md:1: home-path:", out)
         self.assertNotIn("a b.md:1: home-path:", out)
+
+    def test_a_manifest_may_name_its_author(self):
+        author = {"author": {"name": OWNER}}
+        for name, manifest in (
+            (PLUGIN, author),
+            ("plugins/a/.antigravity-plugin/plugin.json", author),
+            (MARKETPLACE, {"owner": {"name": OWNER}, "plugins": [{"name": "a"}, author, author]}),
+        ):
+            for indent in (None, 2):
+                with self.subTest(name=name, indent=indent):
+                    self.write(name, json.dumps(manifest, indent=indent))
+                    code, out = self.check()
+                    self.assertEqual(code, 0, out)
+
+    def test_reports_anything_else_in_a_manifest(self):
+        author, owner = {"author": {"name": OWNER}}, {"owner": {"name": OWNER}}
+        for name, manifest, line, kind in (
+            (PLUGIN, {**author, "description": f"{OWNER}'s"}, 5, "owner-name"),
+            (PLUGIN, {**author, "name": OWNER}, 5, "owner-name"),
+            (PLUGIN, {"author": {"name": OWNER, "url": OWNER}}, 4, "owner-name"),
+            (PLUGIN, {"author": {"name": "pat@" "corp.com"}}, 3, "email"),
+            (PLUGIN, {"author": OWNER}, 2, "owner-name"),
+            (PLUGIN, {"x": author}, 4, "owner-name"),
+            (PLUGIN, owner, 3, "owner-name"),
+            (PLUGIN, [OWNER], 2, "owner-name"),
+            (MARKETPLACE, {**owner, "description": f"{OWNER}'s"}, 5, "owner-name"),
+            (MARKETPLACE, {**owner, "plugins": [{"name": OWNER}]}, 7, "owner-name"),
+            (MARKETPLACE, {**owner, "plugins": [OWNER]}, 6, "owner-name"),
+            (MARKETPLACE, {**owner, "plugins": OWNER}, 5, "owner-name"),
+            (MARKETPLACE, author, 3, "owner-name"),
+        ):
+            with self.subTest(name=name, manifest=manifest):
+                self.write(name, json.dumps(manifest, indent=2))
+                code, out = self.check()
+                self.assertEqual(code, 1, out)
+                self.assertEqual(out.split("\n\n")[0].split(": write")[0], f"{name}:{line}: {kind}")
+                self.assertNotIn(OWNER, out)
+                self.write(name, json.dumps(manifest))
+                self.assertIn(f"{name}:1: {kind}:", self.check()[1])
+                (self.root / name).unlink()
+
+    def test_reports_an_author_outside_a_manifest(self):
+        text = json.dumps({"author": {"name": OWNER}})
+        for name, text in (
+            ("package.json", text),
+            ("plugins/a/plugin.json", text),
+            ("plugins/a/.other-plugin/plugin.json", text),
+            ("plugins/a/tests/.claude-plugin/plugin.json", text),
+            ("plugins/a/.claude-plugin/marketplace.json", text),
+            (PLUGIN, text[:-1]),  # not JSON
+        ):
+            with self.subTest(name=name):
+                self.write(name, text)
+                code, out = self.check()
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"{name}:1: owner-name:", out)
+                (self.root / name).unlink()
 
     def test_an_unused_exception_only_warns(self):
         self.write(EXCEPTIONS, "home-path gone.md # moved in #1\n")

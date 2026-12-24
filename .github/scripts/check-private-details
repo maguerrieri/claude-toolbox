@@ -10,7 +10,10 @@ short handle on its own, a repo named without its owner, or a sentence about how
 an account is set up: those are the rule's. It prints the file, the line, the kind
 and what to write instead, never the text, since CI logs are public too.
 
-A match that has to stay gets a line in .github/private-details-exceptions.txt:
+A plugin may name its author: the author's name in a plugin's manifest, and the
+owner's and each author's in the marketplace's, isn't an owner-name match.
+
+Any other match that has to stay gets a line in .github/private-details-exceptions.txt:
 
     <kind> <path>  # <why, and the issue that removes it if one will>
 
@@ -23,6 +26,7 @@ so a sweep built on it reports a clean tree. The patterns are written so that
 this file doesn't match itself. Tests: test-check-private-details.py.
 """
 import io
+import json
 import os
 import re
 import subprocess
@@ -154,6 +158,41 @@ def hide(name):
     return shown + name[end:]
 
 
+def author_names(name, text):
+    """The names a manifest's author and owner fields hold, or None if the file isn't a manifest."""
+    marketplace = name == ".claude-plugin/marketplace.json"
+    if not marketplace and not re.fullmatch(r"plugins/[^/]+/\.(claude|antigravity)-plugin/plugin\.json", name):
+        return None
+    try:
+        manifest = json.loads(text)
+    except (ValueError, RecursionError):
+        return None
+
+    def field(value, key):
+        return value.get(key) if isinstance(value, dict) else None
+
+    people = [field(manifest, "author")]
+    if marketplace:
+        plugins = field(manifest, "plugins")
+        entries = plugins if isinstance(plugins, list) else []
+        people = [field(manifest, "owner")] + [field(entry, "author") for entry in entries]
+    return [field(person, "name") for person in people]
+
+
+def without_author_names(name, text):
+    """The text with a manifest's author and owner names emptied, its lines unmoved."""
+    names = author_names(name, text)
+    if names is None:
+        return text
+
+    def empty(string):
+        # It is one of those names if putting something else there changes them.
+        changed = author_names(name, f"{text[:string.start()]}[]{text[string.end():]}")
+        return string[0] if changed in (None, names) else '""'
+
+    return re.sub(r'"(?:[^"\\]|\\.)*"', empty, text)
+
+
 def die(message):
     print(f"check-private-details: {message}", file=sys.stderr)
     sys.exit(2)
@@ -205,8 +244,11 @@ def main():
     used = set()
     findings = []
     for name, text in files.items():
+        unnamed = [name] + without_author_names(name, text).split("\n")
         for number, line in enumerate([name] + text.split("\n")):
             for kind in dict.fromkeys(kind for kind, _ in matches(plain(line))):
+                if kind == "owner-name" and kind not in dict(matches(plain(unnamed[number]))):
+                    continue
                 if (kind, name) in exceptions:
                     used.add((kind, name))
                 else:
