@@ -163,8 +163,8 @@ gets no such question. On a yes, this issue becomes the parent and keeps the
 shared decisions and integration checks. File each child as a Draft with its
 scope, dependencies and checks, and link it under *Confirm child membership*.
 
-**Review.** Check the brief against the discussion yourself, by *How to review*
-in `roles/reviewer.md`. That's enough for a small change. For a substantive
+**Review.** Check the brief against the discussion yourself, by *How to review* in `roles/reviewer.md`
+and its *Review criteria*. That's enough for a small change. For a substantive
 one, run the profile's *Local reviewer* with a document subject: one file with
 the issue, every child and the specs they link, never the conversation. Ask
 each reader what they would build, what they would leave out, how they would

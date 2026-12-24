@@ -775,7 +775,8 @@ hand until a short page).
   - **The convergence test, before each raise.** Read the child's counted rounds (*Count the
     rounds*, owner heads skipped) and each one's findings: the threads its review opened and its
     body entries, as the body shape defines them, plus local findings in
-    Self-review. Deduplicate the same finding across sources on each head.
+    Self-review. Deduplicate the same finding across sources on each head,
+    and leave out local findings the child rated `nit`.
     Missing coverage is no evidence of improvement. The review is converging when the last round
     had fewer findings than the one before it, and fewer than half of the last round's findings
     are about code that an earlier fix in this same PR introduced (lines that a commit pushed
@@ -1186,7 +1187,9 @@ hand until a short page).
       the round cap — critical: <the fix it would take>`.
     - `important` outside the change: file a follow-up in the tracker
       (FILE, plain `/make-ticket`), or reuse the one an earlier round filed,
-      and record `not changing — follow-up <ref>`.
+      and record `not changing — follow-up <ref>`. A session that may not
+      file names it in the hand-back instead, and records `not changing —
+      follow-up for the spawner to file`.
     - `critical` outside the change: file a follow-up the same way, and
       name it in the hand-back as needing the owner's attention, since it
       is live on the base branch already. If an issue would disclose a
