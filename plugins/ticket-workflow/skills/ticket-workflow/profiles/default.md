@@ -281,10 +281,10 @@ hand until a short page).
   - **Not a review** — a body whose only content, after any v2 marker and overview heading, is
     *"Copilot was unable to review this pull request …"* (see the *Unable to review* bullet).
 
-- **Address each thread, then resolve it.** Choose as the charter's *For the session that called it*
-  (`roles/reviewer.md`) says. Either fix the code (commit + push) and reply, or — if the bot is wrong,
-  or its suggestion is optional and not worth it — reply explaining why. Then resolve. Reply and
-  resolve are two GraphQL mutations keyed on the thread's node `id`:
+- **Address each thread, then resolve it.** Either fix the code (commit + push) and reply, or — if the
+  bot is wrong, or the charter's *For the session that called it* (`roles/reviewer.md`) lets you
+  decline — reply explaining why. Then resolve. Reply and resolve are two GraphQL mutations keyed
+  on the thread's node `id`:
   ```bash
   # reply on the thread, the reply on stdin
   gh api graphql -f threadId="<thread_id>" -F body=@- -f query='
