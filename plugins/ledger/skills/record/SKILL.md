@@ -36,10 +36,10 @@ lines after it.
   decisions, not your own choices along the way.
 - **A need**, whenever this session stops for something only the owner can
   give: a review or a merge, a design decision, a permission prompt, a credential
-  to unlock (1Password), an answer to a question. Say what is needed and the
+  to unlock (a password manager), an answer to a question. Say what is needed and the
   **exact unblock step**, so the owner can act without reading back through
-  the session: `review PR #212, then claude attach 5864ecfd and say finish`,
-  `approve the Bash prompt in claude attach 5864ecfd`. When the need is about a
+  the session: `review PR #212, then claude attach <handle> and say finish`,
+  `approve the Bash prompt in claude attach <handle>`. When the need is about a
   PR, give that PR as `--ref`, so the merge that answers it can resolve it.
   Record each need once: check `list` before adding one that may already be
   open.

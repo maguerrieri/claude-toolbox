@@ -1,6 +1,6 @@
 #!/bin/bash
 # pr-notifier's root step (#295): installs, or removes, the LaunchDaemon that
-# runs the notifier's job as bot. Mari runs it, as root, from their OWN
+# runs the notifier's job as bot. The owner runs it, as root, from their OWN
 # checkout of this repo on merged main, never from a copy bot can edit: the
 # plist it writes decides which user the job runs as. INSTALL.md, step 2.
 #

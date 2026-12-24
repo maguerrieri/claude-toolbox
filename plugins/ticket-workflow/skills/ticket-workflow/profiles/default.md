@@ -428,8 +428,8 @@ hand until a short page).
   exists to bound. A push that lands what the owner asked for while the PR is in review (a
   decision, a scope addition, a name, feedback on the change, an iteration they steer in the
   child's own session) costs no round, and the owner does nothing special for it: no prefix, no
-  raise. On maguerrieri/home#35 a setting, an account and a hostname each cost a round, and the cap
-  went 5 → 6 → 7 by hand. On sprue-works/sonder#509 the owner was iterating with the child in its
+  raise. On one PR a setting, an account and a hostname each cost a round, and the cap
+  went 5 → 6 → 7 by hand. On another the owner was iterating with the child in its
   own session, and every push still counted. The child records it in two kinds of PR comment, each at the start
   of its own comment and posted from the GitHub account its spawn tree posts as, the login
   `gh api user` returns. Post each, and every other record this skill puts on a PR (a `Merge
@@ -1344,15 +1344,14 @@ hand until a short page).
 - The **approval sentence** puts the third grant form (`phases/finish.md`'s *The owner's
   approval*) into the child's own user turn, so a child that merges on the owner's approval is
   following its launch briefing. Without it, "do not merge on your own initiative" reads as
-  forbidding that merge, which is what the session that prompted #341 reported for
-  maguerrieri/config#108.
+  forbidding that merge, which is what the session that prompted #341 reported.
 - The **held-findings sentence** puts FINISH Step 1's held-findings check (`phases/finish.md`)
   into the child's own user turn: findings it held at its cap block its merge until someone
   cleared to decide has decided each, which its spawner does by rewriting the child's own PR
   lines. So a child that merges once its spawner has declined or deferred them is following its
   launch briefing, not a peer's loosening of a rule, which a child's permission layer has refused
   before (#154). A grant used to stop at any held finding with no way to settle one short of a
-  raise: on sprue-works/cbeams#155 the owner said to merge with eight held findings filed as a
+  raise: on one PR the owner said to merge with eight held findings filed as a
   follow-up, and the implementer had to decline the clearance that carried it (#359). The first
   fix left the call to the merging session at merge time. The owner replaced that, since a list
   of held findings posted on the PR is easy to miss: now a decision comes before the merge, from

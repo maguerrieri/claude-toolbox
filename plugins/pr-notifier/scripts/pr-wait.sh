@@ -121,7 +121,7 @@
 # space. Even so, read the outcome from the exit code, not the line.
 #
 # Why a script: a hand-rolled wait loop whose check errors spins silently.
-# On sprue-works/cbeams#104 one used `gh --jq --arg`, which gh rejects
+# One such loop used `gh --jq --arg`, which gh rejects
 # ("accepts at most 1 arg(s), received 4"), so its test was false on every
 # pass, and the session waited 5.5 hours on a green, reviewed PR (#351).
 # Here a read that fails is retried (PR_WAIT_ATTEMPTS tries in all, default

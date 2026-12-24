@@ -354,7 +354,7 @@ file-and-launch request runs the two checks separately. Approval of a
 specific implementation plan can authorize the work while leaving the
 new thread permission open. Ask for just the missing grant.
 
-For example, for a project like Sonder, the owner can ask the planner:
+For example, the owner of a project can ask the planner:
 
 > File the agreed epic and launch a separate supervised coordinator
 > thread for it. I authorize that coordinator to file the two children

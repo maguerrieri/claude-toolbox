@@ -77,7 +77,7 @@ A unit may also carry a **`harness`**, the agent harness its session runs on, an
 ### 2 — Pick a context label
 
 A short prefix that makes the session findable in whatever lists sessions on your backend (`claude agents` locally, the session list on cloud):
-- In a repo / working dir → its basename (e.g. `misc`, `sonder`).
+- In a repo / working dir → its basename (e.g. `app`, `website`).
 - Otherwise → a topic word from the task.
 
 ### 3 — Select the backend
@@ -119,8 +119,8 @@ Print a table, then stop — **don't block on the sessions**:
 
 | Session | Scope |
 |---|---|
-| [`misc investigate flaky CI`](https://claude.ai/code/session_01ABC…) | <one-line summary> |
-| `misc check the docs` | <one-line summary> |
+| [`app investigate flaky CI`](https://claude.ai/code/session_01ABC…) | <one-line summary> |
+| `app check the docs` | <one-line summary> |
 
 **Link each Session cell to the session's page when a link can be had.** The user often reads this report in the Claude desktop app or on a phone, where a name is a dead end and a link opens the session in one tap. So write the cell as a markdown link whose text is the name in backticks, as the plain cell has it, and whose target is the session's claude.ai/code page, as in the first row. The backticks keep the name from breaking the link, since a code span binds tighter than the link's brackets, so a `]`, `*` or `_` in it changes nothing. A `|` still needs escaping as `\|`, as in any table cell, and a backtick in the name needs a longer fence around it (two backticks and a space), as the plain cell would. When a unit has no link, its cell is the plain name in backticks, exactly as before, as in the second row. That covers Remote Control off, an older CLI, a field not written yet, and a read that fails. The backend file says where a link comes from (its *Session links*). An Antigravity unit's link opens its conversation, and its cell without one names the machine and the local command instead (`backends/antigravity.md`, *Where the owner can look*). Take it only from there, and never build a URL any other way. Where it has to be looked up (the local backend), that is one read after the launches, with no wait and no retry, and a failed read falls back to the plain name rather than holding up or failing the report. The link is the user's own, so it goes in this report and nowhere public: not in a PR, an issue, or a comment.
 

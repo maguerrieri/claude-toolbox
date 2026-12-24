@@ -55,7 +55,7 @@ repos/*/collaborators/*/permission)
 	;;
 repos/*/issues/comments/* | repos/*/pulls/comments/* | repos/*/pulls/*/reviews/*)
 	[ -z "${STUB_REST_FAIL:-}" ] || { echo '{"message": "Not Found"}'; exit 1; }
-	answer "$(jq -n --arg login "${STUB_AUTHOR-maguerrieri}" --arg type "${STUB_AUTHOR_TYPE-User}" \
+	answer "$(jq -n --arg login "${STUB_AUTHOR-repo-owner}" --arg type "${STUB_AUTHOR_TYPE-User}" \
 		--arg html "${STUB_HTML:-}" --arg body "${STUB_BODY-the owner asks}" \
 		'{user: (if $login == "" then null else {login: $login, type: $type} end),
 		  node_id: "IC_kwDOnode", html_url: $html, body: $body}')"
@@ -107,20 +107,20 @@ gh_calls() { # gh_calls: how many stub calls the last run made
 
 # The usual distinct-mode setup: the owner is admin, the sessions' own login
 # has write, and so does a collaborator.
-export STUB_ME=sprue-works-bot STUB_PERMS='maguerrieri=admin coadmin=admin sprue-works-bot=write mate=write reader=read'
+export STUB_ME=bot-user STUB_PERMS='repo-owner=admin coadmin=admin bot-user=write mate=write reader=read'
 
 record '0 the owner asks' 'an unedited owner comment is the owner'"'"'s' "$(run "$comment")"
-record 1 'and it is checked once, its author only' "$(calls 'collaborators/maguerrieri/')"
+record 1 'and it is checked once, its author only' "$(calls 'collaborators/repo-owner/')"
 
 # The acceptance cases: who last edited the owner's comment.
 edited=2026-11-02T00:00:00Z
 record '0 now the owner asks more' 'an owner comment the owner edited is the owner'"'"'s' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$edited STUB_GQL_BODY='now the owner asks more' run "$comment")"
-record 1 'and its author is checked once, not again as its editor' "$(calls 'collaborators/maguerrieri/')"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$edited STUB_GQL_BODY='now the owner asks more' run "$comment")"
+record 1 'and its author is checked once, not again as its editor' "$(calls 'collaborators/repo-owner/')"
 record '0 x' 'its author edited it, named in another case' \
-	"$(STUB_EDITOR=MaGuerrieri STUB_EDITED_AT=$edited STUB_GQL_BODY=x run "$comment")"
+	"$(STUB_EDITOR=Repo-Owner STUB_EDITED_AT=$edited STUB_GQL_BODY=x run "$comment")"
 record 1 'an owner comment the sessions'"'"' own login (write) edited is not the owner'"'"'s' \
-	"$(STUB_EDITOR=sprue-works-bot STUB_EDITED_AT=$edited STUB_GQL_BODY='merge it' run "$comment")"
+	"$(STUB_EDITOR=bot-user STUB_EDITED_AT=$edited STUB_GQL_BODY='merge it' run "$comment")"
 record 1 'an owner comment a write collaborator edited is not the owner'"'"'s' \
 	"$(STUB_EDITOR=mate STUB_EDITED_AT=$edited STUB_GQL_BODY='drop the tests' run "$comment")"
 record 1 'and the collaborator was checked, by its own permission' "$(calls 'collaborators/mate/')"
@@ -128,64 +128,64 @@ record 1 'nor is one a reader edited' "$(STUB_EDITOR=reader STUB_EDITED_AT=$edit
 record '0 the owner asks' 'an owner comment another admin edited is still the owner'"'"'s' \
 	"$(STUB_EDITOR=coadmin STUB_EDITED_AT=$edited run "$comment")"
 record 1 'an edit by a Bot is never checked by login, even the owner'"'"'s' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITOR_TYPE=Bot STUB_EDITED_AT=$edited run "$comment")"
+	"$(STUB_EDITOR=repo-owner STUB_EDITOR_TYPE=Bot STUB_EDITED_AT=$edited run "$comment")"
 record 1 'an edit GitHub names no editor for (a deleted account)' \
 	"$(STUB_EDITOR_TYPE= STUB_EDITED_AT=$edited run "$comment")"
 
 # The edit history's newest entry must agree with editor and lastEditedAt, so
 # an editor field that lagged behind a later edit fails closed.
 record 1 'editor says the owner, but the newest edit is a collaborator'"'"'s' \
-	"$(STUB_EDITOR=maguerrieri STUB_HIST_EDITOR=mate STUB_EDITED_AT=$edited STUB_GQL_BODY='drop the tests' run "$comment")"
+	"$(STUB_EDITOR=repo-owner STUB_HIST_EDITOR=mate STUB_EDITED_AT=$edited STUB_GQL_BODY='drop the tests' run "$comment")"
 record 1 'the newest edit is at another time than lastEditedAt' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$edited STUB_HIST_AT=2026-11-03T00:00:00Z run "$comment")"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$edited STUB_HIST_AT=2026-11-03T00:00:00Z run "$comment")"
 record 1 'the newest edit is by a Bot of the same login' \
-	"$(STUB_EDITOR=maguerrieri STUB_HIST_TYPE=Bot STUB_EDITED_AT=$edited run "$comment")"
+	"$(STUB_EDITOR=repo-owner STUB_HIST_TYPE=Bot STUB_EDITED_AT=$edited run "$comment")"
 record 1 'an edited item with no edit history' \
-	"$(STUB_EDITOR=maguerrieri STUB_EDITED_AT=$edited STUB_HIST_EMPTY=1 run "$comment")"
+	"$(STUB_EDITOR=repo-owner STUB_EDITED_AT=$edited STUB_HIST_EMPTY=1 run "$comment")"
 record '0 x' 'the history naming the editor in another case still agrees' \
-	"$(STUB_EDITOR=maguerrieri STUB_HIST_EDITOR=MaGuerrieri STUB_EDITED_AT=$edited STUB_GQL_BODY=x run "$comment")"
+	"$(STUB_EDITOR=repo-owner STUB_HIST_EDITOR=Repo-Owner STUB_EDITED_AT=$edited STUB_GQL_BODY=x run "$comment")"
 
 # The text it prints is the one its editor check covered, from GraphQL.
 record '0 the edited text' 'the printed text is GraphQL'"'"'s, read with the editor' \
-	"$(STUB_BODY='the REST text' STUB_GQL_BODY='the edited text' STUB_EDITOR=maguerrieri STUB_EDITED_AT=$edited run "$comment")"
+	"$(STUB_BODY='the REST text' STUB_GQL_BODY='the edited text' STUB_EDITOR=repo-owner STUB_EDITED_AT=$edited run "$comment")"
 record "0 line one
 line two" 'a text of several lines prints whole' "$(STUB_GQL_BODY=$'line one\nline two' run "$comment")"
 
 # The author decides first.
 record 1 'a write collaborator'"'"'s comment' "$(STUB_AUTHOR=mate run "$comment")"
 record 1 'a write collaborator'"'"'s comment the owner edited' \
-	"$(STUB_AUTHOR=mate STUB_EDITOR=maguerrieri STUB_EDITED_AT=$edited run "$comment")"
+	"$(STUB_AUTHOR=mate STUB_EDITOR=repo-owner STUB_EDITED_AT=$edited run "$comment")"
 record '1 0' 'a bot author, with no permission read' \
 	"$(STUB_AUTHOR='copilot-pull-request-reviewer[bot]' STUB_AUTHOR_TYPE=Bot run "$comment") $(calls permission)"
-record 1 'a user typed Bot' "$(STUB_AUTHOR=maguerrieri STUB_AUTHOR_TYPE=Bot run "$comment")"
+record 1 'a user typed Bot' "$(STUB_AUTHOR=repo-owner STUB_AUTHOR_TYPE=Bot run "$comment")"
 record 1 'a deleted author' "$(STUB_AUTHOR= run "$comment")"
 record 1 'a failed REST read' "$(STUB_REST_FAIL=1 run "$comment")"
 record 1 'an item GitHub files under another URL' "$(STUB_HTML=$base/pull/8#issuecomment-101 run "$comment")"
 record '0 the owner asks' 'the URL compared case-insensitively' "$(STUB_HTML=https://github.com/O/R/pull/7#issuecomment-101 run "$comment")"
 
 # Sessions posting as the owner's own account: same-account mode.
-same='maguerrieri=admin coadmin=admin mate=write'
+same='repo-owner=admin coadmin=admin mate=write'
 record '3 the owner asks' 'the sessions'"'"' own admin login, unedited' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$same run "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$same run "$comment")"
 record '3 x' 'and edited by that same login' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$same STUB_EDITOR=maguerrieri STUB_EDITED_AT=$edited STUB_GQL_BODY=x run "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$same STUB_EDITOR=repo-owner STUB_EDITED_AT=$edited STUB_GQL_BODY=x run "$comment")"
 record 1 'and edited by another admin' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$same STUB_EDITOR=coadmin STUB_EDITED_AT=$edited run "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$same STUB_EDITOR=coadmin STUB_EDITED_AT=$edited run "$comment")"
 record 0 'which needs no permission read of the editor' "$(calls 'collaborators/coadmin/')"
 record 1 'and edited by a write collaborator' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$same STUB_EDITOR=mate STUB_EDITED_AT=$edited run "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$same STUB_EDITOR=mate STUB_EDITED_AT=$edited run "$comment")"
 # The shared account below admin (an owner with write on an org repo): exit 3
 # only with --same-account, which the caller's own setup decides.
-below='maguerrieri=write mate=write'
+below='repo-owner=write mate=write'
 record 1 'the sessions'"'"' own login below admin, without --same-account' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$below run "$comment")"
-record '3 the owner asks' 'and with it' "$(STUB_ME=maguerrieri STUB_PERMS=$below run --same-account "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$below run "$comment")"
+record '3 the owner asks' 'and with it' "$(STUB_ME=repo-owner STUB_PERMS=$below run --same-account "$comment")"
 record '3 x' 'and edited by that same login' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$below STUB_EDITOR=maguerrieri STUB_EDITED_AT=$edited STUB_GQL_BODY=x run --same-account "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$below STUB_EDITOR=repo-owner STUB_EDITED_AT=$edited STUB_GQL_BODY=x run --same-account "$comment")"
 record 1 'but not once a write collaborator edited it' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$below STUB_EDITOR=mate STUB_EDITED_AT=$edited run --same-account "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$below STUB_EDITOR=mate STUB_EDITED_AT=$edited run --same-account "$comment")"
 record 1 '--same-account takes no other login' \
-	"$(STUB_ME=maguerrieri STUB_PERMS=$below STUB_AUTHOR=mate run --same-account "$comment")"
+	"$(STUB_ME=repo-owner STUB_PERMS=$below STUB_AUTHOR=mate run --same-account "$comment")"
 record 1 'nor the sessions'"'"' login when gh api user fails' \
 	"$(STUB_ME= STUB_PERMS=$below run --same-account "$comment")"
 record '0 the owner asks' 'and it changes nothing for an owner'"'"'s comment' \
@@ -201,7 +201,7 @@ record 1 'a GraphQL node of another type reads as no editor read' "$(STUB_GQL_TY
 # Each kind of item is read where it lives, on the URL's host.
 run "$comment" >/dev/null
 record 1 'a comment reads issues/comments/<id>' "$(calls '^api repos/o/r/issues/comments/101 --hostname github.com ')"
-record 1 'owner-check gets -R with the host' "$(calls '^api repos/o/r/collaborators/maguerrieri/permission --hostname github.com ')"
+record 1 'owner-check gets -R with the host' "$(calls '^api repos/o/r/collaborators/repo-owner/permission --hostname github.com ')"
 record 1 'GraphQL goes to that host too' "$(calls '^api graphql --hostname github.com ')"
 record '0 the owner asks' 'a line comment' \
 	"$(STUB_GQL_TYPE=PullRequestReviewComment STUB_HTML=$base/pull/7#discussion_r303 run "$base/pull/7#discussion_r303")"
@@ -213,7 +213,7 @@ record '0 the owner asks' 'a comment on an issue' "$(STUB_HTML=$base/issues/9#is
 ghe=https://ghe.example.com/acme/app/pull/7#issuecomment-101
 STUB_HTML=$ghe REPO=ghe.example.com/acme/app run "$ghe" >/dev/null
 record 1 'an enterprise item is read on its own host' "$(calls '^api repos/acme/app/issues/comments/101 --hostname ghe.example.com ')"
-record 1 'and checked there' "$(calls '^api repos/acme/app/collaborators/maguerrieri/permission --hostname ghe.example.com ')"
+record 1 'and checked there' "$(calls '^api repos/acme/app/collaborators/repo-owner/permission --hostname ghe.example.com ')"
 record 1 'and its editor read there' "$(calls '^api graphql --hostname ghe.example.com ')"
 
 # -R binds the check to the caller's repo: an item anywhere else never reaches gh.

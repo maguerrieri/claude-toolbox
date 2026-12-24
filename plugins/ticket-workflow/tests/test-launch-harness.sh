@@ -301,14 +301,14 @@ record 2 'an unknown flag is a usage error' "$?"
 # array (pr-notifier, #392): handle, name, dir, running, and the rest.
 cat >"$tmp/records.json" <<'JSON'
 [
-  {"handle": "agy-00000001", "name": "toolbox #42: retry backoff", "dir": "/w/toolbox", "running": false, "pending": false, "launched_at": "2026-11-30T10:00:00Z"},
-  {"handle": "agy-00000002", "name": "toolbox #420: other", "dir": "/w/toolbox", "running": true, "pending": false, "launched_at": "2026-11-30T10:01:00Z"},
-  {"handle": "agy-00000003", "name": "voter-guide #42: retry", "dir": "/w/toolbox", "running": true, "pending": false, "launched_at": "2026-11-30T10:02:00Z"},
-  {"handle": "agy-00000004", "name": "toolbox #42: retry backoff", "dir": "/w/elsewhere", "running": false, "pending": false, "launched_at": "2026-11-30T10:03:00Z"},
-  {"handle": "agy-00000005", "name": "toolbox PR #42: notes", "dir": "/w/toolbox", "running": false, "pending": false, "launched_at": "2026-11-30T10:04:00Z"},
-  {"handle": "agy-00000006", "name": "toolbox 42: retry backoff", "dir": "/w/toolbox", "running": false, "pending": true, "launched_at": "2026-11-30T10:05:00Z"},
-  {"handle": "agy-00000007", "name": "toolbox #42: retry backoff", "dir": "/w/toolbox", "launched_at": "2026-11-30T10:06:00Z"},
-  {"handle": "agy-00000008", "name": "toolbox #42: retry backoff", "dir": "/w/toolbox", "running": false, "pending": false, "launch_failed": "the first turn showed no conversation id", "launched_at": "2026-11-30T10:07:00Z"}
+  {"handle": "agy-00000001", "name": "monorepo #42: retry backoff", "dir": "/w/monorepo", "running": false, "pending": false, "launched_at": "2026-11-30T10:00:00Z"},
+  {"handle": "agy-00000002", "name": "monorepo #420: other", "dir": "/w/monorepo", "running": true, "pending": false, "launched_at": "2026-11-30T10:01:00Z"},
+  {"handle": "agy-00000003", "name": "pet-store #42: retry", "dir": "/w/monorepo", "running": true, "pending": false, "launched_at": "2026-11-30T10:02:00Z"},
+  {"handle": "agy-00000004", "name": "monorepo #42: retry backoff", "dir": "/w/elsewhere", "running": false, "pending": false, "launched_at": "2026-11-30T10:03:00Z"},
+  {"handle": "agy-00000005", "name": "monorepo PR #42: notes", "dir": "/w/monorepo", "running": false, "pending": false, "launched_at": "2026-11-30T10:04:00Z"},
+  {"handle": "agy-00000006", "name": "monorepo 42: retry backoff", "dir": "/w/monorepo", "running": false, "pending": true, "launched_at": "2026-11-30T10:05:00Z"},
+  {"handle": "agy-00000007", "name": "monorepo #42: retry backoff", "dir": "/w/monorepo", "launched_at": "2026-11-30T10:06:00Z"},
+  {"handle": "agy-00000008", "name": "monorepo #42: retry backoff", "dir": "/w/monorepo", "running": false, "pending": false, "launch_failed": "the first turn showed no conversation id", "launched_at": "2026-11-30T10:07:00Z"}
 ]
 JSON
 # A pr-notifier at the stable path that prints the fixture for `antigravity
@@ -326,14 +326,14 @@ nojq) echo "agy-runner: jq not found on PATH" >&2; exit 2 ;;
 esac
 STUB_EOF
 chmod +x "$tmp/home/.local/bin/pr-notifier"
-block=$(extract_block "$skill/phases/spawn.md" 'antigravity status >' | sed 's|"<repo>"|"toolbox"|')
+block=$(extract_block "$skill/phases/spawn.md" 'antigravity status >' | sed 's|"<repo>"|"monorepo"|')
 record 1 'phases/spawn.md shows the runner-record lookup' "$([ -n "$block" ] && echo 1 || echo 0)"
 shells=(bash)
 command -v zsh >/dev/null 2>&1 && shells+=(zsh)
 lookup() { # lookup <shell> [VAR=value...]: the block's output, its matches as <handle>=<class> on the last line
 	local sh=$1
 	shift
-	env -u PR_NOTIFIER_HOME -u PR_NOTIFIER_AGY_HOME HOME="$tmp/home" TMPDIR="$tmp" RECORDS="$tmp/records.json" launch_dir=/w/toolbox \
+	env -u PR_NOTIFIER_HOME -u PR_NOTIFIER_AGY_HOME HOME="$tmp/home" TMPDIR="$tmp" RECORDS="$tmp/records.json" launch_dir=/w/monorepo \
 		"$@" "$sh" -c "$block" 2>"$tmp/err"
 }
 for sh in "${shells[@]}"; do
@@ -362,7 +362,7 @@ for sh in "${shells[@]}"; do
 	record 'agy-00000001=resumable,agy-00000003=running,agy-00000006=resumable,agy-00000007=unplaced,agy-00000008=failed' \
 		"$sh: an unreadable record matches no issue" \
 		"$(printf '%s\n' "$out" | sed 1d | jq -r 'map("\(.handle)=\(.class)") | join(",")')"
-	printf '{"handle": "agy-0000000f", "dir": "/w/toolbox", "launched_at": 3}\n' >"$st/agy-0000000f/record.json"
+	printf '{"handle": "agy-0000000f", "dir": "/w/monorepo", "launched_at": 3}\n' >"$st/agy-0000000f/record.json"
 	record 'antigravity status: exit 1; unreadable records: 1, listed here: 7; on disk here: 8, unreadable: 0; stderr: ' "$sh: an unreadable record whose file names this directory shows as one more on disk, so the run stops" \
 		"$(lookup "$sh" STATUS_RC=1 | head -n 1)"
 	printf '{not json\n' >"$st/agy-0000000f/record.json"
@@ -377,7 +377,7 @@ for sh in "${shells[@]}"; do
 	# again. The docs go on only with both at 0.
 	st="$tmp/home/.local/state/pr-notifier/antigravity"
 	mkdir -p "$st/agy-0000000a" "$st/agy-0000000e" "$st/agy-0000000f"
-	printf '{"handle": "agy-0000000a", "dir": "/w/toolbox"}\n' >"$st/agy-0000000a/record.json"
+	printf '{"handle": "agy-0000000a", "dir": "/w/monorepo"}\n' >"$st/agy-0000000a/record.json"
 	printf '{"handle": "agy-0000000e", "dir": "/w/elsewhere"}\n' >"$st/agy-0000000e/record.json"
 	printf '{not json\n' >"$st/agy-0000000f/record.json"
 	record "antigravity status: exit 3; unreadable records: ?, listed here: ?; on disk here: 1, unreadable: 1; stderr: " "$sh: a runner that can't answer counts this directory's state on disk" \
@@ -393,7 +393,7 @@ for sh in "${shells[@]}"; do
 		"$(lookup "$sh" STATUS_RC=3 | head -n 1)"
 	rm -rf "$st/agy-00000010" "$st/agy-00000011" "$st/agy-00000012"
 	mkdir -p "$tmp/agyhome/agy-0000000b"
-	printf '{"handle": "agy-0000000b", "dir": "/w/toolbox"}\n' >"$tmp/agyhome/agy-0000000b/record.json"
+	printf '{"handle": "agy-0000000b", "dir": "/w/monorepo"}\n' >"$tmp/agyhome/agy-0000000b/record.json"
 	record "antigravity status: exit 3; unreadable records: ?, listed here: ?; on disk here: 1, unreadable: 0; stderr: " "$sh: PR_NOTIFIER_AGY_HOME moves that state" \
 		"$(lookup "$sh" STATUS_RC=3 PR_NOTIFIER_AGY_HOME="$tmp/agyhome" | head -n 1)"
 	rm -rf "$tmp/home/.local/state" "$tmp/agyhome"
@@ -404,7 +404,7 @@ for sh in "${shells[@]}"; do
 	# With no notifier but runner state left on disk, the line shows it, so
 	# the docs' state rule stops the run rather than reading it as listed.
 	mkdir -p "$tmp/nohome/.local/state/pr-notifier/antigravity/agy-0000000d"
-	printf '{"handle": "agy-0000000d", "dir": "/w/toolbox"}\n' >"$tmp/nohome/.local/state/pr-notifier/antigravity/agy-0000000d/record.json"
+	printf '{"handle": "agy-0000000d", "dir": "/w/monorepo"}\n' >"$tmp/nohome/.local/state/pr-notifier/antigravity/agy-0000000d/record.json"
 	record 'antigravity status: exit 127; unreadable records: 0, listed here: 0; on disk here: 1, unreadable: 0; stderr: ' "$sh: no pr-notifier, but this directory's runner state on disk" \
 		"$(lookup "$sh" HOME="$tmp/nohome" | head -n 1)"
 	leftover=$(find "$tmp" -mindepth 1 -maxdepth 1 -name 'tmp.*' | wc -l | tr -d ' ')

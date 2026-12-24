@@ -8,8 +8,7 @@
 #   1. rotates job.log and notifier.log once either passes 1 MiB (one old
 #      copy is kept, as <log>.1), then sends its own output to job.log, and
 #      records the run's outcome in job.last;
-#   2. unlocks that user's default keychain, whose password is empty
-#      (maguerrieri/claude-config#132, #144), and skips the run if that
+#   2. unlocks that user's default keychain, and skips the run if that
 #      fails: claude finds no login in a locked keychain;
 #   3. sets PATH to the install's wake_path from config.json (read with the
 #      jq the install recorded in jq-path), since that PATH becomes every

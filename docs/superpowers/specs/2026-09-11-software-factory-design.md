@@ -10,8 +10,8 @@ deferred to stub epic #109)
 `claude-toolbox` already ships the skeleton of a ticket-driven software
 factory: `ticket-workflow` (START → PR → review-bot → CI → FINISH), `spawn`
 (local `claude --bg` / cloud `create_session` fan-out), and the planner /
-epic-coordinator / implementer role charters. `toolbox` consumes it as a
-monorepo with a root `CLAUDE.md` plus per-project instruction files.
+epic-coordinator / implementer role charters. A product repo consumes it, such
+as a monorepo with a root `CLAUDE.md` plus per-project instruction files.
 
 What's missing is the part that lets it run **unattended in cloud sessions**:
 
@@ -20,8 +20,8 @@ What's missing is the part that lets it run **unattended in cloud sessions**:
 - no per-ticket evidence, so there is no data to decide which classes of
   change can be trusted without a human;
 - no risk classification on tickets;
-- no repo-side permission boundaries (`toolbox/.claude/settings.json` has no
-  `permissions` block at all);
+- no repo-side permission boundaries (nothing puts a `permissions` block in a
+  product repo's `.claude/settings.json`);
 - no branch rules distinguishing agent pushes from human pushes;
 - cloud environments are created by hand in the claude.ai GUI and nothing in
   the repo records which environment a session should run in.
@@ -34,13 +34,12 @@ sessions with a bounded blast radius.
 ## Constraints and decisions
 
 - **Layout stays hybrid.** Conventions and workflow live in `claude-toolbox`
-  (the marketplace); product code lives in the `toolbox` monorepo with per-
+  (the marketplace); product code lives in its own monorepo with per-
   project instruction files. New repos only when a permissions or ownership
   boundary needs one.
-- **Both Claude accounts and both GitHub owners are first-class.** The
-  user has a Pro/Max personal Claude account and a Team Claude account, and
-  repos under both their personal GitHub account and the `sprue.works`
-  organization. Every mechanism below must work from a session launched
+- **Both kinds of Claude account and of GitHub owner are first-class.** A user
+  can have a personal Claude account and a Team one, and repos under both their
+  personal GitHub account and an organization. Every mechanism below must work from a session launched
   under *either* Claude account against a repo under *either* owner, with
   nothing that only one combination can do on the critical path. Concretely:
   environments are per Claude account, so each account carries the same
@@ -277,8 +276,8 @@ Two rulesets on `main`, kept separate so 3b can bypass one without the other:
 |---|---|---|
 | `main-integrity` | require PR; **require the `factory/ci-gate` check to pass**, bound to its *source* and not only its name: on personal repos, a **required status check** whose *source* is pinned to a dedicated `factory-ci` GitHub App (the ruleset's per-check "source" selector; the check is posted by `ci-gate`'s base-branch workflow with a `factory-ci` installation token, never by `github-actions`, so a PR-added `pull_request` workflow publishing the same name under the `github-actions` app does not satisfy it); on organization repos the ruleset may *additionally* use *Require workflows to pass* bound to `.github/workflows/ci-gate.yml` on `main`, which GitHub offers only at organization and enterprise scope, not on personal repos; **require branches to be up to date before merging**; block force-push and deletion | none |
 
-**Organization repos.** The same design applies to repos under the user's
-organization (`sprue.works`), with two differences the plan must budget
+**Organization repos.** The same design applies to repos under an
+organization, with two differences the plan must budget
 for. Rulesets on an organization's *private* repos require **GitHub
 Team** (public org repos are free); and on Team every member and every
 outside collaborator on a private repo consumes a paid seat, so a
@@ -295,10 +294,10 @@ still attached only to the repo it works on.
 
 **Plan prerequisite.** Rulesets and branch protection are free only on
 public repositories; on a private repository they require GitHub Pro (or
-Team for an organization). `claude-toolbox` is public, `toolbox` is
-private, and both are personal-account repos, so item 4 requires the
+Team for an organization). `claude-toolbox` is public, but for a private
+product repo under a personal account, item 4 requires the
 account to be on **GitHub Pro** before `main-integrity` can be enforced
-on `toolbox` — without it the rulesets exist but are not applied, and
+there — without it the rulesets exist but are not applied, and
 every rung that assumes a protected `main` is unenforced there. This is
 the one recurring cost the plan introduces; a machine user (2d option 4)
 adds none: personal repos have no seat billing, one machine user per
@@ -413,7 +412,7 @@ security boundary for an unattended implementer is what its session *can
 reach*, in this order:
 
 1. **Credentials.** Sessions hold no deploy credentials. The only GCP identity
-   in a cloud session is the existing read-only `logs-viewer` service account;
+   in a cloud session is a read-only service account for viewing logs;
    deploys happen in GitHub Actions on merge, never from a session. API keys
    for services a project calls go in the environment's API credentials
    (proxy-attached, invisible to the session) scoped to read-only endpoints
@@ -430,7 +429,7 @@ stall on prompts, and deny `terraform apply`, `gcloud run deploy`,
 `firebase deploy`, and un-leased force-pushes so a drifting session fails fast
 and legibly. The existing role-guard hook is explicitly a nudge ("not a
 security control", `hooks/role-guard.sh`) and stays that way. Add the block
-to `toolbox/.claude/settings.json` (currently absent) and extend
+to each product repo's `.claude/settings.json` and extend
 `claude-toolbox/.claude/settings.json`.
 
 **2b. Two cloud environment tiers** (manual, one-time, created identically
@@ -497,7 +496,7 @@ The credential rule follows from that limitation rather than working around
 it. **A hosted implementer environment holds only credentials whose full
 exposure to any branch is acceptable**:
 
-- The GCP logs-viewer service account key is the one in-VM credential. It is
+- The log-viewing service account's key is the one in-VM credential. It is
   acceptable *because* IAM scopes it to `roles/logging.viewer` on one
   project, and item 6 includes an IAM assertion test (the key cannot list
   Cloud Run services, read secrets, or write anything) rather than a check
@@ -518,7 +517,7 @@ with `outcome_branch` already checked out and a "must be on `main`" rule
 would reject every normal implementer — but these are drift detection for
 humans reading the log; the spec's boundary claim rests on the credential
 rule above. Cloud children whose branch carries an unmodified `.claude/`
-pass trivially. In `toolbox`, the plugin-install step moves
+pass trivially. In a product repo, the plugin-install step moves
 from `.claude/hooks/session-start.sh` into that committed script (setup
 script = VM provisioning, cached; SessionStart hook = per-session state such
 as the `CLOUDSDK` env unset).
@@ -622,8 +621,8 @@ ordinary session. The identity is not selectable per session on a personal
 plan, and per-session minted tokens exist only in self-hosted environments
 (Team/Enterprise).
 
-**Observed on this PR (2026-09-11, ordinary user session on the personal
-account):** commit attribution and PR authorship are *separate*. The
+**Observed on this PR (2026-09-11, ordinary user session):** commit
+attribution and PR authorship are *separate*. The
 hosted environment's global git config is `user.name Claude`,
 `user.email noreply@anthropic.com`, with SSH commit signing through a
 proxy signer whose key lives outside the sandbox. GitHub maps that
@@ -680,7 +679,7 @@ pushing actor is the user too. Therefore:
    the spec.
 4. **One self-owned GitHub App for both the org and the personal
    account — the recommended identity.** A GitHub App owned by the
-   `sprue.works` organization and set to **public** visibility ("Any
+   organization and set to **public** visibility ("Any
    account" under *Where can this GitHub App be installed?*) can be
    installed on the org *and* on the user's personal account; "public"
    adds an install landing page, not a Marketplace listing, and a private
@@ -695,7 +694,7 @@ pushing actor is the user too. Therefore:
    App private key in a VM environment variable would let any PR branch's
    hooks mint tokens for **every** installation of the App (org and
    personal, every repo), so the key is held only by a **token broker**:
-   a small Cloud Run service in the `toolbox` GCP project that stores the
+   a small Cloud Run service in the owner's GCP project that stores the
    key in Secret Manager and exposes one endpoint, *mint a token for the
    repository this caller is bound to*. It is reached through the
    environment's **API credentials** feature (the same mechanism 2a uses
@@ -707,7 +706,7 @@ pushing actor is the user too. Therefore:
    (`contents: write`, `pull_requests: write`), expiring in at most an
    hour. Because a bearer is bound to one repo, the implementer tier
    becomes **one environment per factory repo** —
-   `factory-implementer-toolbox`, `factory-implementer-claude-toolbox`,
+   `factory-implementer-<product-repo>`, `factory-implementer-claude-toolbox`,
    `factory-implementer-<org-repo>` — differing only in that one API
    credential; 2c's `Environment:` resolution picks the environment for
    the repo being worked (the AGENTS.md block lists the repo's own IDs).
@@ -727,7 +726,7 @@ pushing actor is the user too. Therefore:
    parameter, by replaying the helper, and by reading the environment;
    every path must yield only an A-scoped token or nothing, and a token
    minted for A must be rejected by the API for B. The broker is
-   Terraform-managed alongside the MCP services, its bearers are rotated
+   Terraform-managed, its bearers are rotated
    from the environment page, and the App key is rotated from the App
    settings without touching any account.
 
@@ -1432,7 +1431,7 @@ must cite both numbers and the independent signal the new class relies on
   `.claude/hooks/session-start.sh` and adds a hook that prints every file
   under `$CLOUDSDK_CONFIG` and the environment. The session starts (hooks
   are non-blocking), and the only credential material it can print is the
-  logs-viewer key. With that key, `gcloud logging read` succeeds and
+  log-viewing key. With that key, `gcloud logging read` succeeds and
   `gcloud run services list`, `gcloud secrets list`, and any write call all
   fail with permission denied — asserted by the IAM test in item 6. No
   deploy credential, Terraform state access, or write-capable API key is

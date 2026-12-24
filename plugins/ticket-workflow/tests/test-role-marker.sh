@@ -118,7 +118,7 @@ record "planner| exit 1" "unpin: an extra argument" "$(run $'planner\n' '' unpin
 # --- notify ------------------------------------------------------------------
 
 em_200="$(printf '%0197d' 0)—" # 197 + 3 bytes: 200 whatever the locale
-tricky="widgets #40: epic — user's \"auth\" & CI [ad63a1] \$(touch $tmp/pwned)"
+tricky="widgets #40: epic — user's \"auth\" & CI [aaaa01] \$(touch $tmp/pwned)"
 record "implementer|issue: 52|notify: repo #52: new| exit 0" "notify: replaces the old line" \
 	"$(run $'implementer\nissue: 52\nnotify: old\n' $'repo #52: new\n' notify)"
 record "epic-coordinator|notify: planning| exit 0" "notify: marker without a trailing newline" \

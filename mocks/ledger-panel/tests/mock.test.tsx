@@ -7,7 +7,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { FIXTURE_ME, parseLedger, viewOf } from '../hooks/model'
 
 const NOW = Date.parse('2026-11-16T02:00:00Z')
-const OTHER = 'b55d97c7-d2d7-4968-92fc-11bf386f1ac9'
+const OTHER = 'aaaa0004-0000-4000-8000-000000000004'
 const FIXTURE_DIR = '/fixtures/session-ledger'
 
 const line = (entry: Record<string, string>): string => JSON.stringify(entry)
@@ -27,7 +27,7 @@ const FILES: Record<string, string> = {
   ].join('\n'),
   'notes.txt': 'ignored',
 }
-const AGENTS = JSON.stringify([{ sessionId: OTHER, id: 'b55d97c7', name: 'toolbox #295: notifier install' }])
+const AGENTS = JSON.stringify([{ sessionId: OTHER, id: 'aaaa0004', name: 'toolbox #295: notifier install' }])
 
 const BAND = {
   plugin: 'ledger-panel-mock',
@@ -207,7 +207,7 @@ test('pane: Show resolved lists the resolved need, and Resolve marks one here on
   expect((await ui.find({ type: 'Text', text: /^Open needs/ }))?.text).toBe('Open needs (0)')
   expect((await ui.find({ type: 'Text', text: /^Resolved/ }))?.text).toBe('Resolved (2)')
   expect(seen.toasts).toEqual([
-    'Mock: n1 marked resolved here only. The panel would run ledger.sh resolve n1 --session 064d2730.',
+    'Mock: n1 marked resolved here only. The panel would run ledger.sh resolve n1 --session aaaa0001.',
   ])
   expect(seen.runs).toEqual([])
   expect(seen.writes).toEqual([])
@@ -282,7 +282,7 @@ test('band: a row counts every session\'s open needs, Open shows the pane of all
   const pane = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await pane.find({ type: 'Text', text: /^Every session/ }))?.text).toBe('Every session')
   // The other session's need shares n1's ref and is still a row of its own.
-  expect((await pane.find({ type: 'Text', text: /^toolbox/ }))?.text).toBe('toolbox #295: notifier install (b55d97c7) · n1 · o/r#300 · 10h')
+  expect((await pane.find({ type: 'Text', text: /^toolbox/ }))?.text).toBe('toolbox #295: notifier install (aaaa0004) · n1 · o/r#300 · 10h')
   expect((await pane.find({ type: 'Text', text: /^this session ·/ }))?.text).toBe('this session · n1 · o/r#300 · 10m')
   await pane.unmount()
 
@@ -324,7 +324,7 @@ test('inline: Show expands the row into every need, Less folds it, and /ledger-p
   const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await band.find({ type: 'Text', text: /^toolbox/ })).toBeUndefined()
   await band.press({ key: 'show' })
-  expect((await band.find({ type: 'Text', text: /^toolbox/ }))?.text).toBe('toolbox #295: notifier install (b55d97c7) · n1 · o/r#300 · 10h')
+  expect((await band.find({ type: 'Text', text: /^toolbox/ }))?.text).toBe('toolbox #295: notifier install (aaaa0004) · n1 · o/r#300 · 10h')
   expect((await band.find({ type: 'Text', text: /^Why: PRs/ }))?.text).toBe('Why: PRs wait unseen')
   await band.press({ key: 'less' })
   expect(await band.find({ type: 'Text', text: /^toolbox/ })).toBeUndefined()

@@ -56,7 +56,7 @@ esac
 STUB_EOF
 chmod +x "$tmp/claude"
 export STUB_ARGS="$tmp/args"
-sid=0b2c4d6e-1111-4222-8333-444455556666
+sid=aaaa0001-1111-4222-8333-444455556666
 
 # run [VAR=value ...] -- [script args...]: runs the script in a clean
 # environment (HOME is the fixture home, where the stub sits at the stable
@@ -79,11 +79,11 @@ nl=$'\n'
 
 # --- subscribe ------------------------------------------------------------
 
-run CLAUDE_CODE_SESSION_ID=$sid STUB_OUT="pr-notifier: subscribed 0b2c4d6e to maguerrieri/claude-toolbox#301" \
+run CLAUDE_CODE_SESSION_ID=$sid STUB_OUT="pr-notifier: subscribed aaaa0001 to maguerrieri/claude-toolbox#301" \
 	-- subscribe https://github.com/maguerrieri/claude-toolbox/pull/301
 record 0 "subscribe by URL: exit" "$rc"
 record "subscribe maguerrieri/claude-toolbox#301 sid=$sid" "subscribe by URL: the notifier gets the ref, with the session's id" "$calls"
-record "pr-subscription: pr-notifier: subscribed 0b2c4d6e to maguerrieri/claude-toolbox#301" \
+record "pr-subscription: pr-notifier: subscribed aaaa0001 to maguerrieri/claude-toolbox#301" \
 	"subscribe by URL: relays the notifier's line" "$out"
 
 run CLAUDE_CODE_SESSION_ID=$sid -- subscribe https://github.com/o/r/pull/7/
@@ -197,9 +197,9 @@ record "0 unsubscribe o/r#9 --with-usage-watch sid=$sid" "unsubscribe this sessi
 # script has no usage-watch; it only drops a watch.
 run CLAUDE_CODE_SESSION_ID=$sid -- usage-watch
 record "2 0" "there is no usage-watch to run" "$rc $(lines "$calls")"
-run CLAUDE_CODE_SESSION_ID=$sid STUB_OUT="pr-notifier: stopped watching 0b2c4d6e for a usage-limit reset" -- usage-unwatch
+run CLAUDE_CODE_SESSION_ID=$sid STUB_OUT="pr-notifier: stopped watching aaaa0001 for a usage-limit reset" -- usage-unwatch
 record "0 usage-unwatch sid=$sid" "usage-unwatch drops this session's watch, whatever its kind" "$rc $calls"
-record "pr-subscription: pr-notifier: stopped watching 0b2c4d6e for a usage-limit reset" "and relays the notifier's line" "$out"
+record "pr-subscription: pr-notifier: stopped watching aaaa0001 for a usage-limit reset" "and relays the notifier's line" "$out"
 run -- usage-unwatch --session $other_sid
 record "0 usage-unwatch --session $other_sid sid=" "usage-unwatch --session drops another session's" "$rc $calls"
 run CLAUDE_CODE_SESSION_ID=$sid STUB_OLD=1 -- usage-unwatch

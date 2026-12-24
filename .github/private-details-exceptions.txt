@@ -1,0 +1,38 @@
+# Matches of check-private-details that stay, one per line:
+#
+#     <kind> <path>  # <why, and the issue that removes it if one will>
+#
+# A line covers its kind in that whole file. AGENTS.md, *What never goes into a
+# committed file*, has the rule. Don't quote the match here.
+
+owner-name LICENSE  # the copyright holder
+
+# The owner's name in plugin metadata and the conventions skills: #169.
+owner-name .claude-plugin/marketplace.json  # #169
+owner-name plugins/conventions/.claude-plugin/plugin.json  # #169
+owner-name plugins/conventions/skills/commit-conventions/SKILL.md  # #169
+owner-name plugins/conventions/skills/pr-conventions/SKILL.md  # #169
+owner-name plugins/defaults/.claude-plugin/plugin.json  # #169
+owner-name plugins/generate/.claude-plugin/plugin.json  # #169
+owner-name plugins/gm/.antigravity-plugin/plugin.json  # #169
+owner-name plugins/gm/.claude-plugin/plugin.json  # #169
+owner-name plugins/ledger/.claude-plugin/plugin.json  # #169
+owner-name plugins/pr-notifier/.claude-plugin/plugin.json  # #169
+owner-name plugins/spawn/.claude-plugin/plugin.json  # #169
+owner-name plugins/ticket-workflow/.antigravity-plugin/plugin.json  # #169
+owner-name plugins/ticket-workflow/.claude-plugin/plugin.json  # #169
+owner-name plugins/yaml/.claude-plugin/plugin.json  # #169
+
+# The notifier's installed LaunchDaemon names its account and label, and changing
+# either means reinstalling it as root: #375.
+home-path plugins/pr-notifier/INSTALL.md  # #375
+home-path plugins/pr-notifier/scripts/install-daemon.sh  # #375
+home-path plugins/pr-notifier/tests/test-install.sh  # #375
+launchd-label plugins/pr-notifier/INSTALL.md  # #375
+launchd-label plugins/pr-notifier/scripts/install-daemon.sh  # #375
+launchd-label plugins/pr-notifier/scripts/install.sh  # #375
+launchd-label plugins/pr-notifier/tests/test-install.sh  # #375
+
+# The notifier's tests use real logins as sample ones: #620.
+owner-name plugins/pr-notifier/tests/test-pr-notifier.sh  # #620
+account-name plugins/pr-notifier/tests/test-pr-notifier.sh  # #620

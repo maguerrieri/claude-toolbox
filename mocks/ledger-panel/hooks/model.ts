@@ -19,9 +19,8 @@ export type Entry = {
 
 export const EMPTY_VIEW: MockView = { needs: [], resolved: [], decisions: [] }
 
-// The fixtures' "this session": the session of the one real ledger on the
-// machine the mock was built on (its n1 is that ledger's line, verbatim).
-export const FIXTURE_ME = '064d2730-a02f-402d-a56b-b51e807c396e'
+// The session the made-up fixtures play as "this session".
+export const FIXTURE_ME = 'aaaa0001-0000-4000-8000-000000000001'
 
 const isOptionalString = (value: unknown): boolean => value === undefined || value === null || typeof value === 'string'
 

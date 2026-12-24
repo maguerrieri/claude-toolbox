@@ -715,9 +715,9 @@ form *Where the owner can look* found:
 
 | Session | Scope |
 |---|---|
-| [`misc check the docs`](https://antigravity.google.com/r/…) | <one-line summary> (Antigravity, `agy-1a2b3c4d`) |
-| `misc check the docs` on `<machine>`: `agy --conversation <conversation id>` | <one-line summary> (Antigravity, `agy-1a2b3c4d`) |
-| `misc check the docs` | <one-line summary> (Antigravity, `agy-1a2b3c4d`; no conversation id yet) |
+| [`app check the docs`](https://antigravity.google.com/r/…) | <one-line summary> (Antigravity, `<handle>`) |
+| `app check the docs` on `<machine>`: `agy --conversation <conversation id>` | <one-line summary> (Antigravity, `<handle>`) |
+| `app check the docs` | <one-line summary> (Antigravity, `<handle>`; no conversation id yet) |
 
 Scope names the harness and the handle, marks a resumed unit *resumed* (and
 says what its wake exited: 0, 75, or 1 with the line it printed, or a 73 that

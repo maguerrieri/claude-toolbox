@@ -1,0 +1,1 @@
+{"kind":"need","id":"n1","why":"#17: people write at night and the page is bright, so the app gets a dark theme","text":"Review PR #26, then run /finish-ticket 17 in this session (claude attach aaaa0005, say finish)","ref":"example/app#26","at":"2026-11-15T20:15:00Z","cwd":"/home/me/app","resolved_at":"2026-11-16T00:03:45Z"}

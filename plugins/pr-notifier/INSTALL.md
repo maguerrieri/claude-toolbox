@@ -1,9 +1,10 @@
 # Installing pr-notifier for the `bot` user
 
 The notifier (#293, [README](README.md)) is a plain program that has to keep running,
-across reboots, as the macOS user that owns the sessions it wakes: `bot`, on Mari's Macs.
+across reboots, as the macOS user that owns the sessions it wakes, which this install calls
+`bot`.
 A plugin can't keep a daemon alive, and its cache directory moves with every release, so
-this install puts it under launchd, behind paths that don't move (#295). Mari runs the
+this install puts it under launchd, behind paths that don't move (#295). The owner runs the
 checklist below once per Mac.
 
 ## What gets installed
@@ -14,23 +15,22 @@ checklist below once per Mac.
 | The job script | `~/.local/libexec/pr-notifier-job` | `install.sh`, from `scripts/pr-notifier-job.sh` |
 | `wake_path` | `~/.local/state/pr-notifier/config.json` | `install.sh`, captured from bot's login shell |
 | The `jq` the job reads `config.json` with | `~/.local/state/pr-notifier/jq-path` | `install.sh`: the one `wake_path` finds |
-| The launchd job | `/Library/LaunchDaemons/works.sprue.bot.pr-notifier.plist` | Mari, as root, with `scripts/install-daemon.sh` (step 2) |
+| The launchd job | `/Library/LaunchDaemons/works.sprue.bot.pr-notifier.plist` | the owner, as root, with `scripts/install-daemon.sh` (step 2) |
 | Logs | `~/.local/state/pr-notifier/`: `notifier.log` (the CLI), `job.log` and `job.last` (the job) | the notifier, as bot |
 
 `install.sh` runs as bot and changes only what differs, so running it again changes
 nothing. It never runs as root: the one root step is its own small script,
-`install-daemon.sh`, which Mari runs from their own checkout (step 2).
+`install-daemon.sh`, which the owner runs from their own checkout (step 2).
 
 **Every 15 seconds, the job** (every 60 before #349; the [README](README.md)'s *Why
 every 15 seconds, from launchd* says why the interval moved rather than a loop):
 
 1. rotates `job.log` and `notifier.log` once either passes 1 MiB, keeping one old copy
    as `<log>.1`, so each takes at most about 2 MiB;
-2. unlocks bot's **default keychain** with its empty password, and skips the run if that
-   fails, since `claude` finds no login in a locked keychain. It asks `security
-   default-keychain` which one that is rather than naming a file: a keychain named
-   `login.keychain-db` can't be unlocked by password once it's locked
-   (maguerrieri/claude-config#144), and on the Mac Studio bot's is `bot.keychain-db`;
+2. unlocks bot's **default keychain**, and skips the run if that fails, since `claude` finds
+   no login in a locked keychain. It asks `security default-keychain` which one that is
+   rather than naming a file. Nobody is there to answer a prompt, so the job has to be able
+   to unlock it alone, or every run that finds it locked is skipped;
 3. sets `PATH` to `wake_path`, the `PATH` a fresh bot login shell has, captured by the
    install. Every `claude` the notifier runs gets it. A session it resumes keeps its
    waker's `PATH` as its tool `PATH` for the rest of its process (the #292 spike's Trap 2),
@@ -59,27 +59,27 @@ whatever the job's cwd, so the fix needed no change to the plist.
 From the #292 spike ([findings](../../docs/superpowers/specs/2026-10-31-pr-notifier-spike.md),
 §2 and *Packaging and launchd*):
 
-- bot never logs in to the desktop, so it has no `gui/502` domain, and a LaunchAgent
+- bot never logs in to the desktop, so it has no `gui/<uid>` domain, and a LaunchAgent
   there never loads.
-- The user domain, `user/502`, works without root: the spike resumed a session from a job
+- The user domain, `user/<uid>`, works without root: the spike resumed a session from a job
   bootstrapped there, once its plist set `LimitLoadToSessionType` to `Background`. But
   that domain exists while bot has processes, and isn't known to come back after a reboot
   with nobody running as bot.
 - A **LaunchDaemon** with `UserName` bot runs in the system domain at boot, with nobody
-  logged in, which is maguerrieri/config#47's route for bot's jobs. Installing one needs
+  logged in, the route bot's other jobs take. Installing one needs
   root, so the spike couldn't test a resume from it. Step 4 is that test.
 
 So the default is the LaunchDaemon, with the user-domain agent as the fallback if step 4
 fails (*Fallback*, below).
 
-**The plist comes from `scripts/install-daemon.sh`, run from Mari's own checkout of merged
+**The plist comes from `scripts/install-daemon.sh`, run from the owner's own checkout of merged
 `main`.** It's root's file, and its content decides which user the job runs as, so neither
 it nor the script that writes it ever comes from a file bot can edit (a checkout of bot's,
 or the plugin cache): the script refuses to run when it belongs to bot or sits under bot's
 home. The plist is fixed text in that script. Nothing in it varies by install, and launchd opens
 no file for it: it has no `StandardOutPath` or `StandardErrorPath`, and the job script
-redirects its own output as bot. So root never writes into a directory bot controls
-(config#47's reason for keeping its logs out of bot's home). `AbandonProcessGroup` keeps a
+redirects its own output as bot. So root never writes into a directory bot controls.
+`AbandonProcessGroup` keeps a
 `claude` daemon that the job's `claude` call starts (the first one after a reboot) alive
 when the job exits. `SessionCreate` gives the job a security session of its own, which a
 LaunchDaemon usually needs to unlock and read a user's keychain. Whether this job needs it
@@ -167,7 +167,7 @@ This is what the spike couldn't test: a relay and a resume, each run by the Laun
 The relay matters more. It's a `claude` client of its own, so it needs bot's Claude login
 from the job's context, while a resume hands off to the running daemon. A cheap test
 session subscribes to a bot PR, and you comment on the PR twice: once while the session is
-live, and once after it has stopped. Pick any open PR that `sprue-works-bot` opened, and set
+live, and once after it has stopped. Pick any open PR that the bot's account opened, and set
 `pr` to it:
 
 ```zsh
@@ -228,9 +228,8 @@ step 6, and if it keeps failing, turn it off by adding `"relay": false` to
 
 ### 5. Reboot
 
-Reboot the Mac and log in as usual, but **don't open a bot shell** first: bot's login
-shell unlocks its keychain too, and would hide whether the job's own unlock works. From
-your own shell:
+Reboot the Mac and log in as usual, but **don't open a bot shell** first: it could change
+what the job finds, and so hide whether the job's own unlock works. From your own shell:
 
 ```zsh
 sudo launchctl print system/works.sprue.bot.pr-notifier | grep -E 'state =|runs =|last exit code ='
@@ -238,16 +237,14 @@ sudo cat /Users/bot/.local/state/pr-notifier/job.last
 ```
 
 Expect `runs` above 0 and a `job.last` written after the reboot that reads `ran check`.
-`skipped: couldn't unlock …` means a daemon can't unlock bot's keychain with nobody
-logged in as bot (config#47's open question). Record it in step 6.
+`skipped: couldn't unlock …` means the job's unlock command doesn't open bot's keychain,
+or a daemon can't unlock it with nobody logged in as bot. Record it in step 6.
 
 ### 6. Record the results
 
-Comment on the maguerrieri/claude-config issue linked from #295 with what steps 3 to 5
-printed: the `status` summary, the relay's and the resume's `wake` lines and how long
-each took, the reboot lines,
-which route you ended up on, and anything that didn't work. That issue records them in
-claude-config's `AGENTS.md`, *The `bot` macOS user*.
+Write down what steps 3 to 5 printed, in the owner's private notes on this Mac: the
+`status` summary, the relay's and the resume's `wake` lines and how long each took, the
+reboot lines, which route you ended up on, and anything that didn't work.
 
 ## After a plugin update
 
@@ -408,7 +405,7 @@ says what was tested and what wasn't.
    plugin check reads `not-installed` for it, since it checks only the global install. The
    owner chose the global install for normal use; this is noted, not reopened.
 
-**maguerrieri/config:**
+**The Mac's own setup:**
 
 9. A system job that runs `agy remote-control serve` as bot, modeled on this plugin's
    LaunchDaemon. It is needed only for the owner to look in on a child: without it the
@@ -420,7 +417,7 @@ says what was tested and what wasn't.
    `/healthz` with `"status": "ok"`. `agy remote-control status` is no check: it looks only
    for a serve it launched itself.
 
-**maguerrieri/claude-config:**
+**bot's Claude Code settings:**
 
 10. Nothing. The auto-mode classifier refused nothing a spawner needed in #397's runs (the
    launch, the wakes, a wait, a raise on the child's PR), nor in #383's spike. (Since

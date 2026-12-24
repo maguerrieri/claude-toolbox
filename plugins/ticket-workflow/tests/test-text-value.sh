@@ -79,7 +79,7 @@ grep -q 'a Jira key' "$tmp/err" && got=yes || got=no
 record yes 'jira-key: says why' "$got"
 
 # --- login -------------------------------------------------------------------
-for v in octocat a A1 sprue-works-bot owner-x 0day "$(printf 'a%.0s' $(seq 39))"; do
+for v in octocat a A1 some-bot-user owner-x 0day "$(printf 'a%.0s' $(seq 39))"; do
 	record 0 "login: accepts a ${#v}-character login" "$(check "$v"$'\n' login)"
 done
 record 1 'login: refuses 40 characters' "$(check "$(printf 'a%.0s' $(seq 40))"$'\n' login)"

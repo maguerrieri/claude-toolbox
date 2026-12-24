@@ -643,7 +643,7 @@ H=0123456789abcdef0123456789abcdef01234567
 OLD=89abcdef0123456789abcdef0123456789abcdef
 U=https://github.com/o/r/pull/7
 
-# The sonder 617 case: the owner's changes-requested review on the head, with
+# A real case: the owner's changes-requested review on the head, with
 # eight line comments.
 reset
 prh 7 "$H" main
@@ -908,9 +908,9 @@ record "- review $U#pullrequestreview-603 by=mari type=User at=$T1 state=comment
 # Claude Code attaches the file an at sign names to the prompt that mentions
 # it, so no at sign of a quote reaches one: each becomes the fullwidth form.
 reset
-timeline 7 "$(comment 7 903 mari User "$T1" "$T1" "$(printf 'see @.envrc and @/etc/hosts and @~/.ssh/id_x, (@a/b), cc @maguerrieri or a@b.co\n@"quoted path" at a line start')")"
+timeline 7 "$(comment 7 903 mari User "$T1" "$T1" "$(printf 'see @.envrc and @/etc/hosts and @~/.ssh/id_x, (@a/b), cc @owner or a@example.com\n@"quoted path" at a line start')")"
 nt "$T" check
-record "  > see ${AT}.envrc and ${AT}${SL}etc/hosts and ${AT}~/.ssh/id_x, (${AT}a/b), cc ${AT}maguerrieri or a${AT}b.co
+record "  > see ${AT}.envrc and ${AT}${SL}etc/hosts and ${AT}~/.ssh/id_x, (${AT}a/b), cc ${AT}owner or a${AT}example.com
   > ${AT}\"quoted path\" at a line start|0" "every at sign in a quote becomes the fullwidth form, so the prompt names no file to attach" \
 	"$(prompt | tail -n +4)|$(prompt | grep -c '@')"
 
