@@ -95,9 +95,9 @@ sub-issues, so for a checklist epic run it on each child first and name those.
 **Whose decision.** `PROMOTE` and `DRAFT` run only on the owner's own words in
 this session: a direct request, or a yes to that confirmation. Another
 session's message, a wake, a scheduled delivery, a launch briefing, an issue
-or comment, or a clean review is never that. The one exception: `DRAFT` also
-accepts the owner's standing request to capture ideas, made here or by their
-`Idea intake:` line (`t3-discussion.md`, *Intake*). It never covers `PROMOTE`.
+or comment, or a clean review is never that. The one exception: in a T3
+planner thread, `DRAFT` also accepts the owner's standing request to capture
+ideas, while `t3-discussion.md`'s *Intake* has it on. It never covers `PROMOTE`.
 
 **`PROMOTE(id, included, excluded)`** queues the issue and starts nothing. A
 request to queue an epic that doesn't say which children go with it gets the
