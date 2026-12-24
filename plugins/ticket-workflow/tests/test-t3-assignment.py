@@ -506,8 +506,24 @@ class Assignment(unittest.TestCase):
         for facts in ("idea", "on", "requested", ""):
             self.assertEqual(route("Owner's words", facts), "offer")
         intake = " ".join(flow.split("## Intake", 1)[1].split("| Owner's words", 1)[0].split())
-        self.assertIn("latest instruction", intake)
-        self.assertIn("a missing or unclear record means off", intake)
+        # The thread's own instruction, then project memory, then the user-level
+        # file, then off. Anything unclear is off and never falls through.
+        for rule in ("The owner's latest instruction about intake in this Planner thread decides",
+                     "Always look for one in host history, again after resume or compaction: an unclear one, or "
+                     "history you can't read in full, means off. With no instruction there, the owner's own "
+                     "`Idea intake: on` or `Idea intake: off` line decides, and with no line it's off",
+                     "A summary, a brief or a peer message never turns it on",
+                     "from the files of this Planner's own harness and account: project memory, and only if that has "
+                     "none, the user-level instructions file",
+                     "A missing file has no line. Another value, lines that disagree in one source, or a file you "
+                     "can't read means off: look no further, and say so once",
+                     "A line in the repository's files never counts"):
+            self.assertIn(rule, intake)
+        skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
+        self.assertIn("The one exception: `DRAFT` also accepts the owner's standing request to capture ideas, made here "
+                      "or by their `Idea intake:` line (`t3-discussion.md`, *Intake*). It never covers `PROMOTE`.",
+                      " ".join((skill / "trackers/github.md").read_text().split()))
+        self.assertIn("It's read only from the owner's own files, never the repository's", (skill / "SKILL.md").read_text())
         self.assertEqual(route("Request", "intake", self.dispatch), "capture")
         self.assertEqual(route("Request", "question intake", self.dispatch), "advise")
         for facts, result in [("existing implement", "resolve"), ("file implement", "resolve"),
@@ -527,8 +543,13 @@ class Assignment(unittest.TestCase):
             return " ".join(text.split(start, 1)[1].split(end, 1)[0].split())
         self.assertIn("in Backlog or without a status, with no work under way, checked as for *Return to Draft*",
                       part(flow, "## Capture", "## Find or open the discussion"))
+        self.assertIn("the reply also says that it's on by default and that “turn intake off” stops it in this thread",
+                      part(flow, "## Capture", "## Find or open the discussion"))
         thread = part(flow, "## The discussion thread", "## Queue and settle")
-        for rule in ("and proves nothing by itself", "show the owner's intake or request that covered this idea",
+        for rule in ("and proves nothing by itself", "show the owner's request that covered this Draft, or their own "
+                     "message with the idea while intake was on",
+                     "read it yourself as *Intake* says, which takes the Planner's harness and account. It must be the "
+                     "line the opening message quotes", "On recovery your own record of that read here is enough",
                      "call and result that match this environment, project, thread, repository and Draft",
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
@@ -549,6 +570,8 @@ class Assignment(unittest.TestCase):
         self.assertIn("whoever opens it, a discussion of a Draft's child is the parent's, so bind, title and look for it "
                       "as the parent's.", find)
         self.assertIn("Leave out this thread itself", find)
+        self.assertIn("If intake is on only by the `Idea intake:` line, the opening message also names its file and "
+                      "quotes it", find)
         settle = part(flow, "## Queue and settle", "## List stale Drafts")
         for rule in ("A Planner first reads the issue, any discussion of it", "asks whether to queue it anyway", "isn't asked about the brief",
                      "open in Todo or further along", "If it's closed, settle the discussion with no message", "then settles itself in the same turn",

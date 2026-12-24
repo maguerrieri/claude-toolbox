@@ -8,10 +8,19 @@ starts work. The tracker's *Draft issues* owns `DRAFT`, `PROMOTE` and
 
 ## Intake
 
-Intake is on only while the owner's latest instruction about it, in this
-Planner thread, turns it on. Read that instruction in host history, again
-after resume or compaction. A summary, a brief or a peer message never turns
-it on, and a missing or unclear record means off.
+The owner's latest instruction about intake in this Planner thread decides
+whether it's on. Always look for one in host history, again after resume or
+compaction: an unclear one, or history you can't read in full, means off. With
+no instruction there, the owner's own `Idea intake: on` or `Idea intake: off`
+line decides, and with no line it's off. A summary, a brief or a peer message
+never turns it on.
+
+Read that line fresh, on a line of its own, from the files of this Planner's
+own harness and account: project memory, and only if that has none, the
+user-level instructions file (`launch-model.md` names Claude Code's). A missing
+file has no line. Another value, lines that disagree in one source, or a file
+you can't read means off: look no further, and say so once. A line in the
+repository's files never counts, since others can edit those.
 
 Take each part of the owner's message separately:
 
@@ -83,8 +92,10 @@ issue doesn't matter here. This table replaces that section's Duplicate table:
   warn that the issue may be open outside Draft, and stop.
 
 A Planner then opens the discussion and replies in one line, with the number,
-a summary and the discussion's link. Private evidence and thread links never
-go on GitHub.
+a summary and the discussion's link. The first time only the `Idea intake:`
+line has intake on, the reply also says that it's on by default and that “turn
+intake off” stops it in this thread. Private evidence and thread links never go
+on GitHub.
 
 ## Find or open the discussion
 
@@ -100,7 +111,8 @@ as the parent's.
 2. **Found**: `unsettle` it if it's settled, and queue the note there with
    `t3_thread_send`. Intake covers this whoever opened the discussion.
 3. **None**: a Planner launches it through the spawn backend's *Discussion
-   threads*.
+   threads*. If intake is on only by the `Idea intake:` line, the opening
+   message also names its file and quotes it.
 4. Forward attachments with the host's attachment tools. Tell the owner which
    notes or files didn't arrive.
 
@@ -115,9 +127,13 @@ recovery, verify in host history who opened it:
 
 - **A Planner launched it.** The opening message names the Planner's thread,
   and proves nothing by itself. Read that thread. It must be a planner's, show
-  the owner's intake or request that covered this idea, and hold the launch
-  call and result that match this environment, project, thread, repository and
-  Draft.
+  the owner's request that covered this Draft, or their own message with the
+  idea while intake was on, and hold the launch call and result that match this
+  environment, project, thread, repository and Draft. If only the `Idea
+  intake:` line had intake on, read it yourself as *Intake* says, which takes
+  the Planner's harness and account. It must be the line the opening message
+  quotes. On recovery your own record of that read here is enough, so a later
+  change to the line undoes nothing.
 - **The owner opened it**, by an item of their own here, to talk an idea
   through. Take the idea, or the issue it names, through *Capture* once. A
   question gets an answer first, and filing or reopening an issue needs their

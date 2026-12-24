@@ -377,8 +377,13 @@ the owner again for each unit.
 **Idea intake.** Tell the planner to turn intake on, and each idea you
 mention becomes a Draft issue with its own discussion thread. Nothing starts
 from it until you queue the issue and ask for the work. It needs
-ticket-workflow 0.91.0 and spawn 0.27.0 or later. The installed skill's
-`t3-discussion.md` has the rules.
+ticket-workflow 0.91.0 and spawn 0.27.0 or later. To start every planner
+thread with intake on, put `Idea intake: on` on a line of its own in your
+user-level instructions file (for Claude Code, `CLAUDE.md` in its config
+directory). The same line, `on` or `off`, in a project's memory wins there, and
+what you say in a planner thread wins over both. A line in a repository's files
+is ignored. The setting needs ticket-workflow 0.93.0 or later. The installed
+skill's `t3-discussion.md` has the rules.
 
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
 require a user request for a new thread and exclude “subagent”,
