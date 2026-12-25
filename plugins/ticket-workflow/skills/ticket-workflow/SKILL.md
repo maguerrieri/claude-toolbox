@@ -293,7 +293,7 @@ The user then reviews the PR themself and invokes `/finish-ticket`.
 
 **A fix after the merge.** Once this session's PR has merged, whoever merged it, a fix to that work gets its own PR and the same steps as the first, including the self-review (Step 7), the automatic reviews (`REVIEW_BOT`), CI, the final self-review and the owner's review request (Step 9). Permission to merge the first PR doesn't cover it.
 
-**Urgency is no reason to skip a review**, on any PR. Start the automatic reviews as soon as the PR is open, alongside CI. Never ask the owner to waive one in place of starting it. Only the owner can waive one, in their own words, and that settles it.
+**Urgency is no reason to skip a review**, on any PR. Start the reviews `REVIEW_BOT` calls for as soon as the PR is open, alongside CI, and never ask the owner to waive one instead. Only the owner can waive one, in their own words in this session. The criteria below then don't require that review.
 
 ### Completion criteria (do not stop early)
 
