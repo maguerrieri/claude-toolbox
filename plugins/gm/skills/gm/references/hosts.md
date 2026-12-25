@@ -41,7 +41,7 @@ shell code. A reference to the gm skill means continue here.
 
 | Request | Recipe | Host adjustment |
 | --- | --- | --- |
-| new-campaign | commands/new-campaign.md | Fresh folder, follow setup through init, skip step 11 |
+| new-campaign | commands/new-campaign.md | Default to the current Git repository root, honor path and `--defer` overrides, follow setup through init, skip step 11 |
 | play | commands/play.md | Shared session start, skip bind, read unwrapped ranges |
 | oracle | commands/oracle.md | Use the campaign's inherited rules |
 | forge | commands/forge.md | Open tables only, use step 5 without generate |
