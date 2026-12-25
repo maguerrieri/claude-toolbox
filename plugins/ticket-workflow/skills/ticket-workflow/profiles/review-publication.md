@@ -19,9 +19,13 @@ ownership is uncertain, stop publication and report the gap.
 
 Set `complete:true` only for a verified completed review, including clean
 and advisory results regardless of family credit. Failed, refused, withheld,
-skipped or incomplete calls get only their disposition. Use the verified
-public executed `model` and `family` (gpt, claude, gemini). Use `unknown`
-where evidence is missing or private. Explain missing evidence in `limits`.
+skipped or incomplete calls get only their disposition. Use the run's raw
+executed ID as `model` and the family `review-families.jq` recognizes in it
+(gpt, claude, gemini), whether or not the review earned credit. Don't copy
+the selector row's `family`, which can be `unknown` only because credit was
+withheld. Use `unknown` for both when the ID is missing, names no recognized
+family, is private or doesn't fit the publication format. State withheld
+credit with its reason, and any missing evidence, in `limits`.
 Write concise original public prose for each item in `findings` and a
 nonempty `limits` covering scope, omissions and unrun checks. Group related
 findings if needed. Only a genuinely clean review gets an empty array.
