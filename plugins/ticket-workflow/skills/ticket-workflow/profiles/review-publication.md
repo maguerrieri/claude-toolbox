@@ -26,8 +26,9 @@ the selector row's `family`, which can be `unknown` only because credit was
 withheld. Use `unknown` for both when the ID is missing, names no recognized
 family, is private or doesn't fit the publication format. State withheld
 credit with its reason, and any missing evidence, in `limits`, for example
-"No credit: the default level was not noted before dispatch." The filter
-takes only letters, digits, spaces and `.,:()'-` in `limits` and `findings`.
+"No credit: the model list was not saved before dispatch." The filter takes
+`limits` and each finding only as up to 500 letters, digits, spaces and
+`.,:()'-`, starting with a letter or digit.
 Write concise original public prose for each item in `findings` and a
 nonempty `limits` covering scope, omissions and unrun checks. Group related
 findings if needed. Only a genuinely clean review gets an empty array.
