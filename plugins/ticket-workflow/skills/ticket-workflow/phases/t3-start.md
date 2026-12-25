@@ -857,7 +857,8 @@ unknown, retain responsibility until resolved. Respect issue instructions
 and host cleanup ownership.
 Never remove a managed checkout or its checked-out branch. Skip Claude
 session operations. Closure without merge proves no completion. Explicit
-release ends work. Neither authorizes issue close.
+release ends work. Neither authorizes issue close. A later fix to the
+merged work that the owner asks for follows START's *A fix after the merge*.
 
 On merge, closure, explicit release or final delivery, stop waiting even if
 cleanup failed. Run **unwatch** with `unwatch_pull_request` before final
