@@ -74,8 +74,8 @@ runs the step from the start, reusing any plan already committed.
    converged on, your recommendations standing in for answers. Each is judged
    on its own: an owner who can be asked is still asked when no reviewer can
    run. Never stop for want of a review. Say what you went on without in the
-   hand-back. Never drop a requirement this way: keep it, and note the
-   suggestion there.
+   hand-back. Never drop a requirement this way: keep it, and note any
+   suggestion to drop it there.
 
 The plan lives in the report and the hand-back (Step 9 carries its decisions,
 or the skip line, and any review gap), not in the PR body.
