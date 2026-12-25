@@ -1176,7 +1176,7 @@ hand until a short page).
     the reason. Retain every outstanding disposition across pushes, even
     after a clean pass. Link fixes to their commits and recheck on the next
     pass. Carry any unverified fix forward explicitly.
-  - **Severity is yours.** A local reviewer's label is its claim. Rate each
+  - **Severity is yours.** A reviewer's label is its claim. Rate each
     finding you verify by the charter's severity scale (`roles/reviewer.md`).
     A document's findings go where its step says (*Subjects*). A change's go
     by level. A finding is in the change when the change introduces or
@@ -1212,7 +1212,7 @@ hand until a short page).
     before deciding on fixes. A batch started below the cap finishes
     together even when its first result consumes the last round.
     Run the spiral check every round. Below budget, combine the fixes
-    *Severity is yours* and any bot review call for across sources, test and push, then run fresh independent reviews of
+    *Severity is yours* calls for across sources, test and push, then run fresh independent reviews of
     the full new range. Repeat even with Copilot off. Stop when no further
     fixes are needed, reporting missing coverage separately. An exhausted
     or unavailable route is a gap, never a clean verdict or a reason to
