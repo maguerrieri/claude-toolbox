@@ -1,0 +1,44 @@
+pr,state,rounds,cap,first_review_lines,first_review_files,base,first_review_head,base_source,latest_diff_lines,latest_head
+https://github.com/maguerrieri/claude-toolbox/pull/518,open,12,12,334,10,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,fea53cdb565922838b9dbec534da56bd713e18d5,reported range,1275,41a57bd45d206d32ff3c488dbaf9ef9bb388faa3
+https://github.com/maguerrieri/claude-toolbox/pull/545,open,6,6,118,8,29bf33d26f2f267ce84e93dd29ce2aaaaf4a7443,56beb87af2bb7591ddae58fcb4823fc24ae5b6fe,reported range,247,cdeb94bf926e5f55b93c019e020bde2946bc36fd
+https://github.com/maguerrieri/claude-toolbox/pull/535,open,0,5,,,,,,887,cc6268225422dad16d078362066bf26bde383101
+https://github.com/maguerrieri/claude-toolbox/pull/539,open,8,8,276,7,29bf33d26f2f267ce84e93dd29ce2aaaaf4a7443,b2efd8359b3b732b62547a996aef7f78945fca26,reported range,169,61b1dc59dd89dfe8ffa23d94fe393284f9e5775f
+https://github.com/maguerrieri/claude-toolbox/pull/598,open,8,8,278,6,f306ee60999962eb44c3bb25991aa3fb5241d9df,b29e376514a74757a091b509390012872c234d3e,reported range,611,36bd46deab194d8432522983c5bd738e492495f3
+https://github.com/maguerrieri/claude-toolbox/pull/579,open,,,,,,,,368,3f6b3ff6683e3f51507f1ed8487680330746ed2a
+https://github.com/maguerrieri/claude-toolbox/pull/557,open,3,5,,,,,,167,4329fb8dd340bc1369b70ddcc3297849d7c714c1
+https://github.com/maguerrieri/claude-toolbox/pull/555,open,6,6,397,11,dc23889af0f38dd32039b13f159312585776efef,48e1ef5d5ea0c81a83ab978b04a3b02c5402763c,reported range,654,f6ba198cb7e93da85b0301168a0e776eeadb0866
+https://github.com/maguerrieri/claude-toolbox/pull/553,open,5,5,,,,,,249,4931badc8fea23dae028059017529a2f3c45468a
+https://github.com/maguerrieri/claude-toolbox/pull/480,merged,7,7,848,9,3f0bee7dee176cbaa1604f1dd3cfba97dc1c7d36,d004d97432bdeb7f4ee1a1b20bdb88278778da69,merge base,902,09009aa0aab2c1176199ec05fd0f93c431e4933a
+https://github.com/maguerrieri/claude-toolbox/pull/599,open,6,7,246,10,f306ee60999962eb44c3bb25991aa3fb5241d9df,8fd4f639d1e715cdd31a32f8fe824f1a82ff0a2d,reported range,798,8b0d41fee76738fc51f6806e8d2ffe2dba374836
+https://github.com/maguerrieri/claude-toolbox/pull/597,open,6,6,138,1,f306ee60999962eb44c3bb25991aa3fb5241d9df,39635dedb9797c9b1b41a1d0865e81279c1462c0,reported range,232,af28d8b698f46dde40ceff42f6a92b5c84d7f769
+https://github.com/maguerrieri/claude-toolbox/pull/593,open,1,5,76,3,7559e03f4dd4c1316d9cfb3ba52f40ce44a98b49,b3a46349e331a6868713a098c862342a402c248b,reported range,80,317162bd26f6143167a9875de2795fc01aca3c6c
+https://github.com/maguerrieri/claude-toolbox/pull/589,merged,4,5,467,9,d8307803087007e1e521a260ce8eda86e4c47b90,308e54b03de7a578defbf68034e6458d805fe219,reported range,646,3f9855e8e699252b5f41c4ccc6889d1062c14c10
+https://github.com/maguerrieri/claude-toolbox/pull/568,merged,7,7,64,5,dc23889af0f38dd32039b13f159312585776efef,41dbdf0a46cd7e74a9da94a8b59352a1807167f0,reported range,82,b803ee125379d936da144ac22cb13b245895a869
+https://github.com/maguerrieri/claude-toolbox/pull/515,merged,8,8,300,11,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,2c13896dbdcee25611de91a2e2f14e3eae95a9ca,reported range,666,6fe77958a406800308f6041dc89e20156f2f8b06
+https://github.com/maguerrieri/claude-toolbox/pull/529,open,0,5,,,,,,692,d5161a60e9c3bf6fdd5c3b25d313c60633ef41e9
+https://github.com/maguerrieri/claude-toolbox/pull/583,open,7,7,211,1,dc23889af0f38dd32039b13f159312585776efef,b3e8c7c50d80b8a8ccef04608f0a1bc0cd2fb2c6,reported range,301,d60317046e65561cba7dc98d9ce33dba79fdbaed
+https://github.com/maguerrieri/claude-toolbox/pull/567,merged,7,7,161,8,dc23889af0f38dd32039b13f159312585776efef,ec12dc3cf0c4010e53d26cd13face3de7fb2b936,reported range,278,132a663c71d6aba8513780f1fe1dfc4f34af31b5
+https://github.com/maguerrieri/claude-toolbox/pull/576,merged,3,5,39,4,b0fe75bf751096b4e614f32566e5d22f31d7c60b,862bb437f6bf80fbca8a37c87f8d05099b4de1b5,merge base,43,ff94f32bb937ca1c9e40da9829ecdc44965fca8b
+https://github.com/maguerrieri/claude-toolbox/pull/550,merged,6,6,592,8,29bf33d26f2f267ce84e93dd29ce2aaaaf4a7443,4c96017002a7ca71db7ebab912377f26b2a3c4bb,merge base,879,b209b2875b7fc0b63f8d7a7959e9af008ff9f749
+https://github.com/maguerrieri/claude-toolbox/pull/530,merged,7,7,467,11,29bf33d26f2f267ce84e93dd29ce2aaaaf4a7443,26ca3b623b10ce59b994bbeb1c991a034c90072e,reported range,685,e0e1e696ff9a38a03f04dd442f0bc5af52078e79
+https://github.com/maguerrieri/claude-toolbox/pull/519,merged,8,8,217,9,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,39e02b943a7765518e1e5948a34292318f77a421,reported range,247,880e158e5fbe6d8ccc413467a9ce115e5978cd2e
+https://github.com/maguerrieri/claude-toolbox/pull/540,open,4,5,317,6,29bf33d26f2f267ce84e93dd29ce2aaaaf4a7443,eb4699e78d8d9d7398df17c13284c74de10348d9,reported range,408,41400c94c8163a2f0ffcd6e74ca0aabd6d6fcd8e
+https://github.com/maguerrieri/claude-toolbox/pull/511,merged,11,11,69,5,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,a110617c720fe8ee5a2bcec2711346417ad129fb,reported range,437,de7142b9664a617a29cc2b7af26386f48351281c
+https://github.com/maguerrieri/claude-toolbox/pull/525,merged,8,8,511,17,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,9551446ce8c7ec8d522bf3251916b1fa4bdb5964,reported range,1238,ef0712048c551113db21eac848c6552475d1757c
+https://github.com/maguerrieri/claude-toolbox/pull/514,merged,5,5,496,11,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,22b9c6069c84467ea5109cac15bb1eca09eaef57,reported range,756,0cbfeba43b30d9f9e24588ed4483d5e9785e139a
+https://github.com/maguerrieri/claude-toolbox/pull/522,merged,7,7,266,11,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,47c7714cd78a43fbcf7a1bd0639873f7f7a306a0,reported range,740,52da89fd4e5b4f393cab7d8b0443d8c1fdffb92b
+https://github.com/maguerrieri/claude-toolbox/pull/534,merged,0,5,,,,,,12,e85894a633c35e300004d7d8bbd33da755c8fcc6
+https://github.com/maguerrieri/claude-toolbox/pull/508,merged,7,7,165,8,7164931e2e6869b7cdf395fec78d834a82d56b24,cf0bc60ec1e7812942dfbb89d54b3161b51af196,reported range,261,afe9d2f5bccc0a691db54cf923b4fb5eefd6e2b6
+https://github.com/maguerrieri/claude-toolbox/pull/523,merged,7,7,153,8,f32e8da1998d4445fe4e6108cb7a408e5fd53e53,954d1ff99f52d39d312c70b48f6c9e17da5a7fb1,reported range,551,ee443c43a994de0317f8867a31397e18668fa3f1
+https://github.com/maguerrieri/claude-toolbox/pull/497,merged,,,,,,,,574,7164931e2e6869b7cdf395fec78d834a82d56b24
+https://github.com/maguerrieri/claude-toolbox/pull/504,open,,,,,,,,341,cc8e2456c5cbeaffe4faf0f59b40b1a39365e71c
+https://github.com/maguerrieri/claude-toolbox/pull/487,merged,6,6,845,18,3f0bee7dee176cbaa1604f1dd3cfba97dc1c7d36,392ddf6e579aa2c8e61318331c477c2140a20652,reported range,1205,d644cd3ec335ca21e98c85eaa445a2aa34094b3b
+https://github.com/maguerrieri/claude-toolbox/pull/501,open,2,5,429,14,f745797fdf5db548b4e29aa98baffdfbf5e5f07c,8b0cddf17cb9e6b1fdf8e41571ebe794793a6f7e,reported range,610,d058ceef1f423ff101ea4dc0f16819911e04a759
+https://github.com/maguerrieri/claude-toolbox/pull/496,merged,4,5,297,5,f3c121b3478151baefacca7282eafbf784c9a3ab,d315308db4b153914b183017f0b5c5daee7ea531,reported range,489,bf2fbf6e5f6e9d92654501a3bf1f3a01097b2174
+https://github.com/maguerrieri/claude-toolbox/pull/495,merged,0,5,,,,,,519,4c8e07a7e7424869cd2e39adb62d9778305882a9
+https://github.com/maguerrieri/claude-toolbox/pull/492,merged,0,5,,,,,,416,e32333a136ecb249ece0ef4f28a9b61f8487aa94
+https://github.com/maguerrieri/claude-toolbox/pull/490,merged,1,5,1106,17,f3c121b3478151baefacca7282eafbf784c9a3ab,96ff70be6ec0fce4504a278c1e45936846913f34,reported range,1419,68a462896408733d69a7387fe945b779637ce216
+https://github.com/maguerrieri/claude-toolbox/pull/493,open,0,5,,,,,,782,f42ab9505c5c5e67357f2a88acd8a8a0b420bd9c
+https://github.com/maguerrieri/claude-toolbox/pull/489,merged,0,5,,,,,,644,ffdbe6d9278f38e4febd54a0374d8edaceea1929
+https://github.com/maguerrieri/claude-toolbox/pull/481,merged,0,5,,,,,,494,9e70febfa250e83c8f37690daf92f1701d230d2c
+https://github.com/maguerrieri/claude-toolbox/pull/488,open,0,5,,,,,,6,81e2187e22931da14669691144875aa18ddb100f
