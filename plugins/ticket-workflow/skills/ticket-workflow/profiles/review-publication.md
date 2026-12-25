@@ -24,8 +24,9 @@ executed ID as `model` and the family `review-families.jq` recognizes in it
 (gpt, claude, gemini), whether or not the review earned credit. Don't copy
 the selector row's `family`, which can be `unknown` only because credit was
 withheld. Use `unknown` for both when the ID is missing, names no recognized
-family, is private or doesn't fit the publication format. State withheld
-credit with its reason, and any missing evidence, in `limits`, for example
+family, is private or doesn't fit the publication format, or when provider
+evidence puts it in another family. State withheld credit with its reason,
+and any missing evidence, in `limits`, for example
 "No credit: the model list was not saved before dispatch." The filter takes
 `limits` and each finding only as up to 500 letters, digits, spaces and
 `.,:()'-`, starting with a letter or digit.

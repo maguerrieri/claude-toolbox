@@ -3,7 +3,8 @@
 Use this only for automatic family reviews. Explicit CLI lists retain
 their local execution path. The profile decides eligibility and credit.
 
-1. Read `orchestrator_capabilities` once before delegation. Offer routes
+1. Read `orchestrator_capabilities` once before delegation, without
+   `search` when an Antigravity route is possible. Offer routes
    with `reviewer:"t3"`, the authorized `providerInstanceId` as `provider`,
    and the exact catalog model ID. Offer only seats permitted for the
    checkout and a fresh delegated review context. A T3 task may access
@@ -82,9 +83,8 @@ a PR, or a route grant.
    option against both the grant and the launch-time inventory. Any
    option left unselected needs a grant that allows the provider's
    default. Before dispatch save this instance's entry from that
-   inventory, read without `search`, in the private record, beside
-   `launch` and never in it. Keep the approved typed key/value pairs in the route's
-   `options` object and pass them unchanged as
+   inventory in the private record, beside `launch` and never in it.
+   Keep the approved typed key/value pairs in the route's `options` object and pass them unchanged as
    `target.options`. For an empty selection the route may omit `options`,
    but always send `target.options: {}` to `delegate_task` to clear
    inherited settings. Pass raw T3 model IDs as structured values only.
@@ -154,7 +154,8 @@ none. Map a different execution ID as the default variant only when the
 provider's record for that run, or its documented default in effect at
 launch after account and driver overrides, proves it. A list of variants,
 an ID suffix or another launch is not proof. Without proof, supply no
-mapping and report the shortfall.
+mapping and report the shortfall. For T3's Antigravity driver the checks
+under **Antigravity levels** are that proof.
 
 **Antigravity levels.** T3's Antigravity driver reports a run under an ID
 for the requested model at one `thought_level`, selected or default. When
@@ -163,16 +164,18 @@ dispatch. If it lists a model with exactly the executed ID, the run is a
 substitution, handled as above. Otherwise these four checks establish the
 relation for this account, and no other proof or call is needed:
 
-1. **One T3 model.** The saved entry has no `omittedModels` and lists the
-   requested model with a label that no other model in it has.
+1. **One T3 model.** The saved entry was read without `search`, has no
+   `omittedModels` and lists the requested model with a label that no
+   other model in it has. `thought_level` is that model's only option.
 2. **Launch level.** It is the selected `thought_level` or, with none
-   selected, that model's `default` in the saved entry. T3 reads that
+   selected, that option's `default` in the saved entry. T3 reads that
    default from the instance's own session.
 3. **Named level.** In the output of `agy models`, exactly one line's ID
    equals the executed ID. Its name equals the saved model label, a space
-   and one level in parentheses. No other line has the same name. The `agy`
-   install and account need not be the instance's: checked against T3's
-   run records, an ID means the same level in both.
+   and one level in parentheses. No other line has the same name,
+   ignoring case. The `agy` install and account need not be the
+   instance's: checked against T3's run records, an ID means the same
+   level in both.
 4. **Same level.** The two levels match, ignoring case.
 
 When all four pass, supply the mapping. When one fails or can't be made,
