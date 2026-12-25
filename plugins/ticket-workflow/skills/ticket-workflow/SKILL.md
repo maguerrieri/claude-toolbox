@@ -291,6 +291,10 @@ By default START runs the **full autonomous cycle** and hands back a PR with gre
 
 The user then reviews the PR themself and invokes `/finish-ticket`.
 
+**A fix after the merge.** Once this session's PR has merged, whoever merged it, a fix to that work gets its own PR and the same steps as the first, down to the reviews `REVIEW_BOT` calls for and the owner's review request (Step 9). Watch it by this workflow's rules for a first PR (usually past green CI and the hand-back, until it merges or closes), not by the host's general advice on unwatching. Permission to merge the first PR doesn't cover the fix.
+
+**Urgency is no reason to skip a review**, on any PR. Start the reviews `REVIEW_BOT` calls for as soon as the PR is open, alongside CI, and never ask the owner to waive one instead. Only the owner can waive one, in their own words in this session. Treat a review they waive as turned off for that PR.
+
 ### Completion criteria (do not stop early)
 
 START is **only complete** when ALL of these are true (or an opt-out applies):
