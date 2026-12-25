@@ -60,7 +60,7 @@ record '[false,"unknown","submit","Local review by gemini-4-neon-high (gemini fa
  base:("a"*40),head:("b"*40),ordinal:1,authorized:true,complete:true,publicSafe:true,state:"open",current:("b"*40),
  number:1,actor:"example-bot",bot:"example-bot",reviews:[],historyComplete:true,attempt:"new",findings:[],
  model:.executedModel,family:(.executedModel|split("-")[0]),
- limits:"No credit: the default level was not noted before dispatch."}' | jq -f "$profiles/review-publication.jq") '
+ limits:"No credit: the model list was not saved before dispatch."}' | jq -f "$profiles/review-publication.jq") '
  [.credit,.family,($published[0] | .action,(.payload.body | split("\n")[0]))]')"
 default_review "missing task options" 'del(.task.options)' "$wrong_options" . "$coverage"
 default_review "explicit proof for default" '.mappings[0].options={thought_level:"high"}' "$wrong_proof" . "$coverage"

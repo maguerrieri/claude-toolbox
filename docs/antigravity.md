@@ -176,9 +176,11 @@ is the level that runs (T3 0.1.17, `agy` 1.6.1, 2026-12-25). T3's catalog
 probe opens a session on the instance, selects each model and records the
 level Antigravity reports, and a turn sends only the selected options. In one
 machine's records all 1,149 unselected Neon runs that recorded a model ran
-the listed default, `high`, and every run with `high` or `xhigh` selected ran
-that level. ticket-workflow's `profiles/t3-review.md` relies on this for
-review credit, so check it again if a T3 release changes the driver.
+the listed default, `high`. All 314 with `high` or `xhigh` selected ran the ID
+that `agy models` gives that level, read from an `agy` outside T3's instance
+folder, so an ID's meaning doesn't depend on which one answers.
+ticket-workflow's `profiles/t3-review.md` relies on both for review credit, so
+check them again if a T3 or `agy` release changes the driver or the IDs.
 
 T3 records each approval request in `~/.t3/userdata/statev2.sqlite`, table
 `orchestration_v2_projection_runtime_requests`, with no command text. Match
