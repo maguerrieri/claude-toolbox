@@ -291,7 +291,7 @@ By default START runs the **full autonomous cycle** and hands back a PR with gre
 
 The user then reviews the PR themself and invokes `/finish-ticket`.
 
-**A fix after the merge.** Once this session's PR has merged, whoever merged it, a fix to that work gets its own PR and the same steps as the first, including the self-review (Step 7), the automatic reviews (`REVIEW_BOT`), CI, the final self-review and the owner's review request (Step 9). Permission to merge the first PR doesn't cover it.
+**A fix after the merge.** Once this session's PR has merged, whoever merged it, a fix to that work gets its own PR and the same steps as the first, including the self-review (Step 7), the automatic reviews (`REVIEW_BOT`), CI, the final self-review and the owner's review request (Step 9). Keep whatever watch the host has on that PR until it merges or closes, past green CI and the hand-back, even where the host's general advice is to unwatch before handing back. Permission to merge the first PR doesn't cover the fix.
 
 **Urgency is no reason to skip a review**, on any PR. Start the reviews `REVIEW_BOT` calls for as soon as the PR is open, alongside CI, and never ask the owner to waive one instead. Only the owner can waive one, in their own words in this session. The criteria below then don't require that review.
 
