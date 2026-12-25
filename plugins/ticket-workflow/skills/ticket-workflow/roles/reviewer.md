@@ -190,7 +190,8 @@ lists you used under `Checked and believed correct`.
   model's claim about your code. Check it against the code, with a stub
   reproduction where one is cheap, and form your own view. Record a finding
   you found wrong as `not changing`, with the reason. The severity is
-  yours to set too (`REVIEW_BOT`'s *Severity is yours*).
+  yours to set too, by the scale above (for a local review, `REVIEW_BOT`'s
+  *Severity is yours* adds what to do at each level).
 - **Accepting a finding doesn't commit you to its fix.** This holds for any
   review's findings, a bot's or your own included, but not for the owner's
   requests: do those, or ask. Before adding a safeguard, consider whether
