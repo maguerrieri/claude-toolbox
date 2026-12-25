@@ -282,7 +282,8 @@ hand until a short page).
     *"Copilot was unable to review this pull request …"* (see the *Unable to review* bullet).
 
 - **Address each thread, then resolve it.** Either fix the code (commit + push) and reply, or — if the
-  bot is wrong — reply explaining why. Then resolve. Reply and resolve are two GraphQL mutations keyed
+  bot is wrong, or the charter's *For the session that called it* (`roles/reviewer.md`) lets you
+  decline — reply explaining why. Then resolve. Reply and resolve are two GraphQL mutations keyed
   on the thread's node `id`:
   ```bash
   # reply on the thread, the reply on stdin
@@ -602,8 +603,8 @@ hand until a short page).
   changes to the same section across rounds, and especially if a round's findings are mostly about
   text you added or changed for earlier rounds, **stop patching that section**. Re-read it together
   with every finding raised against it so far (threads, body entries, and your earlier
-  dispositions), and rewrite it once so it answers the whole set coherently, or say in the
-  disposition why the rest don't apply. Then carry on with the loop as normal. This targets fixes
+  dispositions). Remove the mechanism behind them if it isn't needed, or rewrite the section once so
+  it answers the whole set coherently, or say in the disposition why the rest don't apply. Then carry on with the loop as normal. This targets fixes
   that each breed the next finding, not review depth. Where the body gives a severity, weigh it
   here: a section still drawing `High severity` findings after two patches is the clearest case
   for the rewrite. Severity only orders the work; lower-severity findings still get answered, and a round
@@ -1194,9 +1195,9 @@ hand until a short page).
       name it in the hand-back as needing the owner's attention, since it
       is live on the base branch already. If an issue would disclose a
       security problem, file and post nothing: tell the owner privately.
-    - `nit`: fix it in a push you make anyway for another finding, else
-      record `not changing — nit`. Never push for nits alone, and never
-      hold one at the cap.
+    - `nit`: take it only in a push you make anyway for another finding.
+      Otherwise record `not changing — nit: <why>`. Never push for nits alone,
+      and never hold one at the cap.
   - **Publish each completed review while its head is current**, including
     clean and advisory reviews.
     Follow [review-publication.md](review-publication.md) for one GitHub
