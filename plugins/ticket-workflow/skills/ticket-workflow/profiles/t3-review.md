@@ -3,7 +3,8 @@
 Use this only for automatic family reviews. Explicit CLI lists retain
 their local execution path. The profile decides eligibility and credit.
 
-1. Read `orchestrator_capabilities` once before delegation. Offer routes
+1. Read `orchestrator_capabilities` once before delegation, plus the
+   searches named under *Bind execution identity to the launch*. Offer routes
    with `reviewer:"t3"`, the authorized `providerInstanceId` as `provider`,
    and the exact catalog model ID. Offer only seats permitted for the
    checkout and a fresh delegated review context. A T3 task may access
@@ -81,7 +82,10 @@ a PR, or a route grant.
    account and driver. Verify the requested model and every selected
    option against both the grant and the launch-time inventory. Any
    option left unselected needs a grant that allows the provider's
-   default. Keep the approved typed key/value pairs in the route's
+   default. Before dispatch note the model's label and each unselected
+   option's default from that inventory in the private record, beside
+   `launch` and never in it. If the short list lacks the model, `search`
+   for its ID. Keep the approved typed key/value pairs in the route's
    `options` object and pass them unchanged as
    `target.options`. For an empty selection the route may omit `options`,
    but always send `target.options: {}` to `delegate_task` to clear
@@ -146,28 +150,45 @@ records and withhold credit. Reject whitespace and control characters in
 requested, executed and mapped model IDs without trimming the raw values.
 
 **Provider defaults.** Any unselected option leaves that choice to the
-provider. Never add the default to the launch or task evidence once it is
-known. The mapping's `options` lists only the selected options, or `{}`
-for none. Map a different execution ID
-as the default variant only when the provider's record for that run, or
-its documented default in effect at launch after account and driver
-overrides, proves it. A list of variants, an ID suffix or another launch
-is not proof. Without proof, supply no mapping and report the shortfall.
-For example, if High is proven to be Neon's default for this launch and
-`gemini-4-neon-high` to be Neon's High option:
+provider. Never add the default to the launch, the task evidence or the
+mapping, whose `options` lists only the selected options, or `{}` for
+none. Map a different execution ID as the default variant only when the
+provider's record for that run, or its documented default in effect at
+launch after account and driver overrides, proves it. A list of variants,
+an ID suffix or another launch is not proof. Without proof, supply no
+mapping and report the shortfall.
+
+**Antigravity levels.** T3's Antigravity driver reports a run under an ID
+for the requested model at one `thought_level`, selected or default. When
+that ID differs from the requested one, call `orchestrator_capabilities`
+with `search` set to it. If this instance lists a model with exactly that
+ID, the run is a substitution, handled as above. Otherwise these four
+checks are the proof that it ran the launched level, and no other is
+needed:
+
+1. **Not listed.** That search answered for this instance and doesn't say
+   it left out any of its models.
+2. **Launch level.** It is the selected `thought_level` or, with none
+   selected, the default noted before dispatch. T3 reads that default from
+   the instance's own session.
+3. **Named level.** In the output of `agy models`, exactly one line's ID
+   equals the executed ID. Its name equals the noted model label, a space
+   and one level in parentheses. No other line has the same name, and T3
+   lists no other model on this instance with the same label. The `agy`
+   install and account need not be the instance's, since the output only
+   says what an ID means.
+4. **Same level.** The two levels match, ignoring case.
+
+When all four pass, supply the mapping. When one fails or can't be made,
+supply none, withhold credit and name that check and what it found.
+Launched with no option:
 
 ```json
 {"provider":"antigravity","model":"gemini-4-neon","options":{},
  "executedModel":"gemini-4-neon-high","canonicalModel":"gemini-4-neon"}
 ```
 
-**Explicit selection.** On the approved Antigravity account, verify the driver
-and T3 model label Gemini 4 Neon, the offered `thought_level` and the
-selected value `high`. Antigravity 1.5.30's `agy models` lists
-`gemini-4-neon-high` as Gemini 4 Neon (High). Check that the provider
-unambiguously identifies that entry as this model's High option and
-that it is not a distinct T3 model. For that verified case the private
-mapping has this shape:
+With `thought_level` `high` selected:
 
 ```json
 {"provider":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"},
@@ -175,11 +196,10 @@ mapping has this shape:
 ```
 
 Never extrapolate this spelling, level or default to another launch.
-Other adapters can use unrelated identifiers and option names. If a raw
-ID is private or cannot be published in the review format, set both
-`model` and `family` to `"unknown"` for publication. Keep the raw ID
-and verified family in the private review record. Redaction does not
-change the selector's credit decision.
+Other adapters can use unrelated identifiers and option names.
+`review-publication.md` says which `model` and `family` to publish. Keep
+the raw ID and verified family in the private review record. Redaction
+does not change the selector's credit decision.
 
 ## Publishing from T3
 

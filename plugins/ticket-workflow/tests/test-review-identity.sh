@@ -47,10 +47,21 @@ default_review() {
 example=$(extract_block "$profiles/t3-review.md" '"options":{}')
 record "$(echo "$fixture" | jq -Sc '.mappings[0] | .options={}')" "documented default mapping" \
  "$(printf '%s\n' "$example" | jq -Sc .)"
+record "$(echo "$fixture" | jq -Sc '.mappings[0]')" "documented selected mapping" \
+ "$(extract_block "$profiles/t3-review.md" '"options":{"thought_level":"high"}' | jq -Sc .)"
 default_review "verified provider default" . \
  '[{},{},"gemini-4-neon-high","gemini-4-neon",true,["claude","gemini"],0]' . \
  '[.report[1] | .options,.effectiveOptions,.executedModel,.resolvedModel,.credit] + [.covered,.shortfall]'
 default_review "no default evidence" '.mappings=[]' "$wrong_proof" . "$coverage"
+# Without credit the row's family is unknown, but the ID that ran still publishes as its own family.
+default_review "withheld row" '.mappings=[]' '["gemini-4-neon-high","unknown",false]' . \
+ '.report[1] | [.executedModel,.family,.credit]'
+record '"Local review by gemini-4-neon-high (gemini family)"' "withheld review names what ran" "$(jq -nc '{
+ base:("a"*40),head:("b"*40),ordinal:1,authorized:true,complete:true,publicSafe:true,state:"open",current:("b"*40),
+ number:1,actor:"example-bot",bot:"example-bot",reviews:[],historyComplete:true,attempt:"new",findings:[],
+ model:"gemini-4-neon-high",family:"gemini",
+ limits:"No credit, since agy models has no line for the executed ID."}' |
+ jq -f "$profiles/review-publication.jq" | jq -c '.payload.body | split("\n")[0]')"
 default_review "missing task options" 'del(.task.options)' "$wrong_options" . "$coverage"
 default_review "explicit proof for default" '.mappings[0].options={thought_level:"high"}' "$wrong_proof" . "$coverage"
 default_review "unexpected High selection" '.task.options=[{id:"thought_level",value:"high"}]' "$wrong_options" . "$coverage"
