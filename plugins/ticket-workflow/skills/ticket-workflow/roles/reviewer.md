@@ -173,6 +173,8 @@ lists you used under `Checked and believed correct`.
   and how to undo it.
 - A missing implementation detail is a nit, unless the design depends on it.
 - Ask whether the approach will last, or needs a new rule for each new case.
+- Reuse: judge what will ship to other repositories for every project that
+  may use it, not by this one's history or settings.
 
 **Versions, manifests and dependencies**:
 
