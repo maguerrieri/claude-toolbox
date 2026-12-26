@@ -8,6 +8,12 @@ throwaway mods for design work (today #319's ledger panel). They aren't in the
 marketplace, so they take no version bump and load only with
 `claude --plugin-dir mocks/<name>`.
 
+**The plugins are for any project.** They run in repositories we'll never see:
+private or public, solo or team, with other trackers, review bots, CI, settings
+and harnesses. Write and judge what they ship for all of them. This repo's
+history or setup can show that a problem is real, but never that it's rare or
+that a rule is right.
+
 ## Repository instructions
 
 This root `AGENTS.md` is the canonical source for shared project instructions.
