@@ -972,9 +972,8 @@ hand until a short page).
   to the implementer. Count completed reviews under *Count the rounds*.
   Only START's two self-review passes remain outside that automated loop.
   Run this step with Copilot on or off. When these rules call for a review
-  and its route is authorized, run it without asking about cost or usage
-  first, unless the owner set a limit or said to ask. A route at its limit
-  is a gap to report. Neither a successful pair nor a gap
+  and its route is authorized, run it within any limits the owner set,
+  without asking about cost or usage first. Neither a successful pair nor a gap
   replaces a required bot, CI, the two self-reviews, owner review or FINISH.
   - **Eligibility.** By default review a substantive change. This includes
     runtime behavior, workflow prompts and policy, permissions, dependencies,
