@@ -453,8 +453,9 @@ class HostContract(unittest.TestCase):
                       "ready approved diverged checks", "approved diverged checks",
                       "diverged", "ready diverged", "diverged checks"):
             self.assertEqual(sweep(facts), "restack", facts)
-        # A diverged head's candidate is assessed first, so the restack knows if it carries.
-        self.assertEqual(sweep("diverged candidate checks"), "assess")
+        # An outstanding approval doesn't delay it: the restacked head is assessed afresh.
+        self.assertEqual(sweep("diverged candidate checks"), "restack")
+        self.assertEqual(sweep("ready candidate"), "assess")
         self.assertEqual(sweep("diverged candidate held"), "until: merged")
         # A hold, a pending verdict, a limit on the push, owner changes or a blocker come first.
         self.assertEqual(sweep("ready approved diverged held"), "until: merged")
@@ -468,9 +469,10 @@ class HostContract(unittest.TestCase):
         for wait in ("review", "checks", "held", "clarification"):
             self.assertEqual(decide(phase, "Blocked feedback", ["final", "covered", "authorized", wait]),
                              "report", wait)
-        # A carried head goes to decision, whose text renews the owner request first.
+        # An exact replay keeps the approval; otherwise the restacked head asks again.
         self.assertEqual(sweep("ready approved"), "decision")
         self.assertEqual(sweep("ready approved undecided"), "decision with findings")
+        self.assertEqual(sweep("ready"), "request")
         # Edits win over an approval; a spent cap or a limit settles before a restack.
         self.assertEqual(sweep("diverged candidate changes"), "fix")
         self.assertEqual(sweep("diverged exhausted"), "disposition")
@@ -497,18 +499,6 @@ class HostContract(unittest.TestCase):
             for facts in ("ready approved diverged", "approved diverged checks", "diverged"):
                 self.assertNotEqual(decide(phase, "PR facts", f"{route} {facts}".split()),
                                     "restack", f"{route} {facts}")
-        # What becomes of the approval, then where the next sweep goes.
-        for facts, approval in {
-                "approvedBefore mechanicalPush mechanicalSince": "carried",
-                "approvedBefore mechanicalPush": "dropped",       # drift adds up
-                "approvedBefore": "dropped",                      # substantive, or an edit
-                "mechanicalPush mechanicalSince": "dropped",      # an edit ended it earlier
-                "approvedBefore mechanicalPush mechanicalSince dismissed": "dropped",
-                "direct": "stands", "direct dismissed": "stands",
-                "landing approvedBefore mechanicalPush mechanicalSince": "replay",
-                "landing direct": "replay"}.items():
-            self.assertEqual(decide(phase, "Carry facts", facts.split()), approval, facts)
-        self.assertEqual(sweep("ready"), "request")
         # The report follows START's choice: diverged alone changes no event, and blocked wins.
         self.assertEqual(report("feedback restacking approved diverged ready"), "restack")
         self.assertEqual(report("feedback restacking diverged"), "restack")
@@ -521,47 +511,48 @@ class HostContract(unittest.TestCase):
             self.assertEqual(report(facts + " diverged"), report(facts), facts)
         text = " ".join(phase.split())
         for phrase in ("set **restacking** for one report",
-                       "On the feedback and landing routes diverged alone is never a failure "
-                       "for blocked; on monitor it stays one",
-                       "or a verified owner request to restack isn't met yet",
-                       "a request only to restack sets **diverged** instead",
-                       "on the feedback route never counts as unresolved work against an approval it came with",
-                       "an exact replay keeps the approval, and any change, a version re-bump included, "
-                       "needs a fresh one there",
-                       "a completed review round covered or that **Fix** pushed",
+                       "On the feedback and landing routes diverged alone is never a failure for blocked",
+                       "Monitor never takes this action: before its owner request a diverged head is "
+                       "**changes** for Step 8, and after it a failure for blocked",
+                       "Such a request is met once the pushed head, at any sweep since it was made, "
+                       "contained the base's tip: a clean merge alone doesn't meet it",
+                       "without its *Already met?* test",
+                       "On the feedback and landing routes a request only to restack sets **diverged** instead",
+                       "on the feedback route, on an earlier head this one replays commit for commit, "
+                       "as `owner-approval.sh` judges",
+                       "require the review commit to be the one it prints as `approved`",
+                       "Beyond the exact replay below, a stale approval never qualifies",
+                       "An earlier approval covers it only as an exact replay",
+                       "a version re-bump included, leaves the head unapproved",
+                       "newest head that passed the review gate, reviews off or skipped included, "
+                       "or that **Fix** pushed",
                        "The **base key** of an attempt is the base branch with the base commit it restacks onto",
                        "with none, every restack is substantive",
-                       "Classify the change cumulatively against the baseline head's own diff",
+                       "comparing the change cumulatively with the baseline head's own diff",
                        "any test fix included",
                        "when in doubt it isn't minor",
-                       "or when the restack is substantive and no round remains",
+                       "This never decides the approval",
+                       "or when a substantive restack needs a review round and none remains",
                        "No Fix budget exemption covers a substantive restack",
                        "return the local branch to the pushed head, push nothing",
                        "A substantive push follows **Fix**'s post-push flow at once",
                        "A mechanical push draws no local review round",
-                       "so one that an edit already ended never comes back",
-                       "everything pushed since the head the owner approved, counted together",
-                       "**Carried** holds for the feedback decision only",
-                       "On landing only FINISH's **replay** rule decides",
                        "Say in this thread what you resolved and what became of the approval",
                        "First settle any local calls and record their round",
                        "run **Restack** steps 1 to 4 before any edit",
                        "An abort there ends this action with no edits",
-                       "the one push carrying both is a fix, never a carry",
-                       "A verified opt-out or direct approval of this head counts",
+                       "leaving the tests to this action's own retest after the edits",
+                       "On a **diverged** head that covers the restack its push would carry too",
                        "say when the earlier approval no longer covers this head",
-                       "Step 9's already-approved check counts only a verified approval of the current head",
-                       "On a **carried** head, first reconcile Step 9's owner review request",
-                       "set blocked and report that instead",
-                       "Beyond a **Restack** carry, a stale approval never qualifies",
-                       "no spent round makes it **exhausted**",
-                       "landing keeps FINISH's replay rule"):
+                       "no spent round makes it **exhausted**"):
             self.assertIn(phrase, text)
         returns = " ".join(reports.split())
         for phrase in ("names the head it restacks and the base key it restacks onto",
-                       "the one decision event after release stands in for a separate ready event"):
+                       "An earlier approval that still covers a restacked head counts as that handoff result"):
             self.assertIn(phrase, returns)
-        self.assertNotIn("own-diff", phase)
+        # No approval outlives a change to the PR's own diff.
+        for gone in ("own-diff", "Carry facts", "**carried**"):
+            self.assertNotIn(gone, phase)
 
     def test_t3_lifetime(self):
         doc = (self.skill / "phases/t3-start.md").read_text()

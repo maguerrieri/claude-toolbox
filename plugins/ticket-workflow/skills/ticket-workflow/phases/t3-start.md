@@ -358,27 +358,24 @@ items below too. A recorded body cannot cancel a vote or its block.
   implement unrelated work. Preserve independent holds and blocking votes.
 - **Recheck** against the current diff and later discussion. Reclassify
   without stale after that comparison. Block if applicability remains
-  uncertain. Beyond a **Restack** carry, a stale approval never qualifies.
+  uncertain. Beyond the exact replay below, a stale approval never
+  qualifies.
 - **Block** sets PR **blocked** and names the missing evidence or
   clarification. Keep unresolved blocks active without repeating reports.
   Re-evaluate on new evidence, even when the original text is unchanged.
-- **Address** sets **changes** for outstanding permitted work, except that
-  a request only to restack sets **diverged** instead, and on the feedback
-  route never counts as unresolved work against an approval it came with
-  (on landing FINISH still reads that approval as no grant). Both owner
-  and ordinary fixes must pass PR facts before editing. After fixes, a
+- **Address** sets **changes** for outstanding permitted work. On the
+  feedback and landing routes a request only to restack sets **diverged**
+  instead, until it is met (**Restack** below). Both owner and ordinary
+  fixes must pass PR facts before editing. After fixes, a
   changes-requested vote awaiting re-review is not another edit. Record
   the response and request review once when other gates pass. Never
   treat the vote as approval or override a hold.
 
 **Approved** requires a fresh, undismissed APPROVED review by the verified
-distinct owner on this exact head, or on the head the owner approved
-when **Restack** carried the approval from it to this one (landing keeps
-FINISH's replay rule). Use `owner-approval.sh` for evidence
-only (on a carried head it may stop at replay, before its edit and
-dismissal checks, so make those directly),
-additionally require the exact review commit (the approved head, when
-carried) and check body, inline
+distinct owner on this exact head or, on the feedback route, on an earlier
+head this one replays commit for commit, as `owner-approval.sh` judges.
+Use that script for evidence only, additionally require the review commit
+to be the one it prints as `approved`, and check body, inline
 and subsequent activity for objections, edits, holds and unresolved work.
 For this decision only, **undecided** includes every held finding in
 the newest verified disposition and Self-review, even on a local-only
@@ -387,9 +384,8 @@ a planner. Unknown totals or references block the decision. Verified
 held findings require disclosure and remain separate from active holds
 and unresolved requests.
 Approval does not decide them or satisfy any FINISH gate.
-Beyond that carry, a replay, comment, wake or missing evidence cannot
-qualify. Recheck just
-before release. No approval here authorizes merge, close or FINISH.
+Any other replay, a comment, wake or missing evidence cannot qualify.
+Recheck just before release. No approval here authorizes merge, close or FINISH.
 
 Before selecting a fix, determine whether it fits the remaining budget.
 **Tighter** means an assignment limit forbids the action. **Spent** means
@@ -406,28 +402,6 @@ A **Restack** is no fix: a tighter limit on its push still makes it
 | spent mandatory | permitted |
 | spent | exhausted |
 | | permitted |
-
-After a **Restack** push, the first matching row says what becomes of an
-earlier approval. **Direct** is a verified approval of the pushed head
-itself. **ApprovedBefore** means the head this push replaced held a
-verified approval, direct or carried, so one that an edit already ended
-never comes back. **MechanicalPush** and **mechanicalSince** apply
-**Restack** step 3's test to this push, and to everything pushed since
-the head the owner approved, counted together. **Dismissed** means
-GitHub dismissed the approval.
-
-| Carry facts | Approval |
-| --- | --- |
-| landing | replay |
-| direct | stands |
-| dismissed | dropped |
-| approvedBefore mechanicalPush mechanicalSince | carried |
-| | dropped |
-
-**Carried** holds for the feedback decision only. On landing only
-FINISH's **replay** rule decides, when **Verify** reads the approval on
-the new head: an exact replay keeps the approval, and any change, a
-version re-bump included, needs a fresh one there.
 
 ## Decide after every sweep
 
@@ -551,7 +525,6 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 | feedback restricted | report |
 | feedback exhausted | disposition |
 | feedback changes | fix |
-| feedback diverged candidate | assess |
 | feedback diverged | restack |
 | feedback checks | until: merged |
 | feedback ready candidate | assess |
@@ -605,43 +578,51 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
 - **Restack** a **diverged** head, approved or not, with no owner prompt.
   Diverged means GitHub reads it conflicting or behind a base that
   requires up-to-date branches, or a verified owner request to restack
-  isn't met yet (Step 8's *Already met?*). On the feedback and landing
-  routes diverged alone is never a failure for blocked; on monitor it
-  stays one. The **base key** of an attempt is the base branch with the
-  base commit it restacks onto. The **baseline head** is the newest head
-  a completed review round covered or that **Fix** pushed; with none,
-  every restack is substantive.
+  isn't met. Such a request is met once the pushed head, at any sweep
+  since it was made, contained the base's tip: a clean merge alone doesn't
+  meet it. On the feedback and landing routes diverged alone is never a
+  failure for blocked. Monitor never takes this action: before its owner
+  request a diverged head is **changes** for Step 8, and after it a
+  failure for blocked. The **base key** of an attempt is the base branch
+  with the base commit it restacks onto. The **baseline head** is the
+  newest head that passed the review gate, reviews off or skipped
+  included, or that **Fix** pushed; with none, every restack is
+  substantive.
   1. Once per head and base key, set **restacking** for one report, say
      so in this thread and report `restack` (`t3-return.md`).
-  2. Restack per Step 8's *Restack on request* onto the PR's current base
-     (`<base>` checked per Step 2's *Branch names*), resolve any
-     conflicts and run the tests. Fix any in-scope failure the restack
-     caused and run them again; push only on passing tests.
-  3. Classify the change cumulatively against the baseline head's own
-     diff. **Mechanical**: unchanged, or changed only by minor conflict
+  2. Restack as Step 8's *Restack* bullet says, without its *Already
+     met?* test, onto the PR's current base (`<base>` checked per Step
+     2's *Branch names*), resolve any conflicts and run the tests. Fix
+     any in-scope failure the restack caused and run them again; push
+     only on passing tests.
+  3. Decide whether the push needs a review round, by comparing the
+     change cumulatively with the baseline head's own diff.
+     **Mechanical**: unchanged, or changed only by minor conflict
      resolution such as re-bumping a version number the base bumped too.
      **Substantive**: anything else, any test fix included. Judge that
-     yourself, and when in doubt it isn't minor.
+     yourself, and when in doubt it isn't minor. This never decides the
+     approval (step 6).
   4. **Abort** when a conflict can't be resolved without rewriting what
      the base brought in, when tests fail beyond this issue or an
-     in-scope failure can't be fixed within it, or when the restack is
-     substantive and no round remains. No Fix budget exemption covers a
-     substantive restack. To abort, stop the rebase and return
-     the local branch to the pushed head, push nothing, set a **final**
-     blocked for this head and base key, mark the push **unsafe** and
-     report once. A new head, a moved base, a raised cap or new owner
-     direction clears it.
+     in-scope failure can't be fixed within it, or when a substantive
+     restack needs a review round and none remains. No Fix budget
+     exemption covers a substantive restack. To abort, stop the rebase
+     and return the local branch to the pushed head, push nothing, set a
+     **final** blocked for this head and base key, mark the push
+     **unsafe** and report once. A new head, a moved base, a raised cap
+     or new owner direction clears it.
   5. Clear the owner review request (Step 9), then push. A substantive
      push follows **Fix**'s post-push flow at once, its review round
      included, before the next routing sweep, and becomes the baseline
      head. A mechanical push draws no local review round; CI and an
      engaged review bot's review of the push are still waited for.
-  6. On the next sweep, read the pushed head and its reviews fresh and
-     decide the approval from *Carry facts* above. Say in this thread
-     what you resolved and what became of the approval.
-  A restack is no fix for **exhausted**: a spent cap stops only a
-  substantive one (step 4). A tighter limit on its push still makes it
-  **restricted**. Never merge in this action.
+  6. On the next sweep, read the pushed head and its reviews fresh. An
+     earlier approval covers it only as an exact replay, by the
+     **Approved** rule above or, on landing, FINISH's. Any other change,
+     a version re-bump included, leaves the head unapproved, which is no
+     missing evidence: clear candidate and ask for a fresh approval. Say
+     in this thread what you resolved and what became of the approval.
+  Never merge in this action.
 - **Restricted** forbids the proposed fix. While permitted, finish
   pending checks and required reviews and respect active holds. Then
   report the restriction and, except on landing, release even if a
@@ -661,38 +642,30 @@ verified **monitor**, **feedback** or **landing** fact, never infer it from a re
   remains, keep the authorized wait without another review request.
 - **Independent** requires a separately verified, in-scope fix that
   cannot depend on the outstanding question or invalidate the evidence
-  needed to answer it. Mark **unsafe** on uncertainty, missing gate
+  needed to answer it. On a **diverged** head that covers the restack its
+  push would carry too. Mark **unsafe** on uncertainty, missing gate
   evidence, or a blocker affecting the push. Never use independence to
   bypass a hold, required review or budget. For a mixed review ask once,
   handle the permitted subset first and preserve outstanding blocks
   across the new sweep. No re-request while clarification is pending.
 - **Fix** only within remaining limits. First settle any local calls
   and record their round. Wait for required bot verdicts before posting
-  an owner request record or pushing. Then, when the head is **diverged**,
-  run **Restack** steps 1 to 4 before any edit. An abort there ends this
-  action with no edits. The Fix budget judges the edits, and the one push
-  carrying both is a fix, never a carry. Clear the owner request before
-  renewed pushes, apply Step 8's owner-request accounting, retest, repeat
+  an owner request record or pushing. Then, on a **diverged** head on the
+  feedback or landing route, run **Restack** steps 1 to 4 before any edit,
+  leaving the tests to this action's own retest after the edits. An abort
+  there ends this action with no edits. The Fix budget judges the edits.
+  Clear the owner request before renewed pushes, apply Step 8's owner-request accounting, retest, repeat
   independent review and CI under the profile and sweep the new head.
   A changed head invalidates earlier readiness and approval. Keep routine
   progress private. Respect active holds and applicable limits.
 - **Request** runs Step 9 as for await owner, reporting readiness once
-  and retaining the watch with `until: merged`. After a restack, name
-  what it resolved, and ask for a fresh approval when it dropped one or
-  GitHub dismissed it. Step 9's already-approved check counts only a
-  verified approval of the current head. Only follow may re-request for a
-  new head or changed disposition requiring review. Reconcile an existing
+  and retaining the watch with `until: merged`. After a restack, name what
+  it resolved and say when the earlier approval no longer covers this
+  head. Only follow may re-request for a new head or changed disposition requiring review. Reconcile an existing
   request before retrying. If owner review is impossible or required
   evidence unavailable, report the blocker and manual next action.
 - **Decision** releases and verifies watch absence before reporting the
   exact approved head ready for the owner's separate merge decision.
-  On a **carried** head, first reconcile Step 9's owner review request
-  for this exact head and make it if missing, with Step 9's identity and
-  opt-out checks but not its already-approved one, naming what the
-  restack resolved. A verified opt-out or direct approval of this head
-  counts as its handoff result. Release and report only once the result
-  is verified; if it fails, is impossible or stays uncertain, set
-  blocked and report that instead.
   **Decision with findings** follows the same release steps. Include
   the verified count and source references for all undecided findings in the
   handoff and any private decision report. Explicitly request the

@@ -125,9 +125,8 @@ reports, receipts and recovery records off GitHub and out of the checkout.
 Reconcile the actual assignment, PR and issue with GitHub first. Report
 an actionable blocker even before a PR exists. Ready requires the current
 head's review gates and owner review request or handoff result.
-A restacked head is no exception: on a carried approval, supervised
-START's **Decision** makes that request, and the one decision event
-after release stands in for a separate ready event. Check terminal outcomes
+An earlier approval that still covers a restacked head counts as that
+handoff result. Check terminal outcomes
 before returning, including immediately after a separately authorized
 merge by this very thread. Do not wait for a watch to echo the change.
 
