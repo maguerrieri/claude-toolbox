@@ -591,8 +591,8 @@ hand until a short page).
   profile's default of **5** (`SPAWN_CAP`). A cap only goes up, so a raise recorded on the line
   wins and nothing lowers it. A PR whose line already records a cap (15, under the old default)
   keeps it, with no migration; one with no line resolves to the new default, so give it a
-  `Budget: rounds=<n>` when resuming it if it needs more. The cap is a **cost ceiling, not the
-  usual way a review ends**:
+  `Budget: rounds=<n>` when resuming it if it needs more. The cap is there to **stop fixes
+  that keep drawing new findings. It isn't the usual way a review ends**:
   below it, stay thorough on correctness and loop as written (fix or explain, push, let the bot
   re-review). It applies to every PR, whatever the diff contains. After every round, rewrite the
   PR body's `Review rounds: <n> (cap <cap>); <m> findings open by disposition` line (START Step 7
@@ -971,7 +971,10 @@ hand until a short page).
   Each uses the read-only charter in `roles/reviewer.md` and returns findings
   to the implementer. Count completed reviews under *Count the rounds*.
   Only START's two self-review passes remain outside that automated loop.
-  Run this step with Copilot on or off. Neither a successful pair nor a gap
+  Run this step with Copilot on or off. When these rules call for a review
+  and its route is authorized, run it without asking about cost or usage
+  first, unless the owner set a limit or said to ask. A route at its limit
+  is a gap to report. Neither a successful pair nor a gap
   replaces a required bot, CI, the two self-reviews, owner review or FINISH.
   - **Eligibility.** By default review a substantive change. This includes
     runtime behavior, workflow prompts and policy, permissions, dependencies,
@@ -1221,7 +1224,7 @@ hand until a short page).
     After fixing a hold, supersede the prior comment under *Raising the cap*
     before reporting convergence, including on resume with Copilot off.
     At the cap or a spawner stop, hold those fixes uncommitted and follow
-    *At the cap*. Do not start another paid round to prove convergence.
+    *At the cap*. Do not start another round to prove convergence.
     Preserve the existing owner and mandatory push exceptions. Never
     raise your own budget. Resume held work only under *Raising the cap*
     and *A spawner's call*, including its convergence test and ceiling.
@@ -1427,11 +1430,10 @@ hand until a short page).
   specific (per-issue over shared over this cap's). **5 is also this profile's default when no directive arrives** — an
   interactive `/start-ticket` — since the human is right there to say "one more round". An org
   profile overriding this op keeps a `Budget: rounds=<n>` line or inherits 5.
-- Why 5: it is a cost ceiling that should rarely be hit, not the usual way a review ends, and
-  since the two self-review passes (START Steps 7–8, #141/#142) reviews have ended well inside it
-  (#138 took 3 rounds, #140 took 1, #153 took 0). Before those passes #131 took 15 and #142 took
-  12, and the late rounds were mostly spirals: fixes drawing findings about earlier fixes, each
-  round re-caching a large context. The default was 15 until #175.
+- Why 5: the cap should rarely be hit, and since the two self-review passes (START Steps 7–8,
+  #141/#142) reviews have ended well inside it (#138 took 3 rounds, #140 took 1, #153 took 0).
+  Before those passes #131 took 15 and #142 took 12, and the late rounds were mostly spirals:
+  fixes drawing findings about earlier fixes. The default was 15 until #175.
 - The payload rides the launch prompt's single-quoted heredoc (`phases/spawn.md` Step 3 /
   `phases/epic.md` Step 5), where the shell expands nothing, so any character is safe in it, and
   it is one paragraph, so no line of it can close the heredoc early. (The quotes wrapping the
