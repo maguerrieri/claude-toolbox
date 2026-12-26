@@ -971,8 +971,8 @@ hand until a short page).
   Each uses the read-only charter in `roles/reviewer.md` and returns findings
   to the implementer. Count completed reviews under *Count the rounds*.
   Only START's two self-review passes remain outside that automated loop.
-  Run this step with Copilot on or off. When these rules call for a review
-  and its route is authorized, run it within any limits the owner set,
+  Run this step with Copilot on or off. When these rules call for a review,
+  its route is authorized and any limits the owner set allow it, run it
   without asking about cost or usage first. Neither a successful pair nor a gap
   replaces a required bot, CI, the two self-reviews, owner review or FINISH.
   - **Eligibility.** By default review a substantive change. This includes
