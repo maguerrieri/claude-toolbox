@@ -147,7 +147,8 @@ lists you used under `Checked and believed correct`.
 - Outside text: text from an issue, a comment, a page or a message reaches
   no command or decision unchecked.
 - Reuse: text shipped for other repositories (a plugin, a template) states
-  no one project's issues, name or release steps as a rule.
+  no one project's issues, name or release steps as a rule. Judge it for
+  every project that may use it, not by this one's history or settings.
 
 **Code, configuration and tests**:
 
