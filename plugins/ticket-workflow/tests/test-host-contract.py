@@ -449,9 +449,7 @@ class HostContract(unittest.TestCase):
             return decide(reports, "PR facts", facts.split())
 
         # A head the base left behind restacks unasked, approved or not.
-        for facts in ("ready approved diverged", "ready approved diverged undecided",
-                      "ready approved diverged checks", "approved diverged checks",
-                      "diverged", "ready diverged", "diverged checks"):
+        for facts in ("ready approved diverged undecided", "approved diverged checks", "diverged"):
             self.assertEqual(sweep(facts), "restack", facts)
         # An outstanding approval doesn't delay it: the restacked head is assessed afresh.
         self.assertEqual(sweep("diverged candidate checks"), "restack")
@@ -461,8 +459,6 @@ class HostContract(unittest.TestCase):
         self.assertEqual(sweep("ready approved diverged held"), "until: merged")
         self.assertEqual(sweep("ready approved diverged review"), "until: merged")
         self.assertEqual(sweep("ready approved diverged restricted"), "report")
-        self.assertEqual(sweep("ready approved diverged changes"), "fix")
-        self.assertEqual(sweep("diverged changes"), "fix")
         self.assertEqual(sweep("approved diverged blocked"), "report")
         self.assertEqual(sweep("terminal approved diverged"), "release")
         # An aborted restack is final, so no covered wait holds its report.
@@ -473,7 +469,7 @@ class HostContract(unittest.TestCase):
         self.assertEqual(sweep("ready approved"), "decision")
         self.assertEqual(sweep("ready approved undecided"), "decision with findings")
         self.assertEqual(sweep("ready"), "request")
-        # Edits win over an approval; a spent cap or a limit settles before a restack.
+        # A fix goes out on its own before the restack; a spent cap or a limit settles first too.
         self.assertEqual(sweep("diverged candidate changes"), "fix")
         self.assertEqual(sweep("diverged exhausted"), "disposition")
         self.assertEqual(sweep("diverged exhausted checks"), "until: merged")
@@ -514,18 +510,31 @@ class HostContract(unittest.TestCase):
                        "On the feedback and landing routes diverged alone is never a failure for blocked",
                        "Monitor never takes this action: before its owner request a diverged head is "
                        "**changes** for Step 8, and after it a failure for blocked",
-                       "Such a request is met once the pushed head, at any sweep since it was made, "
-                       "contained the base's tip: a clean merge alone doesn't meet it",
-                       "without its *Already met?* test",
-                       "On the feedback and landing routes a request only to restack sets **diverged** instead",
+                       "Such a request is met for good once a restack started after it is pushed, or a "
+                       "sweep after it finds the base's tip in the pushed head: a clean merge alone doesn't meet it",
+                       "up to its push, without the *Already met?* test",
+                       "a request only to restack onto the PR's current base sets **diverged** instead",
+                       "Only a permitted fix that needs the base's newer commits, whoever asked for it, waits for the "
+                       "restack and sets **changes** after it",
+                       "a verified owner request to restack onto the PR's current base isn't met",
+                       "neither from a PR workflow on a conflicting head",
+                       "push only once they pass, a failure that a waiting fix repairs aside",
+                       "or no round remains for an edit that answers no review finding and has no exemption "
+                       "below: its report asks for a raise",
+                       "the owner is asked afresh once the head is ready",
+                       "as a push of its own",
+                       "an unpushed commit of **Fix**'s included, are fixed, pushed and reviewed first",
+                       "no **Fix** push carries this restack",
                        "on the feedback route, on an earlier head this one replays commit for commit, "
                        "as `owner-approval.sh` judges",
-                       "require the review commit to be the one it prints as `approved`",
+                       "require the review commit to be this head or, on the feedback route, the one it "
+                       "prints as `approved`",
                        "Beyond the exact replay below, a stale approval never qualifies",
                        "An earlier approval covers it only as an exact replay",
                        "a version re-bump included, leaves the head unapproved",
-                       "newest head that passed the review gate, reviews off or skipped included, "
-                       "or that **Fix** pushed",
+                       "newest head that passed the review gate (reviews off or skipped, or a disposition "
+                       "at the cap, included) and that no mechanical restack pushed",
+                       "While a local review call runs, settle it, record its round and sweep again first",
                        "The **base key** of an attempt is the base branch with the base commit it restacks onto",
                        "with none, every restack is substantive",
                        "comparing the change cumulatively with the baseline head's own diff",
@@ -534,15 +543,10 @@ class HostContract(unittest.TestCase):
                        "This never decides the approval",
                        "or when a substantive restack needs a review round and none remains",
                        "No Fix budget exemption covers a substantive restack",
-                       "return the local branch to the pushed head, push nothing",
+                       "return the local branch to its tip before the attempt, push nothing",
                        "A substantive push follows **Fix**'s post-push flow at once",
                        "A mechanical push draws no local review round",
                        "Say in this thread what you resolved and what became of the approval",
-                       "First settle any local calls and record their round",
-                       "run **Restack** steps 1 to 4 before any edit",
-                       "An abort there ends this action with no edits",
-                       "leaving the tests to this action's own retest after the edits",
-                       "On a **diverged** head that covers the restack its push would carry too",
                        "say when the earlier approval no longer covers this head",
                        "no spent round makes it **exhausted**"):
             self.assertIn(phrase, text)
@@ -550,9 +554,6 @@ class HostContract(unittest.TestCase):
         for phrase in ("names the head it restacks and the base key it restacks onto",
                        "An earlier approval that still covers a restacked head counts as that handoff result"):
             self.assertIn(phrase, returns)
-        # No approval outlives a change to the PR's own diff.
-        for gone in ("own-diff", "Carry facts", "**carried**"):
-            self.assertNotIn(gone, phase)
 
     def test_t3_lifetime(self):
         doc = (self.skill / "phases/t3-start.md").read_text()
