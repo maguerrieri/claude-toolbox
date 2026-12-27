@@ -460,7 +460,11 @@ When addressing feedback without landing:
 The implementer keeps one watch after CI passes. It reads review bodies
 even when there are no inline threads, checks the author and current
 diff, fixes in-scope findings and repeats tests, independent review and
-CI as applicable. It requests review again when needed. After verifying
+CI as applicable. It requests review again when needed. When the PR
+conflicts with its base, or has to be up to date with it, the implementer
+tells you, rebases and pushes without asking, on the landing route below
+too. Your approval stands only if the rebase replays the same commits
+exactly. Otherwise it asks you again. After verifying
 your approval of the current head and checking for holds, it stops
 watching and reports the head for your decision. It never merges or
 closes the issue. Stopping the assignment, closing the PR or merging
