@@ -518,10 +518,10 @@ class Assignment(unittest.TestCase):
                      "none, the user-level instructions file",
                      "A missing file has no line. Another value, lines that disagree in one source, or a file you "
                      "can't read means off: look no further, and say so once",
-                     "Read that line fresh for each idea",
-                     "Use a command that itself finds the files project memory links to, and prints the path of each "
-                     "file it checks and only its `Idea intake:` lines, even when you already know the answer: the "
-                     "discussion checks that command and output",
+                     "When that line decides, read it fresh for each idea",
+                     "Use a command that itself finds the files project memory links to, and prints only each file's "
+                     "path, its `Idea intake:` lines and any error reading it, even when you already know the answer: "
+                     "the discussion checks that command and output",
                      "A line in the repository's files never counts"):
             self.assertIn(rule, intake)
         skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
@@ -555,10 +555,10 @@ class Assignment(unittest.TestCase):
         for rule in ("and proves nothing by itself", "show the owner's request for what this launch carries, or "
                      "their own message with this idea, one *Intake* covered at the launch",
                      "If that rests on the `Idea intake:` line, apply *Intake* yourself to that thread as it stood "
-                     "at the launch. Take the line from the lookup the Planner ran in answering that message, the command "
-                     "and its output in the thread's activity, never from what the Planner says it found, and don't read "
-                     "the files yourself. If the lookup isn't there or could have missed a file, or intake doesn't "
-                     "come out on, ask the owner here before going on",
+                     "at the launch. The Planner must have run both the lookup and the launch in answering that message. "
+                     "Take the line from the lookup's command and output in the thread's activity, never from what the "
+                     "Planner says it found, and don't read the files yourself. If either isn't there, the lookup could "
+                     "have missed a file, or intake doesn't come out on, ask the owner here before going on",
                      "call and result that match this environment, project, thread, repository and Draft",
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",
