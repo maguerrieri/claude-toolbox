@@ -119,7 +119,7 @@ Some state is the GM's, not the player's: a **hidden clock** (a menace advancing
 ## Versioning
 
 The campaign's saves are versioned with git via `bin/campaign` (in the player's space, never the plugin):
-- `/gm:new-campaign` runs `campaign init` — a dedicated repo, or it **defers** if the saves already sit inside one (e.g. an Obsidian vault), leaving git to the player's own setup.
+- `/gm:new-campaign` runs `campaign init` — manage the current repository root by default, or choose another directory. A repository subfolder or `--defer` leaves versioning to the player.
 - **Autosave, every turn.** `/gm:play` and `/gm:new-campaign` run `campaign bind <dir>`, which ties this Claude Code session to the campaign. From then on the plugin's Stop hook, with no action from you, appends the turn's player prompt and your narration to `log/raw/<date>-<session>.md` and commits it (`autosave: <the player's prompt>`). Only your *text* is logged — never tool calls or their output — so the GM screen holds; anything you want in the play record belongs in the narration. `campaign unbind` stops it. Deferred saves get the log but no commits. The binding survives compaction and resume; `/clear` starts a new session, so run `/gm:play` again after it.
 - `/gm:wrap` runs `campaign checkpoint` — each session becomes a named, restorable save.
 - **Auto-checkpoint before an irreversible beat** (a character's death, a major state rewrite): `campaign checkpoint <dir> --label "before <X>"`, so the player can always undo it.

@@ -2,6 +2,17 @@
 
 A campaign is a folder in **your** space (a directory or an Obsidian vault) — never inside the plugin. The plugin scaffolds it and ships *example* campaigns, but your saves are yours. This file is the format a new campaign follows; the examples are demos to play, not templates to copy (`/gm:new-campaign` never reads them). Markdown throughout, so it stays readable and Obsidian-friendly.
 
+Default new saves to the current Git repository root, or choose another
+absolute directory. `campaign init` manages that root without changing
+existing Git settings. Use `init --defer` for a shared vault. A subfolder
+of a repository defers automatically. Deferral keeps logs without commits.
+
+Checkpoints and rewinds cover the paths below, `.gm-campaign` (including
+commit identity), `.gm/.gitignore` and `docs/generation/*.md`. Drafts,
+unrelated files and submodules stay out. Reserve these paths for one
+campaign. A backup pushes the current branch including its full history,
+so confirm the destination and the contents before asking for one.
+
 ## Layout
 
 ```
