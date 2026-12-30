@@ -134,11 +134,11 @@ recovery, verify in host history who opened it:
   this idea, one *Intake* covered at the launch, and hold the launch call and
   result that match this environment, project, thread, repository and Draft. If
   that rests on the `Idea intake:` line, apply *Intake* yourself to that thread
-  as it stood at the launch. Take the line from the lookup the Planner ran after
-  that message, the command and its output in the thread's activity, never from
-  what the Planner says it found, and don't read the files yourself. If the
-  lookup isn't there or could have missed a file, or intake doesn't come out on,
-  ask the owner here before going on.
+  as it stood at the launch. Take the line from the lookup the Planner ran in
+  answering that message, the command and its output in the thread's activity,
+  never from what the Planner says it found, and don't read the files yourself.
+  If the lookup isn't there or could have missed a file, or intake doesn't come
+  out on, ask the owner here before going on.
 - **The owner opened it**, by an item of their own here, to talk an idea
   through. Take the idea, or the issue it names, through *Capture* once. A
   question gets an answer first, and filing or reopening an issue needs their

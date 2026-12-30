@@ -382,7 +382,7 @@ included, put `Idea intake: on` on a line of its own in your user-level
 instructions file (for Claude Code, `CLAUDE.md` in its config directory). The
 same line, `on` or `off`, in a project's memory wins there, and what you say in
 a planner thread wins over both. A line in a repository's files is ignored. The
-setting needs ticket-workflow 0.93.0 or later. The installed skill's
+setting needs ticket-workflow 0.94.0 or later. The installed skill's
 `t3-discussion.md` has the rules.
 
 **Host evidence, 2026-12-13.** The T3 Code orchestration instructions
