@@ -37,7 +37,11 @@ route. Use a folder it can write outside the plugin. For example, ask
 oracle likely: Is the beacon still active?” All eight operations under
 **Play** below work by name without the slash prefix. Forge is public only.
 
-Open play has no verified transcript hook. Before play the GM announces
+For a disposable standalone Codex smoke test, see the
+[opt-in capture protocol and probe results](skills/gm/references/codex-capture.md).
+No host in the manual rows above has verified automatic delivery by default.
+
+Before play the GM announces
 the limit and during play saves a short public recap with each outcome.
 If interrupted, ask to resume from the same directory. Check the last
 entry and sheet together and say “save turn” for a missing recap. You
@@ -82,6 +86,20 @@ before wrap. Resume in another host and check the same sheet, voice,
 recap and checkpoint history. Ask for a secret forge on the open host and
 expect refusal before any generation or tool call. Wrap once and confirm
 `unwrapped` is empty. Never use a real secret as a test marker.
+
+### Hook delivery probes
+
+The [Codex protocol](skills/gm/references/codex-capture.md) records the
+standalone Codex probe. Antigravity and T3 still use manual saves.
+
+- Antigravity CLI 1.5.32, fresh HOME and disposable workspace plugin
+  with PreInvocation and PostInvocation recorders. `agy -p "Hail the beacon"`
+  failed binding its loopback listener in the sandbox before play.
+  Delivery, transcript, identity and resume remain untested.
+- T3 Codex exposed thread and run metadata. No disposable provider
+  session or hook configuration was available under the probe limits.
+  Live play events, transcript completeness and resume are untested on
+  both T3 providers. A thread ID alone does not enable capture.
 
 ## Install on Claude Code
 

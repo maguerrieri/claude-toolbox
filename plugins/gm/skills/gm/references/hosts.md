@@ -6,8 +6,10 @@ or tool called “agent” establishes neither capture nor privacy.
 
 ## Before play
 
-Tell the player **“Open play only. No automatic transcript or private GM
+By default tell the player **“Open play only. No automatic transcript or private GM
 screen. I'll save a short public recap each turn. Say ‘save turn’ to retry.”**
+For the opt-in Codex protocol below, explain instead that only tagged
+public turns can be captured, with manual recovery and no private screen.
 Explain that interruptions can leave the last turn incomplete. Confirm open
 play before using a GM-visibility adapter such as generic. Keep mysteries
 undecided until a visible roll resolves them, or pause for a private host.
@@ -30,8 +32,9 @@ root is ambiguous or incomplete. Read all references relative to this skill.
 In every recipe replace `${CLAUDE_PLUGIN_ROOT}` with R, never an environment
 value. Invoke the absolute quoted paths `"<R>/bin/roll"`, `"<R>/bin/forge"`
 and **`"<R>/bin/campaign" --open-only`** for every campaign call. No PATH
-lookup or hook binding. Use a fresh session without a native gm binding.
-If a hook announces an active campaign, stop and start fresh even if the
+lookup. Never bind the Claude hooks here. Use a fresh session without a
+Claude gm binding. Only the opt-in Codex submit signal below is expected.
+If a Claude hook announces an active campaign, stop and start fresh even if the
 shell cannot see the binding. Never clear another session’s binding.
 
 Use the operation requested in ordinary text or after the skill name.
@@ -60,10 +63,25 @@ Claude session.
 
 ## Turn boundary
 
+Only in standalone Codex, when the player explicitly opts into the
+[experimental capture protocol](codex-capture.md), follow it for tagged
+play with a matching submit signal. Check the previous key before each
+turn. If the signal is missing, check the key before changing state.
+For blank or wrap-marked text, ask for a corrected public prompt.
+For an invalid, occupied or out-of-order key, ask
+for a fresh key before new play. Never reuse a refused key manually.
+For an interrupted turn, reconcile the existing entry before retrying.
+Use the manual procedure below for missing capture. Never combine the
+two saves. All other hosts stay manual.
+
 After persisting state deltas and before returning each play outcome, log
 the public choice, visible result and consequence as plain text on stdin.
 Read the clock with `date -u +%Y%m%d-%H%M%S` for each new turn. Keep the
-same key on retry. If already used, wait for a fresh second for new play.
+same key on retry. For new play use a key later than all unwrapped open
+entries. If the current second is taken, wait for the next. If a mistaken
+future date blocks new saves, check the newer entries with the player
+and wrap the recorded play first. Then use the correct UTC clock and
+save only missing outcomes.
 For example:
 
 ```sh
