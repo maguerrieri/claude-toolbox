@@ -513,7 +513,8 @@ class Assignment(unittest.TestCase):
                      "compaction. If they gave none, the owner's own `Idea intake: on` or `Idea intake: off` line "
                      "decides, and with no line it's off. If you can't read enough history to know they gave none, "
                      "it's off: say so once",
-                     "A summary, a brief or a peer message never turns it on",
+                     "A summary, a brief or a peer message never turns it on. Write or change the `Idea intake:` line "
+                     "only when the owner asks for a default, never because they turned intake on or off in one thread",
                      "from the files of this Planner's own harness and account: project memory, and only if that has "
                      "none, the user-level instructions file",
                      "A missing file has no line. Another value, lines that disagree in one source, or a file you "
@@ -522,8 +523,9 @@ class Assignment(unittest.TestCase):
                      "A line in the repository's files never counts"):
             self.assertIn(rule, intake)
         skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
-        self.assertIn("For an idea the owner mentions in a T3 planner thread, `DRAFT` also accepts their standing "
-                      "request to capture ideas, while `t3-discussion.md`'s *Intake* is on. That never covers `PROMOTE`.",
+        self.assertIn("For an idea the owner mentions, `DRAFT` also accepts their standing request here to capture ideas "
+                      "or, in a T3 planner thread, their `Idea intake:` line when it turns intake on there "
+                      "(`t3-discussion.md`'s *Intake*). Neither ever covers `PROMOTE`.",
                       " ".join((skill / "trackers/github.md").read_text().split()))
         self.assertIn("It's read only from the owner's own files, never the repository's", (skill / "SKILL.md").read_text())
         self.assertEqual(route("Request", "intake", self.dispatch), "capture")
@@ -549,11 +551,11 @@ class Assignment(unittest.TestCase):
                       "default and that “turn intake off” stops it in this thread",
                       part(flow, "## Capture", "## Find or open the discussion"))
         thread = part(flow, "## The discussion thread", "## Queue and settle")
-        for rule in ("and proves nothing by itself", "show the owner's request for what this launch carries, or "
+        for rule in ("Apart from an `Idea intake:` line it quotes, it proves nothing by itself", "show the owner's request for what this launch carries, or "
                      "their own message with this idea, one *Intake* covered at the launch",
-                     "If intake rests on the `Idea intake:` line, the `on` line the opening message quotes is enough: "
-                     "don't look it up again. With none quoted, or if the owner's own instruction in that thread had left "
-                     "intake off, ask the owner here before going on",
+                     "When only the `Idea intake:` line could cover it, apply *Intake* to that thread as of the launch, "
+                     "with the quoted line as the owner's: don't look the line up again. If none is quoted, or intake "
+                     "comes out off, ask the owner here before going on",
                      "call and result that match this environment, project, thread, repository and Draft",
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",

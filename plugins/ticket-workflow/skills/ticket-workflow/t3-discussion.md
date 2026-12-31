@@ -13,7 +13,9 @@ whether it's on, and an unclear one means off. Always look for it in host
 history, again after resume or compaction. If they gave none, the owner's own
 `Idea intake: on` or `Idea intake: off` line decides, and with no line it's off.
 If you can't read enough history to know they gave none, it's off: say so once.
-A summary, a brief or a peer message never turns it on.
+A summary, a brief or a peer message never turns it on. Write or change the
+`Idea intake:` line only when the owner asks for a default, never because they
+turned intake on or off in one thread.
 
 When that line decides, read it fresh for each idea, on a line of its own, from
 the files of this Planner's own harness and account: project memory, and only if
@@ -126,15 +128,15 @@ it's settled, links the owner to it and stops.
 A discussion is an independent thread in the issue's project. On entry and
 recovery, verify in host history who opened it:
 
-- **A Planner launched it.** The opening message names the Planner's thread, and
-  proves nothing by itself. Read that thread. It must be a planner's, show the
-  owner's request for what this launch carries, or their own message with this
-  idea, one *Intake* covered at the launch, and hold the launch call and result
-  that match this environment, project, thread, repository and Draft. If intake
-  rests on the `Idea intake:` line, the `on` line the opening message quotes is
-  enough: don't look it up again. With none quoted, or if the owner's own
-  instruction in that thread had left intake off, ask the owner here before
-  going on.
+- **A Planner launched it.** The opening message names the Planner's thread.
+  Apart from an `Idea intake:` line it quotes, it proves nothing by itself. Read
+  that thread. It must be a planner's, show the owner's request for what this
+  launch carries, or their own message with this idea, one *Intake* covered at
+  the launch, and hold the launch call and result that match this environment,
+  project, thread, repository and Draft. When only the `Idea intake:` line could
+  cover it, apply *Intake* to that thread as of the launch, with the quoted line
+  as the owner's: don't look the line up again. If none is quoted, or intake
+  comes out off, ask the owner here before going on.
 - **The owner opened it**, by an item of their own here, to talk an idea
   through. Take the idea, or the issue it names, through *Capture* once. A
   question gets an answer first, and filing or reopening an issue needs their
