@@ -57,8 +57,8 @@ session, so no credential passes through the thread. T3 asks each provider throu
 instance's own settings and environment, and drops an account's figures when it sees that the
 sign-in changed. For Claude it uses the Agent SDK's usage request, which sends no prompt.
 
-**Before running it, check the version** (`t3 --version`, 0.1.18 or later). An older `t3`
-doesn't list `usage` in its help, which says a bare first word is a folder to start T3 in.
+**It needs `t3` 0.1.18 or later** (`t3 --version`). An older one, seen on 0.1.15, prints its
+general help instead, so the filter fails. That's no reading, not a sign of room.
 
 ## When a figure counts
 
@@ -150,7 +150,7 @@ No thread opens a credential file, the keychain or T3's settings to learn about 
    four conditions, and the warning above.
 3. **File no request with T3.** One is open already
    ([discussion 44166](https://github.com/pingdotgg/t3code/discussions/44166)). A setting that
-   showed limits to agents was merged on 2026-12-27 and reverted 19 minutes later
+   showed limits to agents was merged on 2026-12-26 and reverted 20 minutes later
    ([66778](https://github.com/pingdotgg/t3code/pull/66778),
    [66815](https://github.com/pingdotgg/t3code/pull/66815)). What unattended work still lacks
    is a refresh from the command. By its source, the server already takes that request from
