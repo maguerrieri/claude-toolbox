@@ -19,8 +19,9 @@ So a planner can check every account before a fan-out, and say what it found. Tw
 
 - **The figures can be old.** The command reads T3's cache and never refreshes it. By its
   source, T3's regular checks run only while someone has T3 open in front of them and the
-  host is unlocked, and they skip a healthy Codex. A planner has to look at `checkedAt`: an
-  old figure can still warn, but never shows room.
+  host is unlocked, and they skip a healthy Codex. Claude's figures were also seen going 12
+  minutes without a refresh while Antigravity's kept updating. A planner has to look at
+  `checkedAt`: an old figure can still warn, but never shows room.
 - **Switching stays the owner's choice.** A planner warns and suggests. It never moves work to
   another account, provider or model by itself.
 
@@ -68,8 +69,8 @@ planner says so.
 1. **The instance is listed.** By its source, one that's missing couldn't be read (see
    `notices`), has no subscription limits, or shares an account with a listed one: T3 shows a
    shared account once, under one instance's ID. The output doesn't tell the last two apart.
-2. **`checkedAt` is recent**, within about 15 minutes. That's a judgment, set a little above
-   the 10 minutes a Claude figure can reach with everything working (below).
+2. **`checkedAt` is recent**, within about 15 minutes. That's a judgment, not a promise from
+   T3: any provider's figure can get older than that (below).
 3. **The window hasn't reset since.** Once `resetsAt` passes, that window's figure says
    nothing. The others keep their age.
 4. **It's the window the work will use:** the model's own, where there is one, as well as the
@@ -86,8 +87,8 @@ How each provider's figures move, by its source except where it says seen:
 
 | Provider | On T3's timer (5 minutes by default) | From its own turns |
 | --- | --- | --- |
-| Antigravity | Reread each time. Seen: 01:25:24, then 01:30:24. | No |
-| Claude | Checked each time, but a check may reuse a reading up to 5 minutes old, so a figure can reach about 10. | Not reliably |
+| Antigravity | Reread each time. Seen: 01:25:24, 01:30:24, then 01:35:24. | No |
+| Claude | Meant to be checked each time. Seen: both accounts still at 01:25 at 01:37, with nothing in `notices`. The cause wasn't found. | Not reliably |
 | Codex | Only when its last check failed, so an idle account's figure gets old. | Yes |
 
 - **The timer needs someone there.** It runs only while a T3 client is visible and in use, and
@@ -98,7 +99,8 @@ How each provider's figures move, by its source except where it says seen:
   `utilization`. None of the 6 in this thread's current log did. Seen: an event said 48%, and
   85 seconds later the command still said 47%, from a check made before the event.
 - **A turn that fails on a usage limit** makes T3 reread that account.
-- **A failed check** keeps the last figures and their old `checkedAt`.
+- **A failed check** keeps the last figures and their old `checkedAt`, so an old `checkedAt`
+  may be the only sign of one.
 - **A live update to one window** moves `checkedAt` for all of them, so a single window can be
   older than it says.
 
@@ -165,6 +167,9 @@ No thread opens a credential file, the keychain or T3's settings to learn about 
 
 ## Open
 
+- **Why Claude's figures stopped refreshing** while Antigravity's went on (above). By its
+  source, T3 checks each of them every 5 minutes. T3's own logs might say, but they can hold
+  other threads' content, so they weren't opened.
 - **How old figures get in a real unattended run.** The refresh conditions above come from
   the source. Reading `checkedAt` after a night with nobody at T3 would settle it.
 - **Whether the command works from a Codex or Antigravity thread**, whose sandbox may block
