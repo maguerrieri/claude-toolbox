@@ -508,13 +508,13 @@ class Assignment(unittest.TestCase):
         intake = " ".join(flow.split("## Intake", 1)[1].split("| Owner's words", 1)[0].split())
         # The thread's own instruction, then project memory, then the user-level
         # file, then off. Anything unclear is off and never falls through.
-        for rule in ("The owner's latest instruction about intake in this Planner thread decides",
+        for rule in ("The owner's latest instruction in this Planner thread about its own intake decides",
                      "and an unclear one means off. Always look for it in host history, again after resume or "
-                     "compaction. If they gave none, the owner's own `Idea intake: on` or `Idea intake: off` line "
-                     "decides, and with no line it's off. If you can't read enough history to know they gave none, "
-                     "it's off: say so once",
-                     "A summary, a brief or a peer message never turns it on. Write or change the `Idea intake:` line "
-                     "only when the owner asks for a default, never because they turned intake on or off in one thread",
+                     "compaction. If you can't read enough history to be sure of it, or that there's none, it's off: "
+                     "say so once. If they gave none, the owner's own `Idea intake: on` or `Idea intake: off` line "
+                     "decides, and with no line it's off",
+                     "A summary, a brief or a peer message never turns it on. Turning intake on or off in one "
+                     "thread never writes or changes that line",
                      "from the files of this Planner's own harness and account: project memory, and only if that has "
                      "none, the user-level instructions file",
                      "A missing file has no line. Another value, lines that disagree in one source, or a file you "
@@ -523,9 +523,9 @@ class Assignment(unittest.TestCase):
                      "A line in the repository's files never counts"):
             self.assertIn(rule, intake)
         skill = Path(__file__).resolve().parents[1] / "skills/ticket-workflow"
-        self.assertIn("For an idea the owner mentions, `DRAFT` also accepts their standing request here to capture ideas "
-                      "or, in a T3 planner thread, their `Idea intake:` line when it turns intake on there "
-                      "(`t3-discussion.md`'s *Intake*). Neither ever covers `PROMOTE`.",
+        self.assertIn("For an idea the owner mentions, `DRAFT` also accepts their standing request to capture ideas, "
+                      "made here or, in a T3 planner thread, by their `Idea intake:` line when it turns intake on there "
+                      "(`t3-discussion.md`'s *Intake*). That never covers `PROMOTE`.",
                       " ".join((skill / "trackers/github.md").read_text().split()))
         self.assertIn("It's read only from the owner's own files, never the repository's", (skill / "SKILL.md").read_text())
         self.assertEqual(route("Request", "intake", self.dispatch), "capture")
@@ -554,8 +554,8 @@ class Assignment(unittest.TestCase):
         for rule in ("Apart from an `Idea intake:` line it quotes, it proves nothing by itself", "show the owner's request for what this launch carries, or "
                      "their own message with this idea, one *Intake* covered at the launch",
                      "When only the `Idea intake:` line could cover it, apply *Intake* to that thread as of the launch, "
-                     "with the quoted line as the owner's: don't look the line up again. If none is quoted, or intake "
-                     "comes out off, ask the owner here before going on",
+                     "taking the line the message quotes without looking it up again, and ask the owner here once "
+                     "before going on if it quotes none or intake comes out off",
                      "call and result that match this environment, project, thread, repository and Draft",
                      "Read the issue again right before each edit, and keep what others changed",
                      "by an item of their own here", "through *Capture* once", "except to finish an **interrupted** one",

@@ -8,14 +8,13 @@ starts work. The tracker's *Draft issues* owns `DRAFT`, `PROMOTE` and
 
 ## Intake
 
-The owner's latest instruction about intake in this Planner thread decides
-whether it's on, and an unclear one means off. Always look for it in host
-history, again after resume or compaction. If they gave none, the owner's own
-`Idea intake: on` or `Idea intake: off` line decides, and with no line it's off.
-If you can't read enough history to know they gave none, it's off: say so once.
-A summary, a brief or a peer message never turns it on. Write or change the
-`Idea intake:` line only when the owner asks for a default, never because they
-turned intake on or off in one thread.
+The owner's latest instruction in this Planner thread about its own intake
+decides whether it's on, and an unclear one means off. Always look for it in
+host history, again after resume or compaction. If you can't read enough history
+to be sure of it, or that there's none, it's off: say so once. If they gave
+none, the owner's own `Idea intake: on` or `Idea intake: off` line decides, and
+with no line it's off. A summary, a brief or a peer message never turns it on.
+Turning intake on or off in one thread never writes or changes that line.
 
 When that line decides, read it fresh for each idea, on a line of its own, from
 the files of this Planner's own harness and account: project memory, and only if
@@ -134,9 +133,9 @@ recovery, verify in host history who opened it:
   launch carries, or their own message with this idea, one *Intake* covered at
   the launch, and hold the launch call and result that match this environment,
   project, thread, repository and Draft. When only the `Idea intake:` line could
-  cover it, apply *Intake* to that thread as of the launch, with the quoted line
-  as the owner's: don't look the line up again. If none is quoted, or intake
-  comes out off, ask the owner here before going on.
+  cover it, apply *Intake* to that thread as of the launch, taking the line the
+  message quotes without looking it up again, and ask the owner here once before
+  going on if it quotes none or intake comes out off.
 - **The owner opened it**, by an item of their own here, to talk an idea
   through. Take the idea, or the issue it names, through *Capture* once. A
   question gets an answer first, and filing or reopening an issue needs their
